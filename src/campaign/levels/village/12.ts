@@ -2,6 +2,7 @@ import type { DropKind } from '../../../constants';
 import type { Picture } from '../../picture';
 import type { FenceMark } from '../../../types/fence';
 import type { HouseMark } from '../../../types/house';
+import type { PropMark } from '../../../types/prop';
 import type { RockMark } from '../../../types/rock';
 import type { TreeMark } from '../../../types/tree';
 import type { InfantryGroup } from '../../../wave';
@@ -13,7 +14,7 @@ import { approachGround } from './approach';
  * и каждая берёт один бонус из списка картинки.
  * Пустая полоска их не роняет и не валит.
  * Сухое дерево ломается как на 1-1 и роняет бонус.
- * Камень справа от дороги ломается как на 1-1: крошка, куча, бонус из списка.
+ * Камень и большой куст справа от дороги ломаются как на 1-1: крошка или листва, куча, бонус из списка.
  * Лестница врисована в землю. Кирпич по бокам — лист забора перед солдатом.
  * Оранжевый крест на референсе — прицел аркады, сюда не переносится.
  */
@@ -48,8 +49,14 @@ const trees: readonly TreeMark[] = [{ x: 0.28, y: 0.26, h: 124, live: false }];
  */
 const rocks: readonly RockMark[] = [{ x: 0.7, y: 0.47 }];
 
-/** Три дома, сухое дерево и камень, пять записей. Каждый забирает одну случайную. */
-const drops: readonly DropKind[] = ['grenades', 'bonus', 'medal', 'grenades', 'grenades'];
+/**
+ * Большой куст на газоне справа: на полторы глубины выше камня, чуть правее гребня.
+ * Бонус берётся из списка картинки.
+ */
+const props: readonly PropMark[] = [{ kind: 'bush', x: 0.72, y: 0.15 }];
+
+/** Три дома, сухое дерево, камень и куст, шесть записей. Каждый забирает одну случайную. */
+const drops: readonly DropKind[] = ['grenades', 'bonus', 'medal', 'grenades', 'grenades', 'bonus'];
 
 /**
  * Бонусы с пехоты. Восемь записей на сорок два бойца: кому не досталось — ничего.
@@ -135,7 +142,7 @@ export const picture: Picture = {
   ground: approachGround(houses),
   wall,
   houses,
-  props: [],
+  props,
   fences,
   shorts: [],
   sandbags: [],
