@@ -132,7 +132,8 @@ export class Fences {
   spray(column: number, x: number, y: number, heavy: boolean): void {
     const piece = this.pieces.find((item) => item.column === column);
     if (!piece || piece.gone) return;
-    const kind = piece.kind === 'rust' ? 'spark' : 'stone';
+    const kind =
+      piece.kind === 'rust' ? 'spark' : piece.kind === 'brick' ? 'brick' : 'stone';
     const spot = onFace(piece.hit, x, y);
     this.debris.burst(spot.x, spot.y, kind, heavy, 'wall');
     const hit = piece.hit;

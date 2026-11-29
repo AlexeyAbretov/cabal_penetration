@@ -16,7 +16,7 @@ import {
 } from './earth';
 
 /**
- * Земля 1-2. Дорога уже, чем в деревне: по бокам кирпич.
+ * Земля 1-2. Дорога уже, чем в деревне: по бокам кирпичный забор.
  * Горы те же, что на 1-1. Перед ними дальний аэродром:
  * в 1-3 он подойдёт близко, в 1-4 это уже площадка под ногами.
  * Врагов на этом слое нет.
@@ -77,10 +77,6 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
   for (const spec of doorYards) yard(pix, spec);
   stairs(pix, w, h, field, fit);
   farRocks(pix, w, h);
-  const mouth = approachEdges(h - 1, w, h);
-  const gap = Math.round(6 * fit);
-  brickBank(pix, 0, Math.round(mouth.left) - gap, h, Math.round(58 * fit));
-  brickBank(pix, Math.round(mouth.right) + gap, w, h, Math.round(64 * fit));
   return pix;
 }
 
@@ -222,27 +218,6 @@ function farRocks(pix: Pix, w: number, h: number): void {
     if (x > edges.left - 4 && x < edges.right + 4) continue;
     disc(pix, x, y, 4, 3, palette.pebble);
     pix.px(x - 1, y - 2, palette.creamLite);
-  }
-}
-
-function brickBank(pix: Pix, x0: number, x1: number, ground: number, height: number): void {
-  if (x1 - x0 < 8 || height < 8) return;
-  const course = 5;
-  const brickW = 8;
-  for (let x = x0; x < x1; x += 1) {
-    const jag = hash(x, 3) % 4;
-    const top = ground - height + jag;
-    for (let y = top; y < ground; y += 1) {
-      const row = Math.floor((y - top) / course);
-      const shift = row % 2 === 0 ? 0 : Math.floor(brickW / 2);
-      const seam = (x + shift) % brickW === 0 || (y - top) % course === 0;
-      if (seam) {
-        pix.px(x, y, palette.mortar);
-        continue;
-      }
-      const n = hash(x, row + 2);
-      pix.px(x, y, n % 6 === 0 ? palette.brickDark : n % 5 === 0 ? palette.brickLite : palette.brick);
-    }
   }
 }
 

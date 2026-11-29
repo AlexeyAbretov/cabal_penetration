@@ -251,6 +251,35 @@ def short(variant: int) -> Image.Image:
     return im
 
 
+def brick_fence(variant: int) -> Image.Image:
+    im = blank(96, 48)
+    # Кладка x 22..73, подошва y 38. Три кучи на ширине стены.
+    if variant == 0:
+        chunks = [
+            (22, 31, 8, 8, 0),
+            (30, 30, 7, 9, 2),
+            (38, 32, 9, 7, 0),
+            (47, 30, 6, 9, 0),
+            (53, 32, 8, 7, 1),
+            (61, 31, 7, 8, 0),
+            (68, 30, 6, 9, 2),
+        ]
+    else:
+        chunks = [
+            (22, 30, 7, 9, 2),
+            (29, 32, 8, 7, 0),
+            (37, 31, 6, 8, 0),
+            (44, 30, 9, 9, 1),
+            (53, 32, 7, 7, 0),
+            (60, 31, 8, 8, 2),
+            (68, 30, 6, 9, 0),
+        ]
+    for x, y, w, h, chip in chunks:
+        brick(im, x, y, w, h, chip)
+    outline(im)
+    return im
+
+
 def rust(variant: int) -> Image.Image:
     im = blank(96, 48)
     # Кладка x 14..81, подошва y 44. Короткие обломки с просветом, не вторая стенка.
@@ -281,6 +310,7 @@ def save_all() -> None:
     writers = {
         "sandbag": sandbag,
         "stone": stone,
+        "brick": brick_fence,
         "short": short,
         "rust": rust,
     }

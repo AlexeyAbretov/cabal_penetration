@@ -1,5 +1,5 @@
 /** Какой лист секции. Новая картинка выбирает свои. */
-export type FenceKind = 'stone' | 'rust';
+export type FenceKind = 'stone' | 'rust' | 'brick';
 
 /** Забор перед солдатом, по колонкам дорожки. */
 export type FenceMark = {

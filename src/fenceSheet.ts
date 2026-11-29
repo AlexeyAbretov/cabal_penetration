@@ -43,6 +43,21 @@ const sheets = {
     ],
     ruins: ['assets/fence/rust/ruin_000.png', 'assets/fence/rust/ruin_001.png'],
   },
+  brick: {
+    idle: 'assets/fence/brick/fence-brick.png',
+    frames: [
+      'assets/fence/brick/animation/frame_000.png',
+      'assets/fence/brick/animation/frame_001.png',
+      'assets/fence/brick/animation/frame_002.png',
+      'assets/fence/brick/animation/frame_003.png',
+      'assets/fence/brick/animation/frame_004.png',
+      'assets/fence/brick/animation/frame_005.png',
+      'assets/fence/brick/animation/frame_006.png',
+      'assets/fence/brick/animation/frame_007.png',
+      'assets/fence/brick/animation/frame_008.png',
+    ],
+    ruins: ['assets/fence/brick/ruin_000.png', 'assets/fence/brick/ruin_001.png'],
+  },
 } as const;
 
 /** Две раскладки кучи, чтобы длинный забор не повторял один штамп. */
@@ -55,6 +70,7 @@ export const ruinVariants = 2;
 const ink = {
   stone: { x: 22, y: 12, w: 53, h: 26 },
   rust: { x: 14, y: 11, w: 68, h: 34 },
+  brick: { x: 22, y: 9, w: 52, h: 30 },
 } as const;
 
 export function fenceInk(kind: FenceKind): { x: number; y: number; w: number; h: number } {

@@ -1,5 +1,6 @@
 import type { DropKind } from '../../../constants';
 import type { Picture } from '../../picture';
+import type { FenceMark } from '../../../types/fence';
 import type { HouseMark } from '../../../types/house';
 import type { RockMark } from '../../../types/rock';
 import type { TreeMark } from '../../../types/tree';
@@ -13,9 +14,8 @@ import { approachGround } from './approach';
  * Пустая полоска их не роняет и не валит.
  * Сухое дерево ломается как на 1-1 и роняет бонус.
  * Камень справа от дороги ломается как на 1-1: крошка, куча, бонус из списка.
- * Лестница и кирпич по бокам врисованы в землю.
+ * Лестница врисована в землю. Кирпич по бокам — лист забора перед солдатом.
  * Оранжевый крест на референсе — прицел аркады, сюда не переносится.
- * Заглушка передней стены выключена: иначе она закроет кирпич.
  */
 const houses: readonly HouseMark[] = [
   { kind: 'hut', x: 0.12, y: 0.3, w: 150, h: 112 },
@@ -23,7 +23,17 @@ const houses: readonly HouseMark[] = [
   { kind: 'ruin', x: 0.88, y: 0.48, w: 148, h: 156 },
 ];
 
-const wall = [false, false, false, false, false, false, false, false] as const;
+/** false — дыра: пуля этой колонки доходит до тела. */
+const wall = [true, true, true, false, true, true, true, true] as const;
+
+/**
+ * Забор перед солдатом. Слева и справа кирпич, как на 1-1 камень и ржавчина.
+ * Дыра в маске стены остаётся дырой.
+ */
+const fences: readonly FenceMark[] = [
+  { kind: 'brick', from: 0, to: 2 },
+  { kind: 'brick', from: 4, to: 7 },
+];
 
 /**
  * Сухое дерево слева от дороги. То же место, где оно было врисовано в землю.
@@ -126,7 +136,7 @@ export const picture: Picture = {
   wall,
   houses,
   props: [],
-  fences: [],
+  fences,
   shorts: [],
   sandbags: [],
   rails: [],
