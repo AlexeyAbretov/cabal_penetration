@@ -20,12 +20,14 @@ import {
 /**
  * Земля деревни, картинка 1-1. Не рип.
  * Дорога сходится в точку на горизонте. Крыши и кроны заходят на небо,
- * растения заполняют двор. Штакетник, жерди, бочки, печь, деревья и камень ставит бой.
+ * растения заполняют двор. Штакетник, жерди, бочки, печь, деревья и камень
+ * ставит бой.
  * Врагов на этом слое нет.
  */
 export function villageGround(houses: readonly HouseMark[]): Ground {
   return {
-    backdrop: (width, skyH, fieldH) => paintBackdrop(houses, width, skyH, fieldH),
+    backdrop: (width, skyH, fieldH) =>
+      paintBackdrop(houses, width, skyH, fieldH),
     track: paintTrack,
     at: groundAt,
     rails: railLayout,
@@ -33,7 +35,12 @@ export function villageGround(houses: readonly HouseMark[]): Ground {
 }
 
 /** Небо и поле одним листом. Кроны деревьев рисует бой, не этот лист. */
-function paintBackdrop(houses: readonly HouseMark[], w: number, skyH: number, fieldH: number): Pix {
+function paintBackdrop(
+  houses: readonly HouseMark[],
+  w: number,
+  skyH: number,
+  fieldH: number,
+): Pix {
   const pix = new Pix(w, Math.max(1, skyH + fieldH));
   if (skyH > 0) stamp(pix, paintSky(w, skyH), 0, 0);
   if (fieldH > 0) stamp(pix, paintField(houses, w, fieldH), 0, skyH);
@@ -46,7 +53,10 @@ function paintSky(w: number, h: number): Pix {
   return pix;
 }
 
-/** Земля под ногами — нижние ряды той же дороги и того же газона, без своей кромки. */
+/**
+ * Земля под ногами — нижние ряды той же дороги и того же газона, без своей
+ * кромки.
+ */
 function paintTrack(w: number, h: number, fieldH: number): Pix {
   const pix = new Pix(w, h);
   const groundH = Math.max(1, fieldH);
@@ -54,7 +64,8 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
     const gy = fieldH + y;
     const edges = roadEdges(gy, w, groundH, true);
     for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right) pix.px(x, y, dirtTone(x, gy, edges));
+      if (x >= edges.left && x <= edges.right)
+        pix.px(x, y, dirtTone(x, gy, edges));
       else pix.px(x, y, grassTone(x, gy));
     }
   }
@@ -101,7 +112,12 @@ function wornTone(x: number, y: number): number | null {
  * Тот же газон и та же дорога, что в листе картинки: посадка забора
  * перекрывает кромку спрайта этими пикселями, а не своим пятном.
  */
-function groundAt(x: number, y: number, field: Rect, track: Rect): { tone: number; dirt: boolean } {
+function groundAt(
+  x: number,
+  y: number,
+  field: Rect,
+  track: Rect,
+): { tone: number; dirt: boolean } {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   if (yi < track.y) {
@@ -150,7 +166,8 @@ function crops(pix: Pix, x: number, ground: number, fit: number): void {
   for (let i = 0; i < n; i += 1) {
     const px0 = x + i * gap;
     const h = 4 + (hash(px0, ground) % 3);
-    for (let k = 0; k < h; k += 1) pix.px(px0, ground - k, k < 2 ? palette.leafDark : palette.leaf);
+    for (let k = 0; k < h; k += 1)
+      pix.px(px0, ground - k, k < 2 ? palette.leafDark : palette.leaf);
     pix.px(px0 - 1, ground - h, palette.leafLite);
     pix.px(px0 + 1, ground - h, palette.leafLite);
     pix.px(px0, ground - h - 1, palette.leafLite);

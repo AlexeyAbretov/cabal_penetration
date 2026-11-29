@@ -31,17 +31,25 @@ export class Stage {
     this.field = layer(scene, 'field', 1);
     this.track = layer(scene, 'track', 2);
     this.hud = layer(scene, 'hud', 6);
-    this.skyImage = scene.add.image(0, 0, ensureCanvas(scene, 'band-sky')).setOrigin(0, 0);
-    this.fieldImage = scene.add.image(0, 0, ensureCanvas(scene, 'band-field')).setOrigin(0, 0);
-    this.trackImage = scene.add.image(0, 0, ensureCanvas(scene, 'band-track')).setOrigin(0, 0);
+    this.skyImage = scene.add
+      .image(0, 0, ensureCanvas(scene, 'band-sky'))
+      .setOrigin(0, 0);
+    this.fieldImage = scene.add
+      .image(0, 0, ensureCanvas(scene, 'band-field'))
+      .setOrigin(0, 0);
+    this.trackImage = scene.add
+      .image(0, 0, ensureCanvas(scene, 'band-track'))
+      .setOrigin(0, 0);
     this.sky.add(this.skyImage);
     this.field.add(this.fieldImage);
     this.track.add(this.trackImage);
     this.flat = scene.add.graphics();
     this.hudFill = scene.add.graphics();
     this.hud.add(this.hudFill);
-    // Не в контейнере поля: дети контейнера идут списком, глубина их не сортирует,
-    // а дома добавляются позже и закрыли бы крону. 1.2 — после поля (1), до замаха (1.5).
+    // Не в контейнере поля: дети контейнера идут списком, глубина их не
+    // сортирует,
+    // а дома добавляются позже и закрыли бы крону. 1.2 — после поля (1), до
+    // замаха (1.5).
     this.frontImage = scene.add
       .image(0, 0, ensureCanvas(scene, 'band-front'))
       .setOrigin(0, 0)
@@ -65,14 +73,21 @@ export class Stage {
   private paintGround(view: FrameLayout, ground: Ground): void {
     this.flat.clear();
     captureTreeWood(this.scene);
-    const backdrop = ground.backdrop(view.sky.width, view.sky.height, view.field.height);
+    const backdrop = ground.backdrop(
+      view.sky.width,
+      view.sky.height,
+      view.field.height,
+    );
     put(this.scene, this.skyImage, 'band-sky', backdrop, {
       x: 0,
       y: 0,
       width: view.sky.width,
       height: view.sky.height + view.field.height,
     });
-    this.placeFront(ground.front?.(view.sky.width, view.sky.height, view.field.height) ?? null);
+    this.placeFront(
+      ground.front?.(view.sky.width, view.sky.height, view.field.height) ??
+        null,
+    );
     this.fieldImage.setVisible(false);
     put(
       this.scene,
@@ -83,7 +98,9 @@ export class Stage {
     );
   }
 
-  /** Чужая картинка, пока у неё нет своей земли. Поле и дорожка — одна заливка. */
+  /**
+   * Чужая картинка, пока у неё нет своей земли. Поле и дорожка — одна заливка.
+   */
   private paintFlat(view: FrameLayout): void {
     this.skyImage.setVisible(false);
     this.fieldImage.setVisible(false);
@@ -95,7 +112,10 @@ export class Stage {
     fill(this.flat, view.track, palette.field);
   }
 
-  /** Крона живого дерева. Пустой лист скрывает слой, чтобы 1-2 не оставляла дерево 1-1. */
+  /**
+   * Крона живого дерева. Пустой лист скрывает слой, чтобы 1-2 не оставляла
+   * дерево 1-1.
+   */
   private placeFront(pix: Pix | null): void {
     const box = pix ? cropOpaque(pix) : null;
     if (!box) {
@@ -126,17 +146,29 @@ function put(
   image.setVisible(true);
 }
 
-function paint(graphics: Phaser.GameObjects.Graphics, rect: Rect, color: number): void {
+function paint(
+  graphics: Phaser.GameObjects.Graphics,
+  rect: Rect,
+  color: number,
+): void {
   graphics.clear();
   fill(graphics, rect, color);
 }
 
-function fill(graphics: Phaser.GameObjects.Graphics, rect: Rect, color: number): void {
+function fill(
+  graphics: Phaser.GameObjects.Graphics,
+  rect: Rect,
+  color: number,
+): void {
   graphics.fillStyle(color, 1);
   graphics.fillRect(rect.x, rect.y, rect.width, rect.height);
 }
 
-function layer(scene: Phaser.Scene, name: string, depth: number): Phaser.GameObjects.Container {
+function layer(
+  scene: Phaser.Scene,
+  name: string,
+  depth: number,
+): Phaser.GameObjects.Container {
   const band = scene.add.container(0, 0);
   band.name = name;
   band.setDepth(depth);

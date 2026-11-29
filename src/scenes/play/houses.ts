@@ -3,11 +3,22 @@ import type { GroundAt } from '../../campaign/ground';
 import { grenade, house as houseStats, palette } from '../../constants';
 import { readNum, readRecord, type HpPhase } from '../../keep';
 import type { HouseMark } from '../../types/house';
-import { circleHitsRect, crossHitsSolid, rectsOverlap, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  crossHitsSolid,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { belowHorizon, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from './blit';
-import { buildingBox, drawBuilding, drawScrap, facadeBands, scrapHeight } from './buildings';
+import {
+  buildingBox,
+  drawBuilding,
+  drawScrap,
+  facadeBands,
+  scrapHeight,
+} from './buildings';
 import { Debris, onFace, type DebrisKind } from './debris';
 import { paintSeat } from './seat';
 import { Pix } from './pix';
@@ -52,11 +63,17 @@ type Puff = {
   right: number;
 };
 
-const dustTones = [palette.cream, palette.wallLite, palette.mortar, palette.pebble] as const;
+const dustTones = [
+  palette.cream,
+  palette.wallLite,
+  palette.mortar,
+  palette.pebble,
+] as const;
 
 /**
  * Дома картинки. Очередь колет, четыре гранаты роняют.
- * Обрушение от игрока берёт один бонус из списка картинки. Пустая полоска дом не трогает и бонус не даёт.
+ * Обрушение от игрока берёт один бонус из списка картинки. Пустая полоска дом
+ * не трогает и бонус не даёт.
  * Попадание сыплет ошметками с места удара. Обрушение сыплет гуще.
  * Падение: тряска и уход фасада под землю. Клубы пыли — только у цоколя лома.
  * Лом остаётся, с кучи идут дым и огонь. Уцелевший дом по пустой полоске стоит.
@@ -86,7 +103,8 @@ export class Houses {
     this.at = at;
     this.debris = debris;
     this.onBreak = onBreak;
-    // Выше контейнера поля (дома), ниже кроны живого дерева. Пыль чуть над посадкой.
+    // Выше контейнера поля (дома), ниже кроны живого дерева. Пыль чуть над
+    // посадкой.
     this.seatGfx = scene.add.graphics().setDepth(1.1);
     this.dustGfx = scene.add.graphics().setDepth(1.16);
     this.fire = new RuinFire(scene, 1.18);
@@ -94,8 +112,14 @@ export class Houses {
     this.houses = marks.map((mark, index) => {
       const key = ensureCanvas(scene, `house-${index}`);
       const scrapKey = ensureCanvas(scene, `house-scrap-${index}`);
-      const image = scene.add.image(0, 0, key).setOrigin(0.5, 1).setVisible(false);
-      const scrap = scene.add.image(0, 0, scrapKey).setOrigin(0.5, 1).setVisible(false);
+      const image = scene.add
+        .image(0, 0, key)
+        .setOrigin(0.5, 1)
+        .setVisible(false);
+      const scrap = scene.add
+        .image(0, 0, scrapKey)
+        .setOrigin(0.5, 1)
+        .setVisible(false);
       const root = scene.add.container(0, 0);
       root.add(scrap);
       root.add(image);
@@ -127,11 +151,15 @@ export class Houses {
   note(): HpPhase[] {
     return this.houses.map((house) => ({
       hp: house.hp,
-      phase: house.phase === 'down' ? 'down' : house.phase === 'up' ? 'up' : 'scrap',
+      phase:
+        house.phase === 'down' ? 'down' : house.phase === 'up' ? 'up' : 'scrap',
     }));
   }
 
-  /** Фаза и жизни. Обрушение, которое уже началось, встаёт кучей: бонус с него уже взят. */
+  /**
+   * Фаза и жизни. Обрушение, которое уже началось, встаёт кучей: бонус с него
+   * уже взят.
+   */
   recall(data: unknown): void {
     if (!Array.isArray(data)) return;
     data.forEach((item, index) => {
@@ -166,14 +194,19 @@ export class Houses {
       if (house.phase === 'down') continue;
       const box = buildingBox(house.mark.w, house.mark.h, house.mark.y, field);
       const resized = box.w !== house.w || box.h !== house.h;
-      house.root.setPosition(field.x + house.mark.x * field.width, field.y + belowHorizon(house.mark.y, field));
+      house.root.setPosition(
+        field.x + house.mark.x * field.width,
+        field.y + belowHorizon(house.mark.y, field),
+      );
       if (resized) {
         house.w = box.w;
         house.h = box.h;
       }
-      if (house.phase === 'up' && (resized || !house.image.visible)) this.paintStanding(house);
+      if (house.phase === 'up' && (resized || !house.image.visible))
+        this.paintStanding(house);
       if (house.phase === 'collapse' && resized) this.paintStanding(house);
-      if ((house.phase === 'collapse' || house.phase === 'scrap') && resized) this.paintScrap(house);
+      if ((house.phase === 'collapse' || house.phase === 'scrap') && resized)
+        this.paintScrap(house);
       if (house.phase === 'collapse' && house.art) this.sink(house);
       if (house.phase === 'scrap') {
         house.image.setVisible(false);
@@ -201,36 +234,53 @@ export class Houses {
     this.fire.step(delta);
   }
 
-  /** Квадрат креста колет фасад, в который попал, и сыплет крошкой с точки удара. */
+  /**
+   * Квадрат креста колет фасад, в который попал, и сыплет крошкой с точки
+   * удара.
+   */
   hit(box: HitBox, amount: number): void {
     const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     for (const house of this.houses) {
       if (house.phase !== 'up' || house.w < 1) continue;
       const face = facade(house);
-      const hit =
-        house.mask
-          ? crossHitsSolid(box, face, (x, y) => houseOpaque(house, x, y))
-          : rectsOverlap(box, face);
+      const hit = house.mask
+        ? crossHitsSolid(box, face, (x, y) => houseOpaque(house, x, y))
+        : rectsOverlap(box, face);
       if (!hit) continue;
       this.wound(house, amount, at.x, at.y, false);
     }
   }
 
-  /** Стоящий фасад закрывает пехоту за собой только плотным пикселем. Лом уже не прячет. */
+  /**
+   * Стоящий фасад закрывает пехоту за собой только плотным пикселем. Лом уже не
+   * прячет.
+   */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const house of this.houses) {
       if (house.phase !== 'up' || house.w < 1 || !house.mask) continue;
       const box = facade(house);
-      out.push({ box, sole: box.bottom, opaque: (x, y) => houseOpaque(house, x, y) });
+      out.push({
+        box,
+        sole: box.bottom,
+        opaque: (x, y) => houseOpaque(house, x, y),
+      });
     }
     return out;
   }
 
-  /** Разрыв снимает долю жизни, если фасад входит в круг. Четыре таких доли роняют дом. */
+  /**
+   * Разрыв снимает долю жизни, если фасад входит в круг. Четыре таких доли
+   * роняют дом.
+   */
   blast(x: number, y: number): void {
     for (const house of this.houses) {
-      if (house.phase !== 'up' || house.w < 1 || !circleHitsRect(x, y, grenade.blastRadius, facade(house))) continue;
+      if (
+        house.phase !== 'up' ||
+        house.w < 1 ||
+        !circleHitsRect(x, y, grenade.blastRadius, facade(house))
+      )
+        continue;
       this.wound(house, grenade.propHits, x, y, true);
     }
   }
@@ -240,16 +290,29 @@ export class Houses {
     gfx.clear();
     for (const puff of this.puffs) {
       const age = 1 - puff.life / puff.max;
-      const alpha = age < 0.12 ? (age / 0.12) * 0.94 : age > 0.55 ? ((1 - age) / 0.45) * 0.94 : 0.94;
+      const alpha =
+        age < 0.12
+          ? (age / 0.12) * 0.94
+          : age > 0.55
+            ? ((1 - age) / 0.45) * 0.94
+            : 0.94;
       if (alpha <= 0) continue;
-      drawCloud(gfx, puff.x, puff.y, puff.r * (0.72 + age * 0.38), puff.tone, alpha);
+      drawCloud(
+        gfx,
+        puff.x,
+        puff.y,
+        puff.r * (0.72 + age * 0.38),
+        puff.tone,
+        alpha,
+      );
     }
     this.fire.draw();
   }
 
   /**
    * Прямую подошву закрывает та же земля, что под фасадом.
-   * На падении и уходе под землю посадка уходит: клочья не едут с домом и не закрывают пыль.
+   * На падении и уходе под землю посадка уходит: клочья не едут с домом и не
+   * закрывают пыль.
    */
   private paintSeats(view: FrameLayout): void {
     this.seatGfx.clear();
@@ -292,7 +355,13 @@ export class Houses {
     this.refreshSeats();
   }
 
-  private wound(house: House, amount: number, x: number, y: number, heavy: boolean): void {
+  private wound(
+    house: House,
+    amount: number,
+    x: number,
+    y: number,
+    heavy: boolean,
+  ): void {
     if (house.phase !== 'up' || amount <= 0) return;
     house.hp -= amount;
     house.flash = 80;
@@ -308,11 +377,26 @@ export class Houses {
     this.paintStanding(house);
   }
 
-  /** Крошка с того места фасада, куда пришёлся удар. Обрушение сыплет ещё с крыши, стены и цоколя. */
-  private spray(house: House, x: number, y: number, heavy: boolean, collapse: boolean): void {
+  /**
+   * Крошка с того места фасада, куда пришёлся удар. Обрушение сыплет ещё с
+   * крыши, стены и цоколя.
+   */
+  private spray(
+    house: House,
+    x: number,
+    y: number,
+    heavy: boolean,
+    collapse: boolean,
+  ): void {
     const face = facade(house);
     const spot = onFace(face, x, y);
-    this.debris.burst(spot.x, spot.y, chipOf(house, spot.y), heavy || collapse, 'field');
+    this.debris.burst(
+      spot.x,
+      spot.y,
+      chipOf(house, spot.y),
+      heavy || collapse,
+      'field',
+    );
     if (!collapse) return;
     const mid = (face.left + face.right) / 2;
     for (const along of [0.18, 0.5, 0.88]) {
@@ -351,7 +435,9 @@ export class Houses {
     const amp = Math.max(1, Math.round(house.w * 0.018));
     const fade = 1 - easeIn(t);
     house.image.x = Math.round(Math.sin(house.clock * 0.046) * amp * fade);
-    house.image.y = Math.round(Math.sin(house.clock * 0.037) * Math.max(1, amp * 0.5) * fade);
+    house.image.y = Math.round(
+      Math.sin(house.clock * 0.037) * Math.max(1, amp * 0.5) * fade,
+    );
     this.sink(house);
     while (house.dust >= 100) {
       house.dust -= 100;
@@ -371,7 +457,12 @@ export class Houses {
   /** Гребень кучи. Пламя стоит здесь, дым уходит вверх. */
   private ignite(house: House): void {
     const pile = scrapHeight(house.h);
-    this.fire.light(house.id, house.root.x, house.root.y - pile * 0.56, Math.max(16, house.w * 0.46));
+    this.fire.light(
+      house.id,
+      house.root.x,
+      house.root.y - pile * 0.56,
+      Math.max(16, house.w * 0.46),
+    );
   }
 
   private sink(house: House): void {
@@ -405,9 +496,13 @@ export class Houses {
     const count = Math.max(3, Math.round(house.w / 48));
     const spanX = band.right - band.left;
     for (let i = 0; i < count; i += 1) {
-      const r = Math.max(8, Math.round(house.w * (0.08 + Math.random() * 0.04)));
+      const r = Math.max(
+        8,
+        Math.round(house.w * (0.08 + Math.random() * 0.04)),
+      );
       const inset = Math.min(r * 0.4, spanX * 0.15);
-      const ox = band.left + inset + Math.random() * Math.max(0, spanX - inset * 2);
+      const ox =
+        band.left + inset + Math.random() * Math.max(0, spanX - inset * 2);
       const oy = band.bottom - r * 0.22;
       const life = 460 + Math.random() * 180;
       this.puffs.push({
@@ -445,7 +540,10 @@ export class Houses {
   }
 }
 
-/** Черепица с крыши, штукатурка со стены, кирпич с цоколя. Руина — кирпич, синяя дверь — искры. */
+/**
+ * Черепица с крыши, штукатурка со стены, кирпич с цоколя. Руина — кирпич, синяя
+ * дверь — искры.
+ */
 function chipOf(house: House, y: number): DebrisKind {
   const kind = house.mark.kind;
   if (kind === 'gate') return 'spark';
@@ -466,7 +564,10 @@ function houseOpaque(house: House, x: number, y: number): boolean {
   return mask[ly * house.w + lx] === 1;
 }
 
-/** Плотный пиксель и его соседи. Шов кладки пехоту не показывает, пустой край стены — показывает. */
+/**
+ * Плотный пиксель и его соседи. Шов кладки пехоту не показывает, пустой край
+ * стены — показывает.
+ */
 function shade(pix: Pix): Uint8Array {
   const mask = new Uint8Array(pix.w * pix.h);
   const src = pix.data;
@@ -500,8 +601,14 @@ function facade(house: House): HitBox {
   };
 }
 
-/** Подошва лома. Центры клубов стоят здесь, сами шары поднимаются над цоколем. */
-function plinthBand(house: House): { left: number; right: number; bottom: number } {
+/**
+ * Подошва лома. Центры клубов стоят здесь, сами шары поднимаются над цоколем.
+ */
+function plinthBand(house: House): {
+  left: number;
+  right: number;
+  bottom: number;
+} {
   return {
     left: house.root.x - house.w / 2,
     right: house.root.x + house.w / 2,
@@ -552,7 +659,8 @@ function drawCloud(
     [0, -r * 0.48, 0.52, palette.wallLite],
     [-r * 0.16, -r * 0.52, 0.3, palette.creamLite],
   ];
-  for (const [dx, dy, scale, color] of lobes) fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  for (const [dx, dy, scale, color] of lobes)
+    fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
 }
 
 function fillDisc(

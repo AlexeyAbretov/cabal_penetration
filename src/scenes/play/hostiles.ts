@@ -2,7 +2,12 @@ import Phaser from 'phaser';
 import type { FlightArrival, FlightBlock, HitBox } from '../../combat';
 import type { Cover } from '../../cover';
 import type { Picture } from '../../campaign/picture';
-import { riderCount, scaleHurt, scaleWave, type Difficulty } from '../../difficulty';
+import {
+  riderCount,
+  scaleHurt,
+  scaleWave,
+  type Difficulty,
+} from '../../difficulty';
 import { gameRuntime } from '../../runtime';
 import { isInfantry, isPack, waveQuota } from '../../wave';
 import type { DropKind } from '../../constants';
@@ -110,7 +115,13 @@ class WaveHostiles extends Hostiles {
       hp,
       riders,
     );
-    this.infantry = new Infantry(scene, wave.filter(isInfantry), sparks, onKill, hp);
+    this.infantry = new Infantry(
+      scene,
+      wave.filter(isInfantry),
+      sparks,
+      onKill,
+      hp,
+    );
   }
 
   quota(): number {
@@ -139,7 +150,10 @@ class WaveHostiles extends Hostiles {
     columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
-    return [...this.enemies.arrive(delta, view, columns, blocks), ...this.infantry.arrive(delta, view, columns, blocks)];
+    return [
+      ...this.enemies.arrive(delta, view, columns, blocks),
+      ...this.infantry.arrive(delta, view, columns, blocks),
+    ];
   }
 
   hit(box: HitBox, amount: number, covers: readonly Cover[]): void {

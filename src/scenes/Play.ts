@@ -1,11 +1,50 @@
 import Phaser from 'phaser';
-import { afterPicture, marchFrom, marchPicture, openMarch, restartLevel, type March } from '../campaign/march';
+import {
+  afterPicture,
+  marchFrom,
+  marchPicture,
+  openMarch,
+  restartLevel,
+  type March,
+} from '../campaign/march';
 import { readKeep, storeFresh, storeKeep, type Keep } from '../keep';
 import { route } from '../campaign/route';
 import { difficultyById } from '../difficulty';
 import { bonusList, breakableCount, type Picture } from '../campaign/picture';
-import { circleHitsRect, hitBox, resolveColumnHit, type FlightBlock, type HitBox } from '../combat';
-import { bonus, cssColor, fivek, grenade, grenadeBoom, grenadeDrop, grenadeFly, grenadeThrow, gunFire, hitFlash, hud, medal, palette, pickup, plaqueDrop, rapidDrop, rapidFire, shotgunFire, spreadDrop, star, starDrop, tenk, ton, weapons, type DropKind } from '../constants';
+import {
+  circleHitsRect,
+  hitBox,
+  resolveColumnHit,
+  type FlightBlock,
+  type HitBox,
+} from '../combat';
+import {
+  bonus,
+  cssColor,
+  fivek,
+  grenade,
+  grenadeBoom,
+  grenadeDrop,
+  grenadeFly,
+  grenadeThrow,
+  gunFire,
+  hitFlash,
+  hud,
+  medal,
+  palette,
+  pickup,
+  plaqueDrop,
+  rapidDrop,
+  rapidFire,
+  shotgunFire,
+  spreadDrop,
+  star,
+  starDrop,
+  tenk,
+  ton,
+  weapons,
+  type DropKind,
+} from '../constants';
 import type { FenceKind, FenceMark } from '../types/fence';
 import { infantryLooks } from '../infantrySheet';
 import type { Cover } from '../cover';
@@ -42,7 +81,11 @@ import { Rails } from './play/rails';
 import { Sandbags } from './play/sandbag';
 import { ShortFences } from './play/shortFence';
 import { Trees } from './play/trees';
-import { registerSoldierAnims, soldierSheet, soldierSheetReady } from '../soldierSheet';
+import {
+  registerSoldierAnims,
+  soldierSheet,
+  soldierSheetReady,
+} from '../soldierSheet';
 import { soldierDead, soldierDeath } from '../soldierDeath';
 import { Soldier } from './play/soldier';
 import { Sparks } from './play/sparks';
@@ -51,16 +94,29 @@ import { FrontWall } from './play/wall';
 
 /**
  * Картинка из маршрута. Гранаты, счёт и жизни приходят с захода, ствол — нет.
- * Куст, ящик, короткий кирпич, мешки, заборы у дороги, бочки, печь, камень, деревья и секции штакетника роняют на дорожку пачку, ствол или звезду. Подбор телом.
- * Дерево колет очередь, граната валит сразу. Щепки с места удара, у живого ещё листья и куча по ширине кроны. Ствол не пропадает: пень на месте ствола, крона лежит рядом, сторона падения зеркалится.
- * Дом колет очередь и четыре гранаты. Попадание сыплет ошметками с места удара. На четвёртой он трясётся и уходит в землю, пыль стоит у цоколя лома, лом остаётся. Обрушение от игрока берёт бонус из списка картинки. Пустая полоска дом не трогает и бонус не даёт.
- * Печь колет очередь и четыре гранаты, как дом: кирпич с места удара, тряска, уход в землю, пыль у подошвы, лом остаётся. Прямой низ закрывает газон.
- * Камень колет очередь, граната разбивает сразу. Крошка с места удара. Куча руин остаётся. Прямой низ закрывает газон.
- * Удар — прямоугольник креста: частый уже, широкий шире и ниже, и больнее. Оба держат десять секунд и сгорают на конце сцены.
- * Танк-прямоугольник ест полоску. Очки за него и за крупные объекты выше, чем за зелёного.
- * Глубина сзади вперёд: небо и дома, крона живого дерева, замах, дорожка, кусты и ящики, зелёные и танк,
+ * Куст, ящик, короткий кирпич, мешки, заборы у дороги, бочки, печь, камень,
+ * деревья и секции штакетника роняют на дорожку пачку, ствол или звезду.
+ * Подбор телом.
+ * Дерево колет очередь, граната валит сразу. Щепки с места удара, у живого ещё
+ * листья и куча по ширине кроны. Ствол не пропадает: пень на месте ствола,
+ * крона лежит рядом, сторона падения зеркалится.
+ * Дом колет очередь и четыре гранаты. Попадание сыплет ошметками с места
+ * удара. На четвёртой он трясётся и уходит в землю, пыль стоит у цоколя лома,
+ * лом остаётся. Обрушение от игрока берёт бонус из списка картинки. Пустая
+ * полоска дом не трогает и бонус не даёт.
+ * Печь колет очередь и четыре гранаты, как дом: кирпич с места удара, тряска,
+ * уход в землю, пыль у подошвы, лом остаётся. Прямой низ закрывает газон.
+ * Камень колет очередь, граната разбивает сразу. Крошка с места удара. Куча
+ * руин остаётся. Прямой низ закрывает газон.
+ * Удар — прямоугольник креста: частый уже, широкий шире и ниже, и больнее. Оба
+ * держат десять секунд и сгорают на конце сцены.
+ * Танк-прямоугольник ест полоску. Очки за него и за крупные объекты выше, чем
+ * за зелёного.
+ * Глубина сзади вперёд: небо и дома, крона живого дерева, замах, дорожка,
+ * кусты и ящики, зелёные и танк,
  * стена, дроп, солдат, очередь, прицел, рамка.
- * Обновление страницы возвращает этот бой из вкладки. Закрытая вкладка его забывает.
+ * Обновление страницы возвращает этот бой из вкладки. Закрытая вкладка его
+ * забывает.
  */
 export class Play extends Phaser.Scene {
   private view!: FrameLayout;
@@ -89,7 +145,10 @@ export class Play extends Phaser.Scene {
   private debris!: Debris;
   private battleGfx!: Phaser.GameObjects.Graphics;
   private paused = false;
-  /** Слушатели окна сняты вместе со сценой. Иначе пауза после смены картинки бьёт в старый бой. */
+  /**
+   * Слушатели окна сняты вместе со сценой. Иначе пауза после смены картинки
+   * бьёт в старый бой.
+   */
   private windowBound = false;
   /** Подсказка по кнопкам. Бой стоит, меню паузы под ней не снимается. */
   private helpOpen = false;
@@ -111,9 +170,15 @@ export class Play extends Phaser.Scene {
   private rangeSpreadKey?: Phaser.Input.Keyboard.Key;
   private picture!: Picture;
   private bag!: DropBag;
-  /** Полная запись вкладки. Пусто, если картинка только что сменилась или сохранения нет. */
+  /**
+   * Полная запись вкладки. Пусто, если картинка только что сменилась или
+   * сохранения нет.
+   */
   private kept: Keep | null = null;
-  /** Победа уже была на экране. finish ставит её после раскладки, иначе он выходит сразу. */
+  /**
+   * Победа уже была на экране. finish ставит её после раскладки, иначе он
+   * выходит сразу.
+   */
   private resumeClear = false;
   private wantHelp = false;
   /** Объекты боя уже есть, запись можно снять. */
@@ -131,24 +196,36 @@ export class Play extends Phaser.Scene {
     for (const look of infantryLooks) {
       if (!this.textures.exists(look.key)) this.load.image(look.key, look.url);
     }
-    if (!this.textures.exists(treeWoodAsset.key)) this.load.image(treeWoodAsset.key, treeWoodAsset.url);
-    if (!this.textures.exists(treeBrokenAsset.key)) this.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
-    if (!this.textures.exists(hudIcons.heart)) this.load.image(hudIcons.heart, hudIcons.heartUrl);
-    if (!this.textures.exists(hudIcons.grenade)) this.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
-    if (!this.textures.exists(touchGrenade.key)) this.load.image(touchGrenade.key, touchGrenade.url);
-    if (!this.textures.exists(grenadeFly.key)) this.load.image(grenadeFly.key, grenadeFly.url);
-    if (!this.textures.exists(grenadeDrop.key)) this.load.image(grenadeDrop.key, grenadeDrop.url);
-    if (!this.textures.exists(spreadDrop.key)) this.load.image(spreadDrop.key, spreadDrop.url);
-    if (!this.textures.exists(rapidDrop.key)) this.load.image(rapidDrop.key, rapidDrop.url);
-    if (!this.textures.exists(starDrop.key)) this.load.image(starDrop.key, starDrop.url);
-    if (!this.textures.exists(plaqueDrop.key)) this.load.image(plaqueDrop.key, plaqueDrop.url);
+    if (!this.textures.exists(treeWoodAsset.key))
+      this.load.image(treeWoodAsset.key, treeWoodAsset.url);
+    if (!this.textures.exists(treeBrokenAsset.key))
+      this.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
+    if (!this.textures.exists(hudIcons.heart))
+      this.load.image(hudIcons.heart, hudIcons.heartUrl);
+    if (!this.textures.exists(hudIcons.grenade))
+      this.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
+    if (!this.textures.exists(touchGrenade.key))
+      this.load.image(touchGrenade.key, touchGrenade.url);
+    if (!this.textures.exists(grenadeFly.key))
+      this.load.image(grenadeFly.key, grenadeFly.url);
+    if (!this.textures.exists(grenadeDrop.key))
+      this.load.image(grenadeDrop.key, grenadeDrop.url);
+    if (!this.textures.exists(spreadDrop.key))
+      this.load.image(spreadDrop.key, spreadDrop.url);
+    if (!this.textures.exists(rapidDrop.key))
+      this.load.image(rapidDrop.key, rapidDrop.url);
+    if (!this.textures.exists(starDrop.key))
+      this.load.image(starDrop.key, starDrop.url);
+    if (!this.textures.exists(plaqueDrop.key))
+      this.load.image(plaqueDrop.key, plaqueDrop.url);
     if (!this.textures.exists(soldierDeath.key)) {
       this.load.spritesheet(soldierDeath.key, soldierDeath.url, {
         frameWidth: soldierDeath.frameWidth,
         frameHeight: soldierDeath.frameHeight,
       });
     }
-    if (!this.textures.exists(soldierDead.key)) this.load.image(soldierDead.key, soldierDead.url);
+    if (!this.textures.exists(soldierDead.key))
+      this.load.image(soldierDead.key, soldierDead.url);
     if (!this.textures.exists(hitFlash.key)) {
       this.load.spritesheet(hitFlash.key, hitFlash.url, {
         frameWidth: hitFlash.frameWidth,
@@ -159,18 +236,27 @@ export class Play extends Phaser.Scene {
     loadFenceSheets(this, fenceKinds(this.picture.fences));
     if (this.picture.shorts.length > 0) loadShortFence(this);
     if (this.picture.sandbags.length > 0) loadSandbag(this);
-    if (!this.cache.audio.exists(gunFire.key)) this.load.audio(gunFire.key, gunFire.url);
-    if (!this.cache.audio.exists(rapidFire.key)) this.load.audio(rapidFire.key, rapidFire.url);
-    if (!this.cache.audio.exists(shotgunFire.key)) this.load.audio(shotgunFire.key, shotgunFire.url);
-    if (!this.cache.audio.exists(grenadeThrow.key)) this.load.audio(grenadeThrow.key, grenadeThrow.url);
-    if (!this.cache.audio.exists(grenadeBoom.key)) this.load.audio(grenadeBoom.key, grenadeBoom.url);
+    if (!this.cache.audio.exists(gunFire.key))
+      this.load.audio(gunFire.key, gunFire.url);
+    if (!this.cache.audio.exists(rapidFire.key))
+      this.load.audio(rapidFire.key, rapidFire.url);
+    if (!this.cache.audio.exists(shotgunFire.key))
+      this.load.audio(shotgunFire.key, shotgunFire.url);
+    if (!this.cache.audio.exists(grenadeThrow.key))
+      this.load.audio(grenadeThrow.key, grenadeThrow.url);
+    if (!this.cache.audio.exists(grenadeBoom.key))
+      this.load.audio(grenadeBoom.key, grenadeBoom.url);
   }
 
   init(data?: object): void {
     const handoff = isMarch(data);
     const kept = handoff ? null : readKeep();
     this.kept = kept && !kept.fresh ? kept : null;
-    this.march = handoff ? marchFrom(data) : kept ? kept.march : marchFrom(data);
+    this.march = handoff
+      ? marchFrom(data)
+      : kept
+        ? kept.march
+        : marchFrom(data);
     const runtime = gameRuntime();
     if (runtime.skipDifficultyMenu && !difficultyById(this.march.difficulty)) {
       this.march = { ...this.march, difficulty: runtime.defaultDifficulty };
@@ -184,7 +270,11 @@ export class Play extends Phaser.Scene {
     else this.choosing = difficultyById(this.march.difficulty) ? null : 'start';
     this.paused = this.kept !== null && dead === null && this.kept.paused;
     this.helpOpen = false;
-    this.wantHelp = this.kept !== null && this.kept.help && dead === null && this.choosing !== 'start';
+    this.wantHelp =
+      this.kept !== null &&
+      this.kept.help &&
+      dead === null &&
+      this.choosing !== 'start';
     this.cleared = false;
     this.resumeClear = this.kept !== null && dead === null && this.kept.cleared;
     this.clearWait = this.kept && !this.resumeClear ? this.kept.clearWait : 0;
@@ -242,8 +332,15 @@ export class Play extends Phaser.Scene {
     this.grenades.setStock(this.march.grenades);
     this.hud.setGrenades(this.grenades.count());
     this.drops = new Drops(this, this.sparks, (kind) => this.takeDrop(kind));
-    const opened = frameLayout(Math.floor(this.scale.gameSize.width), Math.floor(this.scale.gameSize.height)).field;
-    this.bag = new DropBag(bonusList(this.picture, opened), breakableCount(this.picture, opened), this.picture.id);
+    const opened = frameLayout(
+      Math.floor(this.scale.gameSize.width),
+      Math.floor(this.scale.gameSize.height),
+    ).field;
+    this.bag = new DropBag(
+      bonusList(this.picture, opened),
+      breakableCount(this.picture, opened),
+      this.picture.id,
+    );
     const scatter = (score: number, rx: number, ry: number): void => {
       this.hud.addScore(score);
       this.drops.spawn(this.bag.take(), rx, ry);
@@ -251,15 +348,41 @@ export class Play extends Phaser.Scene {
     this.props = new Props(this, this.picture.props, this.sparks, scatter);
     const earth = this.picture.ground?.at ?? plainAt;
     if (this.picture.shorts.length > 0) registerShortFenceAnim(this);
-    this.shorts = new ShortFences(this, this.picture.shorts, this.debris, scatter, earth);
-    if (this.picture.sandbags.length > 0) registerSandbagAnim(this);
-    this.bags = new Sandbags(this, this.picture.sandbags, this.debris, scatter, earth);
-    this.rails = new Rails(this, this.picture.rails, this.stage.field, scatter, (width, height) =>
-      this.stage.railLayout(width, height),
+    this.shorts = new ShortFences(
+      this,
+      this.picture.shorts,
+      this.debris,
+      scatter,
+      earth,
     );
-    this.barrels = new Barrels(this, this.picture.barrels, this.stage.field, scatter);
+    if (this.picture.sandbags.length > 0) registerSandbagAnim(this);
+    this.bags = new Sandbags(
+      this,
+      this.picture.sandbags,
+      this.debris,
+      scatter,
+      earth,
+    );
+    this.rails = new Rails(
+      this,
+      this.picture.rails,
+      this.stage.field,
+      scatter,
+      (width, height) => this.stage.railLayout(width, height),
+    );
+    this.barrels = new Barrels(
+      this,
+      this.picture.barrels,
+      this.stage.field,
+      scatter,
+    );
     this.trees = new Trees(this, this.picture.trees, scatter);
-    this.pickets = new Pickets(this, this.picture.pickets, this.stage.field, scatter);
+    this.pickets = new Pickets(
+      this,
+      this.picture.pickets,
+      this.stage.field,
+      scatter,
+    );
     const difficulty = difficultyById(this.march.difficulty);
     const hostileMount = openHostiles(
       this,
@@ -271,11 +394,36 @@ export class Play extends Phaser.Scene {
     );
     this.hostiles = hostileMount.layer;
     this.enemyStrike = hostileMount.strike;
-    this.houses = new Houses(this, this.picture.houses, this.stage.field, earth, this.debris, scatter);
-    this.kilns = new Kilns(this, this.picture.kilns, earth, this.debris, scatter);
-    this.rocks = new Rocks(this, this.picture.rocks, earth, this.debris, scatter);
+    this.houses = new Houses(
+      this,
+      this.picture.houses,
+      this.stage.field,
+      earth,
+      this.debris,
+      scatter,
+    );
+    this.kilns = new Kilns(
+      this,
+      this.picture.kilns,
+      earth,
+      this.debris,
+      scatter,
+    );
+    this.rocks = new Rocks(
+      this,
+      this.picture.rocks,
+      earth,
+      this.debris,
+      scatter,
+    );
     registerFenceAnims(this, fenceKinds(this.picture.fences));
-    this.fences = new Fences(this, this.picture.fences, this.picture.wall, this.debris, earth);
+    this.fences = new Fences(
+      this,
+      this.picture.fences,
+      this.picture.wall,
+      this.debris,
+      earth,
+    );
     this.grenades.onLand((x, y) => {
       if (this.cleared) return;
       this.hostiles.blast(x, y, this.covers());
@@ -295,7 +443,9 @@ export class Play extends Phaser.Scene {
     if (gameRuntime().withoutEnemies) {
       const keyboard = this.input.keyboard;
       if (keyboard) {
-        this.rangeSpreadKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
+        this.rangeSpreadKey = keyboard.addKey(
+          Phaser.Input.Keyboard.KeyCodes.ONE,
+        );
         keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.ONE);
       }
     }
@@ -307,7 +457,9 @@ export class Play extends Phaser.Scene {
     this.layout();
     if (!this.kept) {
       // Центр секции, не стык. Стык у дыры читается как «стою в проломе».
-      this.soldier.standInColumn(Math.min(4, Math.max(0, this.picture.wall.length - 1)));
+      this.soldier.standInColumn(
+        Math.min(4, Math.max(0, this.picture.wall.length - 1)),
+      );
       this.placeSoldier();
     }
     this.openHold();
@@ -318,7 +470,8 @@ export class Play extends Phaser.Scene {
   }
 
   /**
-   * Лист необязателен. Нет файла или размер не контракт — остаётся прямоугольник,
+   * Лист необязателен. Нет файла или размер не контракт — остаётся
+   * прямоугольник,
    * загрузчик Phaser при этом не ругается на пустой путь.
    */
   private async attachSoldierSheet(): Promise<void> {
@@ -339,7 +492,9 @@ export class Play extends Phaser.Scene {
       frameWidth: soldierSheet.frameWidth,
       frameHeight: soldierSheet.frameHeight,
     });
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.mountSoldierSheet());
+    this.load.once(Phaser.Loader.Events.COMPLETE, () =>
+      this.mountSoldierSheet(),
+    );
     this.load.start();
   }
 
@@ -349,7 +504,10 @@ export class Play extends Phaser.Scene {
       const source = this.textures.get(soldierSheet.key).getSourceImage();
       const width = soldierSheet.frameWidth * soldierSheet.columns;
       const height = soldierSheet.frameHeight * soldierSheet.rows;
-      console.warn(`Лист солдата ${source.width}×${source.height}, контракт ${width}×${height}.`);
+      console.warn(
+        `Лист солдата ${source.width}×${source.height},`,
+        `контракт ${width}×${height}.`,
+      );
       return;
     }
     registerSoldierAnims(this);
@@ -367,7 +525,13 @@ export class Play extends Phaser.Scene {
     }
     this.keepStep(delta);
     const helpPressed = this.controls.helpPressed();
-    if (helpPressed && !this.down && this.clearWait <= 0 && !this.cleared && this.choosing !== 'start') {
+    if (
+      helpPressed &&
+      !this.down &&
+      this.clearWait <= 0 &&
+      !this.cleared &&
+      this.choosing !== 'start'
+    ) {
       this.setHelp(!this.helpOpen);
     }
     if (this.choosing) {
@@ -388,7 +552,11 @@ export class Play extends Phaser.Scene {
       this.drawBattle();
       return;
     }
-    if (this.controls.escPressed() && !this.down && (this.paused || this.clearWait <= 0)) {
+    if (
+      this.controls.escPressed() &&
+      !this.down &&
+      (this.paused || this.clearWait <= 0)
+    ) {
       if (this.helpOpen) this.setHelp(false);
       else this.setPaused(!this.paused);
     }
@@ -412,29 +580,44 @@ export class Play extends Phaser.Scene {
       if (input.grenadePressed) this.throwGrenade();
       if (this.soldier.tryRoll(input)) this.gun.interrupt(input.firing);
       if (this.soldier.rolling) this.soldier.advanceRoll(step);
-      else this.soldier.step(step, input, input.firing && this.gun.acceptsTrigger(), this.aim.x, this.aim.y);
+      else
+        this.soldier.step(
+          step,
+          input,
+          input.firing && this.gun.acceptsTrigger(),
+          this.aim.x,
+          this.aim.y,
+        );
     }
 
-    this.hostiles.step(step, this.soldier.column(), this.view, this.wall, this.soldier.body().x);
+    this.hostiles.step(
+      step,
+      this.soldier.column(),
+      this.view,
+      this.wall,
+      this.soldier.body().x,
+    );
     if (this.cleared) {
       this.gun.quiet();
       this.stepClear(step);
       this.drawBattle();
       return;
     }
-    const weaponSpent = !this.soldier.dying && this.gun.step(step, {
-      rolling: this.soldier.rolling,
-      triggerDown: input.firing,
-      aimX: this.aim.x,
-      aimY: this.aim.y,
-      muzzlePoint: () => this.soldier.barrelPoint(),
-      gripPoint: () => this.soldier.gripPoint(),
-      bodyCovers: (x, y) => this.soldier.covers(x, y),
-      onShot: (from, at, mark) => {
-        this.aim.flash();
-        this.resolvePlayerShot(from, at, mark);
-      },
-    });
+    const weaponSpent =
+      !this.soldier.dying &&
+      this.gun.step(step, {
+        rolling: this.soldier.rolling,
+        triggerDown: input.firing,
+        aimX: this.aim.x,
+        aimY: this.aim.y,
+        muzzlePoint: () => this.soldier.barrelPoint(),
+        gripPoint: () => this.soldier.gripPoint(),
+        bodyCovers: (x, y) => this.soldier.covers(x, y),
+        onShot: (from, at, mark) => {
+          this.aim.flash();
+          this.resolvePlayerShot(from, at, mark);
+        },
+      });
     if (weaponSpent) this.restoreRifle();
     if (this.cleared) {
       this.gun.quiet();
@@ -443,7 +626,12 @@ export class Play extends Phaser.Scene {
       return;
     }
     const blocks = this.flightBlocks();
-    for (const shot of this.hostiles.arrive(step, this.view, this.wall, blocks)) {
+    for (const shot of this.hostiles.arrive(
+      step,
+      this.view,
+      this.wall,
+      blocks,
+    )) {
       if (this.down || this.handoff) break;
       if (shot.fence !== null) {
         this.stopOnFence(shot.fence, shot.x, shot.y);
@@ -470,7 +658,10 @@ export class Play extends Phaser.Scene {
     this.settleDeath();
   }
 
-  /** Смена картинки из рамки. Счёт, жизни и гранаты остаются, ствол сгорает вместе со сценой. */
+  /**
+   * Смена картинки из рамки. Счёт, жизни и гранаты остаются, ствол сгорает
+   * вместе со сценой.
+   */
   private jumpPicture(index: number): void {
     if (
       index === this.march.picture ||
@@ -496,7 +687,15 @@ export class Play extends Phaser.Scene {
   }
 
   private onRightClick(): void {
-    if (!this.view || this.paused || this.helpOpen || this.choosing || this.cleared || this.down) return;
+    if (
+      !this.view ||
+      this.paused ||
+      this.helpOpen ||
+      this.choosing ||
+      this.cleared ||
+      this.down
+    )
+      return;
     const pointer = this.controls.pointer;
     if (!pointer) return;
     this.aim.aimAt(pointer.x, pointer.y, aimBounds(this.view));
@@ -524,17 +723,28 @@ export class Play extends Phaser.Scene {
     this.pickets.bind(this.view);
     this.fences.sync(this.view, this.wall);
     this.placeSoldier();
-    this.controls.setFrame(width, height, aimBounds(this.view), this.view.hud.y);
+    this.controls.setFrame(
+      width,
+      height,
+      aimBounds(this.view),
+      this.view.hud.y,
+    );
     const pointer = this.controls.pointer;
     if (pointer) {
       this.aim.aimAt(pointer.x, pointer.y, aimBounds(this.view));
     } else {
       const field = this.view.field;
-      this.aim.aimAt(field.x + field.width / 2, field.y + field.height / 2, aimBounds(this.view));
+      this.aim.aimAt(
+        field.x + field.width / 2,
+        field.y + field.height / 2,
+        aimBounds(this.view),
+      );
     }
     this.hud.draw(this.view, width, height);
     this.victoryText.setPosition(width / 2, this.view.hud.y / 2);
-    this.victoryText.setFontSize(`${Math.max(48, Math.round(this.view.hud.y * 0.12))}px`);
+    this.victoryText.setFontSize(
+      `${Math.max(48, Math.round(this.view.hud.y * 0.12))}px`,
+    );
     this.drawBattle();
   }
 
@@ -542,7 +752,10 @@ export class Play extends Phaser.Scene {
     this.soldier.place();
   }
 
-  /** Разрыв снимает переднюю стену, если кладка входит в круг. Пустое место рядом стену не берёт. */
+  /**
+   * Разрыв снимает переднюю стену, если кладка входит в круг. Пустое место
+   * рядом стену не берёт.
+   */
   private blastFrontWall(x: number, y: number): void {
     const doomed = new Set(this.fences.blastColumns(x, y, grenade.blastRadius));
     const sheet = this.fences.columns();
@@ -571,10 +784,16 @@ export class Play extends Phaser.Scene {
   }
 
   /**
-   * Прямоугольник креста бьёт всех, кто в него попал. Узкий выстрел, поймавший гранату
-   * на луче, до поля не доходит. Широкий снимает гранаты в кресте и всё равно бьёт.
+   * Прямоугольник креста бьёт всех, кто в него попал. Узкий выстрел, поймавший
+   * гранату
+   * на луче, до поля не доходит. Широкий снимает гранаты в кресте и всё равно
+   * бьёт.
    */
-  private resolvePlayerShot(from: { x: number; y: number }, at: { x: number; y: number }, shot: ShotMark): void {
+  private resolvePlayerShot(
+    from: { x: number; y: number },
+    at: { x: number; y: number },
+    shot: ShotMark,
+  ): void {
     if (this.cleared || !this.view) return;
     const box = hitBox(at.x, at.y, shot.reach, shot.reachY);
     const along = this.grenades.intercept(from.x, from.y, at.x, at.y);
@@ -596,7 +815,11 @@ export class Play extends Phaser.Scene {
   }
 
   /** Каждая секция стены, чья кладка входит в крест, теряет удар ствола. */
-  private chipCover(box: HitBox, amount: number, at: { x: number; y: number }): void {
+  private chipCover(
+    box: HitBox,
+    amount: number,
+    at: { x: number; y: number },
+  ): void {
     const hit = new Set<number>();
     for (const column of this.fences.hitColumns(box)) hit.add(column);
     const sheet = this.fences.columns();
@@ -609,11 +832,24 @@ export class Play extends Phaser.Scene {
   }
 
   /** Лист сыплет свою крошку. Голая стена оставляет крест. */
-  private strikeCover(column: number, x: number, y: number, amount: number): void {
+  private strikeCover(
+    column: number,
+    x: number,
+    y: number,
+    amount: number,
+  ): void {
     const sheet = this.fences.columns().has(column);
     const flashX = this.wall.columnCenter(this.view, column);
-    const verdict = this.wall.chip(column, flashX, y, this.sparks, amount, !sheet);
-    if (sheet && verdict !== 'miss') this.fences.spray(column, x, y, verdict === 'down');
+    const verdict = this.wall.chip(
+      column,
+      flashX,
+      y,
+      this.sparks,
+      amount,
+      !sheet,
+    );
+    if (sheet && verdict !== 'miss')
+      this.fences.spray(column, x, y, verdict === 'down');
   }
 
   /** Граната снимает секцию. У листа вместо вспышки — осколки по лицу. */
@@ -623,7 +859,9 @@ export class Play extends Phaser.Scene {
     if (sheet && fell) this.fences.spray(column, x, y, true);
   }
 
-  /** Кладка передней стены. Лист — по чернилам, голая секция — по лицу колонки. */
+  /**
+   * Кладка передней стены. Лист — по чернилам, голая секция — по лицу колонки.
+   */
   private flightBlocks(): FlightBlock[] {
     const blocks = this.fences.blocks();
     const sheet = this.fences.columns();
@@ -631,12 +869,21 @@ export class Play extends Phaser.Scene {
       if (sheet.has(column)) continue;
       const face = this.wall.stoneRect(this.view, column);
       if (!face) continue;
-      blocks.push({ column, left: face.left, right: face.right, top: face.top, bottom: face.bottom });
+      blocks.push({
+        column,
+        left: face.left,
+        right: face.right,
+        top: face.top,
+        bottom: face.bottom,
+      });
     }
     return blocks;
   }
 
-  /** Пуля упёрлась в секцию по пути. Целая кладка колется, ролик только гасит полёт. */
+  /**
+   * Пуля упёрлась в секцию по пути. Целая кладка колется, ролик только гасит
+   * полёт.
+   */
   private stopOnFence(column: number, x: number, y: number): void {
     const standing = this.wall.up(column);
     this.strikeCover(column, x, y, 1);
@@ -646,22 +893,31 @@ export class Play extends Phaser.Scene {
   private resolveIncoming(column: number, atX: number, atY: number): void {
     const section = this.fences.sectionAt(atX);
     const cover = section !== null && this.wall.up(section);
-    const bare = !this.fences.columns().has(column) && this.wall.covers(this.view, column, atX);
+    const bare =
+      !this.fences.columns().has(column) &&
+      this.wall.covers(this.view, column, atX);
     const wallUp = cover || bare;
     const body = this.soldier.hurtBox();
-    const reached = atX >= body.left && atX <= body.right && atY >= body.top && atY <= body.bottom;
+    const reached =
+      atX >= body.left &&
+      atX <= body.right &&
+      atY >= body.top &&
+      atY <= body.bottom;
     const verdict = resolveColumnHit({
       wallUp,
       reached,
       invulnerable: this.soldier.rolling || this.soldier.dying || this.hud.hurt,
     });
-    const point = cover ? { x: atX, y: this.wall.geom(this.view).top } : { x: atX, y: atY };
+    const point = cover
+      ? { x: atX, y: this.wall.geom(this.view).top }
+      : { x: atX, y: atY };
     if (verdict === 'wall') {
       this.strikeCover(section ?? column, point.x, point.y, 1);
       return;
     }
     this.sparks.add(point.x, point.y, 120, 'puff');
-    if (verdict === 'hurt' && this.enemyStrike > 0) this.onLifeLost(this.enemyStrike);
+    if (verdict === 'hurt' && this.enemyStrike > 0)
+      this.onLifeLost(this.enemyStrike);
   }
 
   /**
@@ -669,7 +925,8 @@ export class Play extends Phaser.Scene {
    * Нуль — падение, затем «ДАЛЬШЕ». Волна остаётся до надписи.
    */
   private onLifeLost(lives: number): void {
-    if (this.down || this.handoff || this.clearWait > 0 || this.soldier.dying) return;
+    if (this.down || this.handoff || this.clearWait > 0 || this.soldier.dying)
+      return;
     const spent = this.hud.hurtSoldier(lives, true);
     this.march.lives = this.hud.livesLeft;
     this.march.score = this.hud.points;
@@ -705,7 +962,9 @@ export class Play extends Phaser.Scene {
     this.tweens.pauseAll();
   }
 
-  /** «Новая игра» на паузе открывает выбор сложности. Esc возвращает к паузе. */
+  /**
+   * «Новая игра» на паузе открывает выбор сложности. Esc возвращает к паузе.
+   */
   private startOver(): void {
     if (!this.paused || this.handoff || this.choosing) return;
     this.choosing = 'restart';
@@ -713,14 +972,19 @@ export class Play extends Phaser.Scene {
     this.gun.quiet();
   }
 
-  /** Выбор на старте или из «Новой игры». Заход начинается с первой картинки. */
+  /**
+   * Выбор на старте или из «Новой игры». Заход начинается с первой картинки.
+   */
   private pickDifficulty(id: string): void {
     if (!this.choosing || this.handoff || !difficultyById(id)) return;
     this.handoff = openMarch(id);
     this.gun.quiet();
   }
 
-  /** «ДАЛЬШЕ» на нуле жизней. Счёт, гранаты и жизни со старта, картинка первая в уровне. */
+  /**
+   * «ДАЛЬШЕ» на нуле жизней. Счёт, гранаты и жизни со старта, картинка первая в
+   * уровне.
+   */
   private acceptRestart(): void {
     this.handoff = restartLevel(this.march);
     this.gun.quiet();
@@ -751,7 +1015,10 @@ export class Play extends Phaser.Scene {
     if (this.hud.eat()) this.armVictory();
   }
 
-  /** Доля этого убийства. Пустая ничего не роняет. Несколько падают рядом, не в одну точку. */
+  /**
+   * Доля этого убийства. Пустая ничего не роняет. Несколько падают рядом, не в
+   * одну точку.
+   */
   private spill(rx: number, ry: number): void {
     const kinds = this.hostiles.takeKillDrops();
     const step = 0.1;
@@ -783,10 +1050,22 @@ export class Play extends Phaser.Scene {
 
   /** Полигон: широкий ствол падает у прицела. */
   private spawnRangeSpreadDrop(): void {
-    if (!this.rangeSpreadKey || !Phaser.Input.Keyboard.JustDown(this.rangeSpreadKey)) return;
+    if (
+      !this.rangeSpreadKey ||
+      !Phaser.Input.Keyboard.JustDown(this.rangeSpreadKey)
+    )
+      return;
     const field = this.view.field;
-    const rx = Phaser.Math.Clamp((this.aim.x - field.x) / field.width, 0.06, 0.94);
-    const ry = Phaser.Math.Clamp((this.aim.y - field.y) / field.height, 0.12, 0.75);
+    const rx = Phaser.Math.Clamp(
+      (this.aim.x - field.x) / field.width,
+      0.06,
+      0.94,
+    );
+    const ry = Phaser.Math.Clamp(
+      (this.aim.y - field.y) / field.height,
+      0.12,
+      0.75,
+    );
     this.drops.spawn('spread', rx, ry);
   }
 
@@ -825,13 +1104,18 @@ export class Play extends Phaser.Scene {
     this.hud.setWeapon(kind);
   }
 
-  /** Десять секунд вышли или сцена кончилась: крест и значок снова от автомата. */
+  /**
+   * Десять секунд вышли или сцена кончилась: крест и значок снова от автомата.
+   */
   private restoreRifle(): void {
     this.aim.setWeapon('rifle');
     this.hud.setWeapon('rifle');
   }
 
-  /** Что закрывает дальнюю пехоту. За этим она не получает урон и не рисуется поверх. Сломанное дерево тоже. */
+  /**
+   * Что закрывает дальнюю пехоту. За этим она не получает урон и не рисуется
+   * поверх. Сломанное дерево тоже.
+   */
   private covers(): Cover[] {
     return [
       ...this.houses.shields(),
@@ -857,7 +1141,8 @@ export class Play extends Phaser.Scene {
     this.tweens.pauseAll();
     this.anims.pauseAll();
     for (const child of this.children.list) {
-      if (child instanceof Phaser.GameObjects.Particles.ParticleEmitter) child.pause();
+      if (child instanceof Phaser.GameObjects.Particles.ParticleEmitter)
+        child.pause();
     }
     this.victoryText.setVisible(true);
   }
@@ -921,17 +1206,28 @@ export class Play extends Phaser.Scene {
 
   /**
    * Окно потеряло фокус или вкладка ушла в фон. Та же пауза, что и Esc.
-   * Возврат фокуса её не снимает. Смерть и выбор сложности уже держат свой экран.
+   * Возврат фокуса её не снимает. Смерть и выбор сложности уже держат свой
+   * экран.
    */
   private pauseOnBlur(): void {
-    if (!this.windowBound || this.paused || this.choosing || this.down || this.handoff) return;
+    if (
+      !this.windowBound ||
+      this.paused ||
+      this.choosing ||
+      this.down ||
+      this.handoff
+    )
+      return;
     this.input.keyboard?.resetKeys();
     this.gun.interrupt(true);
     this.gun.quiet();
     this.setPaused(true);
   }
 
-  /** Запись вкладки на объекты, которые сцена уже собрала. Раскладка потом их рисует. */
+  /**
+   * Запись вкладки на объекты, которые сцена уже собрала. Раскладка потом их
+   * рисует.
+   */
   private applyKept(kept: Keep): void {
     this.hud.recall(kept.slain, kept.quota, kept.hurt);
     if (!this.resumeClear && !this.down) {
@@ -963,7 +1259,10 @@ export class Play extends Phaser.Scene {
     this.drops.recall(kept.drops);
   }
 
-  /** Пауза, смерть, победа и помощь — после раскладки, когда рамка уже знает размер. */
+  /**
+   * Пауза, смерть, победа и помощь — после раскладки, когда рамка уже знает
+   * размер.
+   */
   private openHold(): void {
     if (this.choosing) {
       this.hud.setHold('difficulty');
@@ -1053,17 +1352,23 @@ function fenceKinds(marks: readonly FenceMark[]): FenceKind[] {
   return [...new Set(marks.map((mark) => mark.kind))];
 }
 
-/** scene.restart приносит заход. Первый запуск страницы — нет, его читает вкладка. */
+/**
+ * scene.restart приносит заход. Первый запуск страницы — нет, его читает
+ * вкладка.
+ */
 function isMarch(data: unknown): boolean {
   if (!data || typeof data !== 'object') return false;
   const row = data as Partial<March>;
   return typeof row.level === 'number' && typeof row.picture === 'number';
 }
 
-/** Нуль жизней посреди падения ещё без надписи. После обновления сразу «ДАЛЬШЕ». */
+/**
+ * Нуль жизней посреди падения ещё без надписи. После обновления сразу «ДАЛЬШЕ».
+ */
 function deadHold(kept: Keep | null): 'continue' | 'over' | null {
   if (!kept) return null;
   if (kept.down) return kept.down;
-  if (kept.cleared || kept.choosing !== null || kept.march.lives > 0) return null;
+  if (kept.cleared || kept.choosing !== null || kept.march.lives > 0)
+    return null;
   return kept.march.continues > 0 ? 'continue' : 'over';
 }

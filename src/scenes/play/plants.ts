@@ -2,10 +2,17 @@ import { palette } from '../../constants';
 import { hash, Pix } from './pix';
 
 /**
- * Куст. Стадия 0 целый, 1 половина листвы, 2 голые ветки, 3 только листья на земле.
- * Листья ложатся с первой раны и не сдвигаются, когда куст исчезает. Вспышка — удар, силуэт тот же.
+ * Куст. Стадия 0 целый, 1 половина листвы, 2 голые ветки, 3 только листья на
+ * земле.
+ * Листья ложатся с первой раны и не сдвигаются, когда куст исчезает. Вспышка —
+ * удар, силуэт тот же.
  */
-export function paintBush(w: number, h: number, stage: number, flash: boolean): Pix {
+export function paintBush(
+  w: number,
+  h: number,
+  stage: number,
+  flash: boolean,
+): Pix {
   const pix = new Pix(w, h);
   if (stage < 3) {
     if (stage >= 2) branches(pix, w, h, flash);
@@ -29,7 +36,13 @@ export function paintBush(w: number, h: number, stage: number, flash: boolean): 
 }
 
 /** Нижняя половина кроны. Верх и правый бок остаются веткам. */
-function leaves(pix: Pix, w: number, h: number, flash: boolean, half: boolean): void {
+function leaves(
+  pix: Pix,
+  w: number,
+  h: number,
+  flash: boolean,
+  half: boolean,
+): void {
   const leaf = flash ? palette.ink : palette.leaf;
   const lite = flash ? palette.ink : palette.leafLite;
   const dark = flash ? palette.ink : palette.leafDark;
@@ -81,7 +94,8 @@ function branches(pix: Pix, w: number, h: number, flash: boolean): void {
     [0.82, 0.46, 0.9, 0.36],
     [0.74, 0.34, 0.84, 0.24],
   ];
-  for (const [x0, y0, x1, y1] of limbs) twig(pix, w * x0, h * y0, w * x1, h * y1, wood, shade);
+  for (const [x0, y0, x1, y1] of limbs)
+    twig(pix, w * x0, h * y0, w * x1, h * y1, wood, shade);
 }
 
 function puff(
@@ -106,13 +120,17 @@ function puff(
       if (hash(x, y) % 13 === 0) continue;
       let tint = color;
       if (dx < -rx * 0.15 && dy < 0 && hash(x, y) % 3 !== 0) tint = lite;
-      if (e > 0.78 || dy > ry * 0.35) tint = hash(x, y) % 2 === 0 ? dark : color;
+      if (e > 0.78 || dy > ry * 0.35)
+        tint = hash(x, y) % 2 === 0 ? dark : color;
       pix.px(x, y, tint);
     }
   }
 }
 
-/** Куча у подошвы: середина выше краёв. Те же доли кадра на каждой стадии, низ не прыгает. */
+/**
+ * Куча у подошвы: середина выше краёв. Те же доли кадра на каждой стадии, низ
+ * не прыгает.
+ */
 function fallen(pix: Pix, w: number, h: number, flash: boolean): void {
   const leaf = flash ? palette.ink : palette.leaf;
   const lite = flash ? palette.ink : palette.leafLite;
@@ -157,7 +175,10 @@ function fallen(pix: Pix, w: number, h: number, flash: boolean): void {
   }
 }
 
-/** Плоский, косой, торчком или с лепестком. Тёмная точка снизу сажает лист на землю. */
+/**
+ * Плоский, косой, торчком или с лепестком. Тёмная точка снизу сажает лист на
+ * землю.
+ */
 function leafBit(
   pix: Pix,
   x: number,
@@ -169,7 +190,11 @@ function leafBit(
   flash: boolean,
   index: number,
 ): void {
-  const accent = flash ? palette.ink : index % 2 === 0 ? palette.bloom : palette.flower;
+  const accent = flash
+    ? palette.ink
+    : index % 2 === 0
+      ? palette.bloom
+      : palette.flower;
   if (kind === 0) {
     pix.px(x, y, leaf);
     pix.px(x + 1, y, leaf);
@@ -205,7 +230,15 @@ function leafBit(
   pix.px(x + 1, y + 1, dark);
 }
 
-function twig(pix: Pix, x0: number, y0: number, x1: number, y1: number, color: number, shade: number): void {
+function twig(
+  pix: Pix,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  color: number,
+  shade: number,
+): void {
   const steps = Math.max(1, Math.round(Math.abs(x1 - x0) + Math.abs(y1 - y0)));
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;

@@ -4,12 +4,15 @@ import { isInfantry, type WaveOrder } from './wave';
 /**
  * Сложность захода.
  * Новый уровень — объект в `difficulties`, кнопка на старте появится сама.
- * Удалить уровень — убрать объект. Поменять уже существующий — править его числа.
+ * Удалить уровень — убрать объект. Поменять уже существующий — править его
+ * числа.
  * Порядок в списке — порядок кнопок.
  *
- * enemies — число врагов относительно картинки. 1.5 — на 50% больше, 2 — на 100% больше.
+ * enemies — число врагов относительно картинки. 1.5 — на 50% больше, 2 — на
+ * 100% больше.
  * hp — жизни врагов относительно констант. 2 — вдвое, то есть +100%. 3 — +200%.
- * damage — сколько жизней снимает одно попадание. 1 — как сейчас, 2 — +100% урона.
+ * damage — сколько жизней снимает одно попадание. 1 — как сейчас, 2 — +100%
+ * урона.
  */
 export type Difficulty = {
   /** Ключ, который заход помнит между картинками. */
@@ -27,7 +30,9 @@ export const difficulties: readonly Difficulty[] = [
   { id: 'hard', label: 'Сложный', enemies: 2, hp: 3, damage: 3 },
 ];
 
-export function difficultyById(id: string | null | undefined): Difficulty | null {
+export function difficultyById(
+  id: string | null | undefined,
+): Difficulty | null {
   if (!id) return null;
   return difficulties.find((row) => row.id === id) ?? null;
 }
@@ -64,12 +69,17 @@ export function riderCount(enemies: number): number {
 
 /**
  * Волна с новым числом бойцов. Записи картинки не меняет.
- * Группа пехоты растит свой счёт. Пачка повторяет состав по кругу, пока не наберёт новую длину.
+ * Группа пехоты растит свой счёт. Пачка повторяет состав по кругу, пока не
+ * наберёт новую длину.
  */
-export function scaleWave(wave: readonly WaveOrder[], enemies: number): readonly WaveOrder[] {
+export function scaleWave(
+  wave: readonly WaveOrder[],
+  enemies: number,
+): readonly WaveOrder[] {
   if (enemies === 1) return wave;
   return wave.map((group) => {
-    if (isInfantry(group)) return { ...group, count: scaleCount(group.count, enemies) };
+    if (isInfantry(group))
+      return { ...group, count: scaleCount(group.count, enemies) };
     const total = scaleCount(group.composition.length, enemies);
     return { ...group, composition: repeat(group.composition, total) };
   });

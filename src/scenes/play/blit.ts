@@ -6,12 +6,16 @@ export function ensureCanvas(scene: Phaser.Scene, key: string): string {
     const canvas = document.createElement('canvas');
     canvas.width = 1;
     canvas.height = 1;
-    scene.textures.addCanvas(key, canvas)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    scene.textures
+      .addCanvas(key, canvas)
+      ?.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
   return key;
 }
 
-/** Кладёт буфер в канву. Кадр текстуры после смены размера обновляет setSize. */
+/**
+ * Кладёт буфер в канву. Кадр текстуры после смены размера обновляет setSize.
+ */
 export function blit(scene: Phaser.Scene, key: string, pix: Pix): void {
   if (pix.w < 1 || pix.h < 1) return;
   const tex = scene.textures.get(key) as Phaser.Textures.CanvasTexture;

@@ -23,7 +23,8 @@ function bandHeight(
 
 /**
  * Полосы заданы в пикселях опорного кадра.
- * На плотном стекле игровой пиксель крупнее, и те же доли занимают меньше клеток.
+ * На плотном стекле игровой пиксель крупнее, и те же доли занимают меньше
+ * клеток.
  */
 function bandSpec(spec: { ratio: number; min: number; max: number }): {
   ratio: number;
@@ -42,7 +43,9 @@ function trackHeight(): number {
   return Math.max(1, Math.round(wall.path / screenPixel()));
 }
 
-/** Небо, поле, дорожка, рамка. Сумма высот равна кадру: поле забирает остаток. */
+/**
+ * Небо, поле, дорожка, рамка. Сумма высот равна кадру: поле забирает остаток.
+ */
 export function frameLayout(width: number, height: number): FrameLayout {
   const skyBand = bandSpec(bands.sky);
   const trackBand = bandSpec(bands.track);
@@ -67,10 +70,14 @@ export function frameLayout(width: number, height: number): FrameLayout {
     fieldH = height - skyH - trackH - hudH;
   }
 
-  // Окно ниже минимумов: делим кадр пропорциями, чтобы полосы всё равно закрыли его без щели.
+  // Окно ниже минимумов: делим кадр пропорциями, чтобы полосы всё равно закрыли
+  // его без щели.
   if (fieldH < 0) {
     skyH = Math.round(height * skyBand.ratio);
-    trackH = Math.min(path, Math.max(trackBand.min, Math.round(height * trackBand.ratio)));
+    trackH = Math.min(
+      path,
+      Math.max(trackBand.min, Math.round(height * trackBand.ratio)),
+    );
     hudH = Math.round(height * hudBand.ratio);
     fieldH = height - skyH - trackH - hudH;
     if (fieldH < 0) {
@@ -81,7 +88,12 @@ export function frameLayout(width: number, height: number): FrameLayout {
 
   const sky: Rect = { x: 0, y: 0, width, height: skyH };
   const field: Rect = { x: 0, y: skyH, width, height: fieldH };
-  const track: Rect = { x: 0, y: field.y + field.height, width, height: trackH };
+  const track: Rect = {
+    x: 0,
+    y: field.y + field.height,
+    width,
+    height: trackH,
+  };
   const hud: Rect = { x: 0, y: track.y + track.height, width, height: hudH };
   return { width, height, sky, field, track, hud };
 }
@@ -106,7 +118,8 @@ export function fitScale(field: Rect): number {
 
 /**
  * Пиксели опорного поля с учётом сжатия маленького окна.
- * Дальняя деревня меряется ими от горизонта: лишняя высота кадра остаётся впереди.
+ * Дальняя деревня меряется ими от горизонта: лишняя высота кадра остаётся
+ * впереди.
  */
 export function sceneDepth(field: Rect): number {
   return homeField().height * fitScale(field);
@@ -118,7 +131,11 @@ export function belowHorizon(fraction: number, field: Rect): number {
 }
 
 /** Точка кадра долями поля: 0 слева и у дальнего края, 1 справа и у дорожки. */
-export function fieldShare(field: Rect, x: number, y: number): { rx: number; ry: number } {
+export function fieldShare(
+  field: Rect,
+  x: number,
+  y: number,
+): { rx: number; ry: number } {
   return {
     rx: (x - field.x) / Math.max(1, field.width),
     ry: (y - field.y) / Math.max(1, field.height),
@@ -136,7 +153,9 @@ export function soldierFeetY(track: Rect): number {
   return Math.round(track.y + track.height);
 }
 
-/** Низ забора: дальний край дорожки. Под ним остаётся земля, по которой ходят. */
+/**
+ * Низ забора: дальний край дорожки. Под ним остаётся земля, по которой ходят.
+ */
 export function wallBottomY(track: Rect): number {
   return track.y;
 }
@@ -165,7 +184,11 @@ export function aimBounds(layout: FrameLayout): Rect {
 }
 
 /** Точка остаётся внутри прямоугольника, включая кромку. */
-export function clampToRect(x: number, y: number, rect: Rect): { x: number; y: number } {
+export function clampToRect(
+  x: number,
+  y: number,
+  rect: Rect,
+): { x: number; y: number } {
   const maxX = rect.x + Math.max(0, rect.width - 1);
   const maxY = rect.y + Math.max(0, rect.height - 1);
   return {

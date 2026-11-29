@@ -6,10 +6,10 @@ import type { FenceKind } from './types/fence';
  * Секция заграждения. Целый блок и ролик разрушения лежат отдельно:
  * у камня кадры в animate, у ржавчины в animation.
  * Кадр 96×48, прозрачный фон. Ролик играется один раз.
- * После него на той же ширине остаётся куча: два рисунка, соседние секции чередуют их.
- */
-/**
- * Пути буквальные: сборка одного HTML ищет строку в кавычках и подменяет её на data:.
+ * После него на той же ширине остаётся куча: два рисунка,
+ * соседние секции чередуют их.
+ * Пути буквальные: сборка одного HTML ищет строку в кавычках
+ * и подменяет её на data:.
  * Длина frames — fence.frames, длина ruins — ruinVariants.
  */
 const sheets = {
@@ -26,7 +26,10 @@ const sheets = {
       'assets/fence/stone/animate/frame_007.png',
       'assets/fence/stone/animate/frame_008.png',
     ],
-    ruins: ['assets/fence/stone/ruin_000.png', 'assets/fence/stone/ruin_001.png'],
+    ruins: [
+      'assets/fence/stone/ruin_000.png',
+      'assets/fence/stone/ruin_001.png',
+    ],
   },
   rust: {
     idle: 'assets/fence/rust/fence-rust.png',
@@ -56,7 +59,10 @@ const sheets = {
       'assets/fence/brick/animation/frame_007.png',
       'assets/fence/brick/animation/frame_008.png',
     ],
-    ruins: ['assets/fence/brick/ruin_000.png', 'assets/fence/brick/ruin_001.png'],
+    ruins: [
+      'assets/fence/brick/ruin_000.png',
+      'assets/fence/brick/ruin_001.png',
+    ],
   },
 } as const;
 
@@ -73,7 +79,12 @@ const ink = {
   brick: { x: 22, y: 9, w: 52, h: 30 },
 } as const;
 
-export function fenceInk(kind: FenceKind): { x: number; y: number; w: number; h: number } {
+export function fenceInk(kind: FenceKind): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+} {
   return ink[kind];
 }
 
@@ -93,37 +104,53 @@ export function fenceRuinKey(kind: FenceKind, variant: number): string {
   return `fence-${kind}-ruin-${variant}`;
 }
 
-/** Грузит виды, которые стоят на этой картинке. Повторный заход файлы не качает. */
-export function loadFenceSheets(scene: Phaser.Scene, kinds: readonly FenceKind[]): void {
+/**
+ * Грузит виды, которые стоят на этой картинке.
+ * Повторный заход файлы не качает.
+ */
+export function loadFenceSheets(
+  scene: Phaser.Scene,
+  kinds: readonly FenceKind[],
+): void {
   for (const kind of kinds) {
     const sheet = sheets[kind];
     const idle = fenceIdleKey(kind);
     if (!scene.textures.exists(idle)) scene.load.image(idle, sheet.idle);
     for (let index = 0; index < fence.frames; index += 1) {
       const key = fenceFrameKey(kind, index);
-      if (!scene.textures.exists(key)) scene.load.image(key, sheet.frames[index]);
+      if (!scene.textures.exists(key))
+        scene.load.image(key, sheet.frames[index]);
     }
     for (let index = 0; index < ruinVariants; index += 1) {
       const key = fenceRuinKey(kind, index);
-      if (!scene.textures.exists(key)) scene.load.image(key, sheet.ruins[index]);
+      if (!scene.textures.exists(key))
+        scene.load.image(key, sheet.ruins[index]);
     }
   }
 }
 
-export function registerFenceAnims(scene: Phaser.Scene, kinds: readonly FenceKind[]): void {
+export function registerFenceAnims(
+  scene: Phaser.Scene,
+  kinds: readonly FenceKind[],
+): void {
   for (const kind of kinds) {
     const key = fenceBreakKey(kind);
     if (scene.anims.exists(key)) continue;
     scene.anims.create({
       key,
-      frames: Array.from({ length: fence.frames }, (_, index) => ({ key: fenceFrameKey(kind, index) })),
+      frames: Array.from({ length: fence.frames }, (_, index) => ({
+        key: fenceFrameKey(kind, index),
+      })),
       frameRate: fence.frameRate,
       repeat: 0,
     });
   }
 }
 
-/** Короткий кирпич. Кадр 96×32, ролик в animation. На переднюю стену не ставится. */
+/**
+ * Короткий кирпич. Кадр 96×32, ролик в animation.
+ * На переднюю стену не ставится.
+ */
 const shortSheet = {
   idle: 'assets/fence/short/fence-short.png',
   frames: [
@@ -161,11 +188,13 @@ export function loadShortFence(scene: Phaser.Scene): void {
   if (!scene.textures.exists(idle)) scene.load.image(idle, shortSheet.idle);
   for (let index = 0; index < shortFence.frames; index += 1) {
     const key = shortFenceFrameKey(index);
-    if (!scene.textures.exists(key)) scene.load.image(key, shortSheet.frames[index]);
+    if (!scene.textures.exists(key))
+      scene.load.image(key, shortSheet.frames[index]);
   }
   for (let index = 0; index < ruinVariants; index += 1) {
     const key = shortFenceRuinKey(index);
-    if (!scene.textures.exists(key)) scene.load.image(key, shortSheet.ruins[index]);
+    if (!scene.textures.exists(key))
+      scene.load.image(key, shortSheet.ruins[index]);
   }
 }
 
@@ -174,7 +203,9 @@ export function registerShortFenceAnim(scene: Phaser.Scene): void {
   if (scene.anims.exists(key)) return;
   scene.anims.create({
     key,
-    frames: Array.from({ length: shortFence.frames }, (_, index) => ({ key: shortFenceFrameKey(index) })),
+    frames: Array.from({ length: shortFence.frames }, (_, index) => ({
+      key: shortFenceFrameKey(index),
+    })),
     frameRate: shortFence.frameRate,
     repeat: 0,
   });
@@ -194,7 +225,10 @@ const sandbagSheet = {
     'assets/fence/sandbag/animation/frame_007.png',
     'assets/fence/sandbag/animation/frame_008.png',
   ],
-  ruins: ['assets/fence/sandbag/ruin_000.png', 'assets/fence/sandbag/ruin_001.png'],
+  ruins: [
+    'assets/fence/sandbag/ruin_000.png',
+    'assets/fence/sandbag/ruin_001.png',
+  ],
 } as const;
 
 export function sandbagIdleKey(): string {
@@ -218,11 +252,13 @@ export function loadSandbag(scene: Phaser.Scene): void {
   if (!scene.textures.exists(idle)) scene.load.image(idle, sandbagSheet.idle);
   for (let index = 0; index < sandbag.frames; index += 1) {
     const key = sandbagFrameKey(index);
-    if (!scene.textures.exists(key)) scene.load.image(key, sandbagSheet.frames[index]);
+    if (!scene.textures.exists(key))
+      scene.load.image(key, sandbagSheet.frames[index]);
   }
   for (let index = 0; index < ruinVariants; index += 1) {
     const key = sandbagRuinKey(index);
-    if (!scene.textures.exists(key)) scene.load.image(key, sandbagSheet.ruins[index]);
+    if (!scene.textures.exists(key))
+      scene.load.image(key, sandbagSheet.ruins[index]);
   }
 }
 
@@ -231,7 +267,9 @@ export function registerSandbagAnim(scene: Phaser.Scene): void {
   if (scene.anims.exists(key)) return;
   scene.anims.create({
     key,
-    frames: Array.from({ length: sandbag.frames }, (_, index) => ({ key: sandbagFrameKey(index) })),
+    frames: Array.from({ length: sandbag.frames }, (_, index) => ({
+      key: sandbagFrameKey(index),
+    })),
     frameRate: sandbag.frameRate,
     repeat: 0,
   });

@@ -3,7 +3,8 @@ import { fieldScale, fitScale, type Rect } from '../layout';
 
 /**
  * Штакетник. Картинка ставит его куда хочет: край, длина, подошва.
- * Секция — пролёт от толстого столба до следующего. На опорном кадре столб каждый четвёртый штакетик.
+ * Секция — пролёт от толстого столба до следующего. На опорном кадре столб
+ * каждый четвёртый штакетик.
  */
 export type PicketMark = {
   /** Левый край, доля ширины поля. */
@@ -38,7 +39,9 @@ export type PicketBaySpan = {
 export function picketFrame(mark: PicketMark, field: Rect): PicketFrame {
   const x0 = field.x + Math.round(mark.x * field.width);
   const x1 = field.x + Math.round((mark.x + mark.span) * field.width);
-  const feet = mark.floor ? field.y + field.height - mark.y : field.y + Math.round(mark.y * field.height);
+  const feet = mark.floor
+    ? field.y + field.height - mark.y
+    : field.y + Math.round(mark.y * field.height);
   const depth = mark.floor ? 1 : fieldScale(feet, field);
   const height = Math.round(picket.height * fitScale(field) * depth);
   return { x0, span: Math.max(0, x1 - x0), feet, height };

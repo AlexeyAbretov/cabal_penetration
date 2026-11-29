@@ -13,7 +13,10 @@ export type TouchMove = {
   ctrlPressed: boolean;
   /** Стик в шаге или беге. Колено и мёртвая зона — солдат стоит. */
   locomoting: boolean;
-  /** Палец лежит на кресте. Очередь с него включает слой ввода, и только когда тело стоит. */
+  /**
+   * Палец лежит на кресте. Очередь с него включает слой ввода, и только когда
+   * тело стоит.
+   */
   aimHeld: boolean;
   grenadePressed: boolean;
 };
@@ -31,7 +34,8 @@ type Hold = 'stick' | 'aim' | 'grenade' | 'pause' | 'help';
 /**
  * Палец. Слева стик: вбок шаг, у края бег, прямо вниз колено.
  * Второе нажатие в ту же сторону за короткое окно — один перекат.
- * Справа палец тащит крест и не переносит его на себя. Тот же палец стреляет, пока солдат стоит.
+ * Справа палец тащит крест и не переносит его на себя. Тот же палец стреляет,
+ * пока солдат стоит.
  * Гранату жмут над стиком, не отпуская очередь.
  * Кнопку паузы в углу видит и мышь: щелчок по ней не ведёт крест и не стреляет.
  * Слева от неё такая же кнопка помощи.
@@ -61,7 +65,10 @@ export class TouchLayer {
   private helpBtn: Circle = { x: 0, y: 0, r: 1 };
   private nx = 0;
   private ny = 0;
-  /** Первое нажатие стика в сторону. Второе в ту же сторону за окно даёт перекат. */
+  /**
+   * Первое нажатие стика в сторону. Второе в ту же сторону за окно даёт
+   * перекат.
+   */
   private sideTap: { dir: -1 | 1; at: number } | null = null;
   /** Сторона переката, пока кадр ввода её не забрал. */
   private rollDir: -1 | 1 | 0 = 0;
@@ -69,7 +76,10 @@ export class TouchLayer {
   private grenadeEdge = false;
   private pauseEdge = false;
   private helpEdge = false;
-  /** Левая кнопка мыши зажата на паузе или помощи. Пока так, крест стоит и очередь молчит. */
+  /**
+   * Левая кнопка мыши зажата на паузе или помощи. Пока так, крест стоит и
+   * очередь молчит.
+   */
   private mousePause = false;
   private mouseHelp = false;
   /** Крест сейчас ещё и спуск: палец на нём, стик тело не ведёт. */
@@ -79,13 +89,12 @@ export class TouchLayer {
     this.input = scene.input;
     this.gfx = scene.add.graphics();
     this.grenadeIcon = scene.textures.exists(touchGrenade.key)
-      ? scene.add
-          .image(0, 0, touchGrenade.key)
-          .setOrigin(0.5)
-          .setVisible(false)
+      ? scene.add.image(0, 0, touchGrenade.key).setOrigin(0.5).setVisible(false)
       : null;
     if (this.grenadeIcon) {
-      scene.textures.get(touchGrenade.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      scene.textures
+        .get(touchGrenade.key)
+        .setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
     const chrome: Phaser.GameObjects.GameObject[] = [this.gfx];
     if (this.grenadeIcon) chrome.push(this.grenadeIcon);
@@ -111,7 +120,8 @@ export class TouchLayer {
 
   /**
    * Мышь жива, пока палец не лежит на стекле и не только что поднялся.
-   * Иначе браузерный щелчок вслед за касанием включает очередь и тащит крест под палец.
+   * Иначе браузерный щелчок вслед за касанием включает очередь и тащит крест
+   * под палец.
    */
   mouseLive(): boolean {
     if (performance.now() - this.touchAt < 350) return false;
@@ -163,7 +173,10 @@ export class TouchLayer {
     return { ...body, aimHeld, grenadePressed };
   }
 
-  /** Кольцо креста показывает, что этот палец сейчас стреляет. Клавиатура и перекат решаются снаружи. */
+  /**
+   * Кольцо креста показывает, что этот палец сейчас стреляет. Клавиатура и
+   * перекат решаются снаружи.
+   */
   noteAimFire(on: boolean): void {
     this.aimFiring = on;
   }
@@ -200,7 +213,16 @@ export class TouchLayer {
     return this.hitHelp(x, y);
   }
 
-  private body(): Pick<TouchMove, 'left' | 'right' | 'shift' | 'shiftPressed' | 'kneel' | 'ctrlPressed' | 'locomoting'> {
+  private body(): Pick<
+    TouchMove,
+    | 'left'
+    | 'right'
+    | 'shift'
+    | 'shiftPressed'
+    | 'kneel'
+    | 'ctrlPressed'
+    | 'locomoting'
+  > {
     let left = false;
     let right = false;
     let kneel = false;
@@ -258,7 +280,11 @@ export class TouchLayer {
     const pauseRight = 14 + pauseR;
     const pauseTop = 10 + pauseR;
     this.pauseBtn = { x: this.width - pauseRight, y: pauseTop, r: pauseR };
-    this.helpBtn = { x: this.pauseBtn.x - pauseR * 2 - 8, y: pauseTop, r: pauseR };
+    this.helpBtn = {
+      x: this.pauseBtn.x - pauseR * 2 - 8,
+      y: pauseTop,
+      r: pauseR,
+    };
   }
 
   private readonly onCoarse = (): void => {
@@ -327,7 +353,11 @@ export class TouchLayer {
     const dy = pointer.worldY - last.y;
     this.aimLast.set(pointer.id, { x: pointer.worldX, y: pointer.worldY });
     if (!this.aim || !this.aimRect) return;
-    this.aim = clampAim(this.aim.x + dx * touch.aimGain, this.aim.y + dy * touch.aimGain, this.aimRect);
+    this.aim = clampAim(
+      this.aim.x + dx * touch.aimGain,
+      this.aim.y + dy * touch.aimGain,
+      this.aimRect,
+    );
   };
 
   private readonly onUp = (pointer: Phaser.Input.Pointer): void => {
@@ -355,7 +385,10 @@ export class TouchLayer {
     this.ny = (dy / reach) * (clamped / this.stick.r);
   }
 
-  /** Нажатие влево или вправо. Повтор в ту же сторону за окно ставит перекат в очередь кадра. */
+  /**
+   * Нажатие влево или вправо. Повтор в ту же сторону за окно ставит перекат в
+   * очередь кадра.
+   */
   private noteSideTap(): void {
     const dir = this.sideDir();
     if (!dir) {
@@ -373,7 +406,8 @@ export class TouchLayer {
   }
 
   private sideDir(): -1 | 1 | 0 {
-    if (Math.abs(this.nx) < touch.dead || Math.abs(this.nx) < Math.abs(this.ny)) return 0;
+    if (Math.abs(this.nx) < touch.dead || Math.abs(this.nx) < Math.abs(this.ny))
+      return 0;
     return this.nx > 0 ? 1 : -1;
   }
 
@@ -408,7 +442,9 @@ export class TouchLayer {
   }
 
   private cornerLive(): boolean {
-    return this.width > 0 && (this.chrome === 'play' || this.chrome === 'pause');
+    return (
+      this.width > 0 && (this.chrome === 'play' || this.chrome === 'pause')
+    );
   }
 
   private hit(circle: Circle, x: number, y: number, slop: number): boolean {
@@ -421,7 +457,8 @@ export class TouchLayer {
   private paint(): void {
     this.gfx.clear();
     this.grenadeIcon?.setVisible(false);
-    if (this.chrome === 'off' || this.chrome === 'down' || this.width <= 0) return;
+    if (this.chrome === 'off' || this.chrome === 'down' || this.width <= 0)
+      return;
     this.paintPause();
     this.paintHelp();
     if (!this.shown || this.chrome !== 'play') return;
@@ -444,7 +481,11 @@ export class TouchLayer {
     const { x, y, r } = this.grenadeBtn;
     const icon = this.grenadeIcon;
     if (icon) {
-      icon.setPosition(x, y).setDisplaySize(r * 2, r * 2).setAlpha(0.7).setVisible(true);
+      icon
+        .setPosition(x, y)
+        .setDisplaySize(r * 2, r * 2)
+        .setAlpha(0.7)
+        .setVisible(true);
       return;
     }
     this.ring(x, y, r, 0.3);
@@ -454,7 +495,10 @@ export class TouchLayer {
     this.gfx.fillRect(x - 1, y - Math.round(r * 0.34), 2, Math.round(r * 0.22));
   }
 
-  /** Метка большого пальца. Кольцо не пружина: крест остаётся там, где палец его оставил. */
+  /**
+   * Метка большого пальца. Кольцо не пружина: крест остаётся там, где палец его
+   * оставил.
+   */
   private paintAimRest(): void {
     const { x, y, r } = this.aimRest;
     const held = this.held('aim');
@@ -486,7 +530,15 @@ export class TouchLayer {
     const { x, y, r } = this.helpBtn;
     this.ring(x, y, r, 0.4, r < 22 ? 1 : 2);
     const cell = r < 22 ? 1 : 2;
-    const glyph = [' ### ', '#   #', '    #', '   # ', '  #  ', '     ', '  #  '];
+    const glyph = [
+      ' ### ',
+      '#   #',
+      '    #',
+      '   # ',
+      '  #  ',
+      '     ',
+      '  #  ',
+    ];
     const left = Math.round(x - (5 * cell) / 2);
     const top = Math.round(y - (glyph.length * cell) / 2);
     this.gfx.fillStyle(palette.ink, 0.95);
@@ -499,7 +551,13 @@ export class TouchLayer {
     }
   }
 
-  private ring(x: number, y: number, r: number, alpha: number, stroke = 2): void {
+  private ring(
+    x: number,
+    y: number,
+    r: number,
+    alpha: number,
+    stroke = 2,
+  ): void {
     this.gfx.fillStyle(palette.black, alpha);
     this.gfx.fillCircle(x, y, r);
     this.gfx.lineStyle(stroke, palette.ink, 0.75);
@@ -508,7 +566,12 @@ export class TouchLayer {
 
   private tick(x: number, y: number, r: number, dx: number, dy: number): void {
     this.gfx.lineStyle(2, palette.ink, 0.45);
-    this.gfx.lineBetween(x + dx * r * 0.72, y + dy * r * 0.72, x + dx * r * 0.92, y + dy * r * 0.92);
+    this.gfx.lineBetween(
+      x + dx * r * 0.72,
+      y + dy * r * 0.72,
+      x + dx * r * 0.92,
+      y + dy * r * 0.92,
+    );
   }
 }
 

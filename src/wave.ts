@@ -9,7 +9,9 @@ export type FieldPoint = {
   y: number;
 };
 
-/** Одна пачка из фиксированной точки. Волна — массив таких пачек, не генератор. */
+/**
+ * Одна пачка из фиксированной точки. Волна — массив таких пачек, не генератор.
+ */
 export type WaveGroup = {
   delayMs: number;
   point: FieldPoint;
@@ -25,7 +27,8 @@ export type Wait = {
 /**
  * Группа пехоты. Входит с края поля и бегает по своей полосе глубины.
  * far ближе к горизонту, near ближе к камере.
- * Доли опорного поля от горизонта, как у домов: 0 у горизонта, 1 у ближнего края картинки.
+ * Доли опорного поля от горизонта, как у домов: 0 у горизонта, 1 у ближнего
+ * края картинки.
  * Лишняя высота окна остаётся впереди и в полосу не входит.
  */
 export type InfantryGroup = {
@@ -35,7 +38,10 @@ export type InfantryGroup = {
   band: { far: number; near: number };
   /** Пауза между бойцами этой группы. */
   step: Wait;
-  /** Пауза перед группой на этом краю. У первой группы края — от старта картинки. */
+  /**
+   * Пауза перед группой на этом краю. У первой группы края — от старта
+   * картинки.
+   */
   gap: Wait;
 };
 
@@ -50,13 +56,22 @@ export function isPack(group: WaveOrder): group is WaveGroup {
   return !isInfantry(group);
 }
 
-/** Грузовик держит на полоске ещё и тех, кого высадит. Пехота — по числу в группе. riders — десант одного грузовика. */
-export function waveQuota(wave: readonly WaveOrder[], riders: number = truck.riders): number {
+/**
+ * Грузовик держит на полоске ещё и тех, кого высадит. Пехота — по числу в
+ * группе. riders — десант одного грузовика.
+ */
+export function waveQuota(
+  wave: readonly WaveOrder[],
+  riders: number = truck.riders,
+): number {
   return wave.reduce((sum, group) => {
     if (isInfantry(group)) return sum + group.count;
     return (
       sum +
-      group.composition.reduce((n, kind) => n + (kind === 'truck' ? 1 + riders : 1), 0)
+      group.composition.reduce(
+        (n, kind) => n + (kind === 'truck' ? 1 + riders : 1),
+        0,
+      )
     );
   }, 0);
 }

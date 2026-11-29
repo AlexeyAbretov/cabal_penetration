@@ -5,7 +5,12 @@ import { grenade, palette, sandbag } from '../../constants';
 import { readNum, readRecord, type GoneRow } from '../../keep';
 import type { GroundAt } from '../../campaign/ground';
 import type { SandbagMark } from '../../types/sandbag';
-import { ruinVariants, sandbagBreakKey, sandbagIdleKey, sandbagRuinKey } from '../../fenceSheet';
+import {
+  ruinVariants,
+  sandbagBreakKey,
+  sandbagIdleKey,
+  sandbagRuinKey,
+} from '../../fenceSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../../layout';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
@@ -63,7 +68,11 @@ export class Sandbags {
       gone: false,
       hit: null,
       variant: index % ruinVariants,
-      sprite: scene.add.sprite(0, 0, sandbagIdleKey()).setOrigin(0.5, 1).setDepth(2.5).setVisible(false),
+      sprite: scene.add
+        .sprite(0, 0, sandbagIdleKey())
+        .setOrigin(0.5, 1)
+        .setDepth(2.5)
+        .setVisible(false),
       seat: scene.add.graphics().setDepth(2.51),
       seatSig: '',
     }));
@@ -126,7 +135,12 @@ export class Sandbags {
   blast(x: number, y: number): void {
     for (const pile of this.piles) {
       const hit = pile.hit;
-      if (!pile.alive || !hit || !circleHitsRect(x, y, grenade.blastRadius, hit)) continue;
+      if (
+        !pile.alive ||
+        !hit ||
+        !circleHitsRect(x, y, grenade.blastRadius, hit)
+      )
+        continue;
       this.wound(pile, pile.hp, { x, y });
     }
   }
@@ -145,7 +159,9 @@ export class Sandbags {
       const scaleY = displayH / sandbag.height;
       const lift = sandbag.height - sandbag.ink.y - sandbag.ink.h / 2;
       const ground = Math.round(anchor + lift * scaleY);
-      const x = Math.round(field.x + pile.mark.x * field.width + (pile.mark.dx ?? 0) * scale);
+      const x = Math.round(
+        field.x + pile.mark.x * field.width + (pile.mark.dx ?? 0) * scale,
+      );
       sprite.setPosition(x, ground);
       sprite.setDisplaySize(displayW, displayH);
       sprite.setDepth(2.5 + ground / 10000);
@@ -160,13 +176,18 @@ export class Sandbags {
     }
   }
 
-  /** Ровный низ закрывает дорога. На ролике посадка пропадает, на куче возвращается. */
+  /**
+   * Ровный низ закрывает дорога. На ролике посадка пропадает, на куче
+   * возвращается.
+   */
   private seatPile(pile: Pile, displayW: number, displayH: number): void {
     const view = this.view;
     if (!view) return;
     const sprite = pile.sprite;
     const bursting = pile.breaking && !pile.gone;
-    const sig = bursting ? '' : `${sprite.x},${sprite.y},${displayW},${displayH}`;
+    const sig = bursting
+      ? ''
+      : `${sprite.x},${sprite.y},${displayW},${displayH}`;
     if (sig === pile.seatSig) return;
     pile.seat.clear();
     if (!sig) {
@@ -174,15 +195,28 @@ export class Sandbags {
       return;
     }
     pile.seat.setDepth(sprite.depth + 0.002);
-    const ready = paintSeat(pile.seat, this.scene, sprite, view.field, view.track, 2, {
-      left: true,
-      right: true,
-      tuft: true,
-    }, this.at);
+    const ready = paintSeat(
+      pile.seat,
+      this.scene,
+      sprite,
+      view.field,
+      view.track,
+      2,
+      {
+        left: true,
+        right: true,
+        tuft: true,
+      },
+      this.at,
+    );
     if (ready) pile.seatSig = sig;
   }
 
-  private wound(pile: Pile, amount: number, at: { x: number; y: number }): void {
+  private wound(
+    pile: Pile,
+    amount: number,
+    at: { x: number; y: number },
+  ): void {
     if (!pile.alive || amount <= 0) return;
     pile.hp -= amount;
     pile.flash = 70;
@@ -197,8 +231,12 @@ export class Sandbags {
     this.debris.burst(spot.x, spot.y, 'sand', true, 'field');
     const view = this.view;
     const field = view?.field;
-    const rx = field ? (spot.x - field.x) / Math.max(1, field.width) : pile.mark.x;
-    const ry = field ? (spot.y - field.y) / Math.max(1, field.height) : pile.mark.y;
+    const rx = field
+      ? (spot.x - field.x) / Math.max(1, field.width)
+      : pile.mark.x;
+    const ry = field
+      ? (spot.y - field.y) / Math.max(1, field.height)
+      : pile.mark.y;
     this.onBreak(sandbag.score, rx, ry);
     pile.sprite.play(sandbagBreakKey());
     pile.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
@@ -210,7 +248,12 @@ export class Sandbags {
   }
 }
 
-function inkRect(center: number, ground: number, displayW: number, displayH: number): InkRect {
+function inkRect(
+  center: number,
+  ground: number,
+  displayW: number,
+  displayH: number,
+): InkRect {
   const box = sandbag.ink;
   const scaleX = displayW / sandbag.width;
   const scaleY = displayH / sandbag.height;

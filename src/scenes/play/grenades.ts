@@ -1,6 +1,18 @@
 import Phaser from 'phaser';
-import { arcPoint, centerBox, distanceToSegment, rectsOverlap, type HitBox } from '../../combat';
-import { grenade, grenadeBoom, grenadeFly, grenadeThrow, palette } from '../../constants';
+import {
+  arcPoint,
+  centerBox,
+  distanceToSegment,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
+import {
+  grenade,
+  grenadeBoom,
+  grenadeFly,
+  grenadeThrow,
+  palette,
+} from '../../constants';
 import { blastSheet } from '../../explosionSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../../layout';
 import type { Sparks } from './sparks';
@@ -31,7 +43,10 @@ type Blast = {
   life: number;
 };
 
-/** Одна граната за нажатие. В воздухе видна сама граната. Число запаса рисует рамка. */
+/**
+ * Одна граната за нажатие. В воздухе видна сама граната. Число запаса рисует
+ * рамка.
+ */
 export class Grenades {
   private stock: number = grenade.stock;
   private grenades: Grenade[] = [];
@@ -54,14 +69,20 @@ export class Grenades {
     return this.stock;
   }
 
-  /** Уже брошенные. В запись они возвращаются в запас: в воздухе их после обновления нет. */
+  /**
+   * Уже брошенные. В запись они возвращаются в запас: в воздухе их после
+   * обновления нет.
+   */
   flying(): number {
     let n = 0;
     for (const item of this.grenades) if (item.alive) n += 1;
     return n;
   }
 
-  /** Заход приносит запас с прошлой картинки. Между сценами гранаты не сбрасываются. */
+  /**
+   * Заход приносит запас с прошлой картинки. Между сценами гранаты не
+   * сбрасываются.
+   */
   setStock(stock: number): void {
     this.stock = Math.max(0, Math.floor(stock));
   }
@@ -101,7 +122,10 @@ export class Grenades {
     this.playThrow();
 
     const from = args.from;
-    const lift = Math.min(grenade.arcLift, Math.max(48, view.field.height * 0.45));
+    const lift = Math.min(
+      grenade.arcLift,
+      Math.max(48, view.field.height * 0.45),
+    );
     const item: Grenade = {
       t: 0,
       fromX: from.x,
@@ -130,7 +154,13 @@ export class Grenades {
       if (!item.alive) continue;
       if (item.t < grenade.armT || item.t > grenade.lateT) continue;
       const point = this.point(item);
-      if (!rectsOverlap(box, centerBox(point.x, point.y, grenade.body, grenade.body))) continue;
+      if (
+        !rectsOverlap(
+          box,
+          centerBox(point.x, point.y, grenade.body, grenade.body),
+        )
+      )
+        continue;
       this.pop(item);
       hit = true;
     }
@@ -139,7 +169,8 @@ export class Grenades {
 
   /**
    * Прямая на точку прицела сбивает гранату в середине дуги.
-   * У ствола и у самой точки своя очередь её не съедает: дуга там совпадает с лучом.
+   * У ствола и у самой точки своя очередь её не съедает: дуга там совпадает с
+   * лучом.
    */
   intercept(fromX: number, fromY: number, aimX: number, aimY: number): boolean {
     let hit: Grenade | null = null;
@@ -148,9 +179,18 @@ export class Grenades {
       if (!item.alive) continue;
       if (item.t < grenade.armT || item.t > grenade.lateT) continue;
       const point = this.point(item);
-      const aimed = Math.hypot(aimX - point.x, aimY - point.y) <= grenade.aimRadius;
-      const along = distanceToSegment(point.x, point.y, fromX, fromY, aimX, aimY);
-      if ((!aimed && along.distance > grenade.hitRadius) || along.t >= nearest) continue;
+      const aimed =
+        Math.hypot(aimX - point.x, aimY - point.y) <= grenade.aimRadius;
+      const along = distanceToSegment(
+        point.x,
+        point.y,
+        fromX,
+        fromY,
+        aimX,
+        aimY,
+      );
+      if ((!aimed && along.distance > grenade.hitRadius) || along.t >= nearest)
+        continue;
       nearest = along.t;
       hit = item;
     }
@@ -169,7 +209,12 @@ export class Grenades {
       }
       const size = grenade.body;
       gfx.fillStyle(palette.grenade, 1);
-      gfx.fillRect(Math.round(body.x - size / 2), Math.round(body.y - size / 2), size, size);
+      gfx.fillRect(
+        Math.round(body.x - size / 2),
+        Math.round(body.y - size / 2),
+        size,
+        size,
+      );
       gfx.fillStyle(palette.grenadeArc, 1);
       gfx.fillRect(Math.round(body.x - 1), Math.round(body.y - size / 2), 2, 2);
     }
@@ -183,7 +228,10 @@ export class Grenades {
     this.boom?.(item.toX, item.toY);
   }
 
-  /** Край рисунка — один и тот же радиус у обоих роликов. Осколки после пика чуть выходят за него. */
+  /**
+   * Край рисунка — один и тот же радиус у обоих роликов. Осколки после пика
+   * чуть выходят за него.
+   */
   private blast(x: number, y: number): void {
     const sheet = blastSheet();
     const sprite = this.scene.add
@@ -250,6 +298,14 @@ export class Grenades {
   }
 
   private point(item: Grenade): { x: number; y: number } {
-    return arcPoint(item.t, item.fromX, item.fromY, item.ctrlX, item.ctrlY, item.toX, item.toY);
+    return arcPoint(
+      item.t,
+      item.fromX,
+      item.fromY,
+      item.ctrlX,
+      item.ctrlY,
+      item.toX,
+      item.toY,
+    );
   }
 }

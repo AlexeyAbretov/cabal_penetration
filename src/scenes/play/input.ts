@@ -17,12 +17,16 @@ export type MoveInput = {
 
 /**
  * Клавиатура ног и точка прицела. Правая кнопка — отдельный щелчок гранаты.
- * Палец добавляет те же флаги. Палец на кресте стреляет, пока солдат не шагает, не бежит и не катится.
+ * Палец добавляет те же флаги. Палец на кресте стреляет, пока солдат не
+ * шагает, не бежит и не катится.
  */
 export class Controls {
   private readonly scene: Phaser.Scene;
   private readonly touch: TouchLayer;
-  /** В бою стрелка спрятана: вместо неё крест. На проигрыше она нужна, чтобы нажать «ДАЛЬШЕ». */
+  /**
+   * В бою стрелка спрятана: вместо неё крест. На проигрыше она нужна, чтобы
+   * нажать «ДАЛЬШЕ».
+   */
   private cursor: 'none' | 'default' = 'none';
   private keys!: {
     left: Phaser.Input.Keyboard.Key;
@@ -81,7 +85,9 @@ export class Controls {
     });
   }
 
-  /** Бой, пауза, экран смерти или слой спрятан. Палец читает это раньше жестов. */
+  /**
+   * Бой, пауза, экран смерти или слой спрятан. Палец читает это раньше жестов.
+   */
   setChrome(mode: TouchChrome): void {
     this.touch.setChrome(mode);
     const cursor = mode === 'down' ? 'default' : 'none';
@@ -100,7 +106,9 @@ export class Controls {
   }
 
   escPressed(): boolean {
-    return Phaser.Input.Keyboard.JustDown(this.keys.esc) || this.touch.takePause();
+    return (
+      Phaser.Input.Keyboard.JustDown(this.keys.esc) || this.touch.takePause()
+    );
   }
 
   helpPressed(): boolean {
@@ -112,22 +120,32 @@ export class Controls {
     return this.touch.fingerHints();
   }
 
-  /** rolling — кувырок ещё едет, даже если стик уже отпущен. С такого креста очередь не идёт. */
+  /**
+   * rolling — кувырок ещё едет, даже если стик уже отпущен. С такого креста
+   * очередь не идёт.
+   */
   sample(rolling = false): MoveInput {
     const finger = this.touch.sample();
-    const left = this.keys.left.isDown || this.keys.leftArrow.isDown || finger.left;
-    const right = this.keys.right.isDown || this.keys.rightArrow.isDown || finger.right;
+    const left =
+      this.keys.left.isDown || this.keys.leftArrow.isDown || finger.left;
+    const right =
+      this.keys.right.isDown || this.keys.rightArrow.isDown || finger.right;
     const moving = left !== right || finger.locomoting || rolling;
     const aimFire = finger.aimHeld && !moving;
     this.touch.noteAimFire(aimFire);
     const mouse = this.scene.input.mousePointer;
     const mouseFire =
-      !!mouse && !mouse.wasTouch && mouse.primaryDown && this.touch.mouseLive() && !this.touch.blocksMouse();
+      !!mouse &&
+      !mouse.wasTouch &&
+      mouse.primaryDown &&
+      this.touch.mouseLive() &&
+      !this.touch.blocksMouse();
     return {
       left,
       right,
       shift: this.keys.shift.isDown || finger.shift,
-      kneel: this.keys.down.isDown || this.keys.downArrow.isDown || finger.kneel,
+      kneel:
+        this.keys.down.isDown || this.keys.downArrow.isDown || finger.kneel,
       ctrl: this.keys.ctrl.isDown,
       firing: mouseFire || aimFire,
       dirPressed:
@@ -135,9 +153,13 @@ export class Controls {
         Phaser.Input.Keyboard.JustDown(this.keys.right) ||
         Phaser.Input.Keyboard.JustDown(this.keys.leftArrow) ||
         Phaser.Input.Keyboard.JustDown(this.keys.rightArrow),
-      shiftPressed: Phaser.Input.Keyboard.JustDown(this.keys.shift) || finger.shiftPressed,
-      ctrlPressed: Phaser.Input.Keyboard.JustDown(this.keys.ctrl) || finger.ctrlPressed,
-      grenadePressed: Phaser.Input.Keyboard.JustDown(this.keys.grenade) || finger.grenadePressed,
+      shiftPressed:
+        Phaser.Input.Keyboard.JustDown(this.keys.shift) || finger.shiftPressed,
+      ctrlPressed:
+        Phaser.Input.Keyboard.JustDown(this.keys.ctrl) || finger.ctrlPressed,
+      grenadePressed:
+        Phaser.Input.Keyboard.JustDown(this.keys.grenade) ||
+        finger.grenadePressed,
     };
   }
 }

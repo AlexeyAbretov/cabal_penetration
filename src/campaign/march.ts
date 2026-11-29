@@ -26,16 +26,23 @@ function blankMarch(): March {
   };
 }
 
-/** Новый заход с уже выбранной сложностью. Первая картинка, счёт и жизни со старта. */
+/**
+ * Новый заход с уже выбранной сложностью. Первая картинка, счёт и жизни со
+ * старта.
+ */
 export function openMarch(difficulty: string): March {
   return { ...blankMarch(), difficulty };
 }
 
-/** Первый старт сцены приходит без захода. Пустой объект от Phaser — тоже не заход. */
+/**
+ * Первый старт сцены приходит без захода. Пустой объект от Phaser — тоже не
+ * заход.
+ */
 export function marchFrom(data: unknown): March {
   if (!data || typeof data !== 'object') return blankMarch();
   const row = data as Partial<March>;
-  if (typeof row.level !== 'number' || typeof row.picture !== 'number') return blankMarch();
+  if (typeof row.level !== 'number' || typeof row.picture !== 'number')
+    return blankMarch();
   return {
     level: row.level,
     picture: row.picture,
@@ -51,7 +58,10 @@ export function marchPicture(march: March): Picture {
   return pictureAt(march.level, march.picture);
 }
 
-/** Проигрыш. Тот же уровень с первой картинки: счёт и гранаты со старта, жизни стартовые. */
+/**
+ * Проигрыш. Тот же уровень с первой картинки: счёт и гранаты со старта, жизни
+ * стартовые.
+ */
 export function restartLevel(march: March): March {
   return {
     level: march.level,
@@ -66,7 +76,8 @@ export function restartLevel(march: March): March {
 
 /**
  * Следующая картинка того же уровня.
- * После последней — лишняя жизнь. Если уровень в маршруте не последний, заход идёт дальше.
+ * После последней — лишняя жизнь. Если уровень в маршруте не последний, заход
+ * идёт дальше.
  */
 export function afterPicture(march: March): { march: March; done: boolean } {
   const level = route[march.level];
@@ -76,7 +87,10 @@ export function afterPicture(march: March): { march: March; done: boolean } {
   }
   const lives = march.lives + 1;
   if (march.level + 1 < route.length) {
-    return { march: { ...march, level: march.level + 1, picture: 0, lives }, done: false };
+    return {
+      march: { ...march, level: march.level + 1, picture: 0, lives },
+      done: false,
+    };
   }
   return { march: { ...march, lives }, done: true };
 }

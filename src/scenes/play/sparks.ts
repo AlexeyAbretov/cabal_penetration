@@ -31,9 +31,17 @@ export class Sparks {
       const k = 1 - spark.life / spark.max;
       const alpha = Math.max(0, spark.life / spark.max);
       const reach =
-        spark.kind === 'land' ? 8 + Math.round(k * 26) : spark.kind === 'pop' ? 6 + Math.round(k * 14) : 5;
+        spark.kind === 'land'
+          ? 8 + Math.round(k * 26)
+          : spark.kind === 'pop'
+            ? 6 + Math.round(k * 14)
+            : 5;
       const color =
-        spark.kind === 'chip' ? palette.wallHurt : spark.kind === 'puff' ? palette.enemyBullet : palette.explosion;
+        spark.kind === 'chip'
+          ? palette.wallHurt
+          : spark.kind === 'puff'
+            ? palette.enemyBullet
+            : palette.explosion;
       gfx.fillStyle(color, alpha);
       gfx.fillRect(spark.x - reach / 2, spark.y - 2, reach, 4);
       gfx.fillRect(spark.x - 2, spark.y - reach / 2, 4, reach);

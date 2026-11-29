@@ -1,4 +1,7 @@
-/** На узком стекле игра рассчитана на широкую сторону: портрет переворачиваем в ландшафт. */
+/**
+ * На узком стекле игра рассчитана на широкую сторону: портрет переворачиваем в
+ * ландшафт.
+ */
 
 function coarsePointer(): boolean {
   return window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -24,12 +27,17 @@ function portraitOnCoarse(): boolean {
 }
 
 function syncDom(): void {
-  document.documentElement.classList.toggle('force-landscape', portraitOnCoarse());
+  document.documentElement.classList.toggle(
+    'force-landscape',
+    portraitOnCoarse(),
+  );
 }
 
 function tryLandscapeLock(): void {
   if (!coarsePointer()) return;
-  const orientation = screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> };
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?: (mode: string) => Promise<void>;
+  };
   if (!orientation?.lock) return;
   orientation.lock('landscape').catch(() => {});
 }
@@ -46,6 +54,9 @@ export function initMobileLandscape(): void {
       window.dispatchEvent(new Event('resize'));
     });
   });
-  document.addEventListener('pointerdown', tryLandscapeLock, { once: true, passive: true });
+  document.addEventListener('pointerdown', tryLandscapeLock, {
+    once: true,
+    passive: true,
+  });
   tryLandscapeLock();
 }

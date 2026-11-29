@@ -45,7 +45,12 @@ type Wisp = {
   tone: number;
 };
 
-const smokeTones = [palette.wallGone, palette.mount, palette.cloudShade, palette.mountFar] as const;
+const smokeTones = [
+  palette.wallGone,
+  palette.mount,
+  palette.cloudShade,
+  palette.mountFar,
+] as const;
 
 /**
  * Дым и огонь на куче после обрушения.
@@ -65,7 +70,9 @@ export class RuinFire {
     this.gfx = scene.add.graphics().setDepth(depth);
   }
 
-  /** Зажечь кучу или сдвинуть уже горящую. Повтор не плодит новый столб дыма. */
+  /**
+   * Зажечь кучу или сдвинуть уже горящую. Повтор не плодит новый столб дыма.
+   */
   light(id: number, x: number, y: number, span: number): void {
     const scale = Math.max(0.28, span / tankSpan);
     const found = this.hearths.find((hearth) => hearth.id === id);
@@ -119,7 +126,14 @@ export class RuinFire {
       const fadeOut = age > 0.5 ? (1 - age) / 0.5 : 1;
       const alpha = 0.78 * fadeIn * fadeOut;
       if (alpha <= 0) continue;
-      drawSmoke(gfx, wisp.x + Math.sin(wisp.spin) * 3, wisp.y, wisp.r + wisp.grow * age, wisp.tone, alpha);
+      drawSmoke(
+        gfx,
+        wisp.x + Math.sin(wisp.spin) * 3,
+        wisp.y,
+        wisp.r + wisp.grow * age,
+        wisp.tone,
+        alpha,
+      );
     }
   }
 
@@ -163,27 +177,35 @@ export class RuinFire {
       hearth.jets.push({ emitter: core, dx: focus.dx, dy: focus.dy + 2 });
     }
     const mid = foci[0]!;
-    const embers = this.scene.add.particles(hearth.x + mid.dx * scale, hearth.y + mid.dy * scale, texture, {
-      x: { min: -35 * scale, max: 35 * scale },
-      y: { min: -4 * scale, max: 10 * scale },
-      lifespan: { min: 700, max: 1400 },
-      frequency: 70,
-      quantity: 1,
-      speedX: { min: -40 * scale, max: 40 * scale },
-      speedY: { min: -130 * scale, max: -60 * scale },
-      scale: { start: 0.22 * scale, end: 0.05 * scale },
-      alpha: { start: 1, end: 0 },
-      color: [0xffe080, 0xff6010, 0xc03008],
-      blendMode: Phaser.BlendModes.ADD,
-      gravityY: -10 * scale,
-    });
+    const embers = this.scene.add.particles(
+      hearth.x + mid.dx * scale,
+      hearth.y + mid.dy * scale,
+      texture,
+      {
+        x: { min: -35 * scale, max: 35 * scale },
+        y: { min: -4 * scale, max: 10 * scale },
+        lifespan: { min: 700, max: 1400 },
+        frequency: 70,
+        quantity: 1,
+        speedX: { min: -40 * scale, max: 40 * scale },
+        speedY: { min: -130 * scale, max: -60 * scale },
+        scale: { start: 0.22 * scale, end: 0.05 * scale },
+        alpha: { start: 1, end: 0 },
+        color: [0xffe080, 0xff6010, 0xc03008],
+        blendMode: Phaser.BlendModes.ADD,
+        gravityY: -10 * scale,
+      },
+    );
     embers.setDepth(this.depth - 0.01);
     hearth.jets.push({ emitter: embers, dx: mid.dx, dy: mid.dy });
   }
 
   private placeJets(hearth: Hearth): void {
     for (const jet of hearth.jets) {
-      jet.emitter.setPosition(hearth.x + jet.dx * hearth.scale, hearth.y + jet.dy * hearth.scale);
+      jet.emitter.setPosition(
+        hearth.x + jet.dx * hearth.scale,
+        hearth.y + jet.dy * hearth.scale,
+      );
     }
   }
 
@@ -259,7 +281,8 @@ function drawSmoke(
     [0, -r * 0.36, 0.62, palette.mount],
     [r * 0.08, -r * 0.58, 0.36, palette.cloudShade],
   ];
-  for (const [dx, dy, scale, color] of lobes) fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  for (const [dx, dy, scale, color] of lobes)
+    fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
 }
 
 function fillDisc(

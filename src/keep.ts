@@ -80,7 +80,8 @@ export function storeKeep(keep: Keep): void {
   try {
     sessionStorage.setItem(keepKey(), JSON.stringify(keep));
   } catch {
-    // Квота или закрытое хранилище. Бой в этой вкладке просто не переживёт обновление.
+    // Квота или закрытое хранилище. Бой в этой вкладке
+    // просто не переживёт обновление.
   }
 }
 
@@ -98,7 +99,10 @@ export function readKeep(): Keep | null {
       march,
       paused: data.paused === true,
       help: data.help === true,
-      choosing: data.choosing === 'start' || data.choosing === 'restart' ? data.choosing : null,
+      choosing:
+        data.choosing === 'start' || data.choosing === 'restart'
+          ? data.choosing
+          : null,
       down: data.down === 'continue' || data.down === 'over' ? data.down : null,
       cleared: data.cleared === true,
       settled: data.settled === true,
@@ -108,7 +112,10 @@ export function readKeep(): Keep | null {
       hurt: count(data.hurt, 20_000),
       slain: count(data.slain, 10_000),
       quota: count(data.quota, 10_000),
-      weapon: data.weapon === 'rapid' || data.weapon === 'spread' ? data.weapon : 'rifle',
+      weapon:
+        data.weapon === 'rapid' || data.weapon === 'spread'
+          ? data.weapon
+          : 'rifle',
       holdLeft: count(data.holdLeft, 20_000),
       ratio: ratioOf(data.ratio),
       kneel: data.kneel === true,
@@ -125,7 +132,9 @@ export function readKeep(): Keep | null {
       pickets: Array.isArray(data.pickets) ? (data.pickets as boolean[][]) : [],
       drops: Array.isArray(data.drops) ? (data.drops as DropRow[]) : [],
       bag: Array.isArray(data.bag) ? (data.bag as DropKind[]) : [],
-      enemyBag: Array.isArray(data.enemyBag) ? (data.enemyBag as DropKind[][]) : null,
+      enemyBag: Array.isArray(data.enemyBag)
+        ? (data.enemyBag as DropKind[][])
+        : null,
       infantry: data.infantry ?? null,
       enemies: data.enemies ?? null,
     };
@@ -177,12 +186,16 @@ function blank(march: March, fresh: boolean): Keep {
 function sanitizeMarch(data: unknown): March | null {
   const march = marchFrom(data);
   const row = readRecord(data);
-  if (!row || typeof row.level !== 'number' || typeof row.picture !== 'number') return null;
-  if (!Number.isInteger(march.level) || !Number.isInteger(march.picture)) return null;
+  if (!row || typeof row.level !== 'number' || typeof row.picture !== 'number')
+    return null;
+  if (!Number.isInteger(march.level) || !Number.isInteger(march.picture))
+    return null;
   if (march.level < 0 || march.level >= route.length) return null;
   const level = route[march.level];
-  if (!level || march.picture < 0 || march.picture >= level.pictures.length) return null;
-  if (march.difficulty !== null && !difficultyById(march.difficulty)) return null;
+  if (!level || march.picture < 0 || march.picture >= level.pictures.length)
+    return null;
+  if (march.difficulty !== null && !difficultyById(march.difficulty))
+    return null;
   return {
     ...march,
     score: count(march.score, 99_999_999),

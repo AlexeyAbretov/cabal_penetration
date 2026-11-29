@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
-import { gunFire, palette, rapidFire, shotgunFire, weaponHoldMs, weapons, type WeaponId } from '../../constants';
+import {
+  gunFire,
+  palette,
+  rapidFire,
+  shotgunFire,
+  weaponHoldMs,
+  weapons,
+  type WeaponId,
+} from '../../constants';
 
 export type ShotMark = {
   damage: number;
@@ -15,10 +23,17 @@ type ShotFrame = {
   muzzlePoint: () => { x: number; y: number };
   gripPoint: () => { x: number; y: number };
   bodyCovers: (x: number, y: number) => boolean;
-  onShot: (from: { x: number; y: number }, at: { x: number; y: number }, mark: ShotMark) => void;
+  onShot: (
+    from: { x: number; y: number },
+    at: { x: number; y: number },
+    mark: ShotMark,
+  ) => void;
 };
 
-/** Очередь. Кувырок её обрывает. Временный ствол держит десять секунд, автомат — всегда. */
+/**
+ * Очередь. Кувырок её обрывает. Временный ствол держит десять секунд, автомат —
+ * всегда.
+ */
 export class Gun {
   /** Очередь не переживает кувырок: кнопку надо отпустить и нажать снова. */
   private blockFire = false;
@@ -30,7 +45,9 @@ export class Gun {
   /** Под солдатом и только по прозрачным пикселям кадра. */
   private readonly barrel: Phaser.GameObjects.Graphics;
   private readonly scene: Phaser.Scene;
-  /** Крутится, пока зажат спуск. Узел Web Audio, чтобы стык был в том же сэмпле. */
+  /**
+   * Крутится, пока зажат спуск. Узел Web Audio, чтобы стык был в том же сэмпле.
+   */
   private stream: AudioBufferSourceNode | null = null;
   private streamGain: GainNode | null = null;
   /** Запасной путь, если браузер без Web Audio. */
@@ -48,7 +65,9 @@ export class Gun {
     });
   }
 
-  /** Частый или широкий на десять секунд. Повторный подбор начинает срок заново. */
+  /**
+   * Частый или широкий на десять секунд. Повторный подбор начинает срок заново.
+   */
   equip(kind: Exclude<WeaponId, 'rifle'>): void {
     this.weapon = kind;
     this.fireCooldown = 0;
@@ -61,7 +80,10 @@ export class Gun {
     return { weapon: this.weapon, holdLeft: Math.max(0, this.holdLeft) };
   }
 
-  /** Тот же ствол и остаток десяти секунд. На границе картинки сцена его не зовёт. */
+  /**
+   * Тот же ствол и остаток десяти секунд. На границе картинки сцена его не
+   * зовёт.
+   */
   recall(weapon: WeaponId, holdLeft: number): void {
     if (weapon === 'rifle' || holdLeft <= 0) {
       this.weapon = 'rifle';
@@ -74,7 +96,10 @@ export class Gun {
     this.syncLoopKey();
   }
 
-  /** Граница сцены. Оба временных ствола сгорают, даже если десять секунд не вышли. */
+  /**
+   * Граница сцены. Оба временных ствола сгорают, даже если десять секунд не
+   * вышли.
+   */
   burn(): void {
     this.weapon = 'rifle';
     this.fireCooldown = 0;
@@ -82,13 +107,19 @@ export class Gun {
     this.syncLoopKey();
   }
 
-  /** Сброс очереди в кадр, когда кувырок только начался. Язык гаснет вместе с ней. */
+  /**
+   * Сброс очереди в кадр, когда кувырок только начался. Язык гаснет вместе с
+   * ней.
+   */
   interrupt(triggerHeld: boolean): void {
     this.fireCooldown = 0;
     if (triggerHeld) this.blockFire = true;
   }
 
-  /** Зажатая после кувырка кнопка очередь не продолжает. Вспышка листа ждёт нового нажатия. */
+  /**
+   * Зажатая после кувырка кнопка очередь не продолжает. Вспышка листа ждёт
+   * нового нажатия.
+   */
   acceptsTrigger(): boolean {
     return !this.blockFire;
   }
@@ -131,7 +162,10 @@ export class Gun {
     this.fallbackKey = null;
   }
 
-  /** Спуск отпущен, кувырок, пауза, смена картинки. Хвост гасится коротко, без щелчка. */
+  /**
+   * Спуск отпущен, кувырок, пауза, смена картинки. Хвост гасится коротко, без
+   * щелчка.
+   */
   quiet(): void {
     this.hushStream();
     this.muzzleLife = 0;
@@ -181,7 +215,10 @@ export class Gun {
     if (this.loopKey !== null && this.loopKey !== key) this.hushStream();
   }
 
-  /** Петля автомата и частого ствола, пока кнопка зажата. Широкий стреляет отдельными выстрелами. */
+  /**
+   * Петля автомата и частого ствола, пока кнопка зажата. Широкий стреляет
+   * отдельными выстрелами.
+   */
   private roar(): void {
     if (this.weapon === 'spread') {
       this.hushStream();
@@ -227,19 +264,29 @@ export class Gun {
 
   private shoot(frame: ShotFrame): void {
     const spec = weapons[this.weapon];
-    if (this.weapon === 'spread' && this.scene.cache.audio.exists(shotgunFire.key)) {
+    if (
+      this.weapon === 'spread' &&
+      this.scene.cache.audio.exists(shotgunFire.key)
+    ) {
       this.scene.sound.play(shotgunFire.key);
     }
     const muzzle = frame.muzzlePoint();
-    frame.onShot(muzzle, { x: frame.aimX, y: frame.aimY }, {
-      damage: spec.damage,
-      reach: spec.reach,
-      reachY: spec.reachY,
-    });
+    frame.onShot(
+      muzzle,
+      { x: frame.aimX, y: frame.aimY },
+      {
+        damage: spec.damage,
+        reach: spec.reach,
+        reachY: spec.reachY,
+      },
+    );
     this.muzzleLife = weapons[this.weapon].muzzleFlashMs;
   }
 
-  /** Вспышка держится всю очередь. На сам выстрел она чуть длиннее, без паузы между пулями. */
+  /**
+   * Вспышка держится всю очередь. На сам выстрел она чуть длиннее, без паузы
+   * между пулями.
+   */
   private stepMuzzle(delta: number, frame: ShotFrame): void {
     this.muzzleLife = Math.max(0, this.muzzleLife - delta);
     this.gfx.clear();
@@ -250,13 +297,23 @@ export class Gun {
     const hot = this.muzzleLife > 0;
     if (this.weapon === 'spread' && !hot) return;
     if (this.weapon === 'spread') {
-      this.drawTongue(muzzle, frame.aimX, frame.aimY, true, spreadFlashAlong, spreadFlashAcross);
+      this.drawTongue(
+        muzzle,
+        frame.aimX,
+        frame.aimY,
+        true,
+        spreadFlashAlong,
+        spreadFlashAcross,
+      );
     } else {
       this.drawTongue(muzzle, frame.aimX, frame.aimY, hot);
     }
   }
 
-  /** Чёрное дуло от тела до белого ядра. По непрозрачным пикселям кадра не кладётся. */
+  /**
+   * Чёрное дуло от тела до белого ядра. По непрозрачным пикселям кадра не
+   * кладётся.
+   */
   private drawBarrel(
     from: { x: number; y: number },
     to: { x: number; y: number },
@@ -272,7 +329,13 @@ export class Gun {
       const t = i / steps;
       const x = Math.round(from.x + dx * t);
       const y = Math.round(from.y + dy * t);
-      if (covered(x, y) || covered(x + 1, y) || covered(x, y + 1) || covered(x + 1, y + 1)) continue;
+      if (
+        covered(x, y) ||
+        covered(x + 1, y) ||
+        covered(x, y + 1) ||
+        covered(x + 1, y + 1)
+      )
+        continue;
       this.barrel.fillRect(x, y, 2, 2);
     }
   }
@@ -294,7 +357,8 @@ export class Gun {
     const px = -uy;
     const py = ux;
     const rate = hot ? 40 : 70;
-    const frame = flashFrames[Math.floor(this.scene.time.now / rate) % flashFrames.length];
+    const frame =
+      flashFrames[Math.floor(this.scene.time.now / rate) % flashFrames.length];
     const gfx = this.gfx;
     const aAlong = Math.max(1, Math.round(along));
     const aAcross = Math.max(1, Math.round(across));
@@ -338,7 +402,9 @@ const flashInk: Record<string, number> = {
 
 const flashOrder = 'DROAYW';
 
-/** Широкий ствол: тот же язык, утолщён цельным блоком, без разъезжающихся рядов. */
+/**
+ * Широкий ствол: тот же язык, утолщён цельным блоком, без разъезжающихся рядов.
+ */
 const spreadFlashAlong = 1;
 const spreadFlashAcross = 2;
 

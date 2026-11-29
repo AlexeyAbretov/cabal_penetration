@@ -1,6 +1,11 @@
 import { palette } from '../../constants';
 import { hash, Pix } from './pix';
-import { stampTreeWood, treeBrokenGrid, treeWoodGrid, type TreeWoodGrid } from './treeWood';
+import {
+  stampTreeWood,
+  treeBrokenGrid,
+  treeWoodGrid,
+  type TreeWoodGrid,
+} from './treeWood';
 
 export type TreeBox = {
   left: number;
@@ -21,7 +26,8 @@ export type TreeSprite = {
 
 /**
  * Стоящее дерево или сломанный ствол.
- * Слом — один лист для живого и сухого: пень на месте ствола, крона лежит рядом.
+ * Слом — один лист для живого и сухого: пень на месте ствола, крона лежит
+ * рядом.
  * dir < 0 зеркалит лист. Куча листьев — по ширине кроны, у подошвы.
  */
 export function paintTree(
@@ -55,7 +61,12 @@ export function paintTree(
   if (live && pile) leafPile(pix, crownPix.left, crownPix.right, sole);
   stampTreeWood(pix, grid, left + grid.dw / 2, top + grid.dh);
   if (live) crownLeaves(pix, grid, left, top, trunk);
-  return { pix, ox: half / w, hit: bodyHit(grid, left, top, live, trunk), crown: crownPix };
+  return {
+    pix,
+    ox: half / w,
+    hit: bodyHit(grid, left, top, live, trunk),
+    crown: crownPix,
+  };
 }
 
 /** Оба типа. Пень стоит там, где был ствол. Крона листа лежит в сторону dir. */
@@ -99,7 +110,13 @@ function paintBroken(
   };
 }
 
-function bodyHit(grid: TreeWoodGrid, left: number, top: number, live: boolean, trunk: number): TreeBox {
+function bodyHit(
+  grid: TreeWoodGrid,
+  left: number,
+  top: number,
+  live: boolean,
+  trunk: number,
+): TreeBox {
   const { dw, dh, bark } = grid;
   let minX = dw;
   let maxX = -1;
@@ -116,11 +133,20 @@ function bodyHit(grid: TreeWoodGrid, left: number, top: number, live: boolean, t
       if (y + r > maxY) maxY = y + r;
     }
   }
-  if (maxX < minX) return { left, right: left + 1, top: top + dh - 1, bottom: top + dh };
-  return { left: left + minX, right: left + maxX + 1, top: top + minY, bottom: top + maxY + 1 };
+  if (maxX < minX)
+    return { left, right: left + 1, top: top + dh - 1, bottom: top + dh };
+  return {
+    left: left + minX,
+    right: left + maxX + 1,
+    top: top + minY,
+    bottom: top + maxY + 1,
+  };
 }
 
-function crownBox(grid: TreeWoodGrid, trunk: number): { left: number; right: number; high: number } {
+function crownBox(
+  grid: TreeWoodGrid,
+  trunk: number,
+): { left: number; right: number; high: number } {
   const { dw, bark, dh } = grid;
   let left = dw;
   let right = -1;
@@ -142,9 +168,16 @@ function crownBox(grid: TreeWoodGrid, trunk: number): { left: number; right: num
 /**
  * Крона — всё выше узкого ствола. Тонкая ветка получает ком листьев,
  * кончик ещё шире, иначе листва читается обводкой.
- * Ком закрывает кору почти сплошь, поэтому треть пикселей ветки кладётся обратно.
+ * Ком закрывает кору почти сплошь, поэтому треть пикселей ветки кладётся
+ * обратно.
  */
-function crownLeaves(pix: Pix, grid: TreeWoodGrid, left: number, top: number, trunk: number): void {
+function crownLeaves(
+  pix: Pix,
+  grid: TreeWoodGrid,
+  left: number,
+  top: number,
+  trunk: number,
+): void {
   const { dw, bark, color } = grid;
   for (let y = 0; y < trunk; y += 1) {
     const row = y * dw;
@@ -165,7 +198,13 @@ function crownLeaves(pix: Pix, grid: TreeWoodGrid, left: number, top: number, tr
   }
 }
 
-function clumpRadius(bark: Uint8Array, dw: number, dh: number, x: number, y: number): number {
+function clumpRadius(
+  bark: Uint8Array,
+  dw: number,
+  dh: number,
+  x: number,
+  y: number,
+): number {
   const reach = Math.max(2, Math.round(dh * 0.048));
   const tip = Math.max(reach + 1, Math.round(dh * 0.075));
   return woodNeighbors(bark, dw, dh, x, y) <= 2 ? tip : reach;
@@ -217,7 +256,10 @@ function trunkTop(bark: Uint8Array, dw: number, dh: number): number {
   return Math.floor(dh * 0.72);
 }
 
-function trunkAxis(grid: TreeWoodGrid, trunk: number): { cx: number; half: number } {
+function trunkAxis(
+  grid: TreeWoodGrid,
+  trunk: number,
+): { cx: number; half: number } {
   const { dw, dh, bark } = grid;
   let x0 = dw;
   let x1 = -1;
@@ -234,7 +276,13 @@ function trunkAxis(grid: TreeWoodGrid, trunk: number): { cx: number; half: numbe
   return { cx: (x0 + x1) / 2, half: Math.max(1, (x1 - x0 + 1) / 2) };
 }
 
-function woodNeighbors(bark: Uint8Array, dw: number, dh: number, x: number, y: number): number {
+function woodNeighbors(
+  bark: Uint8Array,
+  dw: number,
+  dh: number,
+  x: number,
+  y: number,
+): number {
   let n = 0;
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
@@ -259,8 +307,10 @@ function leafClump(pix: Pix, cx: number, cy: number, r: number): void {
       if (hash(x, y) % 11 === 0) continue;
       const e = (dx * dx + dy * dy) / r2;
       let color: number = palette.leaf;
-      if (dx < -r * 0.2 && dy < 0 && hash(x, y) % 3 !== 0) color = palette.leafLite;
-      else if (e > 0.7 || dy > r * 0.3) color = hash(x, y) % 2 === 0 ? palette.leafDark : palette.leaf;
+      if (dx < -r * 0.2 && dy < 0 && hash(x, y) % 3 !== 0)
+        color = palette.leafLite;
+      else if (e > 0.7 || dy > r * 0.3)
+        color = hash(x, y) % 2 === 0 ? palette.leafDark : palette.leaf;
       pix.px(x, y, color);
     }
   }

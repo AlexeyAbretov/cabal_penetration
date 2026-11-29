@@ -1,7 +1,11 @@
-// Отдельная сборка одного HTML. Обычный vite.config.ts и команды dev, build, preview её не читают.
-// Манифест и service worker сюда не подключаются: со страницы на диске воркер не регистрируется.
-// Готовый файл лежит в release/cabal-penetration.html и открывается двойным кликом:
-// браузер не ходит за скриптом, картинками и звуками, потому что они уже внутри страницы.
+// Отдельная сборка одного HTML. Обычный vite.config.ts и команды dev, build,
+// preview её не читают.
+// Манифест и service worker сюда не подключаются: со страницы на диске воркер
+// не регистрируется.
+// Готовый файл лежит в release/cabal-penetration.html и открывается двойным
+// кликом:
+// браузер не ходит за скриптом, картинками и звуками, потому что они уже внутри
+// страницы.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +18,10 @@ function png(relativePath: string): Packed {
   return [relativePath, 'image/png'];
 }
 
-/** Девять кадров ролика. Число совпадает с fence.frames, shortFence.frames и sandbag.frames. */
+/**
+ * Девять кадров ролика. Число совпадает с fence.frames, shortFence.frames и
+ * sandbag.frames.
+ */
 function frames(folder: string): Packed[] {
   return Array.from({ length: 9 }, (_, index) =>
     png(`${folder}/frame_${index.toString().padStart(3, '0')}.png`),
@@ -26,7 +33,8 @@ function ruins(folder: string): Packed[] {
   return [png(`${folder}/ruin_000.png`), png(`${folder}/ruin_001.png`)];
 }
 
-// Те же пути, что игра берёт из public/. Исходные кадры пехоты в assets/enemies игра не грузит.
+// Те же пути, что игра берёт из public/. Исходные кадры пехоты в assets/enemies
+// игра не грузит.
 const packedFiles: Packed[] = [
   png('assets/soldier.png'),
   png('assets/soldier-death.png'),
@@ -70,7 +78,8 @@ const packedFiles: Packed[] = [
 ];
 
 // Phaser сам понимает адрес data: и не ходит за файлом.
-// Подмена только в этой сборке: исходники и обычный npm run build по-прежнему грузят public/.
+// Подмена только в этой сборке: исходники и обычный npm run build по-прежнему
+// грузят public/.
 function inlinePackedFiles(): Plugin {
   const dataUrls = new Map<string, string>();
   let replaced = 0;
@@ -78,7 +87,8 @@ function inlinePackedFiles(): Plugin {
   return {
     name: 'inline-packed-files',
     apply: 'build',
-    // До транспиляции TypeScript: иначе кавычки вокруг пути уже другие, и строка не находится.
+    // До транспиляции TypeScript: иначе кавычки вокруг пути уже другие, и
+    // строка не находится.
     enforce: 'pre',
     buildStart() {
       replaced = 0;
@@ -115,16 +125,20 @@ function inlinePackedFiles(): Plugin {
     generateBundle() {
       if (replaced !== packedFiles.length) {
         throw new Error(
-          `В сборку попало ${replaced} файлов из public/, ожидалось ${packedFiles.length}`,
+          `В сборку попало ${replaced} файлов из public/, ` +
+            `ожидалось ${packedFiles.length}`,
         );
       }
     },
   };
 }
 
-// Live Server ищет в файле первое `</body>` и вставляет перед ним свой <script>.
-// В бандле Phaser эта последовательность стоит внутри строки, не в разметке страницы.
-// Вставка попадает в середину скрипта, и браузер сообщает Invalid or unexpected token.
+// Live Server ищет в файле первое `</body>` и вставляет перед ним свой
+// <script>.
+// В бандле Phaser эта последовательность стоит внутри строки, не в разметке
+// страницы.
+// Вставка попадает в середину скрипта, и браузер сообщает Invalid or unexpected
+// token.
 // \u003c — тот же символ «<», но букв </body> в тексте скрипта уже нет,
 // поэтому сервер доходит до настоящего закрывающего тега.
 function keepLiveServerOutOfScript(html: string): string {
@@ -136,7 +150,9 @@ function keepLiveServerOutOfScript(html: string): string {
   }
 
   const jsAt = openAt + scriptOpen.length;
-  const js = html.slice(jsAt, closeAt).replace(/<\/body>/gi, (match) => `\\u003c${match.slice(1)}`);
+  const js = html
+    .slice(jsAt, closeAt)
+    .replace(/<\/body>/gi, (match) => `\\u003c${match.slice(1)}`);
   return html.slice(0, jsAt) + js + html.slice(closeAt);
 }
 
@@ -155,22 +171,28 @@ function nameReleaseHtml(): Plugin {
       }
 
       const to = path.join(directory, fileName);
-      // Повторная сборка не чистит release/, и старый файл на Windows не даёт переименовать.
+      // Повторная сборка не чистит release/, и старый файл на Windows не даёт
+      // переименовать.
       if (fs.existsSync(to)) {
         fs.unlinkSync(to);
       }
       fs.renameSync(from, to);
 
       const html = fs.readFileSync(to, 'utf8');
-      // Firefox не выполняет <script type="module"> у файла, открытого двойным кликом:
-      // даже вшитый модуль он пытается загрузить по адресу file: и блокирует страницу.
-      // Сборка уже один кусок без import, поэтому тег можно сделать обычным скриптом.
+      // Firefox не выполняет <script type="module"> у файла, открытого двойным
+      // кликом:
+      // даже вшитый модуль он пытается загрузить по адресу file: и блокирует
+      // страницу.
+      // Сборка уже один кусок без import, поэтому тег можно сделать обычным
+      // скриптом.
       const moduleTag = '<script type="module">';
       const moduleAt = html.indexOf(moduleTag);
       const classic =
         moduleAt === -1
           ? html
-          : html.slice(0, moduleAt) + '<script>' + html.slice(moduleAt + moduleTag.length);
+          : html.slice(0, moduleAt) +
+            '<script>' +
+            html.slice(moduleAt + moduleTag.length);
       const page = keepLiveServerOutOfScript(classic);
       const scriptOpen = '<script>';
       const scriptAt = page.indexOf(scriptOpen);
@@ -181,13 +203,21 @@ function nameReleaseHtml(): Plugin {
           : page.slice(scriptAt + scriptOpen.length, scriptCloseAt);
       const externalScript = /<script\b[^>]*\bsrc=/i.test(page);
       const stillModule = page.includes(moduleTag);
-      const looseFiles = packedFiles.some(([relativePath]) => page.includes(relativePath));
+      const looseFiles = packedFiles.some(([relativePath]) =>
+        page.includes(relativePath),
+      );
       const pngCount = page.split('data:image/png;base64,').length - 1;
       const mp3Count = page.split('data:audio/mpeg;base64,').length - 1;
       const wavCount = page.split('data:audio/wav;base64,').length - 1;
-      const pngExpected = packedFiles.filter(([, mime]) => mime === 'image/png').length;
-      const mp3Expected = packedFiles.filter(([, mime]) => mime === 'audio/mpeg').length;
-      const wavExpected = packedFiles.filter(([, mime]) => mime === 'audio/wav').length;
+      const pngExpected = packedFiles.filter(
+        ([, mime]) => mime === 'image/png',
+      ).length;
+      const mp3Expected = packedFiles.filter(
+        ([, mime]) => mime === 'audio/mpeg',
+      ).length;
+      const wavExpected = packedFiles.filter(
+        ([, mime]) => mime === 'audio/wav',
+      ).length;
       // Phaser 4.2.1 сам вшивает четыре маленьких png: логотип, белый пиксель,
       // запасную картинку и пробу холста. В packedFiles их нет.
       const phaserPng = 4;
@@ -203,13 +233,15 @@ function nameReleaseHtml(): Plugin {
         wavCount !== wavExpected
       ) {
         throw new Error(
-          `release/${fileName} всё ещё зависит от внешнего скрипта, картинок или звука`,
+          `release/${fileName} всё ещё зависит от внешнего скрипта, ` +
+            `картинок или звука`,
         );
       }
 
       if (bodyInsideScript) {
         throw new Error(
-          `release/${fileName} содержит </body> внутри скрипта: Live Server вставит туда свой код и сломает страницу`,
+          `release/${fileName} содержит </body> внутри скрипта: ` +
+            `Live Server вставит туда свой код и сломает страницу`,
         );
       }
 
@@ -219,7 +251,8 @@ function nameReleaseHtml(): Plugin {
 }
 
 export default defineConfig({
-  // Картинки и звук читает плагин выше. Копировать public/ рядом с HTML не нужно:
+  // Картинки и звук читает плагин выше. Копировать public/ рядом с HTML не
+  // нужно:
   // иначе релиз был бы папкой, а не одним файлом.
   publicDir: false,
   base: './',
@@ -230,7 +263,8 @@ export default defineConfig({
   },
   plugins: [
     inlinePackedFiles(),
-    // Скрипт страницы вшивается в сам HTML. Загрузчик модулей Vite после этого не нужен:
+    // Скрипт страницы вшивается в сам HTML. Загрузчик модулей Vite после этого
+    // не нужен:
     // ему нечего догружать, а с диска лишний запрос всё равно бы не прошёл.
     viteSingleFile({ removeViteModuleLoader: true }),
     nameReleaseHtml(),

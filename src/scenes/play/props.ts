@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
-import { centerBox, circleHitsRect, crossHitsSolid, rectsOverlap, type HitBox } from '../../combat';
+import {
+  centerBox,
+  circleHitsRect,
+  crossHitsSolid,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { grenade, palette, scenery, type PropKind } from '../../constants';
 import { readNum, readRecord, type PropRow } from '../../keep';
@@ -35,9 +41,12 @@ type Prop = {
 };
 
 /**
- * Куст и ящик. Куст рисуется пикселями, ящик — цветным ящиком. Хитбокс со стадией не сжимается.
- * Разрушение берёт один бонус из списка картинки. Граната сносит куст и тоже роняет. Ящик она только колет.
- * С первой раны у куста на земле листья. После гибели куст пропадает, листья остаются.
+ * Куст и ящик. Куст рисуется пикселями, ящик — цветным ящиком. Хитбокс со
+ * стадией не сжимается.
+ * Разрушение берёт один бонус из списка картинки. Граната сносит куст и тоже
+ * роняет. Ящик она только колет.
+ * С первой раны у куста на земле листья. После гибели куст пропадает, листья
+ * остаются.
  */
 export class Props {
   private props: Prop[];
@@ -61,7 +70,11 @@ export class Props {
       const key = `prop-${index}`;
       const sprite =
         mark.kind === 'bush'
-          ? scene.add.image(0, 0, ensureCanvas(scene, key)).setOrigin(0.5, 0.5).setDepth(2.5).setVisible(false)
+          ? scene.add
+              .image(0, 0, ensureCanvas(scene, key))
+              .setOrigin(0.5, 0.5)
+              .setDepth(2.5)
+              .setVisible(false)
           : null;
       return {
         kind: mark.kind,
@@ -127,7 +140,9 @@ export class Props {
       const hit =
         prop.kind === 'bush'
           ? prop.mask
-            ? crossHitsSolid(box, bushBox(prop), (x, y) => bushOpaque(prop, x, y))
+            ? crossHitsSolid(box, bushBox(prop), (x, y) =>
+                bushOpaque(prop, x, y),
+              )
             : rectsOverlap(box, bushBox(prop))
           : rectsOverlap(box, centerBox(prop.x, prop.y, prop.w, prop.h));
       if (!hit) continue;
@@ -137,7 +152,9 @@ export class Props {
     if (any) this.bury();
   }
 
-  /** Живой куст закрывает пехоту плотным пикселем. Ящик — всем прямоугольником. */
+  /**
+   * Живой куст закрывает пехоту плотным пикселем. Ящик — всем прямоугольником.
+   */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
@@ -145,7 +162,11 @@ export class Props {
       if (prop.kind === 'bush') {
         if (!prop.mask || prop.paintedW < 1) continue;
         const box = bushBox(prop);
-        out.push({ box, sole: box.bottom, opaque: (x, y) => bushOpaque(prop, x, y) });
+        out.push({
+          box,
+          sole: box.bottom,
+          opaque: (x, y) => bushOpaque(prop, x, y),
+        });
         continue;
       }
       const box = centerBox(prop.x, prop.y, prop.w, prop.h);
@@ -154,7 +175,9 @@ export class Props {
     return out;
   }
 
-  /** Куст берётся по листве: круг задел прямоугольник кроны. Ящик — по центру. */
+  /**
+   * Куст берётся по листве: круг задел прямоугольник кроны. Ящик — по центру.
+   */
   blast(x: number, y: number): void {
     for (const prop of this.props) {
       if (!prop.alive) continue;
@@ -173,7 +196,9 @@ export class Props {
   draw(): void {
     const gfx = this.gfx;
     gfx.clear();
-    const ordered = this.props.filter((prop) => prop.alive || prop.kind === 'bush').sort((a, b) => a.y - b.y);
+    const ordered = this.props
+      .filter((prop) => prop.alive || prop.kind === 'bush')
+      .sort((a, b) => a.y - b.y);
     for (const prop of ordered) {
       if (prop.kind === 'bush') this.drawBush(prop);
       else this.drawCrate(gfx, prop);
@@ -227,7 +252,9 @@ export class Props {
       prop.sprite.destroy();
       prop.sprite = null;
     }
-    this.props = this.props.filter((prop) => prop.alive || prop.kind === 'bush');
+    this.props = this.props.filter(
+      (prop) => prop.alive || prop.kind === 'bush',
+    );
   }
 
   private drawBush(prop: Prop): void {
@@ -237,7 +264,12 @@ export class Props {
     const h = Math.max(8, Math.round(prop.h));
     const stage = prop.alive ? stageOf(prop.kind, prop.hp) : 3;
     const flash = prop.flash > 0;
-    if (w !== prop.paintedW || h !== prop.paintedH || stage !== prop.paintedStage || flash !== prop.paintedFlash) {
+    if (
+      w !== prop.paintedW ||
+      h !== prop.paintedH ||
+      stage !== prop.paintedStage ||
+      flash !== prop.paintedFlash
+    ) {
       const art = paintBush(w, h, stage, flash);
       blit(this.scene, prop.key, art);
       prop.mask = shade(art);
@@ -262,11 +294,25 @@ export class Props {
     const flash = prop.flash > 0;
     gfx.fillStyle(palette.black, 1);
     gfx.fillRect(left - 1, top - 1, w + 2, h + 2);
-    gfx.fillStyle(flash ? palette.ink : stage === 2 ? palette.crateCrit : stage === 1 ? palette.crateHurt : palette.crate, 1);
+    gfx.fillStyle(
+      flash
+        ? palette.ink
+        : stage === 2
+          ? palette.crateCrit
+          : stage === 1
+            ? palette.crateHurt
+            : palette.crate,
+      1,
+    );
     gfx.fillRect(left, top, w, h);
     if (flash) return;
     gfx.fillStyle(palette.crateBand, 1);
-    gfx.fillRect(left, top + Math.round(h * 0.28), w, Math.max(3, Math.round(h * 0.16)));
+    gfx.fillRect(
+      left,
+      top + Math.round(h * 0.28),
+      w,
+      Math.max(3, Math.round(h * 0.16)),
+    );
     if (stage >= 1) {
       gfx.fillStyle(palette.crateCrit, 1);
       gfx.fillRect(left + Math.round(w * 0.38), top + 2, 2, Math.max(2, h - 4));
@@ -281,7 +327,12 @@ export class Props {
 function bushBox(prop: Prop): HitBox {
   const left = Math.round(prop.x) - prop.paintedW / 2;
   const top = Math.round(prop.y) - prop.paintedH / 2;
-  return { left, right: left + prop.paintedW, top, bottom: top + prop.paintedH };
+  return {
+    left,
+    right: left + prop.paintedW,
+    top,
+    bottom: top + prop.paintedH,
+  };
 }
 
 function bushOpaque(prop: Prop, x: number, y: number): boolean {
@@ -289,11 +340,15 @@ function bushOpaque(prop: Prop, x: number, y: number): boolean {
   if (!mask || prop.paintedW < 1) return false;
   const lx = Math.floor(x - (Math.round(prop.x) - prop.paintedW / 2));
   const ly = Math.floor(y - (Math.round(prop.y) - prop.paintedH / 2));
-  if (lx < 0 || ly < 0 || lx >= prop.paintedW || ly >= prop.paintedH) return false;
+  if (lx < 0 || ly < 0 || lx >= prop.paintedW || ly >= prop.paintedH)
+    return false;
   return mask[ly * prop.paintedW + lx] === 1;
 }
 
-/** Плотный пиксель и его соседи. Дырка в листве пехоту не показывает, пустой край кадра — показывает. */
+/**
+ * Плотный пиксель и его соседи. Дырка в листве пехоту не показывает, пустой
+ * край кадра — показывает.
+ */
 function shade(pix: Pix): Uint8Array {
   const mask = new Uint8Array(pix.w * pix.h);
   const src = pix.data;
@@ -324,4 +379,3 @@ function stageOf(kind: PropKind, hp: number): number {
   if (lost <= 0) return 0;
   return Math.min(spec.stages - 1, Math.ceil(lost / (spec.hp / spec.stages)));
 }
-

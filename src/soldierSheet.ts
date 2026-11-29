@@ -19,7 +19,10 @@ export const soldierSheet = {
   rows: 8,
 } as const;
 
-/** Длина ролика равна окну переката: кувырок на листе кончается вместе с неуязвимостью. */
+/**
+ * Длина ролика равна окну переката: кувырок на листе кончается вместе с
+ * неуязвимостью.
+ */
 function rollRate(frames: number, durationMs: number): number {
   return (frames * 1000) / durationMs;
 }
@@ -73,7 +76,9 @@ export function registerSoldierAnims(scene: Phaser.Scene): void {
   }
 }
 
-/** Лист целиком: 8×8 кадров. Обрезанный или другой размер подмену не включает. */
+/**
+ * Лист целиком: 8×8 кадров. Обрезанный или другой размер подмену не включает.
+ */
 export function soldierSheetReady(scene: Phaser.Scene): boolean {
   if (!scene.textures.exists(soldierSheet.key)) return false;
   const source = scene.textures.get(soldierSheet.key).getSourceImage();

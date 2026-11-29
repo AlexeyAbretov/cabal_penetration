@@ -97,7 +97,9 @@ export function disc(
   }
 }
 
-/** Силуэт в один пиксель. Угол крыши тоже берётся: сосед по диагонали считается. */
+/**
+ * Силуэт в один пиксель. Угол крыши тоже берётся: сосед по диагонали считается.
+ */
 export function inkOutline(pix: Pix, color: number): void {
   const { w, h, data } = pix;
   const alpha = new Uint8Array(w * h);
@@ -129,8 +131,13 @@ export function inkOutline(pix: Pix, color: number): void {
   }
 }
 
-/** Непрозрачный прямоугольник. Пустой буфер — null. Координаты — угол исходного листа. */
-export function cropOpaque(src: Pix): { pix: Pix; x: number; y: number } | null {
+/**
+ * Непрозрачный прямоугольник. Пустой буфер — null. Координаты — угол исходного
+ * листа.
+ */
+export function cropOpaque(
+  src: Pix,
+): { pix: Pix; x: number; y: number } | null {
   const { w, h, data } = src;
   let minX = w;
   let minY = h;
@@ -162,7 +169,8 @@ export function stamp(dst: Pix, src: Pix, dx: number, dy: number): void {
     for (let x = 0; x < src.w; x += 1) {
       const si = (y * src.w + x) * 4;
       if (src.data[si + 3]! < 128) continue;
-      const color = (src.data[si]! << 16) | (src.data[si + 1]! << 8) | src.data[si + 2]!;
+      const color =
+        (src.data[si]! << 16) | (src.data[si + 1]! << 8) | src.data[si + 2]!;
       dst.px(dx + x, dy + y, color);
     }
   }

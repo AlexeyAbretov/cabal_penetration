@@ -1,8 +1,17 @@
 import Phaser from 'phaser';
-import { aimMark, hitFlash, palette, weapons, type WeaponId } from '../../constants';
+import {
+  aimMark,
+  hitFlash,
+  palette,
+  weapons,
+  type WeaponId,
+} from '../../constants';
 import { clampToRect, type Rect } from '../../layout';
 
-/** Прерывистый крест. Ширина и высота зависят от ствола, и этот прямоугольник бьёт. */
+/**
+ * Прерывистый крест. Ширина и высота зависят от ствола, и этот прямоугольник
+ * бьёт.
+ */
 export class Aim {
   x = 0;
   y = 0;
@@ -34,7 +43,10 @@ export class Aim {
   /** Попадание в дырке креста. Ролик облака, пока предыдущий не догорел. */
   flash(): void {
     if (this.burst || !this.scene.textures.exists(hitFlash.key)) return;
-    this.burst = this.scene.add.sprite(this.x, this.y, hitFlash.key, 0).setOrigin(0.5, 0.5).setDepth(4.95);
+    this.burst = this.scene.add
+      .sprite(this.x, this.y, hitFlash.key, 0)
+      .setOrigin(0.5, 0.5)
+      .setDepth(4.95);
     this.burstLife = 0;
     this.placeBurst();
   }
@@ -58,11 +70,16 @@ export class Aim {
     const burst = this.burst;
     if (!burst) return;
     const { reach, reachY } = weapons[this.kind];
-    const scale = Math.min((reach * 2) / hitFlash.frameWidth, (reachY * 2) / hitFlash.frameHeight);
-    burst.setPosition(Math.round(this.x), Math.round(this.y)).setDisplaySize(
-      Math.max(1, Math.round(hitFlash.frameWidth * scale)),
-      Math.max(1, Math.round(hitFlash.frameHeight * scale)),
+    const scale = Math.min(
+      (reach * 2) / hitFlash.frameWidth,
+      (reachY * 2) / hitFlash.frameHeight,
     );
+    burst
+      .setPosition(Math.round(this.x), Math.round(this.y))
+      .setDisplaySize(
+        Math.max(1, Math.round(hitFlash.frameWidth * scale)),
+        Math.max(1, Math.round(hitFlash.frameHeight * scale)),
+      );
   }
 
   private draw(): void {
@@ -123,8 +140,17 @@ export class Aim {
     this.triangle(x + reachX - thick, y, rows, -1, 0);
   }
 
-  /** Основание в (x, y), остриё на dx/dy. Каждый ряд на пиксель короче с обеих сторон. */
-  private triangle(x: number, y: number, rows: number, dx: number, dy: number): void {
+  /**
+   * Основание в (x, y), остриё на dx/dy. Каждый ряд на пиксель короче с обеих
+   * сторон.
+   */
+  private triangle(
+    x: number,
+    y: number,
+    rows: number,
+    dx: number,
+    dy: number,
+  ): void {
     for (let i = 0; i < rows; i += 1) {
       const span = (rows - i) * 2 - 1;
       const half = Math.floor(span / 2);

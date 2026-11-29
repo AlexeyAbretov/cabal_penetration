@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
-import { cssColor, enemyBar, hud, palette, type WeaponId } from '../../constants';
+import {
+  cssColor,
+  enemyBar,
+  hud,
+  palette,
+  type WeaponId,
+} from '../../constants';
 import { gameVersion } from '../../version';
 import { difficulties } from '../../difficulty';
 import type { FrameLayout, Rect } from '../../layout';
@@ -39,7 +45,10 @@ export const hudIcons = {
 
 type IconTrim = { left: number; top: number; right: number; bottom: number };
 
-/** Рамка снизу: сердце, жизни, счёт, запас гранат, полоска ENEMY. На паузе — «В бой» и «Новая игра». Новая игра спрашивает сложность. */
+/**
+ * Рамка снизу: сердце, жизни, счёт, запас гранат, полоска ENEMY. На паузе — «В
+ * бой» и «Новая игра». Новая игра спрашивает сложность.
+ */
 export class Hud {
   private lives: number = hud.lives;
   private score = 0;
@@ -78,7 +87,10 @@ export class Hud {
   private readonly continueButton: HTMLButtonElement;
   private onContinue: (() => void) | null = null;
   private helpCloseAction: (() => void) | null = null;
-  /** Первые миллисекунды после открытия щелчок сквозь кнопку не закрывает диалог. */
+  /**
+   * Первые миллисекунды после открытия щелчок сквозь кнопку не закрывает
+   * диалог.
+   */
   private helpGuard = 0;
   private readonly helpDialog: HTMLDivElement;
   private readonly helpCard: HTMLDivElement;
@@ -99,11 +111,15 @@ export class Hud {
     this.pauseMenu = pause.menu;
     this.pauseTitle = pause.title;
     this.pauseButtons = pause.buttons;
-    const difficulty = mountDifficultyMenu(this.figures.root, (id) => this.difficultyPick?.(id));
+    const difficulty = mountDifficultyMenu(this.figures.root, (id) =>
+      this.difficultyPick?.(id),
+    );
     this.difficultyMenu = difficulty.menu;
     this.difficultyTitle = difficulty.title;
     this.difficultyButtons = difficulty.buttons;
-    this.continueButton = mountContinueButton(this.figures.root, () => this.onContinue?.());
+    this.continueButton = mountContinueButton(this.figures.root, () =>
+      this.onContinue?.(),
+    );
     const help = mountHelpDialog(
       this.figures.root,
       () => this.helpCloseAction?.(),
@@ -116,11 +132,23 @@ export class Hud {
     this.helpList = help.list;
     this.helpClose = help.close;
     this.heart = hudIcon(scene, hudIcons.heart);
-    this.livesText = scene.add.text(0, 0, '', font).setOrigin(0, 0.5).setVisible(false);
-    this.scoreText = scene.add.text(0, 0, '', font).setOrigin(0, 0.5).setVisible(false);
+    this.livesText = scene.add
+      .text(0, 0, '', font)
+      .setOrigin(0, 0.5)
+      .setVisible(false);
+    this.scoreText = scene.add
+      .text(0, 0, '', font)
+      .setOrigin(0, 0.5)
+      .setVisible(false);
     this.grenade = hudIcon(scene, hudIcons.grenade);
-    this.grenadeText = scene.add.text(0, 0, '', font).setOrigin(0, 0.5).setVisible(false);
-    this.enemyLabel = scene.add.text(0, 0, 'ENEMY', inkFont('18px')).setOrigin(0, 0.5).setVisible(false);
+    this.grenadeText = scene.add
+      .text(0, 0, '', font)
+      .setOrigin(0, 0.5)
+      .setVisible(false);
+    this.enemyLabel = scene.add
+      .text(0, 0, 'ENEMY', inkFont('18px'))
+      .setOrigin(0, 0.5)
+      .setVisible(false);
     this.barGfx = scene.add.graphics();
     this.weaponGfx = scene.add.graphics();
     this.pauseVeil = scene.add.graphics().setVisible(false);
@@ -179,13 +207,18 @@ export class Hud {
    * Подписи картинок справа в рамке. Щелчок зовёт pick.
    * Текущая подчёркнута. Кнопка не забирает фокус, пробел её не жмёт.
    */
-  setPictures(ids: readonly string[], current: number, pick: PicturePick): void {
+  setPictures(
+    ids: readonly string[],
+    current: number,
+    pick: PicturePick,
+  ): void {
     this.onPicture = pick;
     for (const button of this.pictureButtons) button.remove();
     this.pictureButtons = ids.map((id, index) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = index === current ? 'hud-picture is-current' : 'hud-picture';
+      button.className =
+        index === current ? 'hud-picture is-current' : 'hud-picture';
       button.textContent = id;
       button.addEventListener('mousedown', (event) => event.preventDefault());
       button.addEventListener('click', (event) => {
@@ -264,7 +297,9 @@ export class Hud {
     return { slain: this.slain, quota: this.quota, hurt: this.hurtTimer };
   }
 
-  /** Полоска и мигание после ранения. Счёт и жизни сцена уже принесла заходом. */
+  /**
+   * Полоска и мигание после ранения. Счёт и жизни сцена уже принесла заходом.
+   */
   recall(slain: number, quota: number, hurt: number): void {
     if (quota >= 0) this.quota = Math.floor(quota);
     this.slain = Math.max(0, Math.min(this.quota, Math.floor(slain)));
@@ -287,7 +322,10 @@ export class Hud {
     this.syncFigures();
   }
 
-  /** Автомат в рамке не рисуется: он и есть отсутствие ствола. Временный виден десять секунд. */
+  /**
+   * Автомат в рамке не рисуется: он и есть отсутствие ствола. Временный виден
+   * десять секунд.
+   */
   setWeapon(kind: WeaponId): void {
     this.weapon = kind;
     this.paintWeapon();
@@ -295,13 +333,16 @@ export class Hud {
 
   /** Сегмент снят. true — полоска пуста, кадр кончается. */
   eat(): boolean {
-    if (this.quota <= 0 || this.slain >= this.quota) return this.slain >= this.quota && this.quota > 0;
+    if (this.quota <= 0 || this.slain >= this.quota)
+      return this.slain >= this.quota && this.quota > 0;
     this.slain += 1;
     this.paintBar();
     return this.slain >= this.quota;
   }
 
-  /** Уехали, не убиты. Сегменты сходят без очков. true — полоска от этого пуста. */
+  /**
+   * Уехали, не убиты. Сегменты сходят без очков. true — полоска от этого пуста.
+   */
   release(count: number): boolean {
     if (count <= 0 || this.quota <= 0) return false;
     this.quota = Math.max(this.slain, this.quota - count);
@@ -312,11 +353,15 @@ export class Hud {
   /** Доля непрозрачности тела: мигание, пока держится окно после ранения. */
   stepHurt(delta: number): number {
     this.hurtTimer = Math.max(0, this.hurtTimer - delta);
-    const blink = this.hurtTimer > 0 && Math.floor(this.hurtTimer / hud.blinkMs) % 2 === 0;
+    const blink =
+      this.hurtTimer > 0 && Math.floor(this.hurtTimer / hud.blinkMs) % 2 === 0;
     return blink ? 0.3 : 1;
   }
 
-  setHold(hold: 'pause' | 'continue' | 'over' | 'difficulty' | null, continuesLeft = 0): void {
+  setHold(
+    hold: 'pause' | 'continue' | 'over' | 'difficulty' | null,
+    continuesLeft = 0,
+  ): void {
     const visible = hold !== null;
     const dead = hold === 'continue' || hold === 'over';
     this.pauseVeil.setVisible(visible);
@@ -326,9 +371,16 @@ export class Hud {
     this.difficultyMenu.classList.toggle('is-open', hold === 'difficulty');
     this.continueButton.classList.toggle('is-open', dead);
     if (dead) this.pauseLabel.setText(`ОСТАЛОСЬ ПОПЫТОК  ${continuesLeft}`);
-    if (this.frameWidth > 0) this.placeDeathCopy(this.frameWidth, this.frameHeight);
-    if (hold === 'pause') this.placeOverlay(this.pauseMenu, this.pauseTitle, this.pauseButtons);
-    if (hold === 'difficulty') this.placeOverlay(this.difficultyMenu, this.difficultyTitle, this.difficultyButtons);
+    if (this.frameWidth > 0)
+      this.placeDeathCopy(this.frameWidth, this.frameHeight);
+    if (hold === 'pause')
+      this.placeOverlay(this.pauseMenu, this.pauseTitle, this.pauseButtons);
+    if (hold === 'difficulty')
+      this.placeOverlay(
+        this.difficultyMenu,
+        this.difficultyTitle,
+        this.difficultyButtons,
+      );
   }
 
   draw(view: FrameLayout, width: number, height: number): void {
@@ -372,29 +424,59 @@ export class Hud {
     const scaleX = canvas.clientWidth / canvas.width;
     const scaleY = canvas.clientHeight / canvas.height;
     const fontPx = figurePx * scaleY;
-    this.placeFigure(this.figures.lives, this.livesText, scaleX, scaleY, fontPx);
-    this.placeFigure(this.figures.score, this.scoreText, scaleX, scaleY, fontPx);
-    this.placeFigure(this.figures.grenades, this.grenadeText, scaleX, scaleY, fontPx);
+    this.placeFigure(
+      this.figures.lives,
+      this.livesText,
+      scaleX,
+      scaleY,
+      fontPx,
+    );
+    this.placeFigure(
+      this.figures.score,
+      this.scoreText,
+      scaleX,
+      scaleY,
+      fontPx,
+    );
+    this.placeFigure(
+      this.figures.grenades,
+      this.grenadeText,
+      scaleX,
+      scaleY,
+      fontPx,
+    );
     this.placePictures(scaleX, scaleY, fontPx);
     if (this.pauseMenu.classList.contains('is-open')) {
       this.placeOverlay(this.pauseMenu, this.pauseTitle, this.pauseButtons);
     }
     if (this.difficultyMenu.classList.contains('is-open')) {
-      this.placeOverlay(this.difficultyMenu, this.difficultyTitle, this.difficultyButtons);
+      this.placeOverlay(
+        this.difficultyMenu,
+        this.difficultyTitle,
+        this.difficultyButtons,
+      );
     }
     if (this.continueButton.classList.contains('is-open')) this.placeContinue();
     if (this.helpDialog.classList.contains('is-open')) this.placeHelp();
   }
 
-  /** «ПОГИБ» над строкой попыток. Длинная строка мельчает, чтобы влезть в кадр. */
+  /**
+   * «ПОГИБ» над строкой попыток. Длинная строка мельчает, чтобы влезть в кадр.
+   */
   private placeDeathCopy(width: number, height: number): void {
     if (this.pauseLabel.visible) {
       const letters = Math.max(1, this.pauseLabel.text.length);
-      const size = Math.max(16, Math.min(32, Math.floor((width - 32) / (letters * 0.6))));
+      const size = Math.max(
+        16,
+        Math.min(32, Math.floor((width - 32) / (letters * 0.6))),
+      );
       this.pauseLabel.setFontSize(`${size}px`);
     }
     this.pauseLabel.setPosition(width / 2, height / 2);
-    this.deathLabel.setPosition(width / 2, height / 2 - this.pauseLabel.height / 2 - 16);
+    this.deathLabel.setPosition(
+      width / 2,
+      height / 2 - this.pauseLabel.height / 2 - 16,
+    );
     if (this.continueButton.classList.contains('is-open')) this.placeContinue();
   }
 
@@ -413,8 +495,14 @@ export class Hud {
     button.style.top = `${canvas.offsetTop + below * scaleY}px`;
   }
 
-  /** Слово и кнопки — один столбец. Его середина совпадает с серединой кадра. */
-  private placeOverlay(menu: HTMLElement, title: HTMLElement, buttons: readonly HTMLButtonElement[]): void {
+  /**
+   * Слово и кнопки — один столбец. Его середина совпадает с серединой кадра.
+   */
+  private placeOverlay(
+    menu: HTMLElement,
+    title: HTMLElement,
+    buttons: readonly HTMLButtonElement[],
+  ): void {
     const canvas = this.scene.game.canvas;
     if (canvas.width === 0 || canvas.height === 0) return;
     const scaleX = canvas.clientWidth / canvas.width;
@@ -451,7 +539,9 @@ export class Hud {
     this.helpNote.style.fontSize = `${16 * scaleY}px`;
     const rowPx = `${(short ? 15 : 18) * scaleY}px`;
     const rowGap = `${(short ? 8 : 14) * scaleX}px`;
-    for (const row of this.helpList.querySelectorAll<HTMLElement>('.help-row')) {
+    for (const row of this.helpList.querySelectorAll<HTMLElement>(
+      '.help-row',
+    )) {
       row.style.fontSize = rowPx;
       row.style.gap = short ? `${2 * scaleY}px` : rowGap;
     }
@@ -521,7 +611,10 @@ export class Hud {
     const remaining = this.quota - this.slain;
     this.barGfx.clear();
     for (let i = 0; i < this.quota; i += 1) {
-      this.barGfx.fillStyle(i < remaining ? palette.enemy : palette.barTrack, 1);
+      this.barGfx.fillStyle(
+        i < remaining ? palette.enemy : palette.barTrack,
+        1,
+      );
       this.barGfx.fillRect(
         Math.round(barX + i * (segW + segGap)),
         Math.round(barY),
@@ -540,7 +633,8 @@ export class Hud {
     const x = this.frameWidth - 36 - reserve;
     if (this.weapon === 'rapid') {
       this.weaponGfx.fillStyle(palette.rapid, 1);
-      for (let i = 0; i < 3; i += 1) this.weaponGfx.fillRect(x + i * 5, mid - 8, 3, 16);
+      for (let i = 0; i < 3; i += 1)
+        this.weaponGfx.fillRect(x + i * 5, mid - 8, 3, 16);
       return;
     }
     this.weaponGfx.fillStyle(palette.spread, 1);
@@ -552,20 +646,36 @@ export class Hud {
     if (!band) return;
     const mid = band.y + Math.round(band.height / 2);
     const left = Math.round(this.scoreText.x + this.scoreText.width + 12);
-    const grenadeRight = this.placeIcon(this.grenade, left, mid, hudIcons.grenadeTrim);
+    const grenadeRight = this.placeIcon(
+      this.grenade,
+      left,
+      mid,
+      hudIcons.grenadeTrim,
+    );
     this.grenadeText.setText(String(this.grenades));
-    this.grenadeText.setColor(cssColor(this.grenades > 0 ? palette.ink : palette.wallCrit));
+    this.grenadeText.setColor(
+      cssColor(this.grenades > 0 ? palette.ink : palette.wallCrit),
+    );
     this.grenadeText.setPosition(grenadeRight + 6, mid);
   }
 
   /**
-   * Левый край непрозрачных пикселей встаёт в visualLeft, середина рисунка — на mid.
+   * Левый край непрозрачных пикселей встаёт в visualLeft, середина рисунка —
+   * на mid.
    * Возвращает правый край рисунка.
    */
-  private placeIcon(image: Phaser.GameObjects.Image, visualLeft: number, mid: number, trim: IconTrim): number {
+  private placeIcon(
+    image: Phaser.GameObjects.Image,
+    visualLeft: number,
+    mid: number,
+    trim: IconTrim,
+  ): number {
     const contentMid = (trim.top + trim.bottom) / 2;
     image.setScale(1);
-    image.setPosition(Math.round(visualLeft - trim.left), Math.round(mid - contentMid));
+    image.setPosition(
+      Math.round(visualLeft - trim.left),
+      Math.round(mid - contentMid),
+    );
     return Math.round(image.x + trim.right);
   }
 }
@@ -594,7 +704,11 @@ function mountFigures(scene: Phaser.Scene): HudFigures {
 function mountPauseMenu(
   root: HTMLElement,
   pick: (kind: 'resume' | 'restart') => void,
-): { menu: HTMLDivElement; title: HTMLParagraphElement; buttons: HTMLButtonElement[] } {
+): {
+  menu: HTMLDivElement;
+  title: HTMLParagraphElement;
+  buttons: HTMLButtonElement[];
+} {
   const menu = document.createElement('div');
   menu.className = 'pause-menu';
   const title = document.createElement('p');
@@ -623,7 +737,10 @@ function mountPauseMenu(
   return { menu, title, buttons };
 }
 
-function mountContinueButton(root: HTMLElement, go: () => void): HTMLButtonElement {
+function mountContinueButton(
+  root: HTMLElement,
+  go: () => void,
+): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'pause-action continue-action';
@@ -644,7 +761,11 @@ function mountContinueButton(root: HTMLElement, go: () => void): HTMLButtonEleme
 function mountDifficultyMenu(
   root: HTMLElement,
   pick: (id: string) => void,
-): { menu: HTMLDivElement; title: HTMLParagraphElement; buttons: HTMLButtonElement[] } {
+): {
+  menu: HTMLDivElement;
+  title: HTMLParagraphElement;
+  buttons: HTMLButtonElement[];
+} {
   const menu = document.createElement('div');
   menu.className = 'pause-menu';
   const title = document.createElement('p');
@@ -692,7 +813,10 @@ const fingerHints: { key: string; act: string }[] = [
   { key: 'Наступить', act: 'Подбор' },
 ];
 
-function fillHelpRows(list: HTMLElement, rows: readonly { key: string; act: string }[]): void {
+function fillHelpRows(
+  list: HTMLElement,
+  rows: readonly { key: string; act: string }[],
+): void {
   list.replaceChildren();
   for (const row of rows) {
     const line = document.createElement('div');

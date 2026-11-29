@@ -3,7 +3,12 @@ import { circleHitsRect, rectsOverlap, type HitBox } from '../../combat';
 import type { Cover } from '../../cover';
 import { grenade, palette, picket } from '../../constants';
 import type { PicketMark } from '../../types/picket';
-import { picketBays, picketFrame, picketGap, picketSlat } from '../../types/picket';
+import {
+  picketBays,
+  picketFrame,
+  picketGap,
+  picketSlat,
+} from '../../types/picket';
 import type { FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from './blit';
 import { hash, Pix } from './pix';
@@ -57,7 +62,8 @@ const woods = [palette.wood, palette.woodLite, palette.woodDark] as const;
 /**
  * Штакетник на поле. Стену у ног не закрывает.
  * Толстый столб начинает секцию. Очередь колет, граната снимает секцию сразу.
- * Сломанная не пропадает: штакетики и жерди остаются рваными. Щепки как у жердей.
+ * Сломанная не пропадает: штакетики и жерди остаются рваными. Щепки как у
+ * жердей.
  * Один бонус из списка картинки на секцию.
  */
 export class Pickets {
@@ -81,7 +87,11 @@ export class Pickets {
     this.chipsGfx = scene.add.graphics().setDepth(3.2);
     this.runs = marks.map((mark, index) => {
       const key = `picket-${index}`;
-      const image = scene.add.image(0, 0, ensureCanvas(scene, key)).setOrigin(0, 0).setDepth(0.25).setVisible(false);
+      const image = scene.add
+        .image(0, 0, ensureCanvas(scene, key))
+        .setOrigin(0, 0)
+        .setDepth(0.25)
+        .setVisible(false);
       field.add(image);
       return {
         mark,
@@ -108,10 +118,15 @@ export class Pickets {
     return this.runs.map((run) => run.bays.map((bay) => bay.alive));
   }
 
-  /** Сломанные секции. Бонус за них уже взят, раскладка только рисует рваные доски. */
+  /**
+   * Сломанные секции. Бонус за них уже взят, раскладка только рисует рваные
+   * доски.
+   */
   recall(data: unknown): void {
     if (!Array.isArray(data)) return;
-    this.broken = data.map((row) => (Array.isArray(row) ? row.map((cell) => cell !== false) : []));
+    this.broken = data.map((row) =>
+      Array.isArray(row) ? row.map((cell) => cell !== false) : [],
+    );
     if (!this.view) return;
     this.runs.forEach((run, index) => {
       const flags = this.broken?.[index];
@@ -161,7 +176,12 @@ export class Pickets {
     for (const run of this.runs) {
       for (const bay of run.bays) {
         if (!bay.alive || bay.right <= bay.left) continue;
-        const box = { left: bay.left, right: bay.right, top: bay.top, bottom: bay.bottom };
+        const box = {
+          left: bay.left,
+          right: bay.right,
+          top: bay.top,
+          bottom: bay.bottom,
+        };
         out.push({ box, sole: box.bottom });
       }
     }
@@ -172,7 +192,8 @@ export class Pickets {
   blast(x: number, y: number): void {
     for (const run of this.runs) {
       for (const bay of run.bays) {
-        if (!bay.alive || !circleHitsRect(x, y, grenade.blastRadius, bay)) continue;
+        if (!bay.alive || !circleHitsRect(x, y, grenade.blastRadius, bay))
+          continue;
         this.wound(run, bay, bay.hp, x, y);
       }
     }
@@ -185,7 +206,8 @@ export class Pickets {
       const k = chip.life / chip.max;
       if (k <= 0) continue;
       const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun = chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
+      const spun =
+        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
       const w = spun ? chip.h : chip.w;
       const h = spun ? chip.w : chip.h;
       const x = Math.round(chip.x);
@@ -262,7 +284,13 @@ export class Pickets {
     this.paint(run);
   }
 
-  private wound(run: Run, bay: Bay, amount: number, x: number, y: number): void {
+  private wound(
+    run: Run,
+    bay: Bay,
+    amount: number,
+    x: number,
+    y: number,
+  ): void {
     if (!bay.alive || amount <= 0) return;
     bay.hp -= amount;
     bay.flash = 80;
@@ -311,7 +339,13 @@ export class Pickets {
     this.chips = next;
   }
 
-  private spawn(x: number, y: number, power: number, planks: number, count: number): void {
+  private spawn(
+    x: number,
+    y: number,
+    power: number,
+    planks: number,
+    count: number,
+  ): void {
     for (let i = 0; i < count; i += 1) {
       const dir = Math.random() < 0.5 ? -1 : 1;
       const along = (Math.random() - 0.5) * 140 * power;
@@ -381,7 +415,18 @@ function chip(
   life: number,
   spin: boolean,
 ): Chip {
-  return { x: x - w / 2, y: y - h / 2, vx, vy, w, h, color, life, max: life, spin };
+  return {
+    x: x - w / 2,
+    y: y - h / 2,
+    vx,
+    vy,
+    w,
+    h,
+    color,
+    life,
+    max: life,
+    spin,
+  };
 }
 
 function drawFence(run: Run): { pix: Pix; ox: number; oy: number } {
@@ -399,8 +444,19 @@ function drawFence(run: Run): { pix: Pix; ox: number; oy: number } {
     const localX = pad + along;
     const hashX = run.x0 + along - run.fieldX;
     const thick = along < bay.start + gap;
-    if (bay.alive) paintSlat(pix, localX, ground, slat, run.height, hashX, hashY, thick);
-    else paintBrokenSlat(pix, localX, ground, slat, run.height, hashX, hashY, thick);
+    if (bay.alive)
+      paintSlat(pix, localX, ground, slat, run.height, hashX, hashY, thick);
+    else
+      paintBrokenSlat(
+        pix,
+        localX,
+        ground,
+        slat,
+        run.height,
+        hashX,
+        hashY,
+        thick,
+      );
   }
   for (const bay of run.bays) {
     const y1 = ground - Math.round(run.height * 0.68);
@@ -472,7 +528,8 @@ function paintBrokenSlat(
   const tip = Math.round(lean);
   pix.px(left + tip, ground - tall - 1, palette.woodLite);
   pix.px(left + tip + lean, ground - tall - 2, palette.wood);
-  if (n % 4 === 0) pix.fill(left, ground - 2, Math.max(3, width), 1, palette.woodDark);
+  if (n % 4 === 0)
+    pix.fill(left, ground - 2, Math.max(3, width), 1, palette.woodDark);
 }
 
 function paintBoard(pix: Pix, x: number, y: number, width: number): void {
@@ -496,7 +553,13 @@ function paintBrokenBoard(pix: Pix, x0: number, x1: number, y: number): void {
   pix.px(breakX + (n % 2 === 0 ? 1 : -1), y + 3, palette.wood);
 }
 
-function paintFallen(pix: Pix, x0: number, x1: number, ground: number, seed: number): void {
+function paintFallen(
+  pix: Pix,
+  x0: number,
+  x1: number,
+  ground: number,
+  seed: number,
+): void {
   const n = hash(seed, ground);
   const len = Math.max(5, Math.round((x1 - x0) * 0.34));
   const mid = (x0 + x1) / 2;
@@ -504,7 +567,13 @@ function paintFallen(pix: Pix, x0: number, x1: number, ground: number, seed: num
   paintLine(pix, mid, ground - 2, mid + lean * len, ground - 5);
 }
 
-function paintLine(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
+function paintLine(
+  pix: Pix,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): void {
   const steps = Math.max(1, Math.abs(x1 - x0) + Math.abs(y1 - y0));
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;

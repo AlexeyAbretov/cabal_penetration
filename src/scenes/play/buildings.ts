@@ -7,7 +7,9 @@ import { hash, inkOutline, Pix } from './pix';
  * Доли высоты фасада сверху вниз. Крыша — до `roof`, цоколь — от `found`.
  * Между ними стена. У руины и синей двери полос нет: весь фасад один материал.
  */
-export function facadeBands(kind: BuildingKind): { roof: number; found: number } | null {
+export function facadeBands(
+  kind: BuildingKind,
+): { roof: number; found: number } | null {
   if (kind === 'ruin' || kind === 'gate') return null;
   if (kind === 'manor') return { roof: 0.3, found: 0.84 };
   if (kind === 'hut') return { roof: 0.4, found: 0.82 };
@@ -15,8 +17,16 @@ export function facadeBands(kind: BuildingKind): { roof: number; found: number }
   return { roof: 0.4, found: 0.78 };
 }
 
-/** Размер фасада на этом поле: глубина мельчит дальний дом, узкое окно сжимает все. */
-export function buildingBox(baseW: number, baseH: number, feet: number, field: Rect): { w: number; h: number } {
+/**
+ * Размер фасада на этом поле: глубина мельчит дальний дом, узкое окно сжимает
+ * все.
+ */
+export function buildingBox(
+  baseW: number,
+  baseH: number,
+  feet: number,
+  field: Rect,
+): { w: number; h: number } {
   const y = field.y + belowHorizon(feet, field);
   const scale = fieldScale(y, field) * fitScale(field);
   return {
@@ -26,7 +36,12 @@ export function buildingBox(baseW: number, baseH: number, feet: number, field: R
 }
 
 /** 0 — целый. 1–3 — трещины и проломы до обрушения, по гранате на ступень. */
-export function drawBuilding(kind: BuildingKind, w: number, h: number, stage = 0): Pix {
+export function drawBuilding(
+  kind: BuildingKind,
+  w: number,
+  h: number,
+  stage = 0,
+): Pix {
   const pix = new Pix(w, h);
   if (kind === 'cottage') cottage(pix);
   else if (kind === 'manor') manor(pix);
@@ -48,7 +63,12 @@ export function drawScrap(w: number, h: number): Pix {
   for (let x = 1; x < w - 1; x += 1) {
     const edge = Math.min(x, w - 1 - x);
     const fade = w * 0.14;
-    const mound = edge < fade ? Math.round((1 - edge / Math.max(1, fade)) * Math.max(0, plinthTop - 2)) : 0;
+    const mound =
+      edge < fade
+        ? Math.round(
+            (1 - edge / Math.max(1, fade)) * Math.max(0, plinthTop - 2),
+          )
+        : 0;
     const jag = (hash(x, 4) % 6) * Math.max(1, Math.round(h * 0.035));
     let top = plinthTop - jag + mound;
     if (hash(x, 2) % 7 === 0) top -= Math.round(h * 0.14);
@@ -70,7 +90,15 @@ export function drawScrap(w: number, h: number): Pix {
         pix.px(x, y, palette.woodDark);
         continue;
       }
-      pix.px(x, y, n % 6 === 0 ? palette.brickDark : n % 5 === 0 ? palette.brickLite : palette.brick);
+      pix.px(
+        x,
+        y,
+        n % 6 === 0
+          ? palette.brickDark
+          : n % 5 === 0
+            ? palette.brickLite
+            : palette.brick,
+      );
     }
   }
   inkOutline(pix, palette.line);
@@ -85,9 +113,21 @@ export function scrapHeight(facade: number): number {
 function scar(pix: Pix, stage: number): void {
   const w = pix.w;
   const h = pix.h;
-  crack(pix, Math.round(w * 0.18), Math.round(h * 0.4), Math.round(w * 0.52), Math.round(h * 0.74));
+  crack(
+    pix,
+    Math.round(w * 0.18),
+    Math.round(h * 0.4),
+    Math.round(w * 0.52),
+    Math.round(h * 0.74),
+  );
   if (stage < 2) return;
-  crack(pix, Math.round(w * 0.72), Math.round(h * 0.34), Math.round(w * 0.4), Math.round(h * 0.68));
+  crack(
+    pix,
+    Math.round(w * 0.72),
+    Math.round(h * 0.34),
+    Math.round(w * 0.4),
+    Math.round(h * 0.68),
+  );
   gouge(pix, w * 0.36, h * 0.58, Math.max(3, w * 0.1), Math.max(3, h * 0.08));
   if (stage < 3) return;
   gouge(pix, w * 0.68, h * 0.5, Math.max(4, w * 0.15), Math.max(4, h * 0.12));
@@ -103,7 +143,8 @@ function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
     const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, i) % 3) - 1));
     if (!opaque(pix, x, y)) continue;
     pix.px(x, y, palette.line);
-    if (opaque(pix, x + 1, y) && hash(x, y) % 2 === 0) pix.px(x + 1, y, palette.brickDark);
+    if (opaque(pix, x + 1, y) && hash(x, y) % 2 === 0)
+      pix.px(x + 1, y, palette.brickDark);
   }
 }
 
@@ -137,13 +178,39 @@ function cottage(pix: Pix): void {
   gable(pix, roofTop, roofBot, true);
   const wallX = Math.round(w * 0.06);
   const wallW = w - wallX * 2;
-  plaster(pix, wallX, roofBot - 2, wallW, found - (roofBot - 2), palette.cream, palette.creamDark, palette.creamLite);
+  plaster(
+    pix,
+    wallX,
+    roofBot - 2,
+    wallW,
+    found - (roofBot - 2),
+    palette.cream,
+    palette.creamDark,
+    palette.creamLite,
+  );
   brickCourses(pix, wallX - 1, found, wallW + 2, h - found - 2);
-  chimney(pix, Math.round(w * 0.68), 2, Math.round((roofBot - roofTop) * 0.7), Math.max(6, Math.round(w * 0.1)));
+  chimney(
+    pix,
+    Math.round(w * 0.68),
+    2,
+    Math.round((roofBot - roofTop) * 0.7),
+    Math.max(6, Math.round(w * 0.1)),
+  );
   const winW = Math.round(w * 0.24);
   const winH = Math.round(h * 0.2);
-  windowFrame(pix, wallX + Math.round(wallW * 0.1), roofBot + Math.round(h * 0.06), winW, winH);
-  flowerBox(pix, wallX + Math.round(wallW * 0.08), roofBot + Math.round(h * 0.06) + winH + 2, winW + 4);
+  windowFrame(
+    pix,
+    wallX + Math.round(wallW * 0.1),
+    roofBot + Math.round(h * 0.06),
+    winW,
+    winH,
+  );
+  flowerBox(
+    pix,
+    wallX + Math.round(wallW * 0.08),
+    roofBot + Math.round(h * 0.06) + winH + 2,
+    winW + 4,
+  );
   const laid = planDoor('cottage', w, h);
   if (laid) entrance(pix, laid);
 }
@@ -158,11 +225,26 @@ function manor(pix: Pix): void {
   gable(pix, roofTop, roofBot, false);
   const wallX = Math.round(w * 0.05);
   const wallW = w - wallX * 2;
-  plaster(pix, wallX, roofBot - 2, wallW, found - (roofBot - 2), palette.manor, palette.manorDark, palette.manorLite);
+  plaster(
+    pix,
+    wallX,
+    roofBot - 2,
+    wallW,
+    found - (roofBot - 2),
+    palette.manor,
+    palette.manorDark,
+    palette.manorLite,
+  );
   pix.fill(wallX, floorY, wallW, 2, palette.woodDark);
   pix.fill(wallX, floorY, wallW, 1, palette.woodLite);
   brickCourses(pix, wallX - 1, found, wallW + 2, h - found - 2);
-  chimney(pix, Math.round(w * 0.16), 2, Math.round((roofBot - roofTop) * 0.85), Math.max(6, Math.round(w * 0.1)));
+  chimney(
+    pix,
+    Math.round(w * 0.16),
+    2,
+    Math.round((roofBot - roofTop) * 0.85),
+    Math.max(6, Math.round(w * 0.1)),
+  );
   const winW = Math.max(8, Math.round(w * 0.16));
   const winH = Math.max(8, Math.round((floorY - roofBot) * 0.55));
   const upperY = roofBot + Math.round((floorY - roofBot) * 0.18);
@@ -183,7 +265,16 @@ function shed(pix: Pix): void {
   shedRoof(pix, 3, Math.round(h * 0.16), roofBot);
   const wallX = Math.round(w * 0.08);
   const wallW = w - wallX * 2;
-  plaster(pix, wallX, roofBot - 1, wallW, found - (roofBot - 1), palette.cream, palette.creamDark, palette.creamLite);
+  plaster(
+    pix,
+    wallX,
+    roofBot - 1,
+    wallW,
+    found - (roofBot - 1),
+    palette.cream,
+    palette.creamDark,
+    palette.creamLite,
+  );
   brickCourses(pix, wallX, found, wallW, h - found - 2);
   const winW = Math.max(6, Math.round(w * 0.22));
   const winH = Math.max(6, Math.round(h * 0.16));
@@ -207,11 +298,14 @@ function gable(pix: Pix, top: number, bot: number, worn: boolean): void {
     for (let x = left; x <= right; x += 1) {
       const col = Math.floor((x - left) / tileW);
       const colEdge = (x - left) % tileW === 0;
-      let color: number = (col + row) % 2 === 0 ? palette.roof : palette.roofDark;
+      let color: number =
+        (col + row) % 2 === 0 ? palette.roof : palette.roofDark;
       if (hash(x, y) % 9 === 0) color = palette.roofLite;
       if (x < mid && (y - top) % tileH === 1) color = palette.roofLite;
-      if (rowEdge || colEdge || x === left || x === right) color = palette.roofDark;
-      if (worn && x < left + tileW + 1 && y > bot - tileH * 2) color = palette.roofWood;
+      if (rowEdge || colEdge || x === left || x === right)
+        color = palette.roofDark;
+      if (worn && x < left + tileW + 1 && y > bot - tileH * 2)
+        color = palette.roofWood;
       pix.px(x, y, color);
     }
   }
@@ -226,7 +320,10 @@ function shedRoof(pix: Pix, topL: number, topR: number, bot: number): void {
     for (let y = top; y < bot; y += 1) {
       const rowEdge = (y - top) % tileH === 0;
       const colEdge = x % 5 === 2;
-      let color: number = (Math.floor(x / 5) + Math.floor((y - top) / tileH)) % 2 === 0 ? palette.roof : palette.roofDark;
+      let color: number =
+        (Math.floor(x / 5) + Math.floor((y - top) / tileH)) % 2 === 0
+          ? palette.roof
+          : palette.roofDark;
       if (hash(x, y) % 8 === 0) color = palette.roofLite;
       if (rowEdge || colEdge || y === top) color = palette.roofDark;
       pix.px(x, y, color);
@@ -259,7 +356,13 @@ function plaster(
   pix.fill(x, y, w, 2, dark);
 }
 
-function brickCourses(pix: Pix, x: number, y: number, w: number, h: number): void {
+function brickCourses(
+  pix: Pix,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
   if (w < 4 || h < 3) return;
   const course = Math.max(3, Math.round(h / 3));
   const brickW = Math.max(5, Math.round(w / 5));
@@ -272,7 +375,12 @@ function brickCourses(pix: Pix, x: number, y: number, w: number, h: number): voi
       const ex = Math.min(x + w, xx + brickW);
       if (ex - bx < 2) continue;
       const n = hash(bx, yy);
-      const color = n % 6 === 0 ? palette.brickDark : n % 5 === 0 ? palette.brickLite : palette.brick;
+      const color =
+        n % 6 === 0
+          ? palette.brickDark
+          : n % 5 === 0
+            ? palette.brickLite
+            : palette.brick;
       pix.fill(bx, yy, ex - bx - 1, Math.max(1, ch - 1), color);
       pix.fill(bx, yy, ex - bx - 1, 1, palette.brickLite);
     }
@@ -287,7 +395,13 @@ function chimney(pix: Pix, x: number, y: number, h: number, w: number): void {
   pix.fill(x + 2, y + 1, hole, 2, palette.line);
 }
 
-function windowFrame(pix: Pix, x: number, y: number, w: number, h: number): void {
+function windowFrame(
+  pix: Pix,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
   if (w < 6 || h < 5) return;
   const shutter = Math.max(2, Math.round(w * 0.22));
   pix.fill(x, y, shutter, h, palette.shutter);
@@ -322,7 +436,8 @@ function foundation(kind: BuildingKind, h: number): number {
 
 /**
  * Дверь выше, чем шире, и стоит на крыльце.
- * Низкий фасад мельчит ширину вместе с высотой: щель под окном не плющит её в полоску.
+ * Низкий фасад мельчит ширину вместе с высотой: щель под окном не плющит её в
+ * полоску.
  */
 function planDoor(kind: BuildingKind, w: number, h: number): DoorPlan | null {
   const spec = doorSpec(kind, w, h);
@@ -340,7 +455,10 @@ function planDoor(kind: BuildingKind, w: number, h: number): DoorPlan | null {
   }
   if (doorH <= doorW) doorW = Math.max(3, Math.floor(doorH / 1.6));
   const maxX = spec.wallX + spec.wallW - doorW;
-  const x = Math.max(spec.wallX, Math.min(maxX, spec.wallX + Math.round(spec.wallW * spec.along)));
+  const x = Math.max(
+    spec.wallX,
+    Math.min(maxX, spec.wallX + Math.round(spec.wallW * spec.along)),
+  );
   return { x, y: porchTop - doorH, w: doorW, h: doorH, foot };
 }
 
@@ -348,22 +466,57 @@ function doorSpec(
   kind: BuildingKind,
   w: number,
   h: number,
-): { wallX: number; wallW: number; along: number; wantW: number; top: number; found: number } | null {
+): {
+  wallX: number;
+  wallW: number;
+  along: number;
+  wantW: number;
+  top: number;
+  found: number;
+} | null {
   if (kind === 'cottage') {
     const wallX = Math.round(w * 0.06);
-    return { wallX, wallW: w - wallX * 2, along: 0.62, wantW: Math.round(w * 0.16), top: Math.round(h * 0.4) + 2, found: foundation(kind, h) };
+    return {
+      wallX,
+      wallW: w - wallX * 2,
+      along: 0.62,
+      wantW: Math.round(w * 0.16),
+      top: Math.round(h * 0.4) + 2,
+      found: foundation(kind, h),
+    };
   }
   if (kind === 'manor') {
     const wallX = Math.round(w * 0.05);
-    return { wallX, wallW: w - wallX * 2, along: 0.58, wantW: Math.round(w * 0.15), top: Math.round(h * 0.56) + 3, found: foundation(kind, h) };
+    return {
+      wallX,
+      wallW: w - wallX * 2,
+      along: 0.58,
+      wantW: Math.round(w * 0.15),
+      top: Math.round(h * 0.56) + 3,
+      found: foundation(kind, h),
+    };
   }
   if (kind === 'shed') {
     const wallX = Math.round(w * 0.08);
-    return { wallX, wallW: w - wallX * 2, along: 0.52, wantW: Math.round(w * 0.22), top: Math.round(h * 0.38) + 2, found: foundation(kind, h) };
+    return {
+      wallX,
+      wallW: w - wallX * 2,
+      along: 0.52,
+      wantW: Math.round(w * 0.22),
+      top: Math.round(h * 0.38) + 2,
+      found: foundation(kind, h),
+    };
   }
   if (kind === 'hut') {
     const wallX = Math.round(w * 0.08);
-    return { wallX, wallW: w - wallX * 2, along: 0.18, wantW: Math.round(w * 0.22), top: Math.round(h * 0.4) + 2, found: foundation(kind, h) };
+    return {
+      wallX,
+      wallW: w - wallX * 2,
+      along: 0.18,
+      wantW: Math.round(w * 0.22),
+      top: Math.round(h * 0.4) + 2,
+      found: foundation(kind, h),
+    };
   }
   return null;
 }
@@ -400,15 +553,28 @@ function entrance(pix: Pix, plan: DoorPlan): void {
     const panelW = w - 4;
     const upper = Math.max(2, Math.round(h * 0.34));
     pix.fill(x + 2, y + 2, panelW, upper, palette.doorLite);
-    pix.fill(x + 3, y + 3, Math.max(1, panelW - 2), Math.max(1, upper - 2), palette.door);
+    pix.fill(
+      x + 3,
+      y + 3,
+      Math.max(1, panelW - 2),
+      Math.max(1, upper - 2),
+      palette.door,
+    );
     const lowerY = y + upper + 3;
     const lowerH = y + h - lowerY - 2;
     if (lowerH >= 3 && panelW >= 3) {
       pix.fill(x + 2, lowerY, panelW, lowerH, palette.doorLite);
-      pix.fill(x + 3, lowerY + 1, Math.max(1, panelW - 2), lowerH - 2, palette.door);
+      pix.fill(
+        x + 3,
+        lowerY + 1,
+        Math.max(1, panelW - 2),
+        lowerH - 2,
+        palette.door,
+      );
     }
   }
-  if (w >= 5 && h >= 6) pix.px(x + w - 2, y + Math.round(h * 0.55), palette.brass);
+  if (w >= 5 && h >= 6)
+    pix.px(x + w - 2, y + Math.round(h * 0.55), palette.brass);
   if (w >= 8 && h >= 16) {
     const postW = Math.max(1, Math.round(w * 0.12));
     const postH = Math.max(4, Math.round(h * 0.22));
@@ -424,7 +590,13 @@ function entrance(pix: Pix, plan: DoorPlan): void {
 }
 
 /** Крыльцо у порога и ступени до земли. Каждая нижняя шире верхней. */
-function stoop(pix: Pix, x: number, doorW: number, top: number, foot: number): void {
+function stoop(
+  pix: Pix,
+  x: number,
+  doorW: number,
+  top: number,
+  foot: number,
+): void {
   const span = foot - top;
   if (span < 2 || doorW < 3) return;
   const count = span >= 10 ? 3 : 2;
@@ -434,14 +606,28 @@ function stoop(pix: Pix, x: number, doorW: number, top: number, foot: number): v
     const sx = Math.max(1, x - grow);
     const ex = Math.min(pix.w - 1, x + doorW + grow);
     const sy = top + Math.floor((span * i) / count);
-    const ey = i === count - 1 ? foot : top + Math.floor((span * (i + 1)) / count);
+    const ey =
+      i === count - 1 ? foot : top + Math.floor((span * (i + 1)) / count);
     const sh = ey - sy;
     const sw = ex - sx;
     if (sw < 2 || sh < 1) continue;
     const wood = i === 0;
-    pix.fill(sx, sy, sw, sh, wood ? palette.wood : i === 1 ? palette.pebble : palette.wallLite);
+    pix.fill(
+      sx,
+      sy,
+      sw,
+      sh,
+      wood ? palette.wood : i === 1 ? palette.pebble : palette.wallLite,
+    );
     pix.fill(sx, sy, sw, 1, wood ? palette.woodLite : palette.creamLite);
-    if (sh > 2) pix.fill(sx, sy + sh - 1, sw, 1, wood ? palette.woodDark : palette.brickDark);
+    if (sh > 2)
+      pix.fill(
+        sx,
+        sy + sh - 1,
+        sw,
+        1,
+        wood ? palette.woodDark : palette.brickDark,
+      );
   }
 }
 
@@ -455,7 +641,16 @@ function hut(pix: Pix): void {
   hip(pix, roofTop, roofBot);
   const wallX = Math.round(w * 0.08);
   const wallW = w - wallX * 2;
-  plaster(pix, wallX, roofBot - 2, wallW, found - (roofBot - 2), palette.cream, palette.creamDark, palette.creamLite);
+  plaster(
+    pix,
+    wallX,
+    roofBot - 2,
+    wallW,
+    found - (roofBot - 2),
+    palette.cream,
+    palette.creamDark,
+    palette.creamLite,
+  );
   brickCourses(pix, wallX - 1, found, wallW + 2, h - found - 2);
   const laid = planDoor('hut', w, h);
   if (laid) entrance(pix, laid);
@@ -479,11 +674,31 @@ function ruin(pix: Pix): void {
         continue;
       }
       const n = hash(x, row);
-      pix.px(x, y, n % 6 === 0 ? palette.brickDark : n % 5 === 0 ? palette.brickLite : palette.brick);
+      pix.px(
+        x,
+        y,
+        n % 6 === 0
+          ? palette.brickDark
+          : n % 5 === 0
+            ? palette.brickLite
+            : palette.brick,
+      );
     }
   }
-  opening(pix, Math.round(w * 0.16), Math.round(h * 0.34), Math.round(w * 0.24), Math.round(h * 0.16));
-  opening(pix, Math.round(w * 0.56), Math.round(h * 0.42), Math.round(w * 0.22), Math.round(h * 0.15));
+  opening(
+    pix,
+    Math.round(w * 0.16),
+    Math.round(h * 0.34),
+    Math.round(w * 0.24),
+    Math.round(h * 0.16),
+  );
+  opening(
+    pix,
+    Math.round(w * 0.56),
+    Math.round(h * 0.42),
+    Math.round(w * 0.22),
+    Math.round(h * 0.15),
+  );
 }
 
 /** Синяя дверь перед избой. Стоит ближе и рисуется поверх. */
@@ -492,7 +707,13 @@ function gate(pix: Pix): void {
   const h = pix.h;
   pix.fill(2, 2, w - 4, h - 4, palette.steel);
   pix.fill(2, 2, Math.max(2, Math.round(w * 0.08)), h - 4, palette.steelLite);
-  pix.fill(w - 2 - Math.max(2, Math.round(w * 0.08)), 2, Math.max(2, Math.round(w * 0.08)), h - 4, palette.steelDark);
+  pix.fill(
+    w - 2 - Math.max(2, Math.round(w * 0.08)),
+    2,
+    Math.max(2, Math.round(w * 0.08)),
+    h - 4,
+    palette.steelDark,
+  );
   for (let i = 1; i <= 3; i += 1) {
     const y = Math.round((h * i) / 4);
     pix.fill(4, y, w - 8, 1, palette.steelDark);
@@ -519,9 +740,11 @@ function hip(pix: Pix, top: number, bot: number): void {
     for (let x = left; x <= right; x += 1) {
       const col = Math.floor((x - left) / tileW);
       const colEdge = (x - left) % tileW === 0;
-      let color: number = (col + row) % 2 === 0 ? palette.roof : palette.roofDark;
+      let color: number =
+        (col + row) % 2 === 0 ? palette.roof : palette.roofDark;
       if (hash(x, y) % 9 === 0) color = palette.roofLite;
-      if (y === top || rowEdge || colEdge || x === left || x === right) color = palette.roofDark;
+      if (y === top || rowEdge || colEdge || x === left || x === right)
+        color = palette.roofDark;
       pix.px(x, y, color);
     }
   }
@@ -531,13 +754,25 @@ function opening(pix: Pix, x: number, y: number, w: number, h: number): void {
   if (w < 6 || h < 5) return;
   pix.fill(x, y, w, h, palette.line);
   pix.fill(x + 2, y + 2, w - 4, h - 4, palette.leaf);
-  pix.fill(x + 3, y + 3, Math.max(1, w - 6), Math.max(1, Math.round((h - 6) * 0.45)), palette.leafLite);
+  pix.fill(
+    x + 3,
+    y + 3,
+    Math.max(1, w - 6),
+    Math.max(1, Math.round((h - 6) * 0.45)),
+    palette.leafLite,
+  );
 }
 
 function flowerBox(pix: Pix, x: number, y: number, w: number): void {
   pix.fill(x, y, w, 4, palette.woodDark);
   pix.fill(x, y, w, 1, palette.woodLite);
-  const blooms = [palette.bloom, palette.flower, palette.petal, palette.leafLite, palette.bloom];
+  const blooms = [
+    palette.bloom,
+    palette.flower,
+    palette.petal,
+    palette.leafLite,
+    palette.bloom,
+  ];
   for (let i = 0; i < blooms.length; i += 1) {
     const bx = x + 2 + i * Math.max(2, Math.floor((w - 4) / blooms.length));
     pix.px(bx, y - 1, blooms[i]!);

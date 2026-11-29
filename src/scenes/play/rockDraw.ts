@@ -3,7 +3,8 @@ import { hash, inkOutline, Pix } from './pix';
 
 /**
  * Валун с плоскими гранями. Свет сверху слева, тень справа снизу.
- * 0 — целый, с одной трещиной. 1 — ещё трещины и скол. 2 — отбит правый гребень.
+ * 0 — целый, с одной трещиной. 1 — ещё трещины и скол. 2 — отбит правый
+ * гребень.
  * Низ прямой: его закрывает газон.
  */
 export function paintRock(w: number, h: number, stage: number): Pix {
@@ -166,13 +167,21 @@ const RUIN_CRACK: readonly (readonly [number, number])[] = [
   [0.5, 0.82],
 ];
 
-function poly(w: number, h: number, norm: readonly (readonly [number, number])[]): readonly [number, number][] {
+function poly(
+  w: number,
+  h: number,
+  norm: readonly (readonly [number, number])[],
+): readonly [number, number][] {
   const x1 = Math.max(1, w - 1);
   const y1 = Math.max(1, h - 1);
   return norm.map(([u, v]) => [u * x1, v * y1]);
 }
 
-function fillStone(pix: Pix, pts: readonly [number, number][], kind: Kind): void {
+function fillStone(
+  pix: Pix,
+  pts: readonly [number, number][],
+  kind: Kind,
+): void {
   const box = bounds(pts);
   for (let y = box.top; y <= box.bottom; y += 1) {
     for (let x = box.left; x <= box.right; x += 1) {
@@ -198,7 +207,8 @@ function fissure(pix: Pix, pts: readonly [number, number][]): void {
     const xx = x + jag;
     if (!stoneAt(pix, xx, y)) return;
     pix.px(xx, y, palette.line);
-    if (stoneAt(pix, xx, y + 1) && hash(y, x) % 2 === 0) pix.px(xx, y + 1, palette.joint);
+    if (stoneAt(pix, xx, y + 1) && hash(y, x) % 2 === 0)
+      pix.px(xx, y + 1, palette.joint);
   });
 }
 
@@ -282,7 +292,10 @@ function stoneAt(pix: Pix, x: number, y: number): boolean {
   return pix.data[(y * pix.w + x) * 4 + 3]! > 16;
 }
 
-function walk(pts: readonly [number, number][], plot: (x: number, y: number) => void): void {
+function walk(
+  pts: readonly [number, number][],
+  plot: (x: number, y: number) => void,
+): void {
   for (let i = 0; i < pts.length - 1; i += 1) {
     const [x0, y0] = pts[i]!;
     const [x1, y1] = pts[i + 1]!;
@@ -294,7 +307,12 @@ function walk(pts: readonly [number, number][], plot: (x: number, y: number) => 
   }
 }
 
-function bounds(pts: readonly [number, number][]): { left: number; right: number; top: number; bottom: number } {
+function bounds(pts: readonly [number, number][]): {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+} {
   let left = Infinity;
   let right = -Infinity;
   let top = Infinity;
@@ -313,7 +331,11 @@ function bounds(pts: readonly [number, number][]): { left: number; right: number
   };
 }
 
-function inside(x: number, y: number, pts: readonly [number, number][]): boolean {
+function inside(
+  x: number,
+  y: number,
+  pts: readonly [number, number][],
+): boolean {
   let hit = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
     const [xi, yi] = pts[i]!;

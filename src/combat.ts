@@ -1,7 +1,14 @@
 export type BulletVerdict = 'wall' | 'whiff' | 'hurt' | 'miss';
 
-/** Колонка дорожки. Граница принадлежит правой секции, край кадра зажимается. */
-export function columnIndex(x: number, origin: number, width: number, count: number): number {
+/**
+ * Колонка дорожки. Граница принадлежит правой секции, край кадра зажимается.
+ */
+export function columnIndex(
+  x: number,
+  origin: number,
+  width: number,
+  count: number,
+): number {
   if (width <= 0 || count <= 0) return 0;
   const raw = ((x - origin) / width) * count;
   return Math.min(count - 1, Math.max(0, Math.floor(raw)));
@@ -48,19 +55,37 @@ export type HitBox = {
   bottom: number;
 };
 
-/** Прямоугольник вокруг центра. reach — половина ширины креста, reachY — половина высоты. */
-export function hitBox(x: number, y: number, reach: number, reachY = reach): HitBox {
+/**
+ * Прямоугольник вокруг центра. reach — половина ширины креста, reachY —
+ * половина высоты.
+ */
+export function hitBox(
+  x: number,
+  y: number,
+  reach: number,
+  reachY = reach,
+): HitBox {
   return centerBox(x, y, reach * 2, reachY * 2);
 }
 
 /** Хитбокс фигуры, центр в (x, y). */
 export function centerBox(x: number, y: number, w: number, h: number): HitBox {
-  return { left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 };
+  return {
+    left: x - w / 2,
+    right: x + w / 2,
+    top: y - h / 2,
+    bottom: y + h / 2,
+  };
 }
 
 /** Два прямоугольника делят хотя бы точку, включая кромку. */
 export function rectsOverlap(a: HitBox, b: HitBox): boolean {
-  return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
+  return (
+    a.left <= b.right &&
+    b.left <= a.right &&
+    a.top <= b.bottom &&
+    b.top <= a.bottom
+  );
 }
 
 /** Общая часть двух прямоугольников. */
@@ -177,7 +202,9 @@ export type FlightBlock = {
   bottom: number;
 };
 
-/** Куда дошла пуля за кадр. fence — секция, которую отрезок пересёк раньше цели. */
+/**
+ * Куда дошла пуля за кадр. fence — секция, которую отрезок пересёк раньше цели.
+ */
 export type FlightPose = {
   x: number;
   y: number;
@@ -228,7 +255,12 @@ function firstBlock(
   for (const block of blocks) {
     const t = segmentEnter(x0, y0, x1, y1, block);
     if (t === null || (best && t >= best.t)) continue;
-    best = { t, column: block.column, x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t };
+    best = {
+      t,
+      column: block.column,
+      x: x0 + (x1 - x0) * t,
+      y: y0 + (y1 - y0) * t,
+    };
   }
   return best;
 }

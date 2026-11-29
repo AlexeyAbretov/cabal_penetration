@@ -5,7 +5,12 @@ import { grenade, palette, shortFence } from '../../constants';
 import { readNum, readRecord, type GoneRow } from '../../keep';
 import type { GroundAt } from '../../campaign/ground';
 import type { ShortMark } from '../../types/shortFence';
-import { ruinVariants, shortFenceBreakKey, shortFenceIdleKey, shortFenceRuinKey } from '../../fenceSheet';
+import {
+  ruinVariants,
+  shortFenceBreakKey,
+  shortFenceIdleKey,
+  shortFenceRuinKey,
+} from '../../fenceSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../../layout';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
@@ -30,9 +35,11 @@ type Run = {
 
 /**
  * Короткий кирпич на траве. Стену у ног не закрывает.
- * Секции одного забора стоят встык и ломаются вместе: один бонус из списка картинки на весь прогон.
+ * Секции одного забора стоят встык и ломаются вместе: один бонус из списка
+ * картинки на весь прогон.
  * После ролика на ширине кладки остаются кучи кирпича. Они пулю не держат.
- * Удар сыплет кирпичную крошку. Подошва на линии прежней кладки, выше низа сцены, чем одиночный лист у стены.
+ * Удар сыплет кирпичную крошку. Подошва на линии прежней кладки, выше низа
+ * сцены, чем одиночный лист у стены.
  */
 export class ShortFences {
   private readonly runs: Run[];
@@ -63,7 +70,11 @@ export class ShortFences {
       gone: false,
       hit: null,
       sprites: Array.from({ length: Math.max(1, mark.sections) }, () =>
-        scene.add.sprite(0, 0, shortFenceIdleKey()).setOrigin(0.5, 1).setDepth(2.5).setVisible(false),
+        scene.add
+          .sprite(0, 0, shortFenceIdleKey())
+          .setOrigin(0.5, 1)
+          .setDepth(2.5)
+          .setVisible(false),
       ),
     }));
   }
@@ -125,7 +136,8 @@ export class ShortFences {
   blast(x: number, y: number): void {
     for (const run of this.runs) {
       const hit = run.hit;
-      if (!run.alive || !hit || !circleHitsRect(x, y, grenade.blastRadius, hit)) continue;
+      if (!run.alive || !hit || !circleHitsRect(x, y, grenade.blastRadius, hit))
+        continue;
       this.wound(run, run.hp, { x, y });
     }
   }
@@ -142,10 +154,12 @@ export class ShortFences {
       const displayH = Math.max(1, Math.round(shortFence.height * scale));
       const scaleX = displayW / shortFence.width;
       const scaleY = displayH / shortFence.height;
-      const pad = (shortFence.height - shortFence.ink.y - shortFence.ink.h) * scaleY;
+      const pad =
+        (shortFence.height - shortFence.ink.y - shortFence.ink.h) * scaleY;
       const ground = Math.round(sole + pad);
       const step = inkStep(scaleX);
-      const right = field.x + run.mark.x * field.width + run.mark.span * fit + 20 * fit;
+      const right =
+        field.x + run.mark.x * field.width + run.mark.span * fit + 20 * fit;
       const lastCenter = right - inkRight(scaleX);
       const firstCenter = lastCenter - (run.sprites.length - 1) * step;
       let left = Number.POSITIVE_INFINITY;
@@ -176,7 +190,10 @@ export class ShortFences {
     this.paintSeats();
   }
 
-  /** Прямой низ закрывает газон. На ролике посадка пропадает, на куче возвращается. */
+  /**
+   * Прямой низ закрывает газон. На ролике посадка пропадает, на куче
+   * возвращается.
+   */
   private paintSeats(): void {
     const view = this.view;
     if (!view) return;
@@ -184,7 +201,14 @@ export class ShortFences {
       .map((run) => {
         if (run.breaking && !run.gone) return '0';
         return run.sprites
-          .map((sprite) => `${sprite.x},${sprite.y},${sprite.displayWidth},${sprite.displayHeight}`)
+          .map((sprite) =>
+            [
+              sprite.x,
+              sprite.y,
+              sprite.displayWidth,
+              sprite.displayHeight,
+            ].join(','),
+          )
           .join(',');
       })
       .join('|');
@@ -197,11 +221,20 @@ export class ShortFences {
       depth = Math.max(depth, run.sprites[0]?.depth ?? depth);
       run.sprites.forEach((sprite, index) => {
         ready =
-          paintSeat(this.seatGfx, this.scene, sprite, view.field, view.track, 3, {
-            left: index === 0,
-            right: index === run.sprites.length - 1,
-            tuft: true,
-          }, this.at) && ready;
+          paintSeat(
+            this.seatGfx,
+            this.scene,
+            sprite,
+            view.field,
+            view.track,
+            3,
+            {
+              left: index === 0,
+              right: index === run.sprites.length - 1,
+              tuft: true,
+            },
+            this.at,
+          ) && ready;
       });
     }
     this.seatGfx.setDepth(depth + 0.002);
@@ -229,7 +262,9 @@ export class ShortFences {
     }
     const view = this.view;
     const field = view?.field;
-    const rx = field ? (spot.x - field.x) / Math.max(1, field.width) : run.mark.x;
+    const rx = field
+      ? (spot.x - field.x) / Math.max(1, field.width)
+      : run.mark.x;
     const ry = field ? (spot.y - field.y) / Math.max(1, field.height) : 0.7;
     this.onBreak(shortFence.score, rx, ry);
     const key = shortFenceBreakKey();
@@ -245,7 +280,12 @@ export class ShortFences {
   }
 }
 
-function inkRect(center: number, ground: number, displayW: number, displayH: number): InkRect {
+function inkRect(
+  center: number,
+  ground: number,
+  displayW: number,
+  displayH: number,
+): InkRect {
   const box = shortFence.ink;
   const scaleX = displayW / shortFence.width;
   const scaleY = displayH / shortFence.height;
@@ -266,7 +306,9 @@ function inkRight(scaleX: number): number {
   return (box.x + box.w - shortFence.width / 2) * scaleX;
 }
 
-/** Соседние секции сходятся кладкой. Прозрачные поля наезжают, в стыке нет щели. */
+/**
+ * Соседние секции сходятся кладкой. Прозрачные поля наезжают, в стыке нет щели.
+ */
 function inkStep(scaleX: number): number {
   return inkRight(scaleX) - inkLeft(scaleX) - 1;
 }

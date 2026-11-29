@@ -1,7 +1,9 @@
 // Манифест и service worker только для обычной сборки.
-// Один dist открывается и с корня GitHub Pages, и из /0.1/: адреса относительные.
+// Один dist открывается и с корня GitHub Pages, и из /0.1/: адреса
+// относительные.
 // Воркер корня не перехватывает папки версий — у них свой sw.js и свой кэш.
-// Одиночный HTML этот плагин не видит: vite.singlefile.config.ts его не подключает.
+// Одиночный HTML этот плагин не видит: vite.singlefile.config.ts его не
+// подключает.
 
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -35,15 +37,62 @@ export function cabalPwa(): Plugin {
       handler() {
         if (!config.publicDir) return;
         const tags: HtmlTagDescriptor[] = [
-          { tag: 'link', attrs: { rel: 'manifest', href: './manifest.json' }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'theme-color', content: theme }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'black' }, injectTo: 'head' },
-          { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'Cabal' }, injectTo: 'head' },
-          { tag: 'link', attrs: { rel: 'icon', href: './icons/favicon.png', type: 'image/png' }, injectTo: 'head' },
-          { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './icons/apple-touch-icon.png' }, injectTo: 'head' },
-          { tag: 'script', attrs: {}, injectTo: 'head', children: registerScript },
+          {
+            tag: 'link',
+            attrs: { rel: 'manifest', href: './manifest.json' },
+            injectTo: 'head',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'theme-color', content: theme },
+            injectTo: 'head',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'mobile-web-app-capable', content: 'yes' },
+            injectTo: 'head',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' },
+            injectTo: 'head',
+          },
+          {
+            tag: 'meta',
+            attrs: {
+              name: 'apple-mobile-web-app-status-bar-style',
+              content: 'black',
+            },
+            injectTo: 'head',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'apple-mobile-web-app-title', content: 'Cabal' },
+            injectTo: 'head',
+          },
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'icon',
+              href: './icons/favicon.png',
+              type: 'image/png',
+            },
+            injectTo: 'head',
+          },
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'apple-touch-icon',
+              href: './icons/apple-touch-icon.png',
+            },
+            injectTo: 'head',
+          },
+          {
+            tag: 'script',
+            attrs: {},
+            injectTo: 'head',
+            children: registerScript,
+          },
         ];
         return tags;
       },
@@ -68,7 +117,9 @@ const registerScript = `if ('serviceWorker' in navigator) {
     window.location.reload();
   });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then(function (reg) {
       function checkUpdate() {
         reg.update().catch(function () {});
       }
@@ -108,8 +159,10 @@ function writePwa(config: ResolvedConfig, emitted: readonly string[]): void {
   files.set('index.html', fs.readFileSync(indexPath));
 
   const manifest = manifestJson();
-  // manifest.json, не .webmanifest: GitHub Pages отдаёт json как application/json.
-  // Так Chrome соглашается поставить игру. octet-stream у .webmanifest ему не подходит.
+  // manifest.json, не .webmanifest: GitHub Pages отдаёт json как
+  // application/json.
+  // Так Chrome соглашается поставить игру. octet-stream у .webmanifest ему не
+  // подходит.
   files.set('manifest.json', Buffer.from(manifest));
 
   const names = [...files.keys()].filter((name) => name !== 'sw.js').sort();
@@ -122,7 +175,10 @@ function writePwa(config: ResolvedConfig, emitted: readonly string[]): void {
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'manifest.json'), manifest);
-  fs.writeFileSync(path.join(outDir, 'sw.js'), serviceWorker(names.map(toUrl), version));
+  fs.writeFileSync(
+    path.join(outDir, 'sw.js'),
+    serviceWorker(names.map(toUrl), version),
+  );
 }
 
 function walk(directory: string, prefix = ''): string[] {
@@ -157,8 +213,18 @@ function manifestJson(): string {
       theme_color: theme,
       categories: ['games'],
       icons: [
-        { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        {
+          src: './icons/icon-192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'any',
+        },
+        {
+          src: './icons/icon-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any maskable',
+        },
       ],
     },
     null,
@@ -167,8 +233,8 @@ function manifestJson(): string {
 }
 
 function serviceWorker(urls: readonly string[], version: string): string {
-  return `// Кэш этой папки. Корень сайта и /0.1/ — один origin, поэтому имя кэша
-// включает scope: обновление корня не стирает кэш старой версии.
+  return `// Кэш этой папки. Корень и /0.1/ — один origin, имя кэша
+// включает scope: обновление корня не стирает кэш версии.
 const version = ${JSON.stringify(version)};
 const prefix = 'cabal-' + self.registration.scope + '-';
 const cacheName = prefix + version;
@@ -176,7 +242,10 @@ const files = ${JSON.stringify(urls)};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(cacheName).then((cache) => cache.addAll(files)).then(() => self.skipWaiting()),
+    caches
+      .open(cacheName)
+      .then((cache) => cache.addAll(files))
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -185,7 +254,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key.startsWith(prefix) && key !== cacheName).map((key) => caches.delete(key))),
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(prefix) && key !== cacheName)
+            .map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -212,7 +285,9 @@ async function load(request) {
   if (hit) return hit;
   try {
     const response = await fetch(request);
-    if (response.ok && !response.redirected) await cache.put(request, response.clone());
+    if (response.ok && !response.redirected) {
+      await cache.put(request, response.clone());
+    }
     return response;
   } catch (error) {
     if (request.mode === 'navigate') {

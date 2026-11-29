@@ -23,14 +23,20 @@ import {
  */
 export function approachGround(houses: readonly HouseMark[]): Ground {
   return {
-    backdrop: (width, skyH, fieldH) => paintBackdrop(houses, width, skyH, fieldH),
+    backdrop: (width, skyH, fieldH) =>
+      paintBackdrop(houses, width, skyH, fieldH),
     track: paintTrack,
     at: groundAt,
     rails: () => ({ left: [], right: [], fit: 1 }),
   };
 }
 
-function paintBackdrop(houses: readonly HouseMark[], w: number, skyH: number, fieldH: number): Pix {
+function paintBackdrop(
+  houses: readonly HouseMark[],
+  w: number,
+  skyH: number,
+  fieldH: number,
+): Pix {
   const pix = new Pix(w, Math.max(1, skyH + fieldH));
   if (skyH > 0) {
     const sky = fillSky(w, skyH);
@@ -48,7 +54,8 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
     const gy = fieldH + y;
     const edges = approachEdges(gy, w, fieldH, true);
     for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right) pix.px(x, y, dirtTone(x, gy, edges));
+      if (x >= edges.left && x <= edges.right)
+        pix.px(x, y, dirtTone(x, gy, edges));
       else pix.px(x, y, grassTone(x, gy));
     }
   }
@@ -72,7 +79,9 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
 
   const field: Rect = { x: 0, y: 0, width: w, height: h };
   const fit = fitScale(field);
-  sow(pix, dirt, w, h, fit, (y, width, height) => approachEdges(y, width, height));
+  sow(pix, dirt, w, h, fit, (y, width, height) =>
+    approachEdges(y, width, height),
+  );
   doorYards = houseYards(houses, field);
   for (const spec of doorYards) yard(pix, spec);
   stairs(pix, w, h, field, fit);
@@ -91,7 +100,12 @@ function wornTone(x: number, y: number): number | null {
   return null;
 }
 
-function groundAt(x: number, y: number, field: Rect, track: Rect): { tone: number; dirt: boolean } {
+function groundAt(
+  x: number,
+  y: number,
+  field: Rect,
+  track: Rect,
+): { tone: number; dirt: boolean } {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   if (yi < track.y) {
@@ -114,7 +128,12 @@ function groundAt(x: number, y: number, field: Rect, track: Rect): { tone: numbe
 }
 
 /** Дорога 1-2 сходится в ту же точку, у ног она уже: место кирпичу. */
-function approachEdges(y: number, w: number, h: number, foreground = false): { left: number; right: number } {
+function approachEdges(
+  y: number,
+  w: number,
+  h: number,
+  foreground = false,
+): { left: number; right: number } {
   const depth = Math.max(1, sceneDepth({ x: 0, y: 0, width: w, height: h }));
   const t = y / depth;
   const near = t < 1 || foreground ? t : 1 + (t - 1) * 0.12;
@@ -127,7 +146,8 @@ function approachEdges(y: number, w: number, h: number, foreground = false): { l
 
 /**
  * Дальний аэродром на линии горизонта, поверх гор.
- * Просвет по центру — дорога к воротам 1-3. Вышка и ангары сидят в этом просвете,
+ * Просвет по центру — дорога к воротам 1-3. Вышка и ангары сидят в этом
+ * просвете,
  * не за избой и не за руиной.
  */
 function paintAirport(pix: Pix, skyH: number): void {
@@ -146,7 +166,11 @@ function paintAirport(pix: Pix, skyH: number): void {
     for (let i = 0; i < height; i += 1) {
       const y = ground - height + i;
       const seam = i === 0 || (x - x0) % (6 * s) === 0;
-      const color = post ? palette.pebble : seam ? palette.mortar : palette.cream;
+      const color = post
+        ? palette.pebble
+        : seam
+          ? palette.mortar
+          : palette.cream;
       pix.px(x, y, color);
     }
   }
@@ -158,7 +182,13 @@ function paintAirport(pix: Pix, skyH: number): void {
   tower(pix, Math.round(w * 0.55), ground, s);
 }
 
-function hangar(pix: Pix, cx: number, ground: number, width: number, height: number): void {
+function hangar(
+  pix: Pix,
+  cx: number,
+  ground: number,
+  width: number,
+  height: number,
+): void {
   if (width < 6 || height < 5) return;
   const left = cx - Math.floor(width / 2);
   const roofH = Math.max(2, Math.round(height * 0.3));
@@ -168,7 +198,13 @@ function hangar(pix: Pix, cx: number, ground: number, width: number, height: num
   pix.fill(left, top + roofH, width, height - roofH, palette.steel);
   const doorW = Math.max(3, Math.round(width * 0.3));
   const doorH = Math.max(2, height - roofH - 1);
-  pix.fill(cx - Math.floor(doorW / 2), ground - doorH, doorW, doorH, palette.steelDark);
+  pix.fill(
+    cx - Math.floor(doorW / 2),
+    ground - doorH,
+    doorW,
+    doorH,
+    palette.steelDark,
+  );
 }
 
 function tower(pix: Pix, cx: number, ground: number, s: number): void {
@@ -178,19 +214,49 @@ function tower(pix: Pix, cx: number, ground: number, s: number): void {
   const shaftH = 20 * s;
   const cabinW = 13 * s;
   const cabinH = 7 * s;
-  pix.fill(cx - Math.floor(baseW / 2), ground - baseH, baseW, baseH, palette.creamDark);
+  pix.fill(
+    cx - Math.floor(baseW / 2),
+    ground - baseH,
+    baseW,
+    baseH,
+    palette.creamDark,
+  );
   const shaftTop = ground - baseH - shaftH;
-  pix.fill(cx - Math.floor(shaftW / 2), shaftTop, shaftW, shaftH, palette.cream);
+  pix.fill(
+    cx - Math.floor(shaftW / 2),
+    shaftTop,
+    shaftW,
+    shaftH,
+    palette.cream,
+  );
   pix.fill(cx - Math.floor(shaftW / 2), shaftTop, s, shaftH, palette.creamLite);
   const cabinTop = shaftTop - cabinH;
-  pix.fill(cx - Math.floor(cabinW / 2), cabinTop, cabinW, cabinH, palette.steel);
+  pix.fill(
+    cx - Math.floor(cabinW / 2),
+    cabinTop,
+    cabinW,
+    cabinH,
+    palette.steel,
+  );
   pix.fill(cx - Math.floor(cabinW / 2), cabinTop, cabinW, s, palette.steelDark);
-  pix.fill(cx - Math.floor(cabinW / 2) + s, cabinTop + 2 * s, cabinW - 2 * s, 2 * s, palette.glassLite);
+  pix.fill(
+    cx - Math.floor(cabinW / 2) + s,
+    cabinTop + 2 * s,
+    cabinW - 2 * s,
+    2 * s,
+    palette.glassLite,
+  );
   pix.fill(cx, cabinTop - 7 * s, s, 7 * s, palette.ironLite);
   pix.fill(cx - 2 * s, cabinTop - 5 * s, 5 * s, s, palette.iron);
 }
 
-function stairs(pix: Pix, w: number, h: number, field: Rect, fit: number): void {
+function stairs(
+  pix: Pix,
+  w: number,
+  h: number,
+  field: Rect,
+  fit: number,
+): void {
   const count = 6;
   const far = Math.round(belowHorizon(0.16, field));
   const near = Math.round(belowHorizon(0.5, field));
@@ -203,7 +269,13 @@ function stairs(pix: Pix, w: number, h: number, field: Rect, fit: number): void 
     const stepW = Math.max(8, Math.round((12 + t * 18) * fit));
     const stepH = Math.max(3, Math.round((3 + t * 2) * fit));
     const x = Math.round(edges.left - stepW - 2);
-    pix.fill(x, y - stepH, stepW, stepH, i % 2 === 0 ? palette.pebble : palette.wallLite);
+    pix.fill(
+      x,
+      y - stepH,
+      stepW,
+      stepH,
+      i % 2 === 0 ? palette.pebble : palette.wallLite,
+    );
     pix.fill(x, y - stepH, stepW, 1, palette.creamLite);
     pix.fill(x, y - 1, stepW, 1, palette.dirtDark);
   }
@@ -220,4 +292,3 @@ function farRocks(pix: Pix, w: number, h: number): void {
     pix.px(x - 1, y - 2, palette.creamLite);
   }
 }
-

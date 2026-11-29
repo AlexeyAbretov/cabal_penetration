@@ -31,7 +31,10 @@ type Broken = Wood & {
 let wood: Wood | null = null;
 let broken: Broken | null = null;
 
-/** Снимает пиксели после загрузки. Повторный вызов добирает только то, чего ещё нет. */
+/**
+ * Снимает пиксели после загрузки. Повторный вызов добирает только то, чего ещё
+ * нет.
+ */
 export function captureTreeWood(scene: Phaser.Scene): void {
   if (!wood) wood = readSheet(scene, treeWoodAsset.key);
   if (!broken) {
@@ -61,14 +64,17 @@ export function treeWoodGrid(height: number): TreeWoodGrid | null {
   const color = new Uint32Array(dw * dh);
   const src = wood.pix;
   for (let y = 0; y < dh; y += 1) {
-    const sy = wood.y + Math.min(wood.h - 1, Math.floor(((y + 0.5) * wood.h) / dh));
+    const sy =
+      wood.y + Math.min(wood.h - 1, Math.floor(((y + 0.5) * wood.h) / dh));
     for (let x0 = 0; x0 < dw; x0 += 1) {
-      const sx = wood.x + Math.min(wood.w - 1, Math.floor(((x0 + 0.5) * wood.w) / dw));
+      const sx =
+        wood.x + Math.min(wood.w - 1, Math.floor(((x0 + 0.5) * wood.w) / dw));
       const si = (sy * src.w + sx) * 4;
       if (src.data[si + 3]! < 128) continue;
       const i = y * dw + x0;
       bark[i] = 1;
-      color[i] = (src.data[si]! << 16) | (src.data[si + 1]! << 8) | src.data[si + 2]!;
+      color[i] =
+        (src.data[si]! << 16) | (src.data[si + 1]! << 8) | src.data[si + 2]!;
     }
   }
   return { dw, dh, bark, color };
@@ -85,7 +91,10 @@ export type TreeBrokenGrid = TreeWoodGrid & {
  * Пустая полоса сверху не растягивает сломанный рисунок до высоты кроны.
  * mirror кладёт крону в другую сторону, пень остаётся якорем.
  */
-export function treeBrokenGrid(height: number, mirror: boolean): TreeBrokenGrid | null {
+export function treeBrokenGrid(
+  height: number,
+  mirror: boolean,
+): TreeBrokenGrid | null {
   if (!broken || !wood || height < 8) return null;
   const dh = Math.max(1, Math.round((broken.h * height) / wood.h));
   const dw = Math.max(1, Math.round((broken.w * dh) / broken.h));
@@ -93,15 +102,21 @@ export function treeBrokenGrid(height: number, mirror: boolean): TreeBrokenGrid 
   const color = new Uint32Array(dw * dh);
   const src = broken.pix;
   for (let y = 0; y < dh; y += 1) {
-    const sy = broken.y + Math.min(broken.h - 1, Math.floor(((y + 0.5) * broken.h) / dh));
+    const sy =
+      broken.y +
+      Math.min(broken.h - 1, Math.floor(((y + 0.5) * broken.h) / dh));
     for (let x0 = 0; x0 < dw; x0 += 1) {
-      const u = Math.min(broken.w - 1, Math.floor(((x0 + 0.5) * broken.w) / dw));
+      const u = Math.min(
+        broken.w - 1,
+        Math.floor(((x0 + 0.5) * broken.w) / dw),
+      );
       const sx = broken.x + (mirror ? broken.w - 1 - u : u);
       const si = (sy * src.w + sx) * 4;
       if (src.data[si + 3]! < 128) continue;
       const i = y * dw + x0;
       bark[i] = 1;
-      color[i] = (src.data[si]! << 16) | (src.data[si + 1]! << 8) | src.data[si + 2]!;
+      color[i] =
+        (src.data[si]! << 16) | (src.data[si + 1]! << 8) | src.data[si + 2]!;
     }
   }
   const frac = (broken.stump - broken.x) / broken.w;
@@ -109,7 +124,12 @@ export function treeBrokenGrid(height: number, mirror: boolean): TreeBrokenGrid 
 }
 
 /** Ставит уже посчитанный каркас подошвой на землю, серединой на x. */
-export function stampTreeWood(dst: Pix, grid: TreeWoodGrid, x: number, ground: number): void {
+export function stampTreeWood(
+  dst: Pix,
+  grid: TreeWoodGrid,
+  x: number,
+  ground: number,
+): void {
   const left = Math.round(x - grid.dw / 2);
   const top = Math.round(ground - grid.dh);
   for (let y = 0; y < grid.dh; y += 1) {
@@ -124,9 +144,15 @@ export function stampTreeWood(dst: Pix, grid: TreeWoodGrid, x: number, ground: n
 function readSheet(scene: Phaser.Scene, key: string): Wood | null {
   if (!scene.textures.exists(key)) return null;
   const source = scene.textures.get(key).getSourceImage();
-  if (!(source instanceof HTMLImageElement) && !(source instanceof HTMLCanvasElement)) return null;
-  const w = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
-  const h = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+  if (
+    !(source instanceof HTMLImageElement) &&
+    !(source instanceof HTMLCanvasElement)
+  )
+    return null;
+  const w =
+    source instanceof HTMLImageElement ? source.naturalWidth : source.width;
+  const h =
+    source instanceof HTMLImageElement ? source.naturalHeight : source.height;
   if (w < 1 || h < 1) return null;
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -184,7 +210,9 @@ function stumpCenter(sheet: Wood): number {
   return sheet.x + (start + end + 1) / 2;
 }
 
-function opaqueBox(pix: Pix): { x: number; y: number; w: number; h: number } | null {
+function opaqueBox(
+  pix: Pix,
+): { x: number; y: number; w: number; h: number } | null {
   let minX = pix.w;
   let minY = pix.h;
   let maxX = -1;

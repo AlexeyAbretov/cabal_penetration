@@ -22,7 +22,9 @@ export class GameRuntime {
     return this.kind === 'range';
   }
 
-  /** Сложность захода на полигоне — только для шкалы урона объектов, врагов нет. */
+  /**
+   * Сложность захода на полигоне — только для шкалы урона объектов, врагов нет.
+   */
   get defaultDifficulty(): string {
     return 'easy';
   }

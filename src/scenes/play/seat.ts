@@ -5,12 +5,16 @@ import type { Rect } from '../../layout';
 import { hash } from './pix';
 
 /** Заливка поля, когда у картинки нет своей земли. */
-export const plainAt: GroundAt = (): GroundTone => ({ tone: palette.field, dirt: false });
+export const plainAt: GroundAt = (): GroundTone => ({
+  tone: palette.field,
+  dirt: false,
+});
 
 /**
  * Подошва листа на земле. Генерация обрезает низ прямой линией,
  * и забор читается наклейкой. Кромку закрывает та же земля, что под ним,
- * а перед подошвой лежит короткая рваная тень из тёмных пикселей газона и дороги.
+ * а перед подошвой лежит короткая рваная тень из тёмных пикселей газона и
+ * дороги.
  * Хитбокс не двигается: закрываются только уже нарисованные пиксели листа.
  */
 
@@ -28,14 +32,17 @@ const OUTLINE = 0x1a140e;
 
 function readSole(scene: Phaser.Scene, key: string): Sole | null {
   if (!scene.textures.exists(key)) return null;
-  const image = scene.textures.get(key).getSourceImage() as CanvasImageSource & {
+  const image = scene.textures
+    .get(key)
+    .getSourceImage() as CanvasImageSource & {
     width?: number;
     height?: number;
   };
   const w = image.width ?? 0;
   const h = image.height ?? 0;
   if (w < 1 || h < 1) return null;
-  // Дом перерисовывает ту же канву при новом размере окна. Ключ без размера отдал бы старую подошву.
+  // Дом перерисовывает ту же канву при новом размере окна. Ключ без размера
+  // отдал бы старую подошву.
   const cacheKey = `${key}:${w}x${h}`;
   const cached = soles.get(cacheKey);
   if (cached) return cached;
@@ -79,7 +86,10 @@ function readSole(scene: Phaser.Scene, key: string): Sole | null {
   return sole;
 }
 
-/** Лист или нарисованный дом. x, y — низ по центру, в тех же координатах, что и графика. */
+/**
+ * Лист или нарисованный дом. x, y — низ по центру, в тех же координатах, что и
+ * графика.
+ */
 type SeatImage = {
   x: number;
   y: number;
@@ -93,7 +103,8 @@ type Column = { x: number; cut: number; lip: number };
 /**
  * `buryCap` — на сколько пикселей земля заходит на лист.
  * Крайние секции прогона получают наплыв снаружи, стык между своими — нет.
- * `lift` — столбцы, чей низ выше подошвы больше чем на столько пикселей листа, не сажаются.
+ * `lift` — столбцы, чей низ выше подошвы больше чем на столько пикселей листа,
+ * не сажаются.
  * У купола бока уходят вверх: трава только там, где кладка доходит до земли.
  * false — лист ещё не прочитан, кадр стоит повторить.
  */
@@ -109,7 +120,8 @@ export function paintSeat(
   lift?: number,
 ): boolean {
   const sole = readSole(scene, sprite.texture.key);
-  if (!sole || sprite.displayWidth < 1 || sprite.displayHeight < 1) return false;
+  if (!sole || sprite.displayWidth < 1 || sprite.displayHeight < 1)
+    return false;
   const scaleX = sprite.displayWidth / sole.w;
   const scaleY = sprite.displayHeight / sole.h;
   const left = sprite.x - sprite.displayWidth / 2;
@@ -135,7 +147,8 @@ export function paintSeat(
     cols.push({ x, cut: Math.floor(edge - 1e-4), lip });
   }
   cols.forEach((col, index) => {
-    const end = (ends.left && index === 0) || (ends.right && index === cols.length - 1);
+    const end =
+      (ends.left && index === 0) || (ends.right && index === cols.length - 1);
     cover(gfx, col, field, track, buryCap, ends.tuft, end, at);
   });
   const last = cols[cols.length - 1];
@@ -186,7 +199,10 @@ function spill(
   }
 }
 
-/** Тёмные крапины газона или дороги. Пустые места оставляют уже нарисованную землю. */
+/**
+ * Тёмные крапины газона или дороги. Пустые места оставляют уже нарисованную
+ * землю.
+ */
 function shade(
   gfx: Phaser.GameObjects.Graphics,
   x: number,
@@ -203,7 +219,11 @@ function shade(
     if (dy === 1 && roll > 1) continue;
     if (dy >= 2 && roll !== 0) continue;
     const sample = at(x, py, field, track);
-    const deep = sample.dirt ? palette.dirtDark : roll === 0 ? palette.grassDeep : palette.grassDark;
+    const deep = sample.dirt
+      ? palette.dirtDark
+      : roll === 0
+        ? palette.grassDeep
+        : palette.grassDark;
     gfx.fillStyle(deep, 1);
     gfx.fillRect(x, py, 1, 1);
   }

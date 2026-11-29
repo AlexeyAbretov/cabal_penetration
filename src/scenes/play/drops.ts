@@ -1,5 +1,15 @@
 import Phaser from 'phaser';
-import { grenadeDrop, palette, pickup, plaqueDrop, rapidDrop, soldierBox, spreadDrop, starDrop, type DropKind } from '../../constants';
+import {
+  grenadeDrop,
+  palette,
+  pickup,
+  plaqueDrop,
+  rapidDrop,
+  soldierBox,
+  spreadDrop,
+  starDrop,
+  type DropKind,
+} from '../../constants';
 import { readNum, readRecord, type DropRow } from '../../keep';
 import { soldierFeetY, type FrameLayout } from '../../layout';
 import type { Sparks } from './sparks';
@@ -22,7 +32,8 @@ type Body = {
 };
 
 /**
- * Мешок бонусов картинки. Ломается объект — берётся один случайный, без возврата.
+ * Мешок бонусов картинки. Ломается объект — берётся один случайный, без
+ * возврата.
  * Лишние записи остаются в мешке и на дорожку не падают.
  */
 export class DropBag {
@@ -30,14 +41,17 @@ export class DropBag {
 
   constructor(kinds: readonly DropKind[], need: number, id: string) {
     if (kinds.length < need) {
-      throw new Error(`картинка ${id}: бонусов ${kinds.length}, разрушаемых объектов ${need}`);
+      throw new Error(
+        `картинка ${id}: бонусов ${kinds.length}, разрушаемых объектов ${need}`,
+      );
     }
     this.left = shuffle([...kinds]);
   }
 
   take(): DropKind {
     const kind = this.left.pop();
-    if (kind === undefined) throw new Error('бонусы кончились раньше разрушаемых объектов');
+    if (kind === undefined)
+      throw new Error('бонусы кончились раньше разрушаемых объектов');
     return kind;
   }
 
@@ -45,7 +59,10 @@ export class DropBag {
     return [...this.left];
   }
 
-  /** Тот же остаток мешка. Иначе сломанное после обновления выпало бы второй раз другим бонусом. */
+  /**
+   * Тот же остаток мешка. Иначе сломанное после обновления выпало бы второй раз
+   * другим бонусом.
+   */
   recall(data: unknown): void {
     if (!Array.isArray(data)) return;
     const next: DropKind[] = [];
@@ -74,7 +91,8 @@ function isDrop(value: unknown): value is DropKind {
 
 /**
  * Бонусы с врагов. Список картинки любой длины.
- * Ноль записей — никто ничего не роняет. Меньше, чем врагов — часть убийств пустая.
+ * Ноль записей — никто ничего не роняет. Меньше, чем врагов — часть убийств
+ * пустая.
  * Больше, чем врагов — с одного падает несколько, и все записи выходят.
  * Доля берётся по порядку убийств.
  */
@@ -93,7 +111,9 @@ export class EnemyBag {
     return slot;
   }
 
-  /** Хвост долей, включая пустые: обновление не сдвигает, кому что досталось. */
+  /**
+   * Хвост долей, включая пустые: обновление не сдвигает, кому что досталось.
+   */
   note(): DropKind[][] {
     return this.slots.slice(this.next).map((slot) => [...slot]);
   }
@@ -123,8 +143,13 @@ export class EnemyBag {
   }
 }
 
-/** Раскладывает записи по убийствам. Ноль врагов — пусто, бонусам некуда падать. */
-function spreadKills(kinds: readonly DropKind[], enemies: number): DropKind[][] {
+/**
+ * Раскладывает записи по убийствам. Ноль врагов — пусто, бонусам некуда падать.
+ */
+function spreadKills(
+  kinds: readonly DropKind[],
+  enemies: number,
+): DropKind[][] {
   const count = Math.max(0, Math.floor(enemies));
   const slots: DropKind[][] = Array.from({ length: count }, () => []);
   if (count === 0 || kinds.length === 0) return slots;
@@ -147,7 +172,9 @@ function shuffle<T>(items: T[]): T[] {
   return items;
 }
 
-/** Дроп падает твином на дорожку и берётся телом. В воздухе его не подбирают. */
+/**
+ * Дроп падает твином на дорожку и берётся телом. В воздухе его не подбирают.
+ */
 export class Drops {
   private items: Item[] = [];
   private frozen = false;
@@ -158,7 +185,11 @@ export class Drops {
   private readonly sparks: Sparks;
   private readonly onTake: (kind: DropKind) => void;
 
-  constructor(scene: Phaser.Scene, sparks: Sparks, onTake: (kind: DropKind) => void) {
+  constructor(
+    scene: Phaser.Scene,
+    sparks: Sparks,
+    onTake: (kind: DropKind) => void,
+  ) {
     this.scene = scene;
     this.sparks = sparks;
     this.onTake = onTake;
@@ -167,10 +198,15 @@ export class Drops {
   }
 
   note(): DropRow[] {
-    return this.items.filter((item) => !item.taken).map((item) => ({ kind: item.kind, rx: item.rx, ry: item.ry }));
+    return this.items
+      .filter((item) => !item.taken)
+      .map((item) => ({ kind: item.kind, rx: item.rx, ry: item.ry }));
   }
 
-  /** Лежащее на дорожке. То, что ещё падало, кладётся сразу: в воздухе после обновления его нет. */
+  /**
+   * Лежащее на дорожке. То, что ещё падало, кладётся сразу: в воздухе после
+   * обновления его нет.
+   */
   recall(data: unknown): void {
     if (!Array.isArray(data)) return;
     for (const item of data) {
@@ -213,7 +249,9 @@ export class Drops {
     });
   }
 
-  /** Граница сцены: лежащее уже не берётся. Ствол к этому моменту уже сгорел. */
+  /**
+   * Граница сцены: лежащее уже не берётся. Ствол к этому моменту уже сгорел.
+   */
   freeze(): void {
     this.frozen = true;
   }
@@ -228,7 +266,8 @@ export class Drops {
       const span = pickupSpan(item.kind);
       const width = box?.width ?? span;
       const height = box?.height ?? span;
-      if (!overlaps(at.x, at.y, width, height, body.x, body.y, body.w, body.h)) continue;
+      if (!overlaps(at.x, at.y, width, height, body.x, body.y, body.w, body.h))
+        continue;
       item.taken = true;
       taken.push(item);
       this.sparks.add(at.x, at.y, 120, 'pop');
@@ -266,20 +305,30 @@ export class Drops {
   private dropIcon(kind: DropKind): Phaser.GameObjects.Image | null {
     const box = iconBox(kind);
     if (!box || !this.scene.textures.exists(box.key)) return null;
-    return this.scene.add.image(0, 0, box.key).setOrigin(0.5, 0.5).setDepth(4.25);
+    return this.scene.add
+      .image(0, 0, box.key)
+      .setOrigin(0.5, 0.5)
+      .setDepth(4.25);
   }
 
-  private point(view: FrameLayout, item: Item): { x: number; y: number; landY: number } {
+  private point(
+    view: FrameLayout,
+    item: Item,
+  ): { x: number; y: number; landY: number } {
     const field = view.field;
     const x = field.x + item.rx * field.width;
     const fromY = field.y + item.ry * field.height;
-    const landY = soldierFeetY(view.track) - Math.round(soldierBox.height / 2 - pickup.feet);
+    const landY =
+      soldierFeetY(view.track) -
+      Math.round(soldierBox.height / 2 - pickup.feet);
     const t = item.landed ? 1 : item.fall;
     return { x, y: fromY + (landY - fromY) * t, landY };
   }
 }
 
-function iconBox(kind: DropKind): { key: string; width: number; height: number } | null {
+function iconBox(
+  kind: DropKind,
+): { key: string; width: number; height: number } | null {
   if (kind === 'grenades') return grenadeDrop;
   if (kind === 'rapid') return rapidDrop;
   if (kind === 'spread') return spreadDrop;
@@ -288,7 +337,12 @@ function iconBox(kind: DropKind): { key: string; width: number; height: number }
   return null;
 }
 
-function paint(gfx: Phaser.GameObjects.Graphics, kind: DropKind, x: number, y: number): void {
+function paint(
+  gfx: Phaser.GameObjects.Graphics,
+  kind: DropKind,
+  x: number,
+  y: number,
+): void {
   const glyphs = plaqueGlyphs(kind);
   if (glyphs) {
     paintPlaque(gfx, x, y, glyphs);
@@ -374,13 +428,19 @@ function paintDigits(
     const ox = left + index * (digitW + gap);
     glyph.split(',').forEach((row, ry) => {
       for (let rx = 0; rx < row.length; rx += 1) {
-        if (row[rx] === '#') gfx.fillRect(ox + rx * dot, top + ry * dot, dot, dot);
+        if (row[rx] === '#')
+          gfx.fillRect(ox + rx * dot, top + ry * dot, dot, dot);
       }
     });
   });
 }
 
-function paintPlaque(gfx: Phaser.GameObjects.Graphics, x: number, y: number, glyphs: readonly string[]): void {
+function paintPlaque(
+  gfx: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  glyphs: readonly string[],
+): void {
   const dot = 2;
   const gap = 2;
   const digitW = 3 * dot;

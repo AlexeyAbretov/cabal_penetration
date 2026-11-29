@@ -1,8 +1,27 @@
 import Phaser from 'phaser';
-import { aimFan, deathFall, frame, kneelScale, motion, palette, rollMove, soldierBox } from '../../constants';
+import {
+  aimFan,
+  deathFall,
+  frame,
+  kneelScale,
+  motion,
+  palette,
+  rollMove,
+  soldierBox,
+} from '../../constants';
 import { soldierFeetY, type FrameLayout } from '../../layout';
-import { aimSideFrame, soldierAnimKey, soldierSheet, type SoldierClipName } from '../../soldierSheet';
-import { deathAngle, deathTorso, soldierDead, soldierDeath } from '../../soldierDeath';
+import {
+  aimSideFrame,
+  soldierAnimKey,
+  soldierSheet,
+  type SoldierClipName,
+} from '../../soldierSheet';
+import {
+  deathAngle,
+  deathTorso,
+  soldierDead,
+  soldierDeath,
+} from '../../soldierDeath';
 import type { MoveInput } from './input';
 import type { FrontWall } from './wall';
 
@@ -19,7 +38,8 @@ type Pose = 'stand' | 'kneel' | 'roll';
 /**
  * Ноги на дорожке: шаг, бег, колено, короткий перекат.
  * Очередь сюда не входит. Пока зажат огонь, шаг из этого класса не вызывают.
- * Ступни на дорожке под забором, сразу над рамкой. Макушка забора чуть выше шлема.
+ * Ступни на дорожке под забором, сразу над рамкой. Макушка забора чуть выше
+ * шлема.
  */
 export class Soldier {
   private readonly scene: Phaser.Scene;
@@ -27,9 +47,19 @@ export class Soldier {
   private readonly blood: Phaser.GameObjects.Graphics;
   private sprite: Phaser.GameObjects.Sprite | null = null;
   private deathSprite: Phaser.GameObjects.Sprite | null = null;
-  /** Падение и труп. Угол — противоположная сторона взгляда. Север падает на запад. */
-  private fallState: { elapsed: number; angle: number; corpse: boolean } | null = null;
-  /** 0 — левый край хитбокса, 1 — правый. На ресайзе солдат остаётся на той же доле. */
+  /**
+   * Падение и труп. Угол — противоположная сторона взгляда. Север падает на
+   * запад.
+   */
+  private fallState: {
+    elapsed: number;
+    angle: number;
+    corpse: boolean;
+  } | null = null;
+  /**
+   * 0 — левый край хитбокса, 1 — правый. На ресайзе солдат остаётся на той же
+   * доле.
+   */
   private soldierRatio = 0.5;
   private soldierX = 0;
   private cx = 0;
@@ -43,13 +73,21 @@ export class Soldier {
   /** Непрозрачные пиксели текущего кадра. Ствол по ним не рисуется. */
   private inkName = '';
   private ink: Uint8Array | null = null;
-  /** Бег держится, пока Shift в связке с направлением. Огонь и перекат связку рвут. */
+  /**
+   * Бег держится, пока Shift в связке с направлением. Огонь и перекат связку
+   * рвут.
+   */
   private runLatched = false;
   private kneeling = false;
   private firing = false;
-  /** 0–2 низко влево/прямо/вправо, 3–5 то же выше. Пока очередь не идёт, не читается. */
+  /**
+   * 0–2 низко влево/прямо/вправо, 3–5 то же выше. Пока очередь не идёт, не
+   * читается.
+   */
   private aimColumn = 4;
-  /** Куда смотрел крест в последний выстрел. Язык отсчитывается от этой точки. */
+  /**
+   * Куда смотрел крест в последний выстрел. Язык отсчитывается от этой точки.
+   */
   private aimX = 0;
   private aimY = 0;
   private gait: 'stand' | 'walk' | 'run' = 'stand';
@@ -58,7 +96,10 @@ export class Soldier {
   private clip = '';
   private pose: Pose = 'stand';
   private roll: Roll | null = null;
-  /** leave ведёт бег за правый край. Пустая полоска leave не зовёт: кадр замирает на месте. */
+  /**
+   * leave ведёт бег за правый край. Пустая полоска leave не зовёт: кадр
+   * замирает на месте.
+   */
   private leaving = false;
   private view: FrameLayout | null = null;
   private columns: FrontWall | null = null;
@@ -67,7 +108,10 @@ export class Soldier {
     this.scene = scene;
     this.gfx = scene.add.graphics().setDepth(4.5);
     this.blood = scene.add.graphics().setDepth(4.4);
-    if (scene.textures.exists(soldierDeath.key) && scene.textures.exists(soldierDead.key)) {
+    if (
+      scene.textures.exists(soldierDeath.key) &&
+      scene.textures.exists(soldierDead.key)
+    ) {
       this.deathSprite = scene.add
         .sprite(0, 0, soldierDeath.key, 0)
         .setOrigin(soldierDeath.footX, soldierDeath.footY)
@@ -82,16 +126,21 @@ export class Soldier {
     return this.fallState !== null;
   }
 
-  /** Труп уже полежал. Сцена либо поднимает его, либо оставляет под надписью. */
+  /**
+   * Труп уже полежал. Сцена либо поднимает его, либо оставляет под надписью.
+   */
   get deathSettled(): boolean {
     const fall = this.fallState;
     if (!fall) return false;
-    return fall.elapsed >= deathFall.frameMs * soldierDeath.frames + deathFall.lieMs;
+    return (
+      fall.elapsed >= deathFall.frameMs * soldierDeath.frames + deathFall.lieMs
+    );
   }
 
   /**
    * Куда смотрел в момент удара.
-   * Огонь — сторона креста. Ход и перекат — вдоль дорожки. Стойка и колено — север, в поле.
+   * Огонь — сторона креста. Ход и перекат — вдоль дорожки. Стойка и колено —
+   * север, в поле.
    */
   lookDir(): -1 | 0 | 1 {
     if (this.firing) return this.aimSide();
@@ -100,7 +149,8 @@ export class Soldier {
   }
 
   /**
-   * Падение назад, лицом вверх. look — куда смотрел: -1 запад, 0 север, 1 восток.
+   * Падение назад, лицом вверх. look — куда смотрел: -1 запад, 0 север, 1
+   * восток.
    * Ролик и труп поворачиваются в противоположную сторону. Север — на запад.
    * false — клеток нет, сцена оставляет мигание.
    */
@@ -120,7 +170,8 @@ export class Soldier {
     const fall = this.fallState;
     if (!fall) return;
     fall.elapsed += delta;
-    if (fall.elapsed >= deathFall.frameMs * soldierDeath.frames) fall.corpse = true;
+    if (fall.elapsed >= deathFall.frameMs * soldierDeath.frames)
+      fall.corpse = true;
   }
 
   /** Жизни ещё есть: снова стойка. Мигание включает сцена. */
@@ -176,7 +227,10 @@ export class Soldier {
     this.kneeling = kneel;
   }
 
-  /** Труп уже лежит. Экран смерти после обновления страницы не крутит падение заново. */
+  /**
+   * Труп уже лежит. Экран смерти после обновления страницы не крутит падение
+   * заново.
+   */
   lie(angle: number): void {
     if (!this.deathSprite || this.fallState) return;
     const elapsed = deathFall.frameMs * soldierDeath.frames + deathFall.lieMs;
@@ -193,17 +247,23 @@ export class Soldier {
   standInColumn(index: number): void {
     if (!this.view || !this.columns) return;
     const { min, max } = this.walkSpan(this.view);
-    const x = Math.min(max, Math.max(min, this.columns.columnCenter(this.view, index)));
+    const x = Math.min(
+      max,
+      Math.max(min, this.columns.columnCenter(this.view, index)),
+    );
     this.soldierX = x;
     this.soldierRatio = max > min ? (x - min) / (max - min) : 0.5;
   }
 
-  /** true — кувырок начался в этом кадре. Очередь после этого обрывает сцена. */
+  /**
+   * true — кувырок начался в этом кадре. Очередь после этого обрывает сцена.
+   */
   tryRoll(input: MoveInput): boolean {
     if (this.roll) return false;
     if (input.left === input.right) return false;
     const dir: -1 | 1 = input.right ? 1 : -1;
-    if (input.ctrlPressed || (input.dirPressed && input.ctrl)) return this.startRoll(dir);
+    if (input.ctrlPressed || (input.dirPressed && input.ctrl))
+      return this.startRoll(dir);
     return false;
   }
 
@@ -215,14 +275,18 @@ export class Soldier {
     const t = Math.min(1, roll.elapsed / roll.duration);
     const eased = 1 - (1 - t) * (1 - t);
     const { min, max } = this.walkSpan(view);
-    this.soldierX = Math.min(max, Math.max(min, roll.originX + roll.dir * roll.distance * eased));
+    this.soldierX = Math.min(
+      max,
+      Math.max(min, roll.originX + roll.dir * roll.distance * eased),
+    );
     this.soldierRatio = max > min ? (this.soldierX - min) / (max - min) : 0.5;
     if (t >= 1) this.roll = null;
     this.place();
   }
 
   /**
-   * Смена картинки. Бег за правый край дорожки, ноги больше не упираются в её конец.
+   * Смена картинки. Бег за правый край дорожки, ноги больше не упираются в её
+   * конец.
    * true — тело уже ушло с дорожки, сцену можно сменить.
    */
   leave(delta: number): boolean {
@@ -246,7 +310,13 @@ export class Soldier {
     return this.cx - this.bodyW / 2 > view.track.x + view.track.width;
   }
 
-  step(delta: number, input: MoveInput, showFire: boolean, aimX: number, aimY: number): void {
+  step(
+    delta: number,
+    input: MoveInput,
+    showFire: boolean,
+    aimX: number,
+    aimY: number,
+  ): void {
     const view = this.view;
     if (!view) return;
 
@@ -311,7 +381,10 @@ export class Soldier {
     this.cy = Math.round(this.feetY - this.bodyH / 2);
   }
 
-  /** Свой буфер, глубже стены по списку. Так тело закрывает кладку. Лист стоит на тех же ногах. */
+  /**
+   * Свой буфер, глубже стены по списку. Так тело закрывает кладку. Лист стоит
+   * на тех же ногах.
+   */
   draw(): void {
     if (this.fallState) {
       this.drawDeath();
@@ -344,7 +417,12 @@ export class Soldier {
     gfx.setAngle(0);
     gfx.fillStyle(this.fill, this.alpha);
     if (this.angle === 0) {
-      gfx.fillRect(this.cx - this.bodyW / 2, this.cy - this.bodyH / 2, this.bodyW, this.bodyH);
+      gfx.fillRect(
+        this.cx - this.bodyW / 2,
+        this.cy - this.bodyH / 2,
+        this.bodyW,
+        this.bodyH,
+      );
       return;
     }
     gfx.save();
@@ -367,10 +445,12 @@ export class Soldier {
       Math.floor(fall.elapsed / deathFall.frameMs),
     );
     if (fall.corpse) {
-      if (sprite.texture.key !== soldierDead.key) sprite.setTexture(soldierDead.key);
+      if (sprite.texture.key !== soldierDead.key)
+        sprite.setTexture(soldierDead.key);
       sprite.setOrigin(soldierDead.originX, soldierDead.originY);
     } else {
-      if (sprite.texture.key !== soldierDeath.key) sprite.setTexture(soldierDeath.key);
+      if (sprite.texture.key !== soldierDeath.key)
+        sprite.setTexture(soldierDeath.key);
       sprite.setFrame(frame);
       sprite.setOrigin(soldierDeath.footX, soldierDeath.footY);
     }
@@ -383,7 +463,9 @@ export class Soldier {
     this.paintBlood(fall.corpse, fall.angle);
   }
 
-  /** Лужа под туловищем. Плоская на земле, центр едет вместе с повёрнутым телом. */
+  /**
+   * Лужа под туловищем. Плоская на земле, центр едет вместе с повёрнутым телом.
+   */
   private paintBlood(show: boolean, angle: number): void {
     const gfx = this.blood;
     gfx.clear();
@@ -396,8 +478,22 @@ export class Soldier {
     this.blob(gfx, cx, cy, 9, 3, palette.blood);
     const left = turn(-7 * scale, -3 * scale, angle);
     const right = turn(6 * scale, 2 * scale, angle);
-    this.blob(gfx, Math.round(cx + left.x), Math.round(cy + left.y), 4, 2, palette.blood);
-    this.blob(gfx, Math.round(cx + right.x), Math.round(cy + right.y), 3, 2, palette.bloodDeep);
+    this.blob(
+      gfx,
+      Math.round(cx + left.x),
+      Math.round(cy + left.y),
+      4,
+      2,
+      palette.blood,
+    );
+    this.blob(
+      gfx,
+      Math.round(cx + right.x),
+      Math.round(cy + right.y),
+      3,
+      2,
+      palette.bloodDeep,
+    );
   }
 
   private blob(
@@ -430,7 +526,9 @@ export class Soldier {
     if (!sprite) {
       const left = this.cx - this.bodyW / 2;
       const top = this.cy - this.bodyH / 2;
-      return x >= left && x < left + this.bodyW && y >= top && y < top + this.bodyH;
+      return (
+        x >= left && x < left + this.bodyW && y >= top && y < top + this.bodyH
+      );
     }
     const ink = this.frameInk(sprite);
     if (!ink) return false;
@@ -466,7 +564,8 @@ export class Soldier {
     );
     const data = ctx.getImageData(0, 0, frameWidth, frameHeight).data;
     const ink = new Uint8Array(frameWidth * frameHeight);
-    for (let i = 0; i < ink.length; i += 1) ink[i] = (data[i * 4 + 3] ?? 0) >= 128 ? 1 : 0;
+    for (let i = 0; i < ink.length; i += 1)
+      ink[i] = (data[i * 4 + 3] ?? 0) >= 128 ? 1 : 0;
     this.ink = ink;
     this.inkName = name;
     return ink;
@@ -477,7 +576,10 @@ export class Soldier {
     return { x: this.cx, y: this.cy, w: this.bodyW, h: this.bodyH };
   }
 
-  /** Стойка у текущих ступней. Колено прямоугольник не сжимает: это поза, не укрытие. */
+  /**
+   * Стойка у текущих ступней. Колено прямоугольник не сжимает: это поза, не
+   * укрытие.
+   */
   hurtBox(): { left: number; right: number; top: number; bottom: number } {
     return {
       left: this.cx - soldierBox.width / 2,
@@ -517,11 +619,12 @@ export class Soldier {
     if (!this.sprite) return this.muzzlePoint();
     const side = this.aimSide();
     const { frameHeight } = soldierSheet;
-    const front = this.kneeling && side !== 0
-      ? { x: side * 14, y: 16 }
-      : side === 0
-        ? { x: 0, y: this.kneeling ? 6 : 4 }
-        : { x: side * 8, y: 12 };
+    const front =
+      this.kneeling && side !== 0
+        ? { x: side * 14, y: 16 }
+        : side === 0
+          ? { x: 0, y: this.kneeling ? 6 : 4 }
+          : { x: side * 8, y: 12 };
     const raw = {
       x: this.cx + front.x,
       y: this.feetY - frameHeight + front.y,
@@ -587,7 +690,8 @@ export class Soldier {
   /**
    * Прямо — стойка или колено, спиной в поле.
    * Вбок — один кадр шага. Он нарисован вправо, влево зеркало, как у хода.
-   * Колено своего бокового кадра не имеет: зеркало переносит ствол, он нарисован влево.
+   * Колено своего бокового кадра не имеет: зеркало переносит ствол, он
+   * нарисован влево.
    */
   private showAim(sprite: Phaser.GameObjects.Sprite): void {
     const side = this.aimSide();
@@ -627,11 +731,17 @@ export class Soldier {
     if (next !== this.pose) {
       this.pose = next;
       this.bodyH =
-        next === 'stand' ? soldierBox.height : next === 'kneel' ? soldierBox.height * kneelScale : soldierBox.height * 0.42;
+        next === 'stand'
+          ? soldierBox.height
+          : next === 'kneel'
+            ? soldierBox.height * kneelScale
+            : soldierBox.height * 0.42;
       this.bodyW = next === 'roll' ? soldierBox.width * 1.35 : soldierBox.width;
       this.fill = next === 'roll' ? palette.soldierRoll : palette.soldier;
     }
-    const t = this.roll ? Math.min(1, this.roll.elapsed / this.roll.duration) : 0;
+    const t = this.roll
+      ? Math.min(1, this.roll.elapsed / this.roll.duration)
+      : 0;
     this.angle = this.roll ? this.roll.dir * t * 360 : 0;
   }
 

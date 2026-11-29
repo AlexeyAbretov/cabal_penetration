@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
-import { circleHitsRect, crossHitsSolid, rectsOverlap, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  crossHitsSolid,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { grenade, palette, tree as treeStats } from '../../constants';
 import { readNum, readRecord, type TreeRow } from '../../keep';
@@ -50,10 +55,13 @@ const woods = [palette.wood, palette.woodLite, palette.woodDark] as const;
 const leaves = [palette.leaf, palette.leafLite, palette.leafDark] as const;
 
 /**
- * Деревья картинки. Стоят отдельно от земли: сухое позади домов, живое перед фасадом.
- * Очередь колет, граната валит сразу. Щепки летят с места удара, у живого ещё листья.
+ * Деревья картинки. Стоят отдельно от земли: сухое позади домов, живое перед
+ * фасадом.
+ * Очередь колет, граната валит сразу. Щепки летят с места удара, у живого ещё
+ * листья.
  * С первой раны у живого на земле куча по ширине кроны.
- * Слом не убирает ствол. Оба типа ставят один лист: пень стоит, крона лежит рядом.
+ * Слом не убирает ствол. Оба типа ставят один лист: пень стоит, крона лежит
+ * рядом.
  * Сторона падения зеркалится. У живого куча остаётся.
  * Лежащее дерево закрывает пехоту за подошвой теми же плотными пикселями.
  * Один бонус из списка картинки.
@@ -82,7 +90,10 @@ export class Trees {
         .setOrigin(0.5, 1)
         .setDepth(live ? 1.2 : 0.55)
         .setVisible(false);
-      const dir: 1 | -1 = hash(Math.round(mark.x * 1000), Math.round(mark.y * 1000)) % 2 === 0 ? 1 : -1;
+      const dir: 1 | -1 =
+        hash(Math.round(mark.x * 1000), Math.round(mark.y * 1000)) % 2 === 0
+          ? 1
+          : -1;
       return {
         mark,
         live,
@@ -108,7 +119,11 @@ export class Trees {
   }
 
   note(): TreeRow[] {
-    return this.trees.map((tree) => ({ hp: tree.hp, whole: tree.whole, pile: tree.pile }));
+    return this.trees.map((tree) => ({
+      hp: tree.hp,
+      whole: tree.whole,
+      pile: tree.pile,
+    }));
   }
 
   recall(data: unknown): void {
@@ -146,10 +161,9 @@ export class Trees {
     const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     for (const tree of this.trees) {
       if (!tree.whole || tree.pixH < 2) continue;
-      const hit =
-        tree.mask
-          ? crossHitsSolid(box, spriteBox(tree), (x, y) => treeOpaque(tree, x, y))
-          : rectsOverlap(box, body(tree));
+      const hit = tree.mask
+        ? crossHitsSolid(box, spriteBox(tree), (x, y) => treeOpaque(tree, x, y))
+        : rectsOverlap(box, body(tree));
       if (!hit) continue;
       const face = body(tree);
       this.wound(
@@ -167,7 +181,11 @@ export class Trees {
     for (const tree of this.trees) {
       if (tree.pixH < 2 || !tree.mask) continue;
       const box = spriteBox(tree);
-      out.push({ box, sole: box.bottom, opaque: (x, y) => treeOpaque(tree, x, y) });
+      out.push({
+        box,
+        sole: box.bottom,
+        opaque: (x, y) => treeOpaque(tree, x, y),
+      });
     }
     return out;
   }
@@ -175,7 +193,12 @@ export class Trees {
   /** Разрыв валит дерево, чьё тело входит в круг. */
   blast(x: number, y: number): void {
     for (const tree of this.trees) {
-      if (!tree.whole || tree.pixH < 2 || !circleHitsRect(x, y, grenade.blastRadius, body(tree))) continue;
+      if (
+        !tree.whole ||
+        tree.pixH < 2 ||
+        !circleHitsRect(x, y, grenade.blastRadius, body(tree))
+      )
+        continue;
       const face = body(tree);
       this.wound(
         tree,
@@ -237,7 +260,9 @@ export class Trees {
     }
     tree.whole = false;
     const field = this.view?.field;
-    const rx = field ? (tree.x - field.x) / Math.max(1, field.width) : tree.mark.x;
+    const rx = field
+      ? (tree.x - field.x) / Math.max(1, field.width)
+      : tree.mark.x;
     const ry = field ? (y - field.y) / Math.max(1, field.height) : tree.mark.y;
     this.onBreak(treeStats.score, rx, ry);
     this.spawn(x, y, 1, false);
@@ -277,7 +302,9 @@ export class Trees {
     const colors = leaf ? leaves : woods;
     for (let i = 0; i < count; i += 1) {
       const dir = Math.random() < 0.5 ? -1 : 1;
-      const w = leaf ? 2 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3);
+      const w = leaf
+        ? 2 + Math.floor(Math.random() * 2)
+        : 2 + Math.floor(Math.random() * 3);
       const h = leaf ? 2 : 1 + Math.floor(Math.random() * 2);
       this.bits.push(
         bit(
@@ -315,14 +342,22 @@ export class Trees {
   }
 
   private paint(tree: Tree): void {
-    const painted = paintTree(tree.height, tree.live, !tree.whole, tree.pile, tree.dir);
+    const painted = paintTree(
+      tree.height,
+      tree.live,
+      !tree.whole,
+      tree.pile,
+      tree.dir,
+    );
     if (!painted) {
       tree.image.setVisible(false);
       tree.mask = null;
       tree.sig = '';
       return;
     }
-    const sig = `${painted.pix.w}.${painted.pix.h}.${tree.whole ? 0 : 1}.${tree.pile ? 1 : 0}`;
+    const whole = tree.whole ? 0 : 1;
+    const pile = tree.pile ? 1 : 0;
+    const sig = `${painted.pix.w}.${painted.pix.h}.${whole}.${pile}`;
     tree.ox = painted.ox;
     tree.pixW = painted.pix.w;
     tree.pixH = painted.pix.h;
@@ -358,7 +393,9 @@ function treeOpaque(tree: Tree, x: number, y: number): boolean {
   return mask[ly * tree.pixW + lx] === 1;
 }
 
-/** Плотный пиксель и его соседи. Одинокая дырка в листве пехоту не показывает. */
+/**
+ * Плотный пиксель и его соседи. Одинокая дырка в листве пехоту не показывает.
+ */
 function shade(pix: Pix): Uint8Array {
   const mask = new Uint8Array(pix.w * pix.h);
   const src = pix.data;
@@ -416,5 +453,17 @@ function bit(
   spin: boolean,
   leaf: boolean,
 ): Bit {
-  return { x: x - w / 2, y: y - h / 2, vx, vy, w, h, color, life, max: life, spin, leaf };
+  return {
+    x: x - w / 2,
+    y: y - h / 2,
+    vx,
+    vy,
+    w,
+    h,
+    color,
+    life,
+    max: life,
+    spin,
+    leaf,
+  };
 }

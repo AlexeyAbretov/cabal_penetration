@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import { circleHitsRect, crossHitsSolid, rectsOverlap, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  crossHitsSolid,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { grenade, kiln as kilnStats, palette } from '../../constants';
 import { readNum, readRecord, type HpPhase } from '../../keep';
@@ -52,14 +57,21 @@ type Puff = {
   right: number;
 };
 
-const dustTones = [palette.cream, palette.wallLite, palette.mortar, palette.pebble] as const;
+const dustTones = [
+  palette.cream,
+  palette.wallLite,
+  palette.mortar,
+  palette.pebble,
+] as const;
 
 /**
  * Печи картинки. Очередь колет, четыре гранаты роняют.
- * Обрушение от игрока берёт один бонус из списка картинки. Пустая полоска печь не трогает и бонус не даёт.
+ * Обрушение от игрока берёт один бонус из списка картинки. Пустая полоска печь
+ * не трогает и бонус не даёт.
  * Попадание сыплет кирпичом с места удара. Обрушение сыплет гуще.
  * Падение: тряска и уход купола под землю. Клубы пыли — только у подошвы лома.
- * Лом остаётся, с кучи идут дым и огонь. Прямой низ закрывает земля картинки. Бока купола трава не красит.
+ * Лом остаётся, с кучи идут дым и огонь. Прямой низ закрывает земля картинки.
+ * Бока купола трава не красит.
  */
 export class Kilns {
   private readonly ovens: Oven[];
@@ -84,7 +96,8 @@ export class Kilns {
     this.at = at;
     this.debris = debris;
     this.onBreak = onBreak;
-    // Выше земли, ниже поля: жерди и дома остаются впереди. Пыль чуть над посадкой.
+    // Выше земли, ниже поля: жерди и дома остаются впереди. Пыль чуть над
+    // посадкой.
     this.seatGfx = scene.add.graphics().setDepth(0.5);
     this.dustGfx = scene.add.graphics().setDepth(0.6);
     this.fire = new RuinFire(scene, 0.66);
@@ -92,8 +105,14 @@ export class Kilns {
     this.ovens = marks.map((mark, index) => {
       const key = ensureCanvas(scene, `kiln-${index}`);
       const scrapKey = ensureCanvas(scene, `kiln-scrap-${index}`);
-      const image = scene.add.image(0, 0, key).setOrigin(0.5, 1).setVisible(false);
-      const scrap = scene.add.image(0, 0, scrapKey).setOrigin(0.5, 1).setVisible(false);
+      const image = scene.add
+        .image(0, 0, key)
+        .setOrigin(0.5, 1)
+        .setVisible(false);
+      const scrap = scene.add
+        .image(0, 0, scrapKey)
+        .setOrigin(0.5, 1)
+        .setVisible(false);
       const root = scene.add.container(0, 0).setDepth(0.45);
       root.add(scrap);
       root.add(image);
@@ -125,7 +144,8 @@ export class Kilns {
   note(): HpPhase[] {
     return this.ovens.map((oven) => ({
       hp: oven.hp,
-      phase: oven.phase === 'down' ? 'down' : oven.phase === 'up' ? 'up' : 'scrap',
+      phase:
+        oven.phase === 'down' ? 'down' : oven.phase === 'up' ? 'up' : 'scrap',
     }));
   }
 
@@ -175,9 +195,11 @@ export class Kilns {
         oven.w = w;
         oven.h = h;
       }
-      if (oven.phase === 'up' && (resized || !oven.image.visible)) this.paintStanding(oven);
+      if (oven.phase === 'up' && (resized || !oven.image.visible))
+        this.paintStanding(oven);
       if (oven.phase === 'collapse' && resized) this.paintStanding(oven);
-      if ((oven.phase === 'collapse' || oven.phase === 'scrap') && resized) this.paintScrap(oven);
+      if ((oven.phase === 'collapse' || oven.phase === 'scrap') && resized)
+        this.paintScrap(oven);
       if (oven.phase === 'collapse' && oven.art) this.sink(oven);
       if (oven.phase === 'scrap') {
         oven.image.setVisible(false);
@@ -205,7 +227,10 @@ export class Kilns {
     this.fire.step(delta);
   }
 
-  /** Квадрат креста колет купол, в который попал, и сыплет кирпичом с точки удара. */
+  /**
+   * Квадрат креста колет купол, в который попал, и сыплет кирпичом с точки
+   * удара.
+   */
   hit(box: HitBox, amount: number): void {
     const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     for (const oven of this.ovens) {
@@ -225,10 +250,14 @@ export class Kilns {
     return out;
   }
 
-  /** Разрыв снимает долю жизни, если купол входит в круг. Четыре таких доли роняют печь. */
+  /**
+   * Разрыв снимает долю жизни, если купол входит в круг. Четыре таких доли
+   * роняют печь.
+   */
   blast(x: number, y: number): void {
     for (const oven of this.ovens) {
-      if (oven.phase !== 'up' || oven.r < 1 || !blastHitsDome(x, y, oven)) continue;
+      if (oven.phase !== 'up' || oven.r < 1 || !blastHitsDome(x, y, oven))
+        continue;
       this.wound(oven, grenade.propHits, x, y, true);
     }
   }
@@ -238,16 +267,29 @@ export class Kilns {
     gfx.clear();
     for (const puff of this.puffs) {
       const age = 1 - puff.life / puff.max;
-      const alpha = age < 0.12 ? (age / 0.12) * 0.94 : age > 0.55 ? ((1 - age) / 0.45) * 0.94 : 0.94;
+      const alpha =
+        age < 0.12
+          ? (age / 0.12) * 0.94
+          : age > 0.55
+            ? ((1 - age) / 0.45) * 0.94
+            : 0.94;
       if (alpha <= 0) continue;
-      drawCloud(gfx, puff.x, puff.y, puff.r * (0.72 + age * 0.38), puff.tone, alpha);
+      drawCloud(
+        gfx,
+        puff.x,
+        puff.y,
+        puff.r * (0.72 + age * 0.38),
+        puff.tone,
+        alpha,
+      );
     }
     this.fire.draw();
   }
 
   /**
    * Прямую подошву закрывает та же земля, что под куполом.
-   * Бока, которые не доходят до земли, не сажаются: иначе трава висит на кладке.
+   * Бока, которые не доходят до земли, не сажаются: иначе трава висит на
+   * кладке.
    * На падении и уходе под землю посадка уходит.
    */
   private paintSeats(view: FrameLayout): void {
@@ -292,7 +334,13 @@ export class Kilns {
     this.refreshSeats();
   }
 
-  private wound(oven: Oven, amount: number, x: number, y: number, heavy: boolean): void {
+  private wound(
+    oven: Oven,
+    amount: number,
+    x: number,
+    y: number,
+    heavy: boolean,
+  ): void {
     if (oven.phase !== 'up' || amount <= 0) return;
     oven.hp -= amount;
     oven.flash = 80;
@@ -308,8 +356,17 @@ export class Kilns {
     this.paintStanding(oven);
   }
 
-  /** Кирпич с того места купола, куда пришёлся удар. Обрушение сыплет ещё с макушки, бока и пода. */
-  private spray(oven: Oven, x: number, y: number, heavy: boolean, collapse: boolean): void {
+  /**
+   * Кирпич с того места купола, куда пришёлся удар. Обрушение сыплет ещё с
+   * макушки, бока и пода.
+   */
+  private spray(
+    oven: Oven,
+    x: number,
+    y: number,
+    heavy: boolean,
+    collapse: boolean,
+  ): void {
     const face = bounds(oven);
     const spot = onFace(face, x, y);
     this.debris.burst(spot.x, spot.y, 'brick', heavy || collapse, 'field');
@@ -350,7 +407,9 @@ export class Kilns {
     const amp = Math.max(1, Math.round(oven.w * 0.018));
     const fade = 1 - easeIn(t);
     oven.image.x = Math.round(Math.sin(oven.clock * 0.046) * amp * fade);
-    oven.image.y = Math.round(Math.sin(oven.clock * 0.037) * Math.max(1, amp * 0.5) * fade);
+    oven.image.y = Math.round(
+      Math.sin(oven.clock * 0.037) * Math.max(1, amp * 0.5) * fade,
+    );
     this.sink(oven);
     while (oven.dust >= 100) {
       oven.dust -= 100;
@@ -370,7 +429,12 @@ export class Kilns {
   /** Гребень кирпичной кучи. Пламя стоит здесь, дым уходит вверх. */
   private ignite(oven: Oven): void {
     const pile = Math.max(8, Math.round(oven.h * kilnStats.scrap));
-    this.fire.light(oven.id, oven.root.x, oven.root.y - pile * 0.62, Math.max(14, oven.w * 0.42));
+    this.fire.light(
+      oven.id,
+      oven.root.x,
+      oven.root.y - pile * 0.62,
+      Math.max(14, oven.w * 0.42),
+    );
   }
 
   private sink(oven: Oven): void {
@@ -405,7 +469,8 @@ export class Kilns {
     for (let i = 0; i < count; i += 1) {
       const r = Math.max(6, Math.round(oven.w * (0.08 + Math.random() * 0.04)));
       const inset = Math.min(r * 0.4, spanX * 0.15);
-      const ox = band.left + inset + Math.random() * Math.max(0, spanX - inset * 2);
+      const ox =
+        band.left + inset + Math.random() * Math.max(0, spanX - inset * 2);
       const oy = band.bottom - r * 0.22;
       const life = 460 + Math.random() * 180;
       this.puffs.push({
@@ -443,7 +508,10 @@ export class Kilns {
   }
 }
 
-/** Верх купола — полукруг. Под экватором короткий прямой под, его и закрывает земля. */
+/**
+ * Верх купола — полукруг. Под экватором короткий прямой под, его и закрывает
+ * земля.
+ */
 function hitsDome(oven: Oven, box: HitBox): boolean {
   const face = bounds(oven);
   if (!rectsOverlap(box, face)) return false;
@@ -453,7 +521,12 @@ function hitsDome(oven: Oven, box: HitBox): boolean {
     const dx = x - cx;
     const dy = y - oven.ground;
     if (dy <= 0 && dx * dx + dy * dy <= oven.r * oven.r) return true;
-    return x >= cx - half && x <= cx + half && y >= oven.ground && y <= oven.ground + 2;
+    return (
+      x >= cx - half &&
+      x <= cx + half &&
+      y >= oven.ground &&
+      y <= oven.ground + 2
+    );
   });
 }
 
@@ -481,7 +554,11 @@ function bounds(oven: Oven): HitBox {
   };
 }
 
-function plinthBand(oven: Oven): { left: number; right: number; bottom: number } {
+function plinthBand(oven: Oven): {
+  left: number;
+  right: number;
+  bottom: number;
+} {
   const half = oven.r * 0.92;
   return {
     left: oven.root.x - half,
@@ -516,7 +593,10 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
-/** Купол с устьем. 0 — целый. 1–3 — трещины и проломы, по гранате на ступень. Под не трогается. */
+/**
+ * Купол с устьем. 0 — целый. 1–3 — трещины и проломы, по гранате на ступень.
+ * Под не трогается.
+ */
 function paintDome(r: number, stage: number): Pix {
   const w = r * 2 + 1;
   const h = r + 3;
@@ -540,7 +620,11 @@ function paintDome(r: number, stage: number): Pix {
   for (let y = -mouthH; y <= 0; y += 1) {
     const span = mouthW * Math.sqrt(Math.max(0, 1 - (y / mouthH) ** 2));
     for (let x = Math.round(-span); x <= Math.round(span); x += 1) {
-      pix.px(cx + x, mouthBase + y, y < -mouthH + 2 ? palette.brickDark : palette.line);
+      pix.px(
+        cx + x,
+        mouthBase + y,
+        y < -mouthH + 2 ? palette.brickDark : palette.line,
+      );
     }
   }
   if (stage > 0) scar(pix, stage);
@@ -555,7 +639,8 @@ function paintRubble(w: number, h: number): Pix {
   for (let x = 0; x < w; x += 1) {
     const edge = Math.min(x, w - 1 - x);
     const fade = w * 0.14;
-    const taper = edge < fade ? Math.round((1 - edge / Math.max(1, fade)) * h * 0.55) : 0;
+    const taper =
+      edge < fade ? Math.round((1 - edge / Math.max(1, fade)) * h * 0.55) : 0;
     const jag = hash(x, 4) % Math.max(2, Math.round(h * 0.4));
     const top = Math.max(0, Math.min(h - 2, taper + jag));
     for (let y = top; y < h; y += 1) {
@@ -567,7 +652,15 @@ function paintRubble(w: number, h: number): Pix {
         continue;
       }
       const n = hash(x, y);
-      pix.px(x, y, n % 6 === 0 ? palette.brickDark : n % 5 === 0 ? palette.brickLite : palette.brick);
+      pix.px(
+        x,
+        y,
+        n % 6 === 0
+          ? palette.brickDark
+          : n % 5 === 0
+            ? palette.brickLite
+            : palette.brick,
+      );
     }
   }
   return pix;
@@ -576,9 +669,21 @@ function paintRubble(w: number, h: number): Pix {
 function scar(pix: Pix, stage: number): void {
   const w = pix.w;
   const h = pix.h;
-  crack(pix, Math.round(w * 0.22), Math.round(h * 0.28), Math.round(w * 0.42), Math.round(h * 0.55));
+  crack(
+    pix,
+    Math.round(w * 0.22),
+    Math.round(h * 0.28),
+    Math.round(w * 0.42),
+    Math.round(h * 0.55),
+  );
   if (stage < 2) return;
-  crack(pix, Math.round(w * 0.74), Math.round(h * 0.3), Math.round(w * 0.56), Math.round(h * 0.52));
+  crack(
+    pix,
+    Math.round(w * 0.74),
+    Math.round(h * 0.3),
+    Math.round(w * 0.56),
+    Math.round(h * 0.52),
+  );
   gouge(pix, w * 0.3, h * 0.4, Math.max(2, w * 0.06), Math.max(2, h * 0.05));
   if (stage < 3) return;
   gouge(pix, w * 0.66, h * 0.34, Math.max(3, w * 0.08), Math.max(2, h * 0.06));
@@ -593,7 +698,8 @@ function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
     const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, i) % 3) - 1));
     if (!brickAt(pix, x, y)) continue;
     pix.px(x, y, palette.line);
-    if (brickAt(pix, x + 1, y) && hash(x, y) % 2 === 0) pix.px(x + 1, y, palette.brickDark);
+    if (brickAt(pix, x + 1, y) && hash(x, y) % 2 === 0)
+      pix.px(x + 1, y, palette.brickDark);
   }
 }
 
@@ -613,12 +719,17 @@ function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
   }
 }
 
-/** Кладка купола. Устье и под не дырявятся: устье остаётся чёрным, под сажается на землю. */
+/**
+ * Кладка купола. Устье и под не дырявятся: устье остаётся чёрным, под сажается
+ * на землю.
+ */
 function brickAt(pix: Pix, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h || y >= pix.h - 4) return false;
+  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h || y >= pix.h - 4)
+    return false;
   const i = (y * pix.w + x) * 4;
   if (pix.data[i + 3]! < 16) return false;
-  const color = (pix.data[i]! << 16) | (pix.data[i + 1]! << 8) | pix.data[i + 2]!;
+  const color =
+    (pix.data[i]! << 16) | (pix.data[i + 1]! << 8) | pix.data[i + 2]!;
   return color !== palette.line;
 }
 
@@ -638,7 +749,8 @@ function drawCloud(
     [0, -r * 0.48, 0.52, palette.wallLite],
     [-r * 0.16, -r * 0.52, 0.3, palette.creamLite],
   ];
-  for (const [dx, dy, scale, color] of lobes) fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  for (const [dx, dy, scale, color] of lobes)
+    fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
 }
 
 function fillDisc(

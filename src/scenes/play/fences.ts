@@ -1,9 +1,20 @@
 import Phaser from 'phaser';
-import { circleHitsRect, rectsOverlap, type FlightBlock, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  rectsOverlap,
+  type FlightBlock,
+  type HitBox,
+} from '../../combat';
 import { fence, wall } from '../../constants';
 import type { GroundAt } from '../../campaign/ground';
 import type { FenceMark } from '../../types/fence';
-import { fenceBreakKey, fenceIdleKey, fenceInk, fenceRuinKey, ruinVariants } from '../../fenceSheet';
+import {
+  fenceBreakKey,
+  fenceIdleKey,
+  fenceInk,
+  fenceRuinKey,
+  ruinVariants,
+} from '../../fenceSheet';
 import type { FrameLayout } from '../../layout';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
@@ -28,9 +39,12 @@ type Piece = {
 
 /**
  * Лист на передней стене, позади солдата. Колонка пулю не пускает, пока цела.
- * Наклонный полёт останавливает первая кладка на отрезке, не только колонка цели.
- * Когда жизни колонки кончаются, секция играет ролик и оставляет кучу на ширине кладки.
- * Куча пулю не держит. У картинки свой список: какие колонки каким листом закрыты.
+ * Наклонный полёт останавливает первая кладка на отрезке, не только колонка
+ * цели.
+ * Когда жизни колонки кончаются, секция играет ролик и оставляет кучу на
+ * ширине кладки.
+ * Куча пулю не держит. У картинки свой список: какие колонки каким листом
+ * закрыты.
  * Удар по камню сыплет осколки, по ржавому железу — искры.
  */
 export class Fences {
@@ -65,7 +79,14 @@ export class Fences {
           .setOrigin(0.5, 1)
           .setDepth(3.5)
           .setVisible(false);
-        this.pieces.push({ column, kind: mark.kind, sprite, breaking: false, gone: false, hit: null });
+        this.pieces.push({
+          column,
+          kind: mark.kind,
+          sprite,
+          breaking: false,
+          gone: false,
+          hit: null,
+        });
       }
     }
   }
@@ -133,7 +154,11 @@ export class Fences {
     const piece = this.pieces.find((item) => item.column === column);
     if (!piece || piece.gone) return;
     const kind =
-      piece.kind === 'rust' ? 'spark' : piece.kind === 'brick' ? 'brick' : 'stone';
+      piece.kind === 'rust'
+        ? 'spark'
+        : piece.kind === 'brick'
+          ? 'brick'
+          : 'stone';
     const spot = onFace(piece.hit, x, y);
     this.debris.burst(spot.x, spot.y, kind, heavy, 'wall');
     const hit = piece.hit;
@@ -141,8 +166,10 @@ export class Fences {
     const mid = (hit.left + hit.right) / 2;
     const upper = hit.top + (hit.bottom - hit.top) * 0.28;
     const lower = hit.top + (hit.bottom - hit.top) * 0.72;
-    if (Math.abs(upper - spot.y) > 6) this.debris.burst(mid, upper, kind, false, 'wall');
-    if (Math.abs(lower - spot.y) > 6) this.debris.burst(mid, lower, kind, false, 'wall');
+    if (Math.abs(upper - spot.y) > 6)
+      this.debris.burst(mid, upper, kind, false, 'wall');
+    if (Math.abs(lower - spot.y) > 6)
+      this.debris.burst(mid, lower, kind, false, 'wall');
   }
 
   /** Живые секции, чья кладка входит в круг разрыва. */
@@ -162,10 +189,18 @@ export class Fences {
     const bottom = Math.round(geom.top + geom.height);
     const width = Math.max(1, geom.colW - wall.seam);
     const height = Math.max(1, geom.height);
-    const centers = joinedCenters(this.runs(), geom, width / fence.width, this.owned, this.columnCount);
+    const centers = joinedCenters(
+      this.runs(),
+      geom,
+      width / fence.width,
+      this.owned,
+      this.columnCount,
+    );
     for (const piece of this.pieces) {
       const sprite = piece.sprite;
-      const x = centers.get(piece.column) ?? Math.round(front.columnCenter(view, piece.column));
+      const x =
+        centers.get(piece.column) ??
+        Math.round(front.columnCenter(view, piece.column));
       if (piece.gone) {
         piece.hit = null;
         front.setFace(piece.column, null);
@@ -179,7 +214,10 @@ export class Fences {
       sprite.setPosition(x, bottom);
       sprite.setDisplaySize(width, height);
       piece.hit = inkRect(piece.kind, x, bottom, width, height);
-      front.setFace(piece.column, { left: piece.hit.left, right: piece.hit.right });
+      front.setFace(piece.column, {
+        left: piece.hit.left,
+        right: piece.hit.right,
+      });
       sprite.setVisible(true);
       if (front.up(piece.column) || piece.breaking) continue;
       piece.breaking = true;
@@ -188,20 +226,30 @@ export class Fences {
         piece.gone = true;
         piece.hit = null;
         sprite.anims.stop();
-        sprite.setTexture(fenceRuinKey(piece.kind, piece.column % ruinVariants));
+        sprite.setTexture(
+          fenceRuinKey(piece.kind, piece.column % ruinVariants),
+        );
         sprite.setVisible(true);
       });
     }
     this.paintSeats(view);
   }
 
-  /** Прямую подошву закрывает земля картинки. На ролике посадка пропадает, на куче возвращается. */
+  /**
+   * Прямую подошву закрывает земля картинки. На ролике посадка пропадает, на
+   * куче возвращается.
+   */
   private paintSeats(view: FrameLayout): void {
     const sig = this.pieces
       .map((piece) => {
         const sprite = piece.sprite;
         if (piece.breaking && !piece.gone) return '0';
-        return `${sprite.x},${sprite.y},${sprite.displayWidth},${sprite.displayHeight}`;
+        return [
+          sprite.x,
+          sprite.y,
+          sprite.displayWidth,
+          sprite.displayHeight,
+        ].join(',');
       })
       .join('|');
     if (sig === this.seatSig) return;
@@ -211,28 +259,39 @@ export class Fences {
       const live = run.filter((piece) => piece.gone || !piece.breaking);
       live.forEach((piece, index) => {
         ready =
-          paintSeat(this.seatGfx, this.scene, piece.sprite, view.field, view.track, 3, {
-            left: index === 0,
-            right: index === live.length - 1,
-            tuft: true,
-          }, this.at) && ready;
+          paintSeat(
+            this.seatGfx,
+            this.scene,
+            piece.sprite,
+            view.field,
+            view.track,
+            3,
+            {
+              left: index === 0,
+              right: index === live.length - 1,
+              tuft: true,
+            },
+            this.at,
+          ) && ready;
       });
     }
     if (ready) this.seatSig = sig;
   }
 
-  /** Соседние колонки одним куском. Дыра маски кусок рвёт и в стык не входит. */
+  /**
+   * Соседние колонки одним куском. Дыра маски кусок рвёт и в стык не входит.
+   */
   private runs(): Piece[][] {
     const ordered = [...this.pieces].sort((a, b) => a.column - b.column);
     const runs: Piece[][] = [];
     for (const piece of ordered) {
       const run = runs[runs.length - 1];
-      if (run && piece.column === run[run.length - 1].column + 1) run.push(piece);
+      if (run && piece.column === run[run.length - 1].column + 1)
+        run.push(piece);
       else runs.push([piece]);
     }
     return runs;
   }
-
 }
 
 /**
@@ -263,7 +322,8 @@ function joinedCenters(
     const atSceneLeft = first.column === 0;
     const atSceneRight = last.column === columnCount - 1;
     const openLeft = first.column > 0 && !owned.has(first.column - 1);
-    const openRight = last.column < columnCount - 1 && !owned.has(last.column + 1);
+    const openRight =
+      last.column < columnCount - 1 && !owned.has(last.column + 1);
     const firstLeft = inkLeft(first.kind, scaleX);
     const lastRight = inkRight(last.kind, scaleX);
     let origin: number;
@@ -279,12 +339,19 @@ function joinedCenters(
       const opaqueW = rel[rel.length - 1] + lastRight - firstLeft;
       origin = colLeft + (colRight - colLeft - opaqueW) / 2 - firstLeft;
     }
-    for (let i = 0; i < run.length; i += 1) centers.set(run[i].column, Math.round(origin + rel[i]));
+    for (let i = 0; i < run.length; i += 1)
+      centers.set(run[i].column, Math.round(origin + rel[i]));
   }
   return centers;
 }
 
-function inkRect(kind: Piece['kind'], center: number, bottom: number, displayW: number, displayH: number): InkRect {
+function inkRect(
+  kind: Piece['kind'],
+  center: number,
+  bottom: number,
+  displayW: number,
+  displayH: number,
+): InkRect {
   const box = fenceInk(kind);
   const scaleX = displayW / fence.width;
   const scaleY = displayH / fence.height;

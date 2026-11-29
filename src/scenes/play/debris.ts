@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { palette } from '../../constants';
 
-export type DebrisKind = 'sand' | 'stone' | 'brick' | 'spark' | 'plaster' | 'stucco' | 'tile';
+export type DebrisKind =
+  'sand' | 'stone' | 'brick' | 'spark' | 'plaster' | 'stucco' | 'tile';
 
 type DebrisLayer = 'field' | 'wall';
 
@@ -20,20 +21,60 @@ type Chip = {
   layer: DebrisLayer;
 };
 
-/** Темнее мешка: жёлтая крошка на жёлтом песке не читается. Светлая точка отделяет зерно. */
-const sands = [palette.barkDark, palette.woodDark, palette.line, palette.joint] as const;
-const stones = [palette.wall, palette.wallLite, palette.wallBand, palette.pebble, palette.mortar] as const;
-const bricks = [palette.brick, palette.brickDark, palette.brickLite, palette.mortar] as const;
-const plasters = [palette.cream, palette.creamDark, palette.creamLite, palette.mortar] as const;
-const stuccos = [palette.manor, palette.manorDark, palette.manorLite, palette.mortar] as const;
-const tiles = [palette.roof, palette.roofDark, palette.roofLite, palette.roofWood] as const;
-const sparks = [palette.muzzle, palette.explosion, palette.aim, palette.enemyLane] as const;
+/**
+ * Темнее мешка: жёлтая крошка на жёлтом песке не читается. Светлая точка
+ * отделяет зерно.
+ */
+const sands = [
+  palette.barkDark,
+  palette.woodDark,
+  palette.line,
+  palette.joint,
+] as const;
+const stones = [
+  palette.wall,
+  palette.wallLite,
+  palette.wallBand,
+  palette.pebble,
+  palette.mortar,
+] as const;
+const bricks = [
+  palette.brick,
+  palette.brickDark,
+  palette.brickLite,
+  palette.mortar,
+] as const;
+const plasters = [
+  palette.cream,
+  palette.creamDark,
+  palette.creamLite,
+  palette.mortar,
+] as const;
+const stuccos = [
+  palette.manor,
+  palette.manorDark,
+  palette.manorLite,
+  palette.mortar,
+] as const;
+const tiles = [
+  palette.roof,
+  palette.roofDark,
+  palette.roofLite,
+  palette.roofWood,
+] as const;
+const sparks = [
+  palette.muzzle,
+  palette.explosion,
+  palette.aim,
+  palette.enemyLane,
+] as const;
 
 type ChunkKind = 'stone' | 'brick' | 'plaster' | 'stucco' | 'tile';
 
 /**
  * Ошметки удара. Летят так же, как щепа жердей и бочек: дуга и падение.
- * Песок — пыль, камень и кирпич — крошка, штукатурка и черепица — дом, ржавое железо — искры.
+ * Песок — пыль, камень и кирпич — крошка, штукатурка и черепица — дом, ржавое
+ * железо — искры.
  * Поле рисуется перед мешками и кирпичом, стена — перед листом у ног.
  */
 export class Debris {
@@ -67,7 +108,8 @@ export class Debris {
       const k = chip.life / chip.max;
       if (k <= 0) continue;
       const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun = chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
+      const spun =
+        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
       const w = spun ? chip.h : chip.w;
       const h = spun ? chip.w : chip.h;
       const x = Math.round(chip.x);
@@ -84,7 +126,13 @@ export class Debris {
   }
 
   /** Лёгкий удар или обрушение. heavy сыплет гуще и крупнее. */
-  burst(x: number, y: number, kind: DebrisKind, heavy: boolean, layer: DebrisLayer): void {
+  burst(
+    x: number,
+    y: number,
+    kind: DebrisKind,
+    heavy: boolean,
+    layer: DebrisLayer,
+  ): void {
     const power = heavy ? 1 : 0.55;
     if (kind === 'sand') {
       this.dust(x, y, power, heavy, layer);
@@ -97,7 +145,13 @@ export class Debris {
     this.rubble(x, y, power, heavy, layer, kind);
   }
 
-  private dust(x: number, y: number, power: number, heavy: boolean, layer: DebrisLayer): void {
+  private dust(
+    x: number,
+    y: number,
+    power: number,
+    heavy: boolean,
+    layer: DebrisLayer,
+  ): void {
     const count = heavy ? 14 : 7;
     const spread = heavy ? 16 : 4;
     for (let i = 0; i < count; i += 1) {
@@ -121,7 +175,13 @@ export class Debris {
     }
   }
 
-  private glint(x: number, y: number, power: number, heavy: boolean, layer: DebrisLayer): void {
+  private glint(
+    x: number,
+    y: number,
+    power: number,
+    heavy: boolean,
+    layer: DebrisLayer,
+  ): void {
     const count = heavy ? 12 : 6;
     for (let i = 0; i < count; i += 1) {
       const dir = Math.random() < 0.5 ? -1 : 1;
@@ -207,11 +267,19 @@ export function onFace(
   };
 }
 
-function chunkLook(kind: ChunkKind): { colors: readonly number[]; body: number; rim: number } {
-  if (kind === 'brick') return { colors: bricks, body: palette.brick, rim: palette.brickLite };
-  if (kind === 'plaster') return { colors: plasters, body: palette.cream, rim: palette.creamLite };
-  if (kind === 'stucco') return { colors: stuccos, body: palette.manor, rim: palette.manorLite };
-  if (kind === 'tile') return { colors: tiles, body: palette.roof, rim: palette.roofLite };
+function chunkLook(kind: ChunkKind): {
+  colors: readonly number[];
+  body: number;
+  rim: number;
+} {
+  if (kind === 'brick')
+    return { colors: bricks, body: palette.brick, rim: palette.brickLite };
+  if (kind === 'plaster')
+    return { colors: plasters, body: palette.cream, rim: palette.creamLite };
+  if (kind === 'stucco')
+    return { colors: stuccos, body: palette.manor, rim: palette.manorLite };
+  if (kind === 'tile')
+    return { colors: tiles, body: palette.roof, rim: palette.roofLite };
   return { colors: stones, body: palette.wall, rim: palette.wallLite };
 }
 
@@ -232,5 +300,18 @@ function chip(
   spin: boolean,
   layer: DebrisLayer,
 ): Chip {
-  return { x: x - w / 2, y: y - h / 2, vx, vy, w, h, color, rim, life, max: life, spin, layer };
+  return {
+    x: x - w / 2,
+    y: y - h / 2,
+    vx,
+    vy,
+    w,
+    h,
+    color,
+    rim,
+    life,
+    max: life,
+    spin,
+    layer,
+  };
 }

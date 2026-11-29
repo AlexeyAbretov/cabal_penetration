@@ -54,7 +54,8 @@ function fitDenseScreen(game: Phaser.Game): void {
     const width = Math.max(1, Math.floor(cssW / zoom));
     const height = Math.max(1, Math.floor(cssH / zoom));
     const size = game.scale.gameSize;
-    if (size.width !== width || size.height !== height) game.scale.resize(width, height);
+    if (size.width !== width || size.height !== height)
+      game.scale.resize(width, height);
     const canvas = game.canvas;
     canvas.style.width = '100%';
     canvas.style.height = '100%';

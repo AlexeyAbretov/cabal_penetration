@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
-import { circleHitsRect, distanceToSegment, rectsOverlap, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  distanceToSegment,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { grenade, palette, railFence } from '../../constants';
 import { readNum, readRecord, type RailRow } from '../../keep';
@@ -86,7 +91,11 @@ export class Rails {
     this.chipsGfx = scene.add.graphics().setDepth(3.2);
     this.runs = marks.map((mark, index) => {
       const key = `rail-${index}`;
-      const image = scene.add.image(0, 0, ensureCanvas(scene, key)).setOrigin(0, 0).setDepth(-1).setVisible(false);
+      const image = scene.add
+        .image(0, 0, ensureCanvas(scene, key))
+        .setOrigin(0, 0)
+        .setDepth(-1)
+        .setVisible(false);
       field.add(image);
       return {
         side: mark.side,
@@ -113,7 +122,10 @@ export class Rails {
     return this.runs.map((run) => ({ hp: run.hp, alive: run.alive }));
   }
 
-  /** Сломанный забор ставит рваные пролёты на первой раскладке. Бонус заново не берётся. */
+  /**
+   * Сломанный забор ставит рваные пролёты на первой раскладке. Бонус заново не
+   * берётся.
+   */
   recall(data: unknown): void {
     if (!Array.isArray(data)) return;
     data.forEach((item, index) => {
@@ -153,12 +165,20 @@ export class Rails {
     }
   }
 
-  /** Целый забор закрывает пехоту деревом. Воздух пролёта и дальний столб ближнего бойца не режут. */
+  /**
+   * Целый забор закрывает пехоту деревом. Воздух пролёта и дальний столб
+   * ближнего бойца не режут.
+   */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const run of this.runs) {
       if (!run.alive || !run.depth || run.near <= 0 || run.pixW < 1) continue;
-      const box = { left: run.ox, right: run.ox + run.pixW, top: run.oy, bottom: run.oy + run.pixH };
+      const box = {
+        left: run.ox,
+        right: run.ox + run.pixW,
+        top: run.oy,
+        bottom: run.oy + run.pixH,
+      };
       out.push({ box, sole: run.near, soleAt: (x, y) => railSole(run, x, y) });
     }
     return out;
@@ -179,7 +199,8 @@ export class Rails {
       const k = chip.life / chip.max;
       if (k <= 0) continue;
       const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun = chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
+      const spun =
+        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
       const w = spun ? chip.h : chip.w;
       const h = spun ? chip.w : chip.h;
       const x = Math.round(chip.x);
@@ -207,7 +228,8 @@ export class Rails {
         ph: post.ph,
         w: post.w,
       }));
-      const count = run.posts.length <= 1 ? run.posts.length : run.posts.length - 1;
+      const count =
+        run.posts.length <= 1 ? run.posts.length : run.posts.length - 1;
       if (run.bays.length !== count) {
         const dead = !run.alive;
         run.bays = Array.from({ length: count }, (_, index) => ({
@@ -238,7 +260,11 @@ export class Rails {
     this.snap(run, spot.bay, true, spot);
     for (let index = 0; index < run.bays.length; index += 1) {
       if (index === spot.bay) continue;
-      this.bursts.push({ run, bay: index, delay: Math.abs(index - spot.bay) * 42 });
+      this.bursts.push({
+        run,
+        bay: index,
+        delay: Math.abs(index - spot.bay) * 42,
+      });
     }
     this.paint(run);
   }
@@ -259,8 +285,16 @@ export class Rails {
     for (const run of dirty) this.paint(run);
   }
 
-  /** Пролёт становится сломанным и сыплет щепой вдоль жердей. Уже сломанный молчит. */
-  private snap(run: Run, index: number, heavy: boolean, at?: { x: number; y: number }): boolean {
+  /**
+   * Пролёт становится сломанным и сыплет щепой вдоль жердей. Уже сломанный
+   * молчит.
+   */
+  private snap(
+    run: Run,
+    index: number,
+    heavy: boolean,
+    at?: { x: number; y: number },
+  ): boolean {
     const bay = run.bays[index];
     if (!bay || bay.snapped) return false;
     bay.snapped = true;
@@ -339,10 +373,18 @@ export class Rails {
       return;
     }
     const bits = run.bays.map((bay) => (bay.snapped ? '1' : '0')).join('');
-    const sig = `${run.posts.map((post) => `${post.x}.${post.y}.${post.ph}.${post.w}`).join(',')}|${bits}`;
+    const posts = run.posts
+      .map((post) => `${post.x}.${post.y}.${post.ph}.${post.w}`)
+      .join(',');
+    const sig = `${posts}|${bits}`;
     if (sig === run.sig && (!run.alive || run.depth)) return;
     run.sig = sig;
-    const drawn = drawRun(run.posts, run.bays, run.fit, run.side === 'left' ? -1 : 1);
+    const drawn = drawRun(
+      run.posts,
+      run.bays,
+      run.fit,
+      run.side === 'left' ? -1 : 1,
+    );
     run.ox = drawn.ox;
     run.oy = drawn.oy;
     run.pixW = drawn.pix.w;
@@ -372,7 +414,8 @@ export class Rails {
       if (rectsOverlap(box, postRect(post))) return true;
     }
     for (const line of railLines(run)) {
-      if (segmentHitsRect(line.x0, line.y0, line.x1, line.y1, box, 3)) return true;
+      if (segmentHitsRect(line.x0, line.y0, line.x1, line.y1, box, 3))
+        return true;
     }
     return false;
   }
@@ -381,15 +424,24 @@ export class Rails {
     if (!run.alive) return false;
     const reach = grenade.blastRadius + 3;
     for (const post of run.posts) {
-      if (circleHitsRect(x, y, grenade.blastRadius, postRect(post))) return true;
+      if (circleHitsRect(x, y, grenade.blastRadius, postRect(post)))
+        return true;
     }
     for (const line of railLines(run)) {
-      if (distanceToSegment(x, y, line.x0, line.y0, line.x1, line.y1).distance <= reach) return true;
+      if (
+        distanceToSegment(x, y, line.x0, line.y0, line.x1, line.y1).distance <=
+        reach
+      )
+        return true;
     }
     return false;
   }
 
-  private nearest(run: Run, x: number, y: number): { x: number; y: number; bay: number } {
+  private nearest(
+    run: Run,
+    x: number,
+    y: number,
+  ): { x: number; y: number; bay: number } {
     let best = { x, y, bay: 0, d: Number.POSITIVE_INFINITY };
     const take = (px: number, py: number, bay: number, d: number) => {
       if (d < best.d) best = { x: px, y: py, bay, d };
@@ -409,13 +461,22 @@ export class Rails {
         const x1 = b.x;
         const y1 = b.y - Math.round(b.ph * frac);
         const hit = distanceToSegment(x, y, x0, y0, x1, y1);
-        take(x0 + (x1 - x0) * hit.t, y0 + (y1 - y0) * hit.t, index, hit.distance);
+        take(
+          x0 + (x1 - x0) * hit.t,
+          y0 + (y1 - y0) * hit.t,
+          index,
+          hit.distance,
+        );
       }
     });
     return best;
   }
 
-  private shatterPoints(run: Run, bay: Bay, at?: { x: number; y: number }): { x: number; y: number }[] {
+  private shatterPoints(
+    run: Run,
+    bay: Bay,
+    at?: { x: number; y: number },
+  ): { x: number; y: number }[] {
     const a = run.posts[bay.a];
     const points: { x: number; y: number }[] = [];
     if (at) points.push(at);
@@ -460,7 +521,18 @@ function chip(
   life: number,
   spin: boolean,
 ): Chip {
-  return { x: x - w / 2, y: y - h / 2, vx, vy, w, h, color, life, max: life, spin };
+  return {
+    x: x - w / 2,
+    y: y - h / 2,
+    vx,
+    vy,
+    w,
+    h,
+    color,
+    life,
+    max: life,
+    spin,
+  };
 }
 
 type Line = { x0: number; y0: number; x1: number; y1: number };
@@ -502,7 +574,10 @@ function railSole(run: Run, x: number, y: number): number {
   return depth[ly * run.pixW + lx] ?? 0;
 }
 
-/** Плотный пиксель помнит подошву своего столба. Сосед в один пиксель закрывает шов. */
+/**
+ * Плотный пиксель помнит подошву своего столба. Сосед в один пиксель закрывает
+ * шов.
+ */
 function railCover(
   posts: readonly RailPost[],
   pix: Pix,
@@ -584,7 +659,14 @@ function expandDepth(depth: Uint16Array, w: number, h: number): Uint16Array {
   return out;
 }
 
-function segmentHitsRect(x0: number, y0: number, x1: number, y1: number, box: HitBox, pad: number): boolean {
+function segmentHitsRect(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  box: HitBox,
+  pad: number,
+): boolean {
   const left = box.left - pad;
   const right = box.right + pad;
   const top = box.top - pad;
@@ -630,7 +712,10 @@ function drawRun(
   return { pix, ox: box.ox, oy: box.oy };
 }
 
-function bounds(posts: readonly RailPost[], thick: number): { ox: number; oy: number; w: number; h: number } {
+function bounds(
+  posts: readonly RailPost[],
+  thick: number,
+): { ox: number; oy: number; w: number; h: number } {
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
@@ -654,7 +739,13 @@ function postDown(bays: readonly Bay[], index: number): boolean {
   return index > 0 && bays[index - 1]?.snapped === true;
 }
 
-function paintPost(pix: Pix, x: number, ground: number, height: number, width: number): void {
+function paintPost(
+  pix: Pix,
+  x: number,
+  ground: number,
+  height: number,
+  width: number,
+): void {
   pix.fill(x, ground - height, width, height, palette.woodDark);
   pix.fill(x, ground - height, 1, height, palette.woodLite);
   pix.fill(x - 1, ground - height - 1, width + 2, 2, palette.wood);
@@ -680,11 +771,31 @@ function paintSnappedPost(pix: Pix, post: RailPost, lean: number): void {
 }
 
 function paintSpan(pix: Pix, a: RailPost, b: RailPost, thick: number): void {
-  paintRail(pix, a.x, a.y - Math.round(a.ph * 0.72), b.x, b.y - Math.round(b.ph * 0.72), thick);
-  paintRail(pix, a.x, a.y - Math.round(a.ph * 0.38), b.x, b.y - Math.round(b.ph * 0.38), thick);
+  paintRail(
+    pix,
+    a.x,
+    a.y - Math.round(a.ph * 0.72),
+    b.x,
+    b.y - Math.round(b.ph * 0.72),
+    thick,
+  );
+  paintRail(
+    pix,
+    a.x,
+    a.y - Math.round(a.ph * 0.38),
+    b.x,
+    b.y - Math.round(b.ph * 0.38),
+    thick,
+  );
 }
 
-function paintSnappedSpan(pix: Pix, a: RailPost, b: RailPost, thick: number, lean: number): void {
+function paintSnappedSpan(
+  pix: Pix,
+  a: RailPost,
+  b: RailPost,
+  thick: number,
+  lean: number,
+): void {
   const n = hash(a.x, a.y);
   const upperCut = 0.3 + (n % 12) / 100;
   const upperBack = 0.66 + ((n >> 3) % 12) / 100;
@@ -727,7 +838,14 @@ function paintPartial(
   );
 }
 
-function paintRail(pix: Pix, x0: number, y0: number, x1: number, y1: number, thick: number): void {
+function paintRail(
+  pix: Pix,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  thick: number,
+): void {
   const steps = Math.max(1, Math.abs(x1 - x0) + Math.abs(y1 - y0));
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;

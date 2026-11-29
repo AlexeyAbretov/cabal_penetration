@@ -13,7 +13,7 @@ export function fillSky(w: number, h: number): Pix {
   const pix = new Pix(w, h);
   const band = 4;
   for (let y = 0; y < h; y += 1) {
-    const t = Math.floor(y / band) * band / Math.max(1, h);
+    const t = (Math.floor(y / band) * band) / Math.max(1, h);
     const color = lerpColor(palette.skyDeep, palette.skyLite, t);
     pix.fill(0, y, w, 1, color);
   }
@@ -31,7 +31,11 @@ export function grassTone(x: number, y: number): number {
   return palette.grass;
 }
 
-export function dirtTone(x: number, y: number, edges: { left: number; right: number }): number {
+export function dirtTone(
+  x: number,
+  y: number,
+  edges: { left: number; right: number },
+): number {
   const width = Math.max(1, edges.right - edges.left);
   const u = (x - edges.left) / width;
   const n = hash(x, y);
@@ -46,7 +50,12 @@ export function dirtTone(x: number, y: number, edges: { left: number; right: num
  * Дальше опорной глубины поле почти не ширится.
  * Под ногами наклон тот же, что над забором: иначе кромка встаёт вертикально.
  */
-export function roadEdges(y: number, w: number, h: number, foreground = false): { left: number; right: number } {
+export function roadEdges(
+  y: number,
+  w: number,
+  h: number,
+  foreground = false,
+): { left: number; right: number } {
   const depth = Math.max(1, sceneDepth({ x: 0, y: 0, width: w, height: h }));
   const t = y / depth;
   const near = t < 1 || foreground ? t : 1 + (t - 1) * 0.12;
@@ -57,9 +66,15 @@ export function roadEdges(y: number, w: number, h: number, foreground = false): 
   return { left: mid - half, right: mid + half };
 }
 
-type RoadAt = (y: number, w: number, h: number) => { left: number; right: number };
+type RoadAt = (
+  y: number,
+  w: number,
+  h: number,
+) => { left: number; right: number };
 
-/** Крапинки газона и камни у кромки. Кромку задаёт картинка: у 1-2 дорога уже. */
+/**
+ * Крапинки газона и камни у кромки. Кромку задаёт картинка: у 1-2 дорога уже.
+ */
 export function sow(
   pix: Pix,
   dirt: Uint8Array,
@@ -83,13 +98,19 @@ export function sow(
     const y = Math.round(h * (0.48 + (hash(i, 6) % 40) / 100));
     const edges = edgesAt(y, w, h);
     if (!edges) continue;
-    stone(pix, Math.round(edges.left - 3 - (hash(i, 1) % 4)), y, 2 + (hash(i, 2) % 2));
+    stone(
+      pix,
+      Math.round(edges.left - 3 - (hash(i, 1) % 4)),
+      y,
+      2 + (hash(i, 2) % 2),
+    );
     stone(pix, Math.round(edges.right + 3 + (hash(i, 3) % 4)), y, 2);
   }
 }
 
 /**
- * Горы у горизонта. Общий контур — гряда, кромка идёт уступами, не прямой гранью.
+ * Горы у горизонта. Общий контур — гряда, кромка идёт уступами, не прямой
+ * гранью.
  * В нижней половине ближних склонов — пятна травы.
  * skyH — строка горизонта на этом листе, не обязательно его низ.
  */
@@ -97,7 +118,12 @@ export function paintMountains(pix: Pix, skyH: number): void {
   const tall = Math.max(28, Math.min(72, Math.round(skyH * 0.32)));
   const step = Math.max(84, Math.min(136, Math.round(pix.w / 7)));
   const near = layPeaks(pix.w, tall, step, 2);
-  const far = layPeaks(pix.w, Math.round(tall * 0.58), Math.round(step * 1.4), 6);
+  const far = layPeaks(
+    pix.w,
+    Math.round(tall * 0.58),
+    Math.round(step * 1.4),
+    6,
+  );
   const front = silhouette(pix.w, near, 4);
   const back = silhouette(pix.w, far, 11);
   for (let x = 0; x < pix.w; x += 1) {
@@ -108,9 +134,19 @@ export function paintMountains(pix: Pix, skyH: number): void {
   }
 }
 
-const grassDots = [palette.grassDark, palette.grassDeep, palette.grassLite] as const;
+const grassDots = [
+  palette.grassDark,
+  palette.grassDeep,
+  palette.grassLite,
+] as const;
 
-function dots(pix: Pix, dirt: Uint8Array, w: number, x: number, y: number): void {
+function dots(
+  pix: Pix,
+  dirt: Uint8Array,
+  w: number,
+  x: number,
+  y: number,
+): void {
   for (let i = 0; i < 4; i += 1) {
     const px = x + (hash(x + i, y) % 5) - 2;
     const py = y + (hash(y, x + i) % 3) - 1;
@@ -164,7 +200,9 @@ function layPeaks(w: number, tall: number, step: number, salt: number): Peak[] {
     peaks.push({ x, left, right, h });
     if (hash(i, salt + 5) % 3 !== 0) {
       const side = hash(i, salt + 6) % 2 === 0 ? 1 : -1;
-      const shift = Math.round(side * step * (0.16 + (hash(i, salt + 7) % 22) / 100));
+      const shift = Math.round(
+        side * step * (0.16 + (hash(i, salt + 7) % 22) / 100),
+      );
       peaks.push({
         x: x + shift,
         left: Math.round(left * 0.4),
@@ -220,7 +258,13 @@ function peakHeight(x: number, peaks: readonly Peak[]): number {
   return h;
 }
 
-function paintFar(pix: Pix, x: number, skyH: number, nearH: number, h: number): void {
+function paintFar(
+  pix: Pix,
+  x: number,
+  skyH: number,
+  nearH: number,
+  h: number,
+): void {
   const top = skyH - h;
   const stop = skyH - nearH;
   for (let y = top; y < stop; y += 1) {
@@ -262,12 +306,22 @@ export type YardSpec = {
   seed: number;
 };
 
-export function houseYards(houses: readonly HouseMark[], field: Rect): YardSpec[] {
+export function houseYards(
+  houses: readonly HouseMark[],
+  field: Rect,
+): YardSpec[] {
   const fit = fitScale(field);
   const specs: YardSpec[] = [];
   for (const house of houses) {
     const seed = yardSeed(house.kind, house.x, house.y);
-    const path = doorPath(house.kind, house.x, house.w, house.h, house.y, field);
+    const path = doorPath(
+      house.kind,
+      house.x,
+      house.w,
+      house.h,
+      house.y,
+      field,
+    );
     if (path) {
       specs.push({ cx: path.cx, cy: path.cy, rx: path.rx, ry: path.ry, seed });
       continue;
@@ -286,7 +340,10 @@ export function houseYards(houses: readonly HouseMark[], field: Rect): YardSpec[
 }
 
 function yardSeed(kind: string, x: number, y: number): number {
-  return hash(hash(Math.round(x * 10000), Math.round(y * 10000)), kind.charCodeAt(0) + kind.length * 17);
+  return hash(
+    hash(Math.round(x * 10000), Math.round(y * 10000)),
+    kind.charCodeAt(0) + kind.length * 17,
+  );
 }
 
 type Bite = { x: number; y: number; r2: number };
@@ -305,7 +362,11 @@ function yardBites(seed: number, rx: number, ry: number): Bite[] {
     const ang = ((n % 360) * Math.PI) / 180;
     const along = 0.62 + ((n >>> 9) % 30) / 100;
     const rad = span * (0.16 + ((n >>> 18) % 16) / 100);
-    bites.push({ x: Math.cos(ang) * rx * along, y: Math.sin(ang) * ry * along, r2: rad * rad });
+    bites.push({
+      x: Math.cos(ang) * rx * along,
+      y: Math.sin(ang) * ry * along,
+      r2: rad * rad,
+    });
   }
   biteCache.set(key, bites);
   return bites;
@@ -321,12 +382,17 @@ export function yardTone(x: number, y: number, spec: YardSpec): number | null {
   if (dist > 1.6) return null;
   const ang = Math.atan2(dy / ry, dx / rx);
   const sectors = 9;
-  let sector = Math.floor((((ang + Math.PI) / (Math.PI * 2)) * sectors) % sectors);
+  let sector = Math.floor(
+    (((ang + Math.PI) / (Math.PI * 2)) * sectors) % sectors,
+  );
   if (sector < 0) sector += sectors;
   const edge = 0.48 + (hash(seed, sector + 1) % 80) / 100;
   const step = Math.round(ang * 16);
   const tear = ((hash(seed, 200 + step) % 11) - 5) * 0.08;
-  const speck = dist > edge + tear && dist < edge + 0.42 && hash(seed, 300 + step) % 5 === 0;
+  const speck =
+    dist > edge + tear &&
+    dist < edge + 0.42 &&
+    hash(seed, 300 + step) % 5 === 0;
   if (dist > edge + tear && !speck) return null;
   for (const bite of yardBites(seed, rx, ry)) {
     const bx = dx - bite.x;
@@ -345,8 +411,16 @@ export function yardTone(x: number, y: number, spec: YardSpec): number | null {
 export function yard(pix: Pix, spec: YardSpec): void {
   if (spec.rx < 2 || spec.ry < 1) return;
   const pad = Math.ceil(Math.max(spec.rx, spec.ry) * 0.7);
-  for (let y = Math.floor(spec.cy - spec.ry - pad); y <= Math.ceil(spec.cy + spec.ry + pad); y += 1) {
-    for (let x = Math.floor(spec.cx - spec.rx - pad); x <= Math.ceil(spec.cx + spec.rx + pad); x += 1) {
+  for (
+    let y = Math.floor(spec.cy - spec.ry - pad);
+    y <= Math.ceil(spec.cy + spec.ry + pad);
+    y += 1
+  ) {
+    for (
+      let x = Math.floor(spec.cx - spec.rx - pad);
+      x <= Math.ceil(spec.cx + spec.rx + pad);
+      x += 1
+    ) {
       const tone = yardTone(x, y, spec);
       if (tone !== null) pix.px(x, y, tone);
     }

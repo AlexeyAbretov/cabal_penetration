@@ -1,10 +1,20 @@
 import Phaser from 'phaser';
-import { circleHitsRect, crossHitsMask, rectsOverlap, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  crossHitsMask,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { barrel, grenade, palette } from '../../constants';
 import { readNum, readRecord, type BarrelRow } from '../../keep';
 import type { BarrelMark } from '../../types/barrel';
-import { belowHorizon, fieldScale, fitScale, type FrameLayout } from '../../layout';
+import {
+  belowHorizon,
+  fieldScale,
+  fitScale,
+  type FrameLayout,
+} from '../../layout';
 import { blit, ensureCanvas } from './blit';
 import { disc, hash, Pix } from './pix';
 
@@ -46,7 +56,8 @@ const woods = [palette.wood, palette.woodLite, palette.woodDark] as const;
  * Бочки на поле. Стоят перед жердями: свой спрайт, не дырка в заборе.
  * Очередь колет, граната снимает сразу. Щепа летит, как у жердей.
  * Сломанная не пропадает: остаётся рваная нижняя половина.
- * Пехоту закрывает плотный пиксель, целый и сломанный. Пустой угол холста дырку не делает.
+ * Пехоту закрывает плотный пиксель, целый и сломанный. Пустой угол холста
+ * дырку не делает.
  * Один бонус из списка картинки.
  */
 export class Barrels {
@@ -128,7 +139,9 @@ export class Barrels {
     this.tickChips(delta);
   }
 
-  /** Квадрат креста колет бочку, в чьё дерево попал. Пустой угол холста промах. */
+  /**
+   * Квадрат креста колет бочку, в чьё дерево попал. Пустой угол холста промах.
+   */
   hit(box: HitBox, amount: number): void {
     const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     for (const keg of this.kegs) {
@@ -137,13 +150,20 @@ export class Barrels {
     }
   }
 
-  /** Плотный пиксель бочки закрывает пехоту за собой. Сбитый верх и углы холста — нет. */
+  /**
+   * Плотный пиксель бочки закрывает пехоту за собой. Сбитый верх и углы холста
+   * — нет.
+   */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const keg of this.kegs) {
       if (!keg.mask || keg.w < 1) continue;
       const box = body(keg);
-      out.push({ box, sole: box.bottom, opaque: (x, y) => kegOpaque(keg, x, y) });
+      out.push({
+        box,
+        sole: box.bottom,
+        opaque: (x, y) => kegOpaque(keg, x, y),
+      });
     }
     return out;
   }
@@ -163,7 +183,8 @@ export class Barrels {
       const k = chip.life / chip.max;
       if (k <= 0) continue;
       const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun = chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
+      const spun =
+        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
       const w = spun ? chip.h : chip.w;
       const h = spun ? chip.w : chip.h;
       const x = Math.round(chip.x);
@@ -234,7 +255,13 @@ export class Barrels {
     this.chips = next;
   }
 
-  private spawn(x: number, y: number, power: number, planks: number, count: number): void {
+  private spawn(
+    x: number,
+    y: number,
+    power: number,
+    planks: number,
+    count: number,
+  ): void {
     for (let i = 0; i < count; i += 1) {
       const dir = Math.random() < 0.5 ? -1 : 1;
       this.chips.push(
@@ -375,10 +402,24 @@ function chip(
   life: number,
   spin: boolean,
 ): Chip {
-  return { x: x - w / 2, y: y - h / 2, vx, vy, w, h, color, life, max: life, spin };
+  return {
+    x: x - w / 2,
+    y: y - h / 2,
+    vx,
+    vy,
+    w,
+    h,
+    color,
+    life,
+    max: life,
+    spin,
+  };
 }
 
-/** Целая бочка или её нижняя половина с рваным краем. Холст тот же: низ не прыгает. */
+/**
+ * Целая бочка или её нижняя половина с рваным краем. Холст тот же: низ не
+ * прыгает.
+ */
 function paintBarrel(w: number, h: number, broken: boolean): Pix {
   const pix = new Pix(w, h);
   const cx = (w - 1) / 2;
@@ -401,21 +442,27 @@ function paintBarrel(w: number, h: number, broken: boolean): Pix {
       const upperHoop = Math.abs(dy + ry * 0.35) < 1.2;
       if (lowerHoop || (!broken && upperHoop)) color = palette.iron;
       if (dx < -rx * 0.6) color = palette.woodLite;
-      if (broken && y <= edge + 1) color = hash(x, y) % 2 === 0 ? palette.woodLite : palette.woodDark;
+      if (broken && y <= edge + 1)
+        color = hash(x, y) % 2 === 0 ? palette.woodLite : palette.woodDark;
       pix.px(x, y, color);
     }
   }
   if (!broken) {
     disc(pix, cx, cy - ry * 0.72, rx * 0.72, ry * 0.28, palette.woodDark);
     disc(pix, cx, cy - ry * 0.78, rx * 0.4, ry * 0.12, palette.line);
-    pix.px(Math.round(cx - rx * 0.2), Math.round(cy - ry * 0.86), palette.ironLite);
+    pix.px(
+      Math.round(cx - rx * 0.2),
+      Math.round(cy - ry * 0.86),
+      palette.ironLite,
+    );
     return pix;
   }
   for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
     if (hash(x, 4) % 3 !== 0) continue;
     const top = lipY(x, cy);
     const n = 1 + (hash(x, 6) % 3);
-    for (let k = 1; k <= n; k += 1) pix.px(x, Math.round(top) - k, k === n ? palette.woodLite : palette.wood);
+    for (let k = 1; k <= n; k += 1)
+      pix.px(x, Math.round(top) - k, k === n ? palette.woodLite : palette.wood);
   }
   return pix;
 }

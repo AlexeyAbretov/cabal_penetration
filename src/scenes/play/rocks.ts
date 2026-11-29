@@ -1,10 +1,20 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import { circleHitsRect, crossHitsSolid, rectsOverlap, type HitBox } from '../../combat';
+import {
+  circleHitsRect,
+  crossHitsSolid,
+  rectsOverlap,
+  type HitBox,
+} from '../../combat';
 import type { Cover } from '../../cover';
 import { grenade, palette, rock as rockStats } from '../../constants';
 import { readNum, readRecord, type RockRow } from '../../keep';
-import { belowHorizon, fieldScale, fitScale, type FrameLayout } from '../../layout';
+import {
+  belowHorizon,
+  fieldScale,
+  fitScale,
+  type FrameLayout,
+} from '../../layout';
 import type { RockMark } from '../../types/rock';
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
@@ -56,13 +66,20 @@ export class Rocks {
     this.at = at;
     this.debris = debris;
     this.onBreak = onBreak;
-    // Выше земли, ниже кустов. Посадка чуть над камнем, чтобы газон закрыл подошву.
+    // Выше земли, ниже кустов. Посадка чуть над камнем, чтобы газон закрыл
+    // подошву.
     this.seatGfx = scene.add.graphics().setDepth(0.5);
     this.stones = marks.map((mark, index) => {
       const key = ensureCanvas(scene, `rock-${index}`);
       const scrapKey = ensureCanvas(scene, `rock-ruin-${index}`);
-      const image = scene.add.image(0, 0, key).setOrigin(0.5, 1).setVisible(false);
-      const scrap = scene.add.image(0, 0, scrapKey).setOrigin(0.5, 1).setVisible(false);
+      const image = scene.add
+        .image(0, 0, key)
+        .setOrigin(0.5, 1)
+        .setVisible(false);
+      const scrap = scene.add
+        .image(0, 0, scrapKey)
+        .setOrigin(0.5, 1)
+        .setVisible(false);
       const root = scene.add.container(0, 0).setDepth(0.42);
       root.add(scrap);
       root.add(image);
@@ -129,8 +146,10 @@ export class Rocks {
         stone.w = w;
         stone.h = h;
       }
-      if (stone.phase === 'up' && (resized || !stone.image.visible)) this.paintStanding(stone);
-      if (stone.phase === 'scrap' && (resized || !stone.scrap.visible)) this.paintRuin(stone);
+      if (stone.phase === 'up' && (resized || !stone.image.visible))
+        this.paintStanding(stone);
+      if (stone.phase === 'scrap' && (resized || !stone.scrap.visible))
+        this.paintRuin(stone);
     }
     this.paintSeats(view);
   }
@@ -167,7 +186,11 @@ export class Rocks {
   /** Разрыв разбивает камень, чьё тело входит в круг. */
   blast(x: number, y: number): void {
     for (const stone of this.stones) {
-      if (stone.phase !== 'up' || !circleHitsRect(x, y, grenade.blastRadius, bounds(stone))) continue;
+      if (
+        stone.phase !== 'up' ||
+        !circleHitsRect(x, y, grenade.blastRadius, bounds(stone))
+      )
+        continue;
       this.wound(stone, stone.hp, x, y, true);
     }
   }
@@ -201,7 +224,13 @@ export class Rocks {
     }
   }
 
-  private wound(stone: Stone, amount: number, x: number, y: number, heavy: boolean): void {
+  private wound(
+    stone: Stone,
+    amount: number,
+    x: number,
+    y: number,
+    heavy: boolean,
+  ): void {
     if (stone.phase !== 'up' || amount <= 0) return;
     stone.hp -= amount;
     stone.flash = 80;
@@ -217,7 +246,9 @@ export class Rocks {
     this.paintStanding(stone);
   }
 
-  /** Крошка с того места, куда пришёлся удар. Слом сыплет ещё с гребня и боков. */
+  /**
+   * Крошка с того места, куда пришёлся удар. Слом сыплет ещё с гребня и боков.
+   */
   private spray(stone: Stone, x: number, y: number, heavy: boolean): void {
     const face = bounds(stone);
     const spot = onFace(face, x, y);
@@ -295,4 +326,3 @@ function woundStage(hp: number, maxHp: number): number {
   if (lost >= 3) return 1;
   return 0;
 }
-
