@@ -77,6 +77,10 @@ import { Props } from './play/props';
 import { plainAt } from './play/seat';
 import { Pickets } from './play/pickets';
 import { Rocks } from './play/rocks';
+import { Arches } from './play/arches';
+import { archIntactAsset } from './play/archSheet';
+import { Stairs } from './play/stairs';
+import { stairIntactAsset } from './play/stairSheet';
 import { Rails } from './play/rails';
 import { Sandbags } from './play/sandbag';
 import { ShortFences } from './play/shortFence';
@@ -134,6 +138,8 @@ export class Play extends Phaser.Scene {
   private houses!: Houses;
   private kilns!: Kilns;
   private rocks!: Rocks;
+  private stairs!: Stairs;
+  private arches!: Arches;
   private fences!: Fences;
   private shorts!: ShortFences;
   private bags!: Sandbags;
@@ -200,6 +206,16 @@ export class Play extends Phaser.Scene {
       this.load.image(treeWoodAsset.key, treeWoodAsset.url);
     if (!this.textures.exists(treeBrokenAsset.key))
       this.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
+    if (
+      this.picture.stairs.length > 0 &&
+      !this.textures.exists(stairIntactAsset.key)
+    )
+      this.load.image(stairIntactAsset.key, stairIntactAsset.url);
+    if (
+      this.picture.arches.length > 0 &&
+      !this.textures.exists(archIntactAsset.key)
+    )
+      this.load.image(archIntactAsset.key, archIntactAsset.url);
     if (!this.textures.exists(hudIcons.heart))
       this.load.image(hudIcons.heart, hudIcons.heartUrl);
     if (!this.textures.exists(hudIcons.grenade))
@@ -416,6 +432,22 @@ export class Play extends Phaser.Scene {
       this.debris,
       scatter,
     );
+    this.stairs = new Stairs(
+      this,
+      this.picture.stairs,
+      this.stage.field,
+      earth,
+      this.debris,
+      scatter,
+    );
+    this.arches = new Arches(
+      this,
+      this.picture.arches,
+      this.stage.field,
+      earth,
+      this.debris,
+      scatter,
+    );
     registerFenceAnims(this, fenceKinds(this.picture.fences));
     this.fences = new Fences(
       this,
@@ -437,6 +469,8 @@ export class Play extends Phaser.Scene {
       this.houses.blast(x, y);
       this.kilns.blast(x, y);
       this.rocks.blast(x, y);
+      this.stairs.blast(x, y);
+      this.arches.blast(x, y);
       this.blastFrontWall(x, y);
     });
     this.controls = new Controls(this, () => this.onRightClick());
@@ -652,6 +686,8 @@ export class Play extends Phaser.Scene {
     this.houses.step(step);
     this.kilns.step(step);
     this.rocks.step(step);
+    this.stairs.step(step);
+    this.arches.step(step);
     this.drops.step(this.view, this.soldier.body());
     this.stepVictoryWait(step);
     this.drawBattle();
@@ -713,6 +749,8 @@ export class Play extends Phaser.Scene {
     this.houses.place(this.view);
     this.kilns.place(this.view);
     this.rocks.place(this.view);
+    this.stairs.place(this.view);
+    this.arches.place(this.view);
     this.hostiles.bind(this.view);
     this.props.bind(this.view);
     this.shorts.bind(this.view);
@@ -811,6 +849,8 @@ export class Play extends Phaser.Scene {
     this.houses.hit(box, shot.damage);
     this.kilns.hit(box, shot.damage);
     this.rocks.hit(box, shot.damage);
+    this.stairs.hit(box, shot.damage);
+    this.arches.hit(box, shot.damage);
     this.chipCover(box, shot.damage, at);
   }
 
@@ -1122,6 +1162,8 @@ export class Play extends Phaser.Scene {
       ...this.trees.shields(),
       ...this.barrels.shields(),
       ...this.rocks.shields(),
+      ...this.stairs.shields(),
+      ...this.arches.shields(),
       ...this.kilns.shields(),
       ...this.props.shields(),
       ...this.shorts.shields(),
@@ -1168,6 +1210,8 @@ export class Play extends Phaser.Scene {
     this.pickets.draw();
     this.houses.draw();
     this.kilns.draw();
+    this.stairs.draw();
+    this.arches.draw();
   }
 
   /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
@@ -1242,6 +1286,8 @@ export class Play extends Phaser.Scene {
     this.houses.recall(kept.houses);
     this.kilns.recall(kept.kilns);
     this.rocks.recall(kept.rocks);
+    this.stairs.recall(kept.stairs ?? []);
+    this.arches.recall(kept.arches ?? []);
     this.trees.recall(kept.trees);
     this.barrels.recall(kept.barrels);
     this.props.recall(kept.props);
@@ -1322,6 +1368,8 @@ export class Play extends Phaser.Scene {
       houses: this.houses.note(),
       kilns: this.kilns.note(),
       rocks: this.rocks.note(),
+      stairs: this.stairs.note(),
+      arches: this.arches.note(),
       trees: this.trees.note(),
       barrels: this.barrels.note(),
       props: this.props.note(),

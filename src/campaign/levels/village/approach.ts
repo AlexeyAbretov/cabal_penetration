@@ -2,6 +2,7 @@ import { palette } from '../../../constants';
 import type { Ground } from '../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
+import type { StairMark } from '../../../types/stair';
 import { disc, hash, Pix, stamp } from '../../../scenes/play/pix';
 import {
   dirtTone,
@@ -21,10 +22,13 @@ import {
  * в 1-3 он подойдёт близко, в 1-4 это уже площадка под ногами.
  * Врагов на этом слое нет.
  */
-export function approachGround(houses: readonly HouseMark[]): Ground {
+export function approachGround(
+  houses: readonly HouseMark[],
+  stairs: readonly StairMark[] = [],
+): Ground {
   return {
     backdrop: (width, skyH, fieldH) =>
-      paintBackdrop(houses, width, skyH, fieldH),
+      paintBackdrop(houses, stairs, width, skyH, fieldH),
     track: paintTrack,
     at: groundAt,
     rails: () => ({ left: [], right: [], fit: 1 }),
@@ -33,6 +37,7 @@ export function approachGround(houses: readonly HouseMark[]): Ground {
 
 function paintBackdrop(
   houses: readonly HouseMark[],
+  stairs: readonly StairMark[],
   w: number,
   skyH: number,
   fieldH: number,
@@ -43,7 +48,7 @@ function paintBackdrop(
     paintMountains(sky, skyH);
     stamp(pix, sky, 0, 0);
   }
-  if (fieldH > 0) stamp(pix, paintField(houses, w, fieldH), 0, skyH);
+  if (fieldH > 0) stamp(pix, paintField(houses, stairs, w, fieldH), 0, skyH);
   if (skyH > 0) paintAirport(pix, skyH);
   return pix;
 }
@@ -62,7 +67,12 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
   return pix;
 }
 
-function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
+function paintField(
+  houses: readonly HouseMark[],
+  stairs: readonly StairMark[],
+  w: number,
+  h: number,
+): Pix {
   const pix = new Pix(w, h);
   const dirt = new Uint8Array(w * h);
   for (let y = 0; y < h; y += 1) {
@@ -84,7 +94,7 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
   );
   doorYards = houseYards(houses, field);
   for (const spec of doorYards) yard(pix, spec);
-  stairs(pix, w, h, field, fit);
+  if (stairs.length === 0) paintGroundStairs(pix, w, h, field, fit);
   farRocks(pix, w, h);
   return pix;
 }
@@ -250,7 +260,7 @@ function tower(pix: Pix, cx: number, ground: number, s: number): void {
   pix.fill(cx - 2 * s, cabinTop - 5 * s, 5 * s, s, palette.iron);
 }
 
-function stairs(
+function paintGroundStairs(
   pix: Pix,
   w: number,
   h: number,

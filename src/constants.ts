@@ -615,6 +615,18 @@ export const house = {
   collapseMs: 2000,
 } as const;
 
+/** Каменная лестница: те же гранаты, что у дома. Стадии — без дыр. */
+export const stair = {
+  score: 500,
+  collapseMs: 2000,
+} as const;
+
+/** Каменная арка: те же гранаты, что у дома. Стадии — без дыр. */
+export const arch = {
+  score: 500,
+  collapseMs: 2000,
+} as const;
+
 export type PropKind = keyof typeof scenery;
 
 /**

@@ -292,6 +292,8 @@ export const picture: Picture = {
   barrels,
   kilns,
   rocks,
+  stairs: [],
+  arches: [],
   trees,
   pickets,
   drops,

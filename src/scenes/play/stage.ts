@@ -5,6 +5,8 @@ import type { FrameLayout, Rect } from '../../layout';
 import type { RailLayout } from '../../types/rail';
 import { blit, ensureCanvas } from './blit';
 import { cropOpaque, type Pix } from './pix';
+import { captureArchSheet } from './archSheet';
+import { captureStairSheet } from './stairSheet';
 import { captureTreeWood } from './treeWood';
 
 /**
@@ -73,6 +75,8 @@ export class Stage {
   private paintGround(view: FrameLayout, ground: Ground): void {
     this.flat.clear();
     captureTreeWood(this.scene);
+    captureStairSheet(this.scene);
+    captureArchSheet(this.scene);
     const backdrop = ground.backdrop(
       view.sky.width,
       view.sky.height,

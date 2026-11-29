@@ -4,6 +4,8 @@ import type { FenceMark } from '../../../types/fence';
 import type { HouseMark } from '../../../types/house';
 import type { PropMark } from '../../../types/prop';
 import type { RockMark } from '../../../types/rock';
+import type { ArchMark } from '../../../types/arch';
+import type { StairMark } from '../../../types/stair';
 import type { TreeMark } from '../../../types/tree';
 import type { InfantryGroup } from '../../../wave';
 import { approachGround } from './approach';
@@ -17,7 +19,8 @@ import { approachGround } from './approach';
  * Сухое дерево ломается как на 1-1 и роняет бонус.
  * Камень и большой куст справа от дороги ломаются как на 1-1: крошка или
  * листва, куча, бонус из списка.
- * Лестница врисована в землю. Кирпич по бокам — лист забора перед солдатом.
+ * Лестница и каменная арка слева ломаются как дом: трещины без дыр, куча.
+ * Кирпич по бокам — лист забора перед солдатом.
  * Оранжевый крест на референсе — прицел аркады, сюда не переносится.
  */
 const houses: readonly HouseMark[] = [
@@ -60,8 +63,20 @@ const rocks: readonly RockMark[] = [{ x: 0.7, y: 0.47 }];
 const props: readonly PropMark[] = [{ kind: 'bush', x: 0.72, y: 0.15 }];
 
 /**
- * Три дома, сухое дерево, камень и куст, шесть записей. Каждый забирает одну
- * случайную.
+ * Каменный марш слева от дороги, у стены избы и синей двери.
+ * Четыре гранаты роняют, как дом. Стадии — трещины без дыр.
+ */
+const stairs: readonly StairMark[] = [{ x: 0.318, y: 0.52, w: 100, h: 92 }];
+
+/**
+ * Арка на газоне левее лестницы, ближе к горизонту.
+ * Четыре гранаты роняют, как дом. Стадии — трещины без дыр.
+ */
+const arches: readonly ArchMark[] = [{ x: 0.4, y: 0.18, w: 50, h: 60 }];
+
+/**
+ * Три дома, лестница, арка, сухое дерево, камень и куст — восемь записей.
+ * Каждый забирает одну случайную.
  */
 const drops: readonly DropKind[] = [
   'grenades',
@@ -70,6 +85,8 @@ const drops: readonly DropKind[] = [
   'grenades',
   'grenades',
   'bonus',
+  'grenades',
+  'grenades',
 ];
 
 /**
@@ -165,7 +182,7 @@ const infantryWave: readonly InfantryGroup[] = [
 export const picture: Picture = {
   id: '1-2',
   boss: false,
-  ground: approachGround(houses),
+  ground: approachGround(houses, stairs),
   wall,
   houses,
   props,
@@ -176,6 +193,8 @@ export const picture: Picture = {
   barrels: [],
   kilns: [],
   rocks,
+  stairs,
+  arches,
   trees,
   pickets: [],
   drops,
