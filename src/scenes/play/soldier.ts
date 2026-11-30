@@ -9,10 +9,11 @@ import {
   rollMove,
   soldierBox,
 } from '../../constants';
-import { soldierFeetY, type FrameLayout } from '../../layout';
+import { soldierFeetY, wallTopY, type FrameLayout } from '../../layout';
 import {
   aimSideFrame,
   soldierAnimKey,
+  soldierClips,
   soldierSheet,
   type SoldierClipName,
 } from '../../soldierSheet';
@@ -97,10 +98,17 @@ export class Soldier {
   private pose: Pose = 'stand';
   private roll: Roll | null = null;
   /**
-   * leave ведёт бег за правый край. Пустая полоска leave не зовёт: кадр
-   * замирает на месте.
+   * Победа. Доля пути к горизонту, 1 — ступни уже там.
+   * Стойка спиной: отдельного бега вглубь на листе нет.
    */
-  private leaving = false;
+  private departing = false;
+  private departT = 0;
+  /** Доля дорожки в момент победы. Ресайз не сбивает старт. */
+  private departRatio = 0.5;
+  private departScale = 1;
+  private departBob = 0;
+  /** Середина дороги на строке ступней. Задаёт сцена. */
+  private roadX: ((y: number) => number) | null = null;
   private view: FrameLayout | null = null;
   private columns: FrontWall | null = null;
 
@@ -285,29 +293,53 @@ export class Soldier {
   }
 
   /**
-   * Смена картинки. Бег за правый край дорожки, ноги больше не упираются в её
-   * конец.
-   * true — тело уже ушло с дорожки, сцену можно сменить.
+   * Победа. Бег по середине дороги к горизонту, спиной в поле.
+   * true — ступни на горизонте, картинку можно сменить.
    */
-  leave(delta: number): boolean {
-    const view = this.view;
-    if (!view) return false;
-    if (!this.leaving) {
-      this.leaving = true;
+  depart(delta: number, roadX: (y: number) => number): boolean {
+    if (!this.view) return false;
+    if (!this.departing) {
+      this.departing = true;
+      this.departT = 0;
+      this.departRatio = this.soldierRatio;
       this.roll = null;
       this.kneeling = false;
       this.firing = false;
-      this.gait = 'run';
-      this.face = 1;
+      this.gait = 'stand';
       this.clip = '';
     }
-    const span = view.width / frame.width;
-    this.soldierX += motion.run * span * (delta / 1000);
-    this.feetY = soldierFeetY(view.track);
-    this.cx = Math.round(this.soldierX);
+    this.roadX = roadX;
+    const step = delta / motion.departMs;
+    this.departT = Math.min(1, this.departT + step);
+    this.poseDepart();
+    return this.departT >= 1;
+  }
+
+  /**
+   * Ступни едут к верхнему краю поля. По дороге фигура сходится к её
+   * середине и мельчает. Короткий подскок держит шаг без нового ролика.
+   */
+  private poseDepart(): void {
+    const view = this.view;
+    if (!view) return;
     this.applyPose();
-    this.cy = Math.round(this.feetY - this.bodyH / 2);
-    return this.cx - this.bodyW / 2 > view.track.x + view.track.width;
+    const t = this.departT;
+    const startY = soldierFeetY(view.track);
+    const horizon = view.field.y;
+    this.feetY = startY + (horizon - startY) * t;
+    const { min, max } = this.walkSpan(view);
+    const fromX = min + (max - min) * this.departRatio;
+    const mid = view.field.x + view.field.width / 2;
+    const center = this.roadX?.(this.feetY) ?? mid;
+    const u = Math.min(1, t / 0.3);
+    const pull = u * u * (3 - 2 * u);
+    this.soldierX = fromX + (center - fromX) * pull;
+    this.departScale = 1 - t * 0.84;
+    const wave = Math.abs(Math.sin(t * Math.PI * 14));
+    this.departBob = Math.round(wave * 3 * this.departScale);
+    this.cx = Math.round(this.soldierX);
+    const h = this.bodyH * this.departScale;
+    this.cy = Math.round(this.feetY - h / 2);
   }
 
   step(
@@ -366,11 +398,8 @@ export class Soldier {
   place(): void {
     const view = this.view;
     if (!view) return;
-    if (this.leaving) {
-      this.applyPose();
-      this.feetY = soldierFeetY(view.track);
-      this.cx = Math.round(this.soldierX);
-      this.cy = Math.round(this.feetY - this.bodyH / 2);
+    if (this.departing) {
+      this.poseDepart();
       return;
     }
     this.applyPose();
@@ -392,12 +421,20 @@ export class Soldier {
     }
     this.blood.clear();
     this.deathSprite?.setVisible(false);
+    this.applyDepartDepth();
     const sprite = this.sprite;
     if (sprite) {
       sprite.setVisible(true);
       sprite.setAngle(0);
-      sprite.setPosition(this.cx, this.feetY);
       sprite.setAlpha(this.alpha);
+      const scale = this.departing ? this.departScale : 1;
+      const bob = this.departing ? this.departBob : 0;
+      sprite.setScale(scale);
+      sprite.setPosition(this.cx, Math.round(this.feetY - bob));
+      if (this.departing) {
+        this.showDepart(sprite);
+        return;
+      }
       if (this.firing) {
         this.showAim(sprite);
         return;
@@ -417,12 +454,11 @@ export class Soldier {
     gfx.setAngle(0);
     gfx.fillStyle(this.fill, this.alpha);
     if (this.angle === 0) {
-      gfx.fillRect(
-        this.cx - this.bodyW / 2,
-        this.cy - this.bodyH / 2,
-        this.bodyW,
-        this.bodyH,
-      );
+      const scale = this.departing ? this.departScale : 1;
+      const bob = this.departing ? this.departBob : 0;
+      const w = this.bodyW * scale;
+      const h = this.bodyH * scale;
+      gfx.fillRect(this.cx - w / 2, this.feetY - bob - h, w, h);
       return;
     }
     gfx.save();
@@ -710,6 +746,33 @@ export class Soldier {
     this.clip = key;
     sprite.anims.stop();
     sprite.setFrame(aimSideFrame);
+  }
+
+  /**
+   * На дорожке фигура перед забором. За его макушкой она уже в поле и
+   * рисуется за кладкой, чтобы не висеть поверх стены.
+   */
+  private applyDepartDepth(): void {
+    const view = this.view;
+    const intoField =
+      this.departing && view !== null && this.feetY <= wallTopY(view.track);
+    const depth = intoField ? 3.45 : 4.5;
+    this.sprite?.setDepth(depth);
+    this.gfx.setDepth(depth);
+  }
+
+  /** Спина в поле. Кадры стойки чуть живее, пока фигура уходит вглубь. */
+  private showDepart(sprite: Phaser.GameObjects.Sprite): void {
+    sprite.setFlipX(false);
+    const clip = soldierClips.stand;
+    const index =
+      Math.floor((this.departT * motion.departMs) / 90) % clip.frames;
+    const frame = clip.row * soldierSheet.columns + index;
+    if (this.clip !== 'depart') {
+      this.clip = 'depart';
+      sprite.anims.stop();
+    }
+    sprite.setFrame(frame);
   }
 
   /** Стойка смотрит в поле. Зеркало только у хода: шаг, бег, перекат. */

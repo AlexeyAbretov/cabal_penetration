@@ -1063,11 +1063,13 @@ export class Play extends Phaser.Scene {
     this.guns.quiet();
   }
 
-  /** Кадр замер. Через три секунды следующая картинка или лишняя жизнь. */
+  /**
+   * Солдат бежит по дороге. Следующая картинка или лишняя жизнь — когда
+   * ступни доходят до горизонта.
+   */
   private stepClear(delta: number): void {
     if (this.settled) return;
-    this.clearHold += delta;
-    if (this.clearHold < hud.victoryMs) return;
+    if (!this.soldier.depart(delta, (y) => this.roadCenter(y))) return;
     this.march.lives = this.hud.livesLeft;
     this.march.score = this.hud.points;
     this.march.grenades = this.grenades.count();
@@ -1105,6 +1107,50 @@ export class Play extends Phaser.Scene {
   private onGone(count: number): void {
     if (this.cleared) return;
     if (this.hud.release(count)) this.armVictory();
+  }
+
+  /**
+   * Середина дороги на этой строке: полоса, которая закрывает центр кадра.
+   * Двор у двери в сторону не уводит. Нет земли — середина поля.
+   */
+  private roadCenter(y: number): number {
+    const view = this.view;
+    if (!view) return 0;
+    const field = view.field;
+    const mid = field.x + field.width / 2;
+    const ground = this.picture.ground;
+    if (!ground) return mid;
+    const limit = view.track.y + view.track.height - 1;
+    const row = Math.round(Math.min(limit, Math.max(field.y, y)));
+    let bestL = 0;
+    let bestR = -1;
+    let bestDist = Number.POSITIVE_INFINITY;
+    let bestHit = false;
+    let runL = -1;
+    const consider = (left: number, right: number): void => {
+      const center = (left + right) / 2;
+      const hit = left <= mid && mid <= right;
+      const dist = Math.abs(center - mid);
+      if (hit === bestHit && dist >= bestDist) return;
+      if (!hit && bestHit) return;
+      bestL = left;
+      bestR = right;
+      bestDist = dist;
+      bestHit = hit;
+    };
+    for (let x = 0; x < view.width; x += 1) {
+      const onRoad = ground.at(x, row, field, view.track).dirt;
+      if (onRoad) {
+        if (runL < 0) runL = x;
+        continue;
+      }
+      if (runL < 0) continue;
+      consider(runL, x - 1);
+      runL = -1;
+    }
+    if (runL >= 0) consider(runL, view.width - 1);
+    if (bestR < bestL) return mid;
+    return (bestL + bestR) / 2;
   }
 
   /** Полоска пуста. Секунда на вспышку и щепу, потом кадр замирает. */
