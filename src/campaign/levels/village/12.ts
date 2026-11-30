@@ -5,6 +5,7 @@ import type { HouseMark } from '../../../types/house';
 import type { PropMark } from '../../../types/prop';
 import type { RockMark } from '../../../types/rock';
 import type { ArchMark } from '../../../types/arch';
+import type { StatueMark } from '../../../types/statue';
 import type { StairMark } from '../../../types/stair';
 import type { TreeMark } from '../../../types/tree';
 import type { InfantryGroup } from '../../../wave';
@@ -20,6 +21,7 @@ import { approachGround } from './approach';
  * Камень и большой куст справа от дороги ломаются как на 1-1: крошка или
  * листва, куча, бонус из списка.
  * Лестница и каменная арка слева: трещины без дыр, низкий остов без огня.
+ * Три статуи на газоне: лиса, козёл и журавль. Трещины, осколки, 30% снизу.
  * Кирпич по бокам — лист забора перед солдатом.
  * Оранжевый крест на референсе — прицел аркады, сюда не переносится.
  */
@@ -74,7 +76,18 @@ const stairs: readonly StairMark[] = [{ x: 0.318, y: 0.52, w: 100, h: 92 }];
 const arches: readonly ArchMark[] = [{ x: 0.4, y: 0.18, w: 50, h: 60 }];
 
 /**
- * Три дома, лестница, арка, сухое дерево, камень и куст — восемь записей.
+ * Статуи на газоне у дороги: четыре гранаты роняют, как дом.
+ * Остаётся 30% высоты. Бонус из списка картинки.
+ */
+const statues: readonly StatueMark[] = [
+  { variant: 'fox', x: 0.6, y: 0.2, w: 40, h: 68 },
+  { variant: 'goat', x: 0.18, y: 0.7, w: 36, h: 66 },
+  { variant: 'crane', x: 0.1, y: 0.65, w: 38, h: 72 },
+];
+
+/**
+ * Три дома, лестница, арка, три статуи, сухое дерево, камень и куст —
+ * одиннадцать записей.
  * Каждый забирает одну случайную.
  */
 const drops: readonly DropKind[] = [
@@ -85,6 +98,9 @@ const drops: readonly DropKind[] = [
   'grenades',
   'bonus',
   'grenades',
+  'grenades',
+  'grenades',
+  'bonus',
   'grenades',
 ];
 
@@ -194,6 +210,7 @@ export const picture: Picture = {
   rocks,
   stairs,
   arches,
+  statues,
   trees,
   pickets: [],
   drops,

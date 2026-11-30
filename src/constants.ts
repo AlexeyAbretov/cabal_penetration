@@ -545,6 +545,16 @@ export const arch = {
   remains: 0.3,
 } as const;
 
+/**
+ * Каменная статуя: те же гранаты, что у дома. Трещины без дыр.
+ * Обрушение оставляет 30% высоты — постамент.
+ */
+export const statue = {
+  score: 500,
+  collapseMs: 2000,
+  remains: 0.5,
+} as const;
+
 export type PropKind = keyof typeof scenery;
 
 /**

@@ -20,6 +20,7 @@ import { touchGrenade } from './scenes/play/touch';
 import { treeBrokenAsset, treeWoodAsset } from './scenes/play/treeWood';
 import { stairIntactAsset } from './scenes/play/stairSheet';
 import { archIntactAsset } from './scenes/play/archSheet';
+import { statueAssets } from './scenes/play/statueSheet';
 import { hangarCornerIntactAsset } from './scenes/play/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './scenes/play/hangarFrontSheet';
 import { loadCrateMilitary } from './scenes/play/crateSheet';
@@ -54,6 +55,10 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     scene.load.image(stairIntactAsset.key, stairIntactAsset.url);
   if (routePictures((pic) => pic.arches.length > 0))
     scene.load.image(archIntactAsset.key, archIntactAsset.url);
+  if (routePictures((pic) => pic.statues.length > 0)) {
+    for (const asset of Object.values(statueAssets))
+      scene.load.image(asset.key, asset.url);
+  }
   if (
     routePictures((pic) =>
       pic.houses.some((house) => house.kind === 'hangarCorner'),

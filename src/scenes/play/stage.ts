@@ -6,6 +6,7 @@ import type { RailLayout } from '../../types/rail';
 import { blit, ensureCanvas } from './blit';
 import { cropOpaque, type Pix } from './pix';
 import { captureArchSheet } from './archSheet';
+import { captureStatueSheets } from './statueSheet';
 import { captureHangarCornerSheet } from './hangarCornerSheet';
 import { captureHangarFrontSheet } from './hangarFrontSheet';
 import { captureCrateSheet } from './crateSheet';
@@ -80,6 +81,7 @@ export class Stage {
     captureTreeWood(this.scene);
     captureStairSheet(this.scene);
     captureArchSheet(this.scene);
+    captureStatueSheets(this.scene);
     captureHangarCornerSheet(this.scene);
     captureHangarFrontSheet(this.scene);
     captureCrateSheet(this.scene);

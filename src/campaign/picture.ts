@@ -12,6 +12,7 @@ import type { RailMark } from '../types/rail';
 import type { SandbagMark } from '../types/sandbag';
 import type { ShortMark } from '../types/shortFence';
 import type { ArchMark } from '../types/arch';
+import type { StatueMark } from '../types/statue';
 import type { StairMark } from '../types/stair';
 import type { TreeMark } from '../types/tree';
 import type { WaveOrder } from '../wave';
@@ -56,6 +57,11 @@ export type Picture = {
    * Очередь колет, четыре гранаты роняют. Стадии — трещины без дыр.
    */
   arches: readonly ArchMark[];
+  /**
+   * Каменные статуи на газоне. Пустой список — статуй нет.
+   * Очередь колет, четыре гранаты роняют. Трещины без дыр, остаётся 30%.
+   */
+  statues: readonly StatueMark[];
   /**
    * Деревья. Пустой список — деревьев нет.
    * Сухое и живое ставят один лист: пень на месте ствола, крона лежит рядом,
@@ -104,6 +110,7 @@ export function breakableCount(
     | 'rocks'
     | 'stairs'
     | 'arches'
+    | 'statues'
     | 'trees'
     | 'pickets'
   >,
@@ -120,6 +127,7 @@ export function breakableCount(
     picture.rocks.length +
     picture.stairs.length +
     picture.arches.length +
+    picture.statues.length +
     picture.trees.length +
     picketTotal(picture.pickets, field)
   );

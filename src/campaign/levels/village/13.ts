@@ -144,6 +144,7 @@ export const picture: Picture = {
   rocks: [],
   stairs: [],
   arches: [],
+  statues: [],
   trees: [],
   pickets: [],
   drops,

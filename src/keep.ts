@@ -49,6 +49,7 @@ export type Keep = {
   rocks: RockRow[];
   stairs: HpPhase[];
   arches: HpPhase[];
+  statues: HpPhase[];
   trees: TreeRow[];
   barrels: BarrelRow[];
   props: PropRow[];
@@ -125,6 +126,7 @@ export function readKeep(): Keep | null {
       rocks: Array.isArray(data.rocks) ? (data.rocks as RockRow[]) : [],
       stairs: Array.isArray(data.stairs) ? (data.stairs as HpPhase[]) : [],
       arches: Array.isArray(data.arches) ? (data.arches as HpPhase[]) : [],
+      statues: Array.isArray(data.statues) ? (data.statues as HpPhase[]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
       props: Array.isArray(data.props) ? (data.props as PropRow[]) : [],
@@ -172,6 +174,7 @@ function blank(march: March, fresh: boolean): Keep {
     rocks: [],
     stairs: [],
     arches: [],
+    statues: [],
     trees: [],
     barrels: [],
     props: [],
