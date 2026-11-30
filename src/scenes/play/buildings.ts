@@ -13,6 +13,7 @@ export function facadeBands(
   if (kind === 'ruin' || kind === 'gate') return null;
   if (kind === 'manor') return { roof: 0.3, found: 0.84 };
   if (kind === 'hut') return { roof: 0.4, found: 0.82 };
+  if (kind === 'hangar') return { roof: 0.3, found: 0.9 };
   if (kind === 'shed') return { roof: 0.38, found: 0.8 };
   return { roof: 0.4, found: 0.78 };
 }
@@ -46,6 +47,7 @@ export function drawBuilding(
   if (kind === 'cottage') cottage(pix);
   else if (kind === 'manor') manor(pix);
   else if (kind === 'hut') hut(pix);
+  else if (kind === 'hangar') hangarBuilding(pix);
   else if (kind === 'ruin') ruin(pix);
   else if (kind === 'gate') gate(pix);
   else shed(pix);
@@ -429,6 +431,7 @@ type DoorPlan = { x: number; y: number; w: number; h: number; foot: number };
 /** Верх кирпичного цоколя. Порог двери садится сюда, не над ним. */
 function foundation(kind: BuildingKind, h: number): number {
   if (kind === 'manor') return Math.round(h * 0.84);
+  if (kind === 'hangar') return Math.round(h * 0.9);
   if (kind === 'hut') return Math.round(h * 0.82);
   if (kind === 'shed') return Math.round(h * 0.8);
   return Math.round(h * 0.78);
@@ -515,6 +518,17 @@ function doorSpec(
       along: 0.18,
       wantW: Math.round(w * 0.22),
       top: Math.round(h * 0.4) + 2,
+      found: foundation(kind, h),
+    };
+  }
+  if (kind === 'hangar') {
+    const wallX = Math.round(w * 0.06);
+    return {
+      wallX,
+      wallW: w - wallX * 2,
+      along: 0.5,
+      wantW: Math.round(w * 0.38),
+      top: Math.round(h * 0.34) + 2,
       found: foundation(kind, h),
     };
   }
@@ -628,6 +642,91 @@ function stoop(
         1,
         wood ? palette.woodDark : palette.brickDark,
       );
+  }
+}
+
+/**
+ * Военный ангар. Широкий — два проёма и оранжевый скат, узкий — зелёный
+ * скат, ворота и окно.
+ */
+function hangarBuilding(pix: Pix): void {
+  const w = pix.w;
+  const h = pix.h;
+  const roofBot = Math.round(h * 0.34);
+  const found = foundation('hangar', h);
+  const green = w < 140;
+  hangarRoof(pix, roofBot, green);
+  const wallX = Math.round(w * 0.06);
+  const wallW = w - wallX * 2;
+  plaster(
+    pix,
+    wallX,
+    roofBot,
+    wallW,
+    found - roofBot,
+    palette.cream,
+    palette.creamDark,
+    palette.creamLite,
+  );
+  brickCourses(pix, wallX - 1, found, wallW + 2, h - found - 2);
+  const doorW = Math.max(8, Math.round(wallW * 0.34));
+  const doorH = Math.max(10, found - roofBot - 2);
+  const gap = Math.max(2, Math.round(doorW * 0.08));
+  const leaf = Math.floor((doorW - gap) / 2);
+  const doorY = found - doorH;
+  const cx = wallX + Math.floor(wallW / 2);
+  if (w >= 140) {
+    pix.fill(cx - gap / 2 - leaf, doorY, leaf, doorH, palette.steelDark);
+    pix.fill(cx + gap / 2, doorY, leaf, doorH, palette.steelDark);
+    pix.fill(cx - gap / 2 - leaf, doorY, leaf, 2, palette.steelLite);
+    pix.fill(cx + gap / 2, doorY, leaf, 2, palette.steelLite);
+    const win = Math.max(6, Math.round(w * 0.1));
+    windowFrame(pix, wallX + Math.round(wallW * 0.12), roofBot + 4, win, win);
+    windowFrame(
+      pix,
+      wallX + wallW - win - Math.round(wallW * 0.12),
+      roofBot + 4,
+      win,
+      win,
+    );
+  } else {
+    pix.fill(
+      wallX + Math.round(wallW * 0.1),
+      doorY,
+      doorW,
+      doorH,
+      palette.steelDark,
+    );
+    pix.fill(
+      wallX + Math.round(wallW * 0.1),
+      doorY,
+      doorW,
+      2,
+      palette.steelLite,
+    );
+    const win = Math.max(6, Math.round(w * 0.18));
+    windowFrame(pix, wallX + Math.round(wallW * 0.62), roofBot + 6, win, win);
+  }
+}
+
+function hangarRoof(pix: Pix, bot: number, green: boolean): void {
+  const w = pix.w;
+  const topL = 2;
+  const topR = Math.max(5, Math.round(w * 0.045));
+  const band = Math.max(2, Math.round((bot - topL) / 4));
+  const lite = green ? palette.shutter : palette.roofLite;
+  const base = green ? palette.shutterDark : palette.roof;
+  const dark = green ? palette.grassDark : palette.roofDark;
+  for (let x = 2; x < w - 2; x += 1) {
+    const t = x / Math.max(1, w - 1);
+    const top = Math.round(topL + (topR - topL) * t);
+    for (let y = top; y < bot; y += 1) {
+      const stripe = Math.floor((y - top) / band);
+      let color: number = stripe % 2 === 0 ? base : dark;
+      if (hash(x, y) % 9 === 0) color = lite;
+      if ((y - top) % band === 0 || y === top) color = dark;
+      pix.px(x, y, color);
+    }
   }
 }
 

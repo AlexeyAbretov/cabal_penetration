@@ -114,8 +114,8 @@ export function sow(
  * В нижней половине ближних склонов — пятна травы.
  * skyH — строка горизонта на этом листе, не обязательно его низ.
  */
-export function paintMountains(pix: Pix, skyH: number): void {
-  const tall = Math.max(28, Math.min(72, Math.round(skyH * 0.32)));
+export function paintMountains(pix: Pix, skyH: number, scale = 1): void {
+  const tall = Math.max(28, Math.min(88, Math.round(skyH * 0.32 * scale)));
   const step = Math.max(84, Math.min(136, Math.round(pix.w / 7)));
   const near = layPeaks(pix.w, tall, step, 2);
   const far = layPeaks(

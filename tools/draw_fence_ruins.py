@@ -218,6 +218,23 @@ def stone(variant: int) -> Image.Image:
     return im
 
 
+def square(variant: int) -> Image.Image:
+    im = blank(96, 48)
+    # Кладка x 28..69, подошва y 37. Квадратные блоки, три кучи.
+    if variant == 0:
+        piles = [28, 42, 56]
+        rust_first = True
+    else:
+        piles = [28, 41, 55]
+        rust_first = False
+    for left in piles:
+        stone_pile(im, left, 28, 69, rust_first)
+        rust_first = not rust_first
+    rock(im, 66, 37, 4, 3, "grey", x0=28, x1=69)
+    outline(im)
+    return im
+
+
 def short(variant: int) -> Image.Image:
     im = blank(96, 32)
     # Кладка x 20..76, подошва y 25. y — верх кирпича.
@@ -313,6 +330,7 @@ def save_all() -> None:
         "brick": brick_fence,
         "short": short,
         "rust": rust,
+        "square": square,
     }
     for name, writer in writers.items():
         folder = ROOT / name

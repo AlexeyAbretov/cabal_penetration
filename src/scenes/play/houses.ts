@@ -551,7 +551,7 @@ function chipOf(house: House, y: number): DebrisKind {
   const bands = facadeBands(kind);
   const along = (y - (house.root.y - house.h)) / Math.max(1, house.h);
   if (!bands || along > bands.found) return 'brick';
-  if (along < bands.roof) return 'tile';
+  if (along < bands.roof) return kind === 'hangar' ? 'spark' : 'tile';
   return kind === 'manor' ? 'stucco' : 'plaster';
 }
 

@@ -1,5 +1,5 @@
 export type BuildingKind =
-  'cottage' | 'shed' | 'manor' | 'hut' | 'ruin' | 'gate';
+  'cottage' | 'shed' | 'manor' | 'hut' | 'hangar' | 'ruin' | 'gate';
 
 export type HouseMark = {
   kind: BuildingKind;
