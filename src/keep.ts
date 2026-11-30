@@ -20,6 +20,7 @@ export type TreeRow = { hp: number; whole: boolean; pile: boolean };
 export type BarrelRow = { hp: number; whole: boolean };
 export type PropRow = { hp: number; alive: boolean };
 export type GoneRow = { hp: number; gone: boolean };
+export type RuinBlock = { hp: number; row: number };
 export type RailRow = { hp: number; alive: boolean };
 export type DropRow = { kind: DropKind; rx: number; ry: number };
 
@@ -50,6 +51,7 @@ export type Keep = {
   stairs: HpPhase[];
   arches: HpPhase[];
   statues: HpPhase[];
+  ruins: RuinBlock[][];
   trees: TreeRow[];
   barrels: BarrelRow[];
   props: PropRow[];
@@ -127,6 +129,7 @@ export function readKeep(): Keep | null {
       stairs: Array.isArray(data.stairs) ? (data.stairs as HpPhase[]) : [],
       arches: Array.isArray(data.arches) ? (data.arches as HpPhase[]) : [],
       statues: Array.isArray(data.statues) ? (data.statues as HpPhase[]) : [],
+      ruins: Array.isArray(data.ruins) ? (data.ruins as RuinBlock[][]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
       props: Array.isArray(data.props) ? (data.props as PropRow[]) : [],
@@ -175,6 +178,7 @@ function blank(march: March, fresh: boolean): Keep {
     stairs: [],
     arches: [],
     statues: [],
+    ruins: [],
     trees: [],
     barrels: [],
     props: [],

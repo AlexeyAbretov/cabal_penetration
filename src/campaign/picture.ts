@@ -12,6 +12,7 @@ import type { RailMark } from '../types/rail';
 import type { SandbagMark } from '../types/sandbag';
 import type { ShortMark } from '../types/shortFence';
 import type { ArchMark } from '../types/arch';
+import type { RuinMark } from '../types/ruins';
 import type { StatueMark } from '../types/statue';
 import type { StairMark } from '../types/stair';
 import type { TreeMark } from '../types/tree';
@@ -62,6 +63,15 @@ export type Picture = {
    * Очередь колет, четыре гранаты роняют. Трещины без дыр, остаётся 30%.
    */
   statues: readonly StatueMark[];
+  /**
+   * Стена из средних квадратов одного фасада, без швов.
+   * Пустой список — руин нет.
+   * Блок ломается сам и разлетается кусками с пылью.
+   * Верхние без опоры падают на нижний.
+   * Пустой столбец оставляет кучу на подошве. Пулю она не держит.
+   * Бонус не роняет и в числе объектов списка не считается.
+   */
+  ruins: readonly RuinMark[];
   /**
    * Деревья. Пустой список — деревьев нет.
    * Сухое и живое ставят один лист: пень на месте ствола, крона лежит рядом,

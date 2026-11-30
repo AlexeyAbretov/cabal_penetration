@@ -64,6 +64,7 @@ import { Props } from './play/props';
 import { plainAt } from './play/seat';
 import { Pickets } from './play/pickets';
 import { Rocks } from './play/rocks';
+import { Ruins } from './play/ruins';
 import { Arches } from './play/arches';
 import { Statues } from './play/statues';
 import { Stairs } from './play/stairs';
@@ -93,6 +94,8 @@ import { FrontWall } from './play/wall';
  * удара. На четвёртой он трясётся и уходит в землю, пыль стоит у цоколя лома,
  * лом остаётся. Обрушение от игрока берёт бонус из списка картинки. Пустая
  * полоска дом не трогает и бонус не даёт.
+ * Руины — стена из средних квадратов. Очередь колет блок, разрыв его снимает.
+ * Верхние без опоры падают на нижний в том же столбце. Бонус не роняют.
  * Печь колет очередь и четыре гранаты, как дом: кирпич с места удара, тряска,
  * уход в землю, пыль у подошвы, лом остаётся. Прямой низ закрывает газон.
  * Камень колет очередь, граната разбивает сразу. Крошка с места удара. Куча
@@ -123,6 +126,7 @@ export class Play extends Phaser.Scene {
   private houses!: Houses;
   private kilns!: Kilns;
   private rocks!: Rocks;
+  private ruins!: Ruins;
   private stairs!: Stairs;
   private arches!: Arches;
   private statues!: Statues;
@@ -380,6 +384,14 @@ export class Play extends Phaser.Scene {
       this.debris,
       scatter,
     );
+    this.ruins = new Ruins(
+      this,
+      this.picture.ruins,
+      this.stage.field,
+      earth,
+      this.debris,
+      (score) => this.hud.addScore(score),
+    );
     this.stairs = new Stairs(
       this,
       this.picture.stairs,
@@ -425,6 +437,7 @@ export class Play extends Phaser.Scene {
       this.houses.blast(x, y);
       this.kilns.blast(x, y);
       this.rocks.blast(x, y);
+      this.ruins.blast(x, y);
       this.stairs.blast(x, y);
       this.arches.blast(x, y);
       this.statues.blast(x, y);
@@ -644,6 +657,7 @@ export class Play extends Phaser.Scene {
     this.houses.step(step);
     this.kilns.step(step);
     this.rocks.step(step);
+    this.ruins.step(step);
     this.stairs.step(step);
     this.arches.step(step);
     this.statues.step(step);
@@ -720,6 +734,7 @@ export class Play extends Phaser.Scene {
     this.houses.place(this.view);
     this.kilns.place(this.view);
     this.rocks.place(this.view);
+    this.ruins.place(this.view);
     this.stairs.place(this.view);
     this.arches.place(this.view);
     this.statues.place(this.view);
@@ -834,6 +849,7 @@ export class Play extends Phaser.Scene {
     this.houses.hit(box, shot.damage);
     this.kilns.hit(box, shot.damage);
     this.rocks.hit(box, shot.damage);
+    this.ruins.hit(box, shot.damage);
     this.stairs.hit(box, shot.damage);
     this.arches.hit(box, shot.damage);
     this.statues.hit(box, shot.damage);
@@ -1154,6 +1170,7 @@ export class Play extends Phaser.Scene {
       ...this.trees.shields(),
       ...this.barrels.shields(),
       ...this.rocks.shields(),
+      ...this.ruins.shields(),
       ...this.stairs.shields(),
       ...this.arches.shields(),
       ...this.statues.shields(),
@@ -1201,6 +1218,7 @@ export class Play extends Phaser.Scene {
     this.stairs.draw();
     this.arches.draw();
     this.statues.draw();
+    this.ruins.draw();
   }
 
   /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
@@ -1304,6 +1322,7 @@ export class Play extends Phaser.Scene {
     this.houses.recall(kept.houses);
     this.kilns.recall(kept.kilns);
     this.rocks.recall(kept.rocks);
+    this.ruins.recall(kept.ruins ?? []);
     this.stairs.recall(kept.stairs ?? []);
     this.arches.recall(kept.arches ?? []);
     this.statues.recall(kept.statues ?? []);
@@ -1387,6 +1406,7 @@ export class Play extends Phaser.Scene {
       houses: this.houses.note(),
       kilns: this.kilns.note(),
       rocks: this.rocks.note(),
+      ruins: this.ruins.note(),
       stairs: this.stairs.note(),
       arches: this.arches.note(),
       statues: this.statues.note(),
