@@ -1,4 +1,5 @@
-import { house, palette } from '../../constants';
+import { house, palette, stair } from '../../constants';
+import { drawFacadeRemains, remainsHeight } from './buildings';
 import { hash, inkOutline, Pix } from './pix';
 import { stampStairSheet } from './stairSheet';
 
@@ -118,6 +119,14 @@ export function paintStairScrap(w: number, h: number): Pix {
 
 export function scrapHeight(facade: number): number {
   return Math.max(10, Math.round(facade * house.scrap));
+}
+
+export function stairRemainsHeight(facade: number): number {
+  return remainsHeight(facade, stair.remains);
+}
+
+export function drawStairRemains(src: Pix): Pix {
+  return drawFacadeRemains(src, stair.remains);
 }
 
 /** Трещины гуще к третьей стадии. Бока — открытый борт и стена. Без дыр. */

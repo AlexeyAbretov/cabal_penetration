@@ -1,4 +1,5 @@
-import { house, palette } from '../../constants';
+import { arch, house, palette } from '../../constants';
+import { drawFacadeRemains, remainsHeight } from './buildings';
 import { hash, inkOutline, Pix } from './pix';
 import { stampArchSheet } from './archSheet';
 
@@ -118,6 +119,14 @@ export function paintArchScrap(w: number, h: number): Pix {
 
 export function archScrapHeight(facade: number): number {
   return Math.max(10, Math.round(facade * house.scrap));
+}
+
+export function archRemainsHeight(facade: number): number {
+  return remainsHeight(facade, arch.remains);
+}
+
+export function drawArchRemains(src: Pix): Pix {
+  return drawFacadeRemains(src, arch.remains);
 }
 
 /**

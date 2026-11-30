@@ -16,8 +16,7 @@ import { buildingBox } from './buildings';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
 import { Pix } from './pix';
-import { RuinFire } from './ruinFire';
-import { archScrapHeight, paintArchFrame, paintArchScrap } from './archDraw';
+import { archRemainsHeight, drawArchRemains, paintArchFrame } from './archDraw';
 
 type Phase = 'up' | 'collapse' | 'scrap' | 'down';
 
@@ -66,7 +65,7 @@ const dustTones = [
 
 /**
  * Арка на поле. Очередь колет, четыре гранаты роняют, как дом.
- * Стадии повреждения — трещины без дыр. Обрушение — куча щебня.
+ * Стадии повреждения — трещины без дыр. Обрушение — низкий остов, без огня.
  * Бонус берётся из списка картинки. Пустая полоска арку не роняет.
  */
 export class Arches {
@@ -76,7 +75,6 @@ export class Arches {
   private readonly scene: Phaser.Scene;
   private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly dustGfx: Phaser.GameObjects.Graphics;
-  private readonly fire: RuinFire;
   private readonly debris: Debris;
   private readonly at: GroundAt;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
@@ -95,7 +93,6 @@ export class Arches {
     this.onBreak = onBreak;
     this.seatGfx = scene.add.graphics().setDepth(1.05);
     this.dustGfx = scene.add.graphics().setDepth(1.14);
-    this.fire = new RuinFire(scene, 1.12);
     const maxHp = archStats.blasts * grenade.propHits;
     this.flights = marks.map((mark, index) => {
       const key = ensureCanvas(scene, `arch-${index}`);
@@ -204,7 +201,6 @@ export class Arches {
       if (flight.phase === 'scrap') {
         flight.image.setVisible(false);
         flight.scrap.setVisible(true);
-        this.ignite(flight);
       }
       if (flight.phase === 'up') {
         flight.image.x = 0;
@@ -224,7 +220,6 @@ export class Arches {
       if (flight.phase === 'collapse') this.advance(flight, delta);
     }
     this.tickDust(delta);
-    this.fire.step(delta);
   }
 
   hit(box: HitBox, amount: number): void {
@@ -287,7 +282,6 @@ export class Arches {
         alpha,
       );
     }
-    this.fire.draw();
   }
 
   private paintSeats(view: FrameLayout): void {
@@ -366,7 +360,7 @@ export class Arches {
     flight.image.y = 0;
     this.paintStanding(flight);
     this.paintScrap(flight);
-    flight.scrap.setVisible(true);
+    flight.scrap.setVisible(false);
     const field = this.view?.field;
     const x = flight.root.x;
     const y = flight.root.y - flight.h * 0.45;
@@ -401,24 +395,15 @@ export class Arches {
     flight.image.setVisible(false);
     flight.image.x = 0;
     flight.image.y = 0;
+    this.paintScrap(flight);
     flight.scrap.setVisible(true);
-    this.ignite(flight);
     this.refreshSeats();
-  }
-
-  private ignite(flight: Flight): void {
-    const pile = archScrapHeight(flight.h);
-    this.fire.light(
-      flight.id,
-      flight.root.x,
-      flight.root.y - pile * 0.5,
-      Math.max(14, flight.w * 0.4),
-    );
   }
 
   private sink(flight: Flight): void {
     if (!flight.art) return;
-    const drop = Math.round(easeIn(Math.min(1, flight.collapse)) * flight.h);
+    const maxDrop = Math.round(flight.h * (1 - arch.remains));
+    const drop = Math.round(easeIn(Math.min(1, flight.collapse)) * maxDrop);
     blit(this.scene, flight.key, sinkArt(flight.art, drop));
     flight.image.setTexture(flight.key);
     flight.image.setDisplaySize(flight.w, flight.h);
@@ -436,10 +421,14 @@ export class Arches {
   }
 
   private paintScrap(flight: Flight): void {
-    const h = archScrapHeight(flight.h);
-    blit(this.scene, flight.scrapKey, paintArchScrap(flight.w, h));
+    const art = flight.art
+      ? drawArchRemains(flight.art)
+      : drawArchRemains(
+          paintArchFrame(flight.w, flight.h, archStats.blasts - 1),
+        );
+    blit(this.scene, flight.scrapKey, art);
     flight.scrap.setTexture(flight.scrapKey);
-    flight.scrap.setDisplaySize(flight.w, h);
+    flight.scrap.setDisplaySize(flight.w, archRemainsHeight(flight.h));
   }
 
   private spawnDust(flight: Flight): void {

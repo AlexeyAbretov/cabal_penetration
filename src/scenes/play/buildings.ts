@@ -140,16 +140,20 @@ export function isHangarKind(kind: BuildingKind): boolean {
   return kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner';
 }
 
+export function remainsHeight(facade: number, share: number): number {
+  return Math.max(8, Math.round(facade * share));
+}
+
 export function hangarScrapHeight(facade: number): number {
-  return Math.max(8, Math.round(facade * hangar.remains));
+  return remainsHeight(facade, hangar.remains);
 }
 
 /**
- * Нижняя доля сорванного фасада: рваный верх, обугленные пятна. Не кирпичный
- * лом.
+ * Нижняя доля сорванного фасада: рваный верх. Не кирпичная куча дома.
+ * char — обугленные пятна, только у ангара.
  */
-export function drawHangarRemains(src: Pix): Pix {
-  const h = hangarScrapHeight(src.h);
+export function drawFacadeRemains(src: Pix, share: number, char = false): Pix {
+  const h = remainsHeight(src.h, share);
   const y0 = src.h - h;
   const out = new Pix(src.w, h);
   const row = src.w * 4;
@@ -158,9 +162,17 @@ export function drawHangarRemains(src: Pix): Pix {
     out.data.set(src.data.subarray(from, from + row), y * row);
   }
   raggedHangarTop(out);
-  charHangarRemains(out);
+  if (char) charHangarRemains(out);
   inkOutline(out, palette.line);
   return out;
+}
+
+/**
+ * Нижняя доля сорванного фасада: рваный верх, обугленные пятна. Не кирпичный
+ * лом.
+ */
+export function drawHangarRemains(src: Pix): Pix {
+  return drawFacadeRemains(src, hangar.remains, true);
 }
 
 /** Запасной остов, если листа ещё нет. */
