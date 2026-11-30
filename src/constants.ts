@@ -369,13 +369,19 @@ export const tenk = {
 
 /**
  * Куст и ящик. Несколько стадий, потом дроп.
- * Куст рисуется пикселями, ящик — цветным ящиком. Хитбокс со стадией не
+ * Куст — пиксели, ящик — лист или запасной ящик, руина остаётся. Хитбокс со
  * сжимается.
  * Очки за объект выше зелёного.
  */
 export const scenery = {
   bush: { hp: 4, stages: 3, width: 64, height: 52, score: 500 },
   crate: { hp: 6, stages: 3, width: 48, height: 40, score: 1000 },
+} as const;
+
+/** Военный ящик: целый кадр и ролик разрушения в crates/military. */
+export const crateMilitary = {
+  frames: 9,
+  frameRate: 12,
 } as const;
 
 /**
@@ -512,6 +518,11 @@ export const house = {
   scrap: 0.34,
   plinth: 0.42,
   collapseMs: 2000,
+} as const;
+
+/** Ангар на поле: после обрушения остаётся доля остова, не кирпичный лом. */
+export const hangar = {
+  remains: 0.15,
 } as const;
 
 /** Каменная лестница: те же гранаты, что у дома. Стадии — без дыр. */

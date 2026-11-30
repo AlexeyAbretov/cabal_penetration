@@ -8,7 +8,11 @@ import {
   type March,
 } from '../campaign/march';
 import { clearKeep, readKeep, storeFresh, storeKeep, type Keep } from '../keep';
-import { route } from '../campaign/route';
+import {
+  readLevelSearch,
+  writeLevelSearch,
+  type LevelSlot,
+} from '../levelSearch';
 import { difficultyById } from '../difficulty';
 import { bonusList, breakableCount, type Picture } from '../campaign/picture';
 import {
@@ -40,6 +44,7 @@ import {
   registerSandbagAnim,
   registerShortFenceAnim,
 } from '../fenceSheet';
+import { registerCrateMilitaryAnim } from './play/crateSheet';
 import { Aim } from './play/aim';
 import { resolveAimStyle } from './play/aim-style';
 import { Barrels } from './play/barrels';
@@ -169,8 +174,13 @@ export class Play extends Phaser.Scene {
   /** Объекты боя уже есть, запись можно снять. */
   private seated = false;
   private keepTimer = 0;
+  /** Последняя строка search: смена ?picture= без перезагрузки. */
+  private levelSearch = '';
   private readonly hidePage = (): void => {
     this.writeKeep();
+  };
+  private readonly onPopLevelSearch = (): void => {
+    this.applyLevelSearch();
   };
 
   constructor() {
@@ -179,13 +189,28 @@ export class Play extends Phaser.Scene {
 
   init(data?: object): void {
     const handoff = isMarch(data);
-    const kept = handoff ? null : readKeep();
-    this.kept = kept && !kept.fresh ? kept : null;
+    let kept = handoff ? null : readKeep();
     this.march = handoff
       ? marchFrom(data)
       : kept
         ? kept.march
         : marchFrom(data);
+    const urlSlot = readLevelSearch();
+    if (urlSlot) {
+      const moved =
+        this.march.level !== urlSlot.level ||
+        this.march.picture !== urlSlot.picture;
+      if (moved) {
+        this.march = {
+          ...this.march,
+          level: urlSlot.level,
+          picture: urlSlot.picture,
+        };
+        if (!handoff) kept = null;
+      }
+    }
+    if (handoff) writeLevelSearch(this.march.level, this.march.picture);
+    this.kept = kept && !kept.fresh ? kept : null;
     const runtime = gameRuntime();
     if (runtime.skipDifficultyMenu && !difficultyById(this.march.difficulty)) {
       this.march = { ...this.march, difficulty: runtime.defaultDifficulty };
@@ -239,12 +264,6 @@ export class Play extends Phaser.Scene {
     this.aim = new Aim(this);
     this.soldier = new Soldier(this);
     this.hud = new Hud(this, this.stage.hud);
-    const level = route[this.march.level];
-    this.hud.setPictures(
-      level?.pictures.map((row) => row.id) ?? [this.picture.id],
-      this.march.picture,
-      (index) => this.jumpPicture(index),
-    );
     this.hud.setPauseMenu(
       {
         resume: () => {
@@ -279,8 +298,17 @@ export class Play extends Phaser.Scene {
       this.hud.addScore(score);
       this.drops.spawn(this.bag.take(), rx, ry);
     };
-    this.props = new Props(this, this.picture.props, this.sparks, scatter);
     const earth = this.picture.ground?.at ?? plainAt;
+    if (this.picture.props.some((mark) => mark.kind === 'crate'))
+      registerCrateMilitaryAnim(this);
+    this.props = new Props(
+      this,
+      this.picture.props,
+      earth,
+      this.sparks,
+      this.debris,
+      scatter,
+    );
     if (this.picture.shorts.length > 0) registerShortFenceAnim(this);
     this.shorts = new ShortFences(
       this,
@@ -418,6 +446,8 @@ export class Play extends Phaser.Scene {
     this.bindWindow();
     void this.attachSoldierSheet();
     this.seated = true;
+    this.levelSearch = window.location.search;
+    writeLevelSearch(this.march.level, this.march.picture);
     this.writeKeep();
   }
 
@@ -468,6 +498,11 @@ export class Play extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     this.controls.setChrome(this.touchChrome());
+    const search = window.location.search;
+    if (search !== this.levelSearch) {
+      this.levelSearch = search;
+      this.applyLevelSearch();
+    }
     if (this.handoff) {
       const next = this.handoff;
       this.handoff = null;
@@ -606,13 +641,21 @@ export class Play extends Phaser.Scene {
     this.settleDeath();
   }
 
-  /**
-   * Смена картинки из рамки. Счёт, жизни и гранаты остаются, ствол сгорает
-   * вместе со сценой.
-   */
-  private jumpPicture(index: number): void {
+  /** ?picture= в адресе. Счёт, жизни и гранаты остаются, ствол сгорает. */
+  private applyLevelSearch(): void {
+    const slot = readLevelSearch();
+    if (!slot) return;
+    this.jumpToSlot(slot);
+  }
+
+  private jumpToSlot(slot: LevelSlot): void {
     if (
-      index === this.march.picture ||
+      slot.level === this.march.level &&
+      slot.picture === this.march.picture
+    ) {
+      return;
+    }
+    if (
       this.handoff ||
       this.cleared ||
       this.clearWait > 0 ||
@@ -622,11 +665,15 @@ export class Play extends Phaser.Scene {
     ) {
       return;
     }
-    const level = route[this.march.level];
-    if (!level || index < 0 || index >= level.pictures.length) return;
+    try {
+      marchPicture({ ...this.march, level: slot.level, picture: slot.picture });
+    } catch {
+      return;
+    }
     this.handoff = {
       ...this.march,
-      picture: index,
+      level: slot.level,
+      picture: slot.picture,
       lives: this.hud.livesLeft,
       score: this.hud.points,
       grenades: this.grenades.count(),
@@ -1186,6 +1233,7 @@ export class Play extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.pauseOnBlur, this);
     window.addEventListener('pagehide', this.hidePage);
     window.addEventListener('beforeunload', this.hidePage);
+    window.addEventListener('popstate', this.onPopLevelSearch);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.dropWindow, this);
     this.windowBound = true;
     if (document.hidden || !document.hasFocus()) this.pauseOnBlur();
@@ -1196,6 +1244,7 @@ export class Play extends Phaser.Scene {
     this.windowBound = false;
     window.removeEventListener('pagehide', this.hidePage);
     window.removeEventListener('beforeunload', this.hidePage);
+    window.removeEventListener('popstate', this.onPopLevelSearch);
     this.game.events.off(Phaser.Core.Events.BLUR, this.pauseOnBlur, this);
     this.game.events.off(Phaser.Core.Events.HIDDEN, this.pauseOnBlur, this);
     this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);

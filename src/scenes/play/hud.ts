@@ -24,8 +24,6 @@ type HudFigures = {
   grenades: HTMLSpanElement;
 };
 
-type PicturePick = (index: number) => void;
-
 type PauseMenu = {
   /** Снять паузу. */
   resume: () => void;
@@ -79,8 +77,6 @@ export class Hud {
   private readonly deathLabel: Phaser.GameObjects.Text;
   private readonly edge: Phaser.GameObjects.Graphics;
   private readonly versionText: Phaser.GameObjects.Text;
-  private pictureButtons: HTMLButtonElement[] = [];
-  private onPicture: PicturePick | null = null;
   private pauseActions: PauseMenu | null = null;
   private difficultyPick: ((id: string) => void) | null = null;
   private readonly pauseMenu: HTMLDivElement;
@@ -214,33 +210,6 @@ export class Hud {
 
   get points(): number {
     return this.score;
-  }
-
-  /**
-   * Подписи картинок справа в рамке. Щелчок зовёт pick.
-   * Текущая подчёркнута. Кнопка не забирает фокус, пробел её не жмёт.
-   */
-  setPictures(
-    ids: readonly string[],
-    current: number,
-    pick: PicturePick,
-  ): void {
-    this.onPicture = pick;
-    for (const button of this.pictureButtons) button.remove();
-    this.pictureButtons = ids.map((id, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className =
-        index === current ? 'hud-picture is-current' : 'hud-picture';
-      button.textContent = id;
-      button.addEventListener('mousedown', (event) => event.preventDefault());
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        this.onPicture?.(index);
-      });
-      this.figures.root.append(button);
-      return button;
-    });
   }
 
   /** Кнопки на завесе паузы. На экране смерти их нет. */
@@ -462,7 +431,6 @@ export class Hud {
       scaleY,
       fontPx,
     );
-    this.placePictures(scaleX, scaleY, fontPx);
     if (this.pauseMenu.classList.contains('is-open')) {
       this.placeOverlay(this.pauseMenu, this.pauseTitle, this.pauseButtons);
     }
@@ -568,24 +536,6 @@ export class Hud {
     this.helpClose.style.fontSize = `${Math.round(cross * 0.72)}px`;
   }
 
-  /** Справа в рамке, от правого края. Текущая картинка уже помечена классом. */
-  private placePictures(scaleX: number, scaleY: number, fontPx: number): void {
-    const band = this.band;
-    if (!band || this.pictureButtons.length === 0) return;
-    const canvas = this.scene.game.canvas;
-    const mid = band.y + band.height / 2;
-    let cursor = canvas.offsetLeft + (band.x + band.width - 12) * scaleX;
-    const gap = 6 * scaleX;
-    for (let i = this.pictureButtons.length - 1; i >= 0; i -= 1) {
-      const button = this.pictureButtons[i]!;
-      button.style.fontSize = `${fontPx}px`;
-      cursor -= button.offsetWidth;
-      button.style.left = `${cursor}px`;
-      button.style.top = `${canvas.offsetTop + mid * scaleY}px`;
-      cursor -= gap;
-    }
-  }
-
   private placeFigure(
     el: HTMLSpanElement,
     text: Phaser.GameObjects.Text,
@@ -641,7 +591,7 @@ export class Hud {
     }
   }
 
-  /** Справа в рамке, левее кнопок картинок. Кадр дропа своими пикселями. */
+  /** Справа в рамке. Кадр дропа своими пикселями. */
   private placeWeapon(): void {
     const band = this.band;
     const show =
@@ -651,9 +601,7 @@ export class Hud {
     const key = this.weapon === 'rapid' ? rapidDrop.key : spreadDrop.key;
     if (this.weaponIcon.texture.key !== key) this.weaponIcon.setTexture(key);
     const mid = band.y + Math.round(band.height / 2);
-    const reserve = this.pictureButtons.length > 1 ? 150 : 0;
-    const right = this.frameWidth - 16 - reserve;
-    this.weaponIcon.setPosition(right, mid);
+    this.weaponIcon.setPosition(this.frameWidth - 16, mid);
   }
 
   private paintGrenades(): void {

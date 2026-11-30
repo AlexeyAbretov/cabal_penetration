@@ -1,5 +1,21 @@
 export type BuildingKind =
-  'cottage' | 'shed' | 'manor' | 'hut' | 'hangar' | 'ruin' | 'gate';
+  | 'cottage'
+  | 'shed'
+  | 'manor'
+  | 'hut'
+  | 'hangar'
+  /**
+   * Левый ангар торцом, лист `hangar-front.png`.
+   * `w`/`h` — пиксели на поле, без ужатия по глубине.
+   */
+  | 'hangarFront'
+  /**
+   * Правый угловой ангар, лист `hangar-corner.png`.
+   * `w`/`h` — пиксели на поле, без ужатия по глубине.
+   */
+  | 'hangarCorner'
+  | 'ruin'
+  | 'gate';
 
 export type HouseMark = {
   kind: BuildingKind;

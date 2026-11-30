@@ -13,7 +13,7 @@ import {
 } from './earth';
 
 /**
- * Земля 1-3. Песчаный газон, серый асфальт с белой линией.
+ * Земля 1-3. Песок у дороги, за забором — бетон, серый асфальт с полосой.
  * У ворот авиабазы: сетка, табличка KEEP OUT, вышка, постройки за оградой.
  * Горы ближе, чем на 1-2. Врагов на этом слое нет.
  */
@@ -97,13 +97,24 @@ function gateEdges(
   return { left: mid - half, right: mid + half };
 }
 
+/** Песок с редкой травой, как у оригинала на 1-3. */
 function sandyGrassTone(x: number, y: number): number {
   const n = hash(x, y);
-  if (n % 53 === 0) return palette.grassLite;
-  if (n % 47 === 0) return palette.grass;
-  if (n % 31 === 0) return palette.dirtLite;
-  if (n % 29 === 0) return palette.grassDeep;
-  return n % 5 === 0 ? palette.dirt : palette.field;
+  if (n % 83 === 0) return palette.grassLite;
+  if (n % 97 === 0) return palette.grass;
+  if (n % 31 === 0) return palette.pebble;
+  if (n % 23 === 0) return palette.dirtDark;
+  if (n % 17 === 0) return palette.dirtLite;
+  return n % 9 === 0 ? palette.dirt : palette.dirtLite;
+}
+
+/** Бетон площадки за сеткой, до кромки забора. */
+function concreteTone(x: number, y: number): number {
+  const n = hash(x, y);
+  if (n % 29 === 0) return palette.pebble;
+  if (n % 19 === 0) return palette.wallLite;
+  if (n % 13 === 0) return palette.mortar;
+  return n % 7 === 0 ? palette.cream : palette.creamLite;
 }
 
 function asphaltTone(
@@ -133,18 +144,63 @@ function scatterGrass(
   h: number,
   fit: number,
 ): void {
-  const step = Math.max(9, Math.round(12 * fit));
+  const step = Math.max(14, Math.round(18 * fit));
   for (let y = step; y < h - 2; y += step) {
     for (let x = 4; x < w; x += step) {
       const jx = x + (hash(x, y) % 7) - 3;
       const jy = y + (hash(y, x) % 5) - 2;
       if (jx < 1 || jy < 1 || jx >= w - 1 || jy >= h) continue;
       if (road[jy * w + jx]) continue;
-      if (hash(jx, jy) % 4 === 0) continue;
-      pix.px(jx, jy, palette.grass);
-      if (hash(jx, jy) % 3 === 0) pix.px(jx + 1, jy, palette.grassLite);
+      if (hash(jx, jy) % 3 !== 0) continue;
+      pix.px(jx, jy, palette.grassLite);
+      if (hash(jx + 1, jy) % 2 === 0) pix.px(jx + 1, jy, palette.grass);
     }
   }
+}
+
+type FenceBand = {
+  x0: number;
+  x1: number;
+  sole: number;
+  top: number;
+  mid: number;
+  gapW: number;
+  horizon: number;
+};
+
+function airbaseFenceBand(w: number, h: number): FenceBand {
+  const field = { x: 0, y: 0, width: w, height: h };
+  const horizon = Math.max(4, Math.round(h * 0.06));
+  const gateY = Math.round(belowHorizon(0.11, field));
+  const sole = Math.max(gateY, horizon + 8);
+  const fenceH = Math.max(8, Math.round(h * 0.055));
+  const top = sole - fenceH;
+  const mid = Math.round(w * 0.5);
+  const gapW = Math.max(18, Math.round(w * 0.11));
+  return {
+    x0: Math.round(w * 0.12),
+    x1: Math.round(w * 0.88),
+    sole,
+    top,
+    mid,
+    gapW,
+    horizon,
+  };
+}
+
+function airbaseBehindFence(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): boolean {
+  const band = airbaseFenceBand(w, h);
+  return y >= 0 && y < band.sole && x >= band.x0 && x < band.x1;
+}
+
+function toneOffRoad(tx: number, gy: number, w: number, h: number): number {
+  if (airbaseBehindFence(tx, gy, w, h)) return concreteTone(tx, gy);
+  return sandyGrassTone(tx, gy);
 }
 
 let doorYards: YardSpec[] = [];
@@ -174,19 +230,25 @@ function groundAt(
     const tx = xi - track.x;
     const edges = gateEdges(gy, track.width, field.height, true);
     const onRoad = tx >= edges.left && tx <= edges.right;
+    const apron = airbaseBehindFence(tx, gy, track.width, field.height);
     return {
-      tone: onRoad ? asphaltTone(tx, gy, edges) : sandyGrassTone(tx, gy),
-      dirt: onRoad,
+      tone: onRoad
+        ? asphaltTone(tx, gy, edges)
+        : toneOffRoad(tx, gy, track.width, field.height),
+      dirt: onRoad || apron,
     };
   }
   const gy = yi - field.y;
   const tx = xi - field.x;
-  if (gy < 0) return { tone: palette.grass, dirt: false };
+  if (gy < 0) return { tone: palette.dirtLite, dirt: false };
   const edges = gateEdges(gy, field.width, field.height);
   const onRoad = tx >= edges.left && tx <= edges.right;
+  const apron = airbaseBehindFence(tx, gy, field.width, field.height);
   return {
-    tone: onRoad ? asphaltTone(tx, gy, edges) : sandyGrassTone(tx, gy),
-    dirt: onRoad,
+    tone: onRoad
+      ? asphaltTone(tx, gy, edges)
+      : toneOffRoad(tx, gy, field.width, field.height),
+    dirt: onRoad || apron,
   };
 }
 
@@ -194,20 +256,27 @@ function groundAt(
  * Ворота KEEP OUT, сетчатый забор, вышка и ангары за оградой.
  * Центр дороги остаётся проходом к воротам.
  */
+function paintAirbaseApron(pix: Pix, w: number, h: number): void {
+  const band = airbaseFenceBand(w, h);
+  for (let y = 0; y < band.sole; y += 1) {
+    const edges = gateEdges(y, w, h);
+    for (let x = band.x0; x < band.x1; x += 1) {
+      const onRoad = x >= edges.left && x <= edges.right;
+      pix.px(x, y, onRoad ? asphaltTone(x, y, edges) : concreteTone(x, y));
+    }
+  }
+}
+
 function paintAirbaseGate(pix: Pix, w: number, h: number): void {
-  const horizon = Math.max(4, Math.round(h * 0.06));
-  const gateY = Math.round(
-    belowHorizon(0.11, { x: 0, y: 0, width: w, height: h }),
-  );
-  const sole = Math.max(gateY, horizon + 8);
-  const mid = Math.round(w * 0.5);
-  const fenceH = Math.max(8, Math.round(h * 0.055));
-  chainFence(pix, Math.round(w * 0.12), Math.round(w * 0.88), sole, fenceH);
-  keepOutGate(pix, mid, sole, fenceH);
-  tower(pix, Math.round(w * 0.42), sole);
-  farHangar(pix, Math.round(w * 0.24), sole, 54, 22, false);
-  farHangar(pix, Math.round(w * 0.72), sole, 38, 18, true);
-  bunker(pix, Math.round(w * 0.58), sole);
+  const band = airbaseFenceBand(w, h);
+  const fenceH = band.sole - band.top;
+  paintAirbaseApron(pix, w, h);
+  chainFence(pix, band.x0, band.x1, band.sole, fenceH);
+  keepOutGate(pix, band.mid, band.sole, fenceH);
+  tower(pix, Math.round(w * 0.42), band.sole);
+  farHangar(pix, Math.round(w * 0.24), band.sole, 54, 22, false);
+  farHangar(pix, Math.round(w * 0.72), band.sole, 38, 18, true);
+  bunker(pix, Math.round(w * 0.58), band.sole);
 }
 
 function chainFence(

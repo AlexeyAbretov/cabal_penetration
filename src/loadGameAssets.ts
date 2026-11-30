@@ -20,6 +20,9 @@ import { touchGrenade } from './scenes/play/touch';
 import { treeBrokenAsset, treeWoodAsset } from './scenes/play/treeWood';
 import { stairIntactAsset } from './scenes/play/stairSheet';
 import { archIntactAsset } from './scenes/play/archSheet';
+import { hangarCornerIntactAsset } from './scenes/play/hangarCornerSheet';
+import { hangarFrontIntactAsset } from './scenes/play/hangarFrontSheet';
+import { loadCrateMilitary } from './scenes/play/crateSheet';
 import { menuSplash } from './menuSplash';
 import { Aim } from './scenes/play/aim';
 import type { FenceKind } from './types/fence';
@@ -51,6 +54,20 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     scene.load.image(stairIntactAsset.key, stairIntactAsset.url);
   if (routePictures((pic) => pic.arches.length > 0))
     scene.load.image(archIntactAsset.key, archIntactAsset.url);
+  if (
+    routePictures((pic) =>
+      pic.houses.some((house) => house.kind === 'hangarCorner'),
+    )
+  )
+    scene.load.image(hangarCornerIntactAsset.key, hangarCornerIntactAsset.url);
+  if (
+    routePictures((pic) =>
+      pic.houses.some((house) => house.kind === 'hangarFront'),
+    )
+  )
+    scene.load.image(hangarFrontIntactAsset.key, hangarFrontIntactAsset.url);
+  if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'crate')))
+    loadCrateMilitary(scene);
   scene.load.image(hudIcons.heart, hudIcons.heartUrl);
   scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
   scene.load.image(touchGrenade.key, touchGrenade.url);

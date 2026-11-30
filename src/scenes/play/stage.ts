@@ -6,6 +6,9 @@ import type { RailLayout } from '../../types/rail';
 import { blit, ensureCanvas } from './blit';
 import { cropOpaque, type Pix } from './pix';
 import { captureArchSheet } from './archSheet';
+import { captureHangarCornerSheet } from './hangarCornerSheet';
+import { captureHangarFrontSheet } from './hangarFrontSheet';
+import { captureCrateSheet } from './crateSheet';
 import { captureStairSheet } from './stairSheet';
 import { captureTreeWood } from './treeWood';
 
@@ -77,6 +80,9 @@ export class Stage {
     captureTreeWood(this.scene);
     captureStairSheet(this.scene);
     captureArchSheet(this.scene);
+    captureHangarCornerSheet(this.scene);
+    captureHangarFrontSheet(this.scene);
+    captureCrateSheet(this.scene);
     const backdrop = ground.backdrop(
       view.sky.width,
       view.sky.height,

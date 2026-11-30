@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { GroundAt } from '../../campaign/ground';
 import {
   centerBox,
   circleHitsRect,
@@ -7,13 +8,27 @@ import {
   type HitBox,
 } from '../../combat';
 import type { Cover } from '../../cover';
-import { grenade, palette, scenery, type PropKind } from '../../constants';
+import { grenade, scenery, type PropKind } from '../../constants';
 import { readNum, readRecord, type PropRow } from '../../keep';
 import type { PropMark } from '../../types/prop';
-import { fieldScale, fitScale, wallTopY, type FrameLayout } from '../../layout';
+import {
+  belowHorizon,
+  fieldScale,
+  fitScale,
+  wallTopY,
+  type FrameLayout,
+} from '../../layout';
 import { blit, ensureCanvas } from './blit';
+import { paintCrate, paintCrateScrap } from './crateDraw';
+import {
+  crateIntactAsset,
+  crateMilitaryBreakKey,
+  crateMilitaryReady,
+} from './crateSheet';
+import { Debris, onFace } from './debris';
 import { paintBush } from './plants';
 import type { Pix } from './pix';
+import { paintSeat } from './seat';
 import type { Sparks } from './sparks';
 
 type Prop = {
@@ -30,52 +45,69 @@ type Prop = {
   baseW: number;
   baseH: number;
   score: number;
-  sprite: Phaser.GameObjects.Image | null;
+  sprite: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite | null;
   key: string;
   paintedW: number;
   paintedH: number;
   paintedStage: number;
   paintedFlash: boolean;
+  paintedRuin: boolean;
+  /** Ролик разрушения военного ящика. */
+  breaking: boolean;
+  /** Подошва ящика на земле. */
+  sole: number;
   /** Плотные пиксели листа. Пустой край прямоугольника пехоту не закрывает. */
   mask: Uint8Array | null;
 };
 
 /**
- * Куст и ящик. Куст рисуется пикселями, ящик — цветным ящиком. Хитбокс со
+ * Куст и ящик. Куст — пиксели, ящик — лист PixelLab или запасной. Хитбокс со
  * стадией не сжимается.
  * Разрушение берёт один бонус из списка картинки. Граната сносит куст и тоже
  * роняет. Ящик она только колет.
- * С первой раны у куста на земле листья. После гибели куст пропадает, листья
- * остаются.
+ * С первой раны у куста на земле листья. Снесённый ящик — нижняя половина.
+ * Подошва ящика сажается на газон.
  */
 export class Props {
   private props: Prop[];
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
-  private readonly gfx: Phaser.GameObjects.Graphics;
+  private readonly seatGfx: Phaser.GameObjects.Graphics;
+  private readonly at: GroundAt;
   private readonly sparks: Sparks;
+  private readonly debris: Debris;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
 
   constructor(
     scene: Phaser.Scene,
     marks: readonly PropMark[],
+    at: GroundAt,
     sparks: Sparks,
+    debris: Debris,
     onBreak: (score: number, rx: number, ry: number) => void,
   ) {
     this.scene = scene;
+    this.at = at;
     this.sparks = sparks;
+    this.debris = debris;
     this.onBreak = onBreak;
+    this.seatGfx = scene.add.graphics().setDepth(2.48);
     this.props = marks.map((mark, index) => {
       const spec = scenery[mark.kind];
       const key = `prop-${index}`;
+      ensureCanvas(scene, key);
       const sprite =
-        mark.kind === 'bush'
+        mark.kind === 'crate' && scene.textures.exists(crateIntactAsset.key)
           ? scene.add
-              .image(0, 0, ensureCanvas(scene, key))
-              .setOrigin(0.5, 0.5)
+              .sprite(0, 0, crateIntactAsset.key)
+              .setOrigin(0.5, 1)
               .setDepth(2.5)
               .setVisible(false)
-          : null;
+          : scene.add
+              .image(0, 0, ensureCanvas(scene, key))
+              .setOrigin(0.5, mark.kind === 'crate' ? 1 : 0.5)
+              .setDepth(2.5)
+              .setVisible(false);
       return {
         kind: mark.kind,
         rx: mark.x,
@@ -96,10 +128,12 @@ export class Props {
         paintedH: 0,
         paintedStage: -1,
         paintedFlash: false,
+        paintedRuin: false,
+        breaking: false,
+        sole: 0,
         mask: null,
       };
     });
-    this.gfx = scene.add.graphics().setDepth(2.5);
   }
 
   note(): PropRow[] {
@@ -134,6 +168,7 @@ export class Props {
 
   /** Квадрат креста бьёт каждый куст и ящик, который в него попал. */
   hit(box: HitBox, amount: number): void {
+    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     let any = false;
     for (const prop of this.props) {
       if (!prop.alive) continue;
@@ -146,7 +181,7 @@ export class Props {
             : rectsOverlap(box, bushBox(prop))
           : rectsOverlap(box, centerBox(prop.x, prop.y, prop.w, prop.h));
       if (!hit) continue;
-      this.wound(prop, amount);
+      this.wound(prop, amount, at.x, at.y);
       any = true;
     }
     if (any) this.bury();
@@ -188,21 +223,24 @@ export class Props {
           : Math.hypot(prop.x - x, prop.y - y) <= grenade.blastRadius;
       if (!hit) continue;
       const amount = prop.kind === 'bush' ? prop.hp : grenade.propHits;
-      this.wound(prop, amount);
+      this.wound(prop, amount, x, y);
     }
     this.bury();
   }
 
   draw(): void {
-    const gfx = this.gfx;
-    gfx.clear();
+    const view = this.view;
     const ordered = this.props
-      .filter((prop) => prop.alive || prop.kind === 'bush')
+      .filter(
+        (prop) => prop.alive || prop.kind === 'bush' || prop.kind === 'crate',
+      )
       .sort((a, b) => a.y - b.y);
+    this.seatGfx.clear();
     for (const prop of ordered) {
       if (prop.kind === 'bush') this.drawBush(prop);
-      else this.drawCrate(gfx, prop);
+      else this.drawCrate(prop);
     }
+    if (view) this.paintCrateSeats(view);
   }
 
   private place(): void {
@@ -211,7 +249,25 @@ export class Props {
     const field = view.field;
     const ceiling = wallTopY(view.track);
     for (const prop of this.props) {
-      if (!prop.alive && prop.kind !== 'bush') continue;
+      if (!prop.alive && prop.kind !== 'bush' && prop.kind !== 'crate')
+        continue;
+      if (prop.kind === 'crate') {
+        let sole = Math.round(field.y + belowHorizon(prop.ry, field));
+        let scale = fieldScale(sole, field) * fitScale(field);
+        let h = prop.baseH * scale;
+        const maxSole = ceiling - 4;
+        if (sole > maxSole) {
+          sole = maxSole;
+          scale = fieldScale(sole, field) * fitScale(field);
+          h = prop.baseH * scale;
+        }
+        prop.sole = sole;
+        prop.x = field.x + prop.rx * field.width;
+        prop.w = prop.baseW * scale;
+        prop.h = h;
+        prop.y = sole - h / 2;
+        continue;
+      }
       let y = field.y + prop.ry * field.height;
       let scale = fieldScale(y, field) * fitScale(field);
       let h = prop.baseH * scale;
@@ -223,20 +279,44 @@ export class Props {
       }
       prop.x = field.x + prop.rx * field.width;
       prop.y = y;
+      prop.sole = y + h / 2;
       prop.w = prop.baseW * scale;
       prop.h = h;
     }
   }
 
-  private wound(prop: Prop, amount: number): void {
+  private wound(prop: Prop, amount: number, x: number, y: number): void {
     if (!prop.alive) return;
     prop.hp -= amount;
-    prop.flash = 70;
-    if (prop.hp > 0) {
+    if (prop.kind === 'bush') prop.flash = 70;
+    const killing = prop.hp <= 0;
+    if (prop.kind === 'crate') {
+      const face = centerBox(prop.x, prop.y, prop.w, prop.h);
+      const spot = onFace(face, x, y);
+      this.debris.burst(spot.x, spot.y, 'spark', killing, 'field');
+    }
+    if (!killing) {
       this.sparks.add(prop.x, prop.y, 80, 'chip');
       return;
     }
     prop.alive = false;
+    if (prop.kind === 'crate' && crateMilitaryReady(this.scene)) {
+      prop.breaking = true;
+      prop.paintedW = 0;
+      const sprite = prop.sprite as Phaser.GameObjects.Sprite;
+      const w = Math.max(8, Math.round(prop.w));
+      const h = Math.max(8, Math.round(prop.h));
+      sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
+      sprite.setDisplaySize(w, h);
+      sprite.setVisible(true);
+      sprite.play(crateMilitaryBreakKey());
+      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+        prop.breaking = false;
+        sprite.anims.stop();
+        prop.paintedW = 0;
+        prop.paintedRuin = false;
+      });
+    }
     this.sparks.add(prop.x, prop.y, 160, 'land');
     const view = this.view;
     const field = view?.field;
@@ -245,15 +325,10 @@ export class Props {
     this.onBreak(prop.score, rx, ry);
   }
 
-  /** Ящик убирается. Куст остаётся: на его месте уже лежат листья. */
+  /** Мёртвый ящик остаётся кучей. Куст — листья на земле. */
   private bury(): void {
-    for (const prop of this.props) {
-      if (prop.alive || prop.kind === 'bush' || !prop.sprite) continue;
-      prop.sprite.destroy();
-      prop.sprite = null;
-    }
     this.props = this.props.filter(
-      (prop) => prop.alive || prop.kind === 'bush',
+      (prop) => prop.alive || prop.kind === 'bush' || prop.kind === 'crate',
     );
   }
 
@@ -285,41 +360,64 @@ export class Props {
     sprite.setVisible(true);
   }
 
-  private drawCrate(gfx: Phaser.GameObjects.Graphics, prop: Prop): void {
-    const left = Math.round(prop.x - prop.w / 2);
-    const top = Math.round(prop.y - prop.h / 2);
-    const w = Math.max(1, Math.round(prop.w));
-    const h = Math.max(1, Math.round(prop.h));
-    const stage = stageOf(prop.kind, prop.hp);
-    const flash = prop.flash > 0;
-    gfx.fillStyle(palette.black, 1);
-    gfx.fillRect(left - 1, top - 1, w + 2, h + 2);
-    gfx.fillStyle(
-      flash
-        ? palette.ink
-        : stage === 2
-          ? palette.crateCrit
-          : stage === 1
-            ? palette.crateHurt
-            : palette.crate,
-      1,
-    );
-    gfx.fillRect(left, top, w, h);
-    if (flash) return;
-    gfx.fillStyle(palette.crateBand, 1);
-    gfx.fillRect(
-      left,
-      top + Math.round(h * 0.28),
-      w,
-      Math.max(3, Math.round(h * 0.16)),
-    );
-    if (stage >= 1) {
-      gfx.fillStyle(palette.crateCrit, 1);
-      gfx.fillRect(left + Math.round(w * 0.38), top + 2, 2, Math.max(2, h - 4));
+  private drawCrate(prop: Prop): void {
+    const sprite = prop.sprite;
+    if (!sprite) return;
+    const w = Math.max(8, Math.round(prop.w));
+    const h = Math.max(8, Math.round(prop.h));
+    if (crateMilitaryReady(this.scene) && prop.breaking) {
+      sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
+      sprite.setDisplaySize(w, h);
+      sprite.setDepth(2.5 + prop.sole / 10000);
+      sprite.setVisible(true);
+      return;
     }
-    if (stage >= 2) {
-      gfx.fillStyle(palette.ink, 1);
-      gfx.fillRect(left + 2, top + Math.round(h * 0.58), Math.max(2, w - 4), 2);
+    const ruin = !prop.alive;
+    const stage = ruin ? 0 : stageOf(prop.kind, prop.hp);
+    if (
+      w !== prop.paintedW ||
+      h !== prop.paintedH ||
+      stage !== prop.paintedStage ||
+      ruin !== prop.paintedRuin
+    ) {
+      const art = ruin ? paintCrateScrap(w, h) : paintCrate(w, h, stage, false);
+      blit(this.scene, prop.key, art);
+      sprite.setTexture(prop.key);
+      sprite.setDisplaySize(w, h);
+      prop.paintedW = w;
+      prop.paintedH = h;
+      prop.paintedStage = stage;
+      prop.paintedRuin = ruin;
+    }
+    sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
+    sprite.setDepth(2.5 + prop.sole / 10000);
+    sprite.setVisible(true);
+  }
+
+  /** Прямую подошву закрывает газон картинки. */
+  private paintCrateSeats(view: FrameLayout): void {
+    for (const prop of this.props) {
+      if (prop.kind !== 'crate') continue;
+      if (prop.breaking) continue;
+      const sprite = prop.sprite;
+      if (!sprite?.visible) continue;
+      paintSeat(
+        this.seatGfx,
+        this.scene,
+        {
+          x: prop.x,
+          y: prop.sole,
+          displayWidth: sprite.displayWidth,
+          displayHeight: sprite.displayHeight,
+          texture: sprite.texture,
+        },
+        view.field,
+        view.track,
+        3,
+        { left: true, right: true, tuft: true },
+        this.at,
+        2,
+      );
     }
   }
 }

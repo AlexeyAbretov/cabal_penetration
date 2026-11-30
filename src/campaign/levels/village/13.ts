@@ -14,8 +14,8 @@ import { gateGround } from './gates';
  * позже.
  */
 const houses: readonly HouseMark[] = [
-  { kind: 'hangar', x: 0.12, y: 0.32, w: 178, h: 128 },
-  { kind: 'hangar', x: 0.88, y: 0.48, w: 118, h: 96 },
+  { kind: 'hangarFront', x: 0.12, y: 0.62, w: 200, h: 128 },
+  { kind: 'hangarCorner', x: 0.85, y: 0.58, w: 200, h: 128 },
 ];
 
 /** false — дыра: пуля этой колонки доходит до тела. */
@@ -29,10 +29,10 @@ const fences: readonly FenceMark[] = [
 
 /** Ящики у ограды и на обочине. Бонус — из списка картинки. */
 const props: readonly PropMark[] = [
-  { kind: 'crate', x: 0.22, y: 0.2, w: 44, h: 36 },
-  { kind: 'crate', x: 0.25, y: 0.26, w: 40, h: 34 },
-  { kind: 'crate', x: 0.74, y: 0.22, w: 44, h: 36 },
-  { kind: 'crate', x: 0.78, y: 0.3, w: 40, h: 34 },
+  { kind: 'crate', x: 0.3, y: 0.35, w: 44, h: 36 },
+  { kind: 'crate', x: 0.35, y: 0.35, w: 44, h: 36 },
+  { kind: 'crate', x: 0.65, y: 0.35, w: 44, h: 36 },
+  { kind: 'crate', x: 0.7, y: 0.35, w: 44, h: 36 },
 ];
 
 /** Два ангара и четыре ящика — шесть записей. */

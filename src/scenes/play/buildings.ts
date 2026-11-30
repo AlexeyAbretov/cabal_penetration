@@ -1,7 +1,9 @@
-import { house, palette } from '../../constants';
+import { hangar, house, palette } from '../../constants';
 import type { BuildingKind } from '../../types/house';
 import { belowHorizon, fieldScale, fitScale, type Rect } from '../../layout';
 import { hash, inkOutline, Pix } from './pix';
+import { stampHangarCornerSheet } from './hangarCornerSheet';
+import { stampHangarFrontSheet } from './hangarFrontSheet';
 
 /**
  * Доли высоты фасада сверху вниз. Крыша — до `roof`, цоколь — от `found`.
@@ -13,7 +15,8 @@ export function facadeBands(
   if (kind === 'ruin' || kind === 'gate') return null;
   if (kind === 'manor') return { roof: 0.3, found: 0.84 };
   if (kind === 'hut') return { roof: 0.4, found: 0.82 };
-  if (kind === 'hangar') return { roof: 0.3, found: 0.9 };
+  if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner')
+    return { roof: 0.3, found: 0.9 };
   if (kind === 'shed') return { roof: 0.38, found: 0.8 };
   return { roof: 0.4, found: 0.78 };
 }
@@ -27,7 +30,11 @@ export function buildingBox(
   baseH: number,
   feet: number,
   field: Rect,
+  kind?: BuildingKind,
 ): { w: number; h: number } {
+  if (kind === 'hangarCorner' || kind === 'hangarFront') {
+    return { w: baseW, h: baseH };
+  }
   const y = field.y + belowHorizon(feet, field);
   const scale = fieldScale(y, field) * fitScale(field);
   return {
@@ -36,7 +43,7 @@ export function buildingBox(
   };
 }
 
-/** 0 — целый. 1–3 — трещины и проломы до обрушения, по гранате на ступень. */
+/** 0 — целый. 1–3 — повреждение до обрушения, по гранате на ступень. */
 export function drawBuilding(
   kind: BuildingKind,
   w: number,
@@ -48,10 +55,28 @@ export function drawBuilding(
   else if (kind === 'manor') manor(pix);
   else if (kind === 'hut') hut(pix);
   else if (kind === 'hangar') hangarBuilding(pix);
-  else if (kind === 'ruin') ruin(pix);
+  else if (kind === 'hangarFront') {
+    const fromSheet = stampHangarFrontSheet(w, h);
+    if (fromSheet) {
+      if (stage > 0) hangarScar(fromSheet, stage);
+      return fromSheet;
+    }
+    hangarBuilding(pix);
+  } else if (kind === 'hangarCorner') {
+    const fromSheet = stampHangarCornerSheet(w, h);
+    if (fromSheet) {
+      if (stage > 0) hangarScar(fromSheet, stage);
+      return fromSheet;
+    }
+    hangarBuilding(pix);
+  } else if (kind === 'ruin') ruin(pix);
   else if (kind === 'gate') gate(pix);
   else shed(pix);
-  if (stage > 0) scar(pix, stage);
+  if (stage > 0) {
+    if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner')
+      hangarScar(pix, stage);
+    else scar(pix, stage);
+  }
   inkOutline(pix, palette.line);
   return pix;
 }
@@ -111,6 +136,230 @@ export function scrapHeight(facade: number): number {
   return Math.max(12, Math.round(facade * house.scrap));
 }
 
+export function isHangarKind(kind: BuildingKind): boolean {
+  return kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner';
+}
+
+export function hangarScrapHeight(facade: number): number {
+  return Math.max(8, Math.round(facade * hangar.remains));
+}
+
+/**
+ * Нижняя доля сорванного фасада: рваный верх, обугленные пятна. Не кирпичный
+ * лом.
+ */
+export function drawHangarRemains(src: Pix): Pix {
+  const h = hangarScrapHeight(src.h);
+  const y0 = src.h - h;
+  const out = new Pix(src.w, h);
+  const row = src.w * 4;
+  for (let y = 0; y < h; y += 1) {
+    const from = (y0 + y) * row;
+    out.data.set(src.data.subarray(from, from + row), y * row);
+  }
+  raggedHangarTop(out);
+  charHangarRemains(out);
+  inkOutline(out, palette.line);
+  return out;
+}
+
+/** Запасной остов, если листа ещё нет. */
+export function drawHangarRemainsFallback(w: number, h: number): Pix {
+  const pix = new Pix(w, h);
+  const found = Math.max(2, Math.round(h * 0.42));
+  brickCourses(pix, 1, h - found, w - 2, found);
+  for (let x = 2; x < w - 2; x += 1) {
+    const jag = (hash(x, 3) % 5) * Math.max(1, Math.round(h * 0.06));
+    const top = Math.max(2, h - found - 2 - jag);
+    for (let y = top; y < h - found; y += 1) {
+      const rib = x % Math.max(8, Math.round(w * 0.14)) === 0;
+      pix.px(
+        x,
+        y,
+        rib
+          ? hash(x, y) % 3 === 0
+            ? palette.steelDark
+            : palette.iron
+          : hash(x, y) % 5 === 0
+            ? palette.mortar
+            : palette.creamDark,
+      );
+    }
+    if (hash(x, 9) % 4 === 0) {
+      crack(pix, x, top, x + (hash(x, 1) % 3) - 1, h - found - 1);
+    }
+  }
+  charHangarRemains(pix);
+  inkOutline(pix, palette.line);
+  return pix;
+}
+
+function raggedHangarTop(pix: Pix): void {
+  const w = pix.w;
+  const h = pix.h;
+  const depth = Math.max(2, Math.round(h * 0.4));
+  for (let x = 0; x < w; x += 1) {
+    const bite = hash(x, 17) % depth;
+    for (let y = 0; y < bite; y += 1) {
+      if (opaque(pix, x, y)) pix.erase(x, y);
+    }
+    if (hash(x, 11) % 5 === 0 && bite < depth - 1) {
+      const y = bite;
+      if (opaque(pix, x, y)) pix.px(x, y, palette.brickDark);
+    }
+  }
+  const mid = Math.round(w * 0.5);
+  crack(pix, Math.round(w * 0.18), 1, mid, Math.round(h * 0.22));
+  crack(pix, Math.round(w * 0.82), 2, mid - 1, Math.round(h * 0.2));
+}
+
+function charHangarRemains(pix: Pix): void {
+  const w = pix.w;
+  const h = pix.h;
+  const spots = Math.max(4, Math.round((w * h) / 120));
+  for (let i = 0; i < spots; i += 1) {
+    const x = 2 + (hash(i, w) % Math.max(1, w - 4));
+    const y = (hash(w, i) % Math.max(1, h - 2)) + 1;
+    if (!opaque(pix, x, y)) continue;
+    const tone =
+      hash(x, y + i) % 4 === 0
+        ? palette.sparkAmber
+        : hash(x, y) % 3 === 0
+          ? palette.ink
+          : palette.brickDark;
+    pix.px(x, y, tone);
+    if (opaque(pix, x + 1, y) && hash(i, x) % 2 === 0) pix.px(x + 1, y, tone);
+  }
+}
+
+/**
+ * Стадии 1–3 — трещины по листу ангара. Без прозрачных дыр: фасад остаётся
+ * цельным до обрушения.
+ */
+function hangarScar(pix: Pix, stage: number): void {
+  const w = pix.w;
+  const h = pix.h;
+  const roofY = Math.round(h * 0.22);
+  const leftX = Math.max(2, Math.round(w * 0.1));
+  const rightX = Math.min(w - 3, Math.round(w * 0.9));
+  const mid = Math.round(w * 0.5);
+  crack(
+    pix,
+    Math.round(w * 0.14),
+    Math.round(h * 0.38),
+    Math.round(w * 0.48),
+    Math.round(h * 0.78),
+  );
+  crack(pix, Math.round(w * 0.72), roofY + 2, Math.round(w * 0.58), h - 3);
+  crack(pix, leftX, Math.round(h * 0.3), leftX + 1, Math.round(h * 0.76));
+  crack(pix, rightX, Math.round(h * 0.28), rightX - 1, Math.round(h * 0.8));
+  crack(
+    pix,
+    Math.round(w * 0.32),
+    roofY + 1,
+    Math.round(w * 0.44),
+    Math.round(h * 0.52),
+  );
+  if (stage < 2) return;
+  crack(
+    pix,
+    Math.round(w * 0.26),
+    roofY,
+    Math.round(w * 0.42),
+    Math.round(h * 0.55),
+  );
+  crack(
+    pix,
+    Math.round(w * 0.62),
+    Math.round(h * 0.34),
+    Math.round(w * 0.38),
+    Math.round(h * 0.68),
+  );
+  crack(pix, Math.round(w * 0.12), roofY, Math.round(w * 0.86), roofY + 1);
+  crack(
+    pix,
+    Math.round(w * 0.54),
+    Math.round(h * 0.4),
+    Math.round(w * 0.62),
+    Math.round(h * 0.74),
+  );
+  crack(
+    pix,
+    Math.round(w * 0.2),
+    Math.round(h * 0.5),
+    Math.round(w * 0.36),
+    Math.round(h * 0.66),
+  );
+  crack(pix, mid, roofY, mid - 2, Math.round(h * 0.35));
+  hangarScratch(pix, leftX + 2, Math.round(h * 0.44), 4, 5);
+  hangarScratch(pix, rightX - 2, Math.round(h * 0.48), 4, 5);
+  if (stage < 3) return;
+  crack(
+    pix,
+    Math.round(w * 0.08),
+    Math.round(h * 0.46),
+    Math.round(w * 0.34),
+    Math.round(h * 0.84),
+  );
+  crack(
+    pix,
+    Math.round(w * 0.88),
+    Math.round(h * 0.42),
+    Math.round(w * 0.64),
+    Math.round(h * 0.8),
+  );
+  crack(pix, mid, roofY, mid, Math.round(h * 0.26));
+  crack(
+    pix,
+    Math.round(w * 0.36),
+    Math.round(h * 0.62),
+    Math.round(w * 0.64),
+    Math.round(h * 0.58),
+  );
+  crack(
+    pix,
+    Math.round(w * 0.18),
+    Math.round(h * 0.32),
+    Math.round(w * 0.28),
+    Math.round(h * 0.88),
+  );
+  crack(
+    pix,
+    Math.round(w * 0.78),
+    Math.round(h * 0.3),
+    Math.round(w * 0.68),
+    Math.round(h * 0.86),
+  );
+  crack(
+    pix,
+    leftX + 1,
+    Math.round(h * 0.52),
+    Math.round(w * 0.4),
+    Math.round(h * 0.44),
+  );
+  crack(
+    pix,
+    rightX - 1,
+    Math.round(h * 0.5),
+    Math.round(w * 0.58),
+    Math.round(h * 0.42),
+  );
+  crack(pix, Math.round(w * 0.08), roofY + 3, Math.round(w * 0.22), h - 4);
+  crack(pix, Math.round(w * 0.92), roofY + 3, Math.round(w * 0.76), h - 4);
+  crack(
+    pix,
+    Math.round(w * 0.46),
+    Math.round(h * 0.18),
+    Math.round(w * 0.52),
+    Math.round(h * 0.72),
+  );
+  hangarScratch(pix, Math.round(w * 0.24), Math.round(h * 0.58), 5, 6);
+  hangarScratch(pix, Math.round(w * 0.7), Math.round(h * 0.54), 5, 6);
+  hangarScratch(pix, mid, Math.round(h * 0.38), 4, 7);
+  hangarScratch(pix, Math.round(w * 0.38), roofY + 4, 6, 3);
+  hangarScratch(pix, Math.round(w * 0.6), roofY + 4, 6, 3);
+}
+
 /** Трещина, затем пролом в стене, затем дыра и вырванный кусок крыши. */
 function scar(pix: Pix, stage: number): void {
   const w = pix.w;
@@ -147,6 +396,26 @@ function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
     pix.px(x, y, palette.line);
     if (opaque(pix, x + 1, y) && hash(x, y) % 2 === 0)
       pix.px(x + 1, y, palette.brickDark);
+  }
+}
+
+/** Тёмный вмятинный пятно по металлу — без выреза прозрачности. */
+function hangarScratch(
+  pix: Pix,
+  cx: number,
+  cy: number,
+  rw: number,
+  rh: number,
+): void {
+  for (let dy = -rh; dy <= rh; dy += 1) {
+    for (let dx = -rw; dx <= rw; dx += 1) {
+      const x = cx + dx;
+      const y = cy + dy;
+      if (!opaque(pix, x, y)) continue;
+      const e = (dx * dx) / (rw * rw) + (dy * dy) / (rh * rh);
+      if (e > 1) continue;
+      pix.px(x, y, hash(x, y) % 2 === 0 ? palette.brickDark : palette.ink);
+    }
   }
 }
 
@@ -431,7 +700,8 @@ type DoorPlan = { x: number; y: number; w: number; h: number; foot: number };
 /** Верх кирпичного цоколя. Порог двери садится сюда, не над ним. */
 function foundation(kind: BuildingKind, h: number): number {
   if (kind === 'manor') return Math.round(h * 0.84);
-  if (kind === 'hangar') return Math.round(h * 0.9);
+  if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner')
+    return Math.round(h * 0.9);
   if (kind === 'hut') return Math.round(h * 0.82);
   if (kind === 'shed') return Math.round(h * 0.8);
   return Math.round(h * 0.78);
@@ -521,7 +791,7 @@ function doorSpec(
       found: foundation(kind, h),
     };
   }
-  if (kind === 'hangar') {
+  if (kind === 'hangar' || kind === 'hangarFront') {
     const wallX = Math.round(w * 0.06);
     return {
       wallX,
@@ -529,6 +799,17 @@ function doorSpec(
       along: 0.5,
       wantW: Math.round(w * 0.38),
       top: Math.round(h * 0.34) + 2,
+      found: foundation('hangar', h),
+    };
+  }
+  if (kind === 'hangarCorner') {
+    const wallX = Math.round(w * 0.06);
+    return {
+      wallX,
+      wallW: w - wallX * 2,
+      along: 0.28,
+      wantW: Math.round(w * 0.34),
+      top: Math.round(h * 0.48),
       found: foundation(kind, h),
     };
   }
@@ -547,7 +828,8 @@ export function doorPath(
   feet: number,
   field: Rect,
 ): { cx: number; cy: number; rx: number; ry: number } | null {
-  const box = buildingBox(markW, markH, feet, field);
+  if (kind === 'hangarFront' || kind === 'hangarCorner') return null;
+  const box = buildingBox(markW, markH, feet, field, kind);
   const laid = planDoor(kind, box.w, box.h);
   if (!laid) return null;
   const cx = markX * field.width + (laid.x + laid.w / 2 - box.w / 2);

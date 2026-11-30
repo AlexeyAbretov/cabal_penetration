@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import { grenade, house as houseStats, palette } from '../../constants';
+import { grenade, hangar, house as houseStats, palette } from '../../constants';
 import { readNum, readRecord, type HpPhase } from '../../keep';
 import type { HouseMark } from '../../types/house';
 import {
@@ -15,10 +15,16 @@ import { blit, ensureCanvas } from './blit';
 import {
   buildingBox,
   drawBuilding,
+  drawHangarRemains,
+  drawHangarRemainsFallback,
   drawScrap,
   facadeBands,
+  hangarScrapHeight,
+  isHangarKind,
   scrapHeight,
 } from './buildings';
+import { captureHangarCornerSheet } from './hangarCornerSheet';
+import { captureHangarFrontSheet } from './hangarFrontSheet';
 import { Debris, onFace, type DebrisKind } from './debris';
 import { paintSeat } from './seat';
 import { Pix } from './pix';
@@ -192,7 +198,18 @@ export class Houses {
     const field = view.field;
     for (const house of this.houses) {
       if (house.phase === 'down') continue;
-      const box = buildingBox(house.mark.w, house.mark.h, house.mark.y, field);
+      if (house.mark.kind === 'hangarCorner') {
+        captureHangarCornerSheet(this.scene);
+      } else if (house.mark.kind === 'hangarFront') {
+        captureHangarFrontSheet(this.scene);
+      }
+      const box = buildingBox(
+        house.mark.w,
+        house.mark.h,
+        house.mark.y,
+        field,
+        house.mark.kind,
+      );
       const resized = box.w !== house.w || box.h !== house.h;
       house.root.setPosition(
         field.x + house.mark.x * field.width,
@@ -416,7 +433,7 @@ export class Houses {
     house.image.y = 0;
     this.paintStanding(house);
     this.paintScrap(house);
-    house.scrap.setVisible(true);
+    house.scrap.setVisible(!isHangarKind(house.mark.kind));
     const field = this.view?.field;
     const x = house.root.x;
     const y = house.root.y - house.h * 0.45;
@@ -449,6 +466,7 @@ export class Houses {
     house.image.setVisible(false);
     house.image.x = 0;
     house.image.y = 0;
+    if (isHangarKind(house.mark.kind)) this.paintScrap(house);
     house.scrap.setVisible(true);
     this.ignite(house);
     this.refreshSeats();
@@ -456,18 +474,21 @@ export class Houses {
 
   /** Гребень кучи. Пламя стоит здесь, дым уходит вверх. */
   private ignite(house: House): void {
-    const pile = scrapHeight(house.h);
-    this.fire.light(
-      house.id,
-      house.root.x,
-      house.root.y - pile * 0.56,
-      Math.max(16, house.w * 0.46),
-    );
+    const isHangar = isHangarKind(house.mark.kind);
+    const pile = isHangar ? hangarScrapHeight(house.h) : scrapHeight(house.h);
+    const span = isHangar
+      ? Math.max(20, house.w * 0.62)
+      : Math.max(16, house.w * 0.46);
+    this.fire.light(house.id, house.root.x, house.root.y - pile * 0.56, span);
   }
 
   private sink(house: House): void {
     if (!house.art) return;
-    const drop = Math.round(easeIn(Math.min(1, house.collapse)) * house.h);
+    const t = easeIn(Math.min(1, house.collapse));
+    const maxDrop = isHangarKind(house.mark.kind)
+      ? Math.round(house.h * (1 - hangar.remains))
+      : house.h;
+    const drop = Math.round(t * maxDrop);
     blit(this.scene, house.key, sinkArt(house.art, drop));
     house.image.setTexture(house.key);
     house.image.setDisplaySize(house.w, house.h);
@@ -475,6 +496,11 @@ export class Houses {
 
   private paintStanding(house: House): void {
     if (house.w < 1 || house.h < 1) return;
+    if (house.mark.kind === 'hangarCorner') {
+      captureHangarCornerSheet(this.scene);
+    } else if (house.mark.kind === 'hangarFront') {
+      captureHangarFrontSheet(this.scene);
+    }
     const art = drawBuilding(house.mark.kind, house.w, house.h, house.stage);
     house.art = art;
     house.mask = shade(art);
@@ -485,8 +511,14 @@ export class Houses {
   }
 
   private paintScrap(house: House): void {
-    const h = scrapHeight(house.h);
-    blit(this.scene, house.scrapKey, drawScrap(house.w, h));
+    const isHangar = isHangarKind(house.mark.kind);
+    const h = isHangar ? hangarScrapHeight(house.h) : scrapHeight(house.h);
+    const art = isHangar
+      ? house.art
+        ? drawHangarRemains(house.art)
+        : drawHangarRemainsFallback(house.w, h)
+      : drawScrap(house.w, h);
+    blit(this.scene, house.scrapKey, art);
     house.scrap.setTexture(house.scrapKey);
     house.scrap.setDisplaySize(house.w, h);
   }
@@ -551,7 +583,12 @@ function chipOf(house: House, y: number): DebrisKind {
   const bands = facadeBands(kind);
   const along = (y - (house.root.y - house.h)) / Math.max(1, house.h);
   if (!bands || along > bands.found) return 'brick';
-  if (along < bands.roof) return kind === 'hangar' ? 'spark' : 'tile';
+  if (along < bands.roof)
+    return kind === 'hangar' ||
+      kind === 'hangarFront' ||
+      kind === 'hangarCorner'
+      ? 'spark'
+      : 'tile';
   return kind === 'manor' ? 'stucco' : 'plaster';
 }
 
