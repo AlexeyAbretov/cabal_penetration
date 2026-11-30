@@ -29,7 +29,7 @@ export type Keep = {
   march: March;
   paused: boolean;
   help: boolean;
-  choosing: 'start' | 'restart' | null;
+  choosing: 'restart' | null;
   down: 'continue' | 'over' | null;
   cleared: boolean;
   settled: boolean;
@@ -102,10 +102,7 @@ export function readKeep(): Keep | null {
       march,
       paused: data.paused === true,
       help: data.help === true,
-      choosing:
-        data.choosing === 'start' || data.choosing === 'restart'
-          ? data.choosing
-          : null,
+      choosing: data.choosing === 'restart' ? 'restart' : null,
       down: data.down === 'continue' || data.down === 'over' ? data.down : null,
       cleared: data.cleared === true,
       settled: data.settled === true,
@@ -234,7 +231,28 @@ function numberList(value: unknown): number[] {
   return out;
 }
 
-function pickChoosing(march: March): 'start' | 'restart' | null {
-  if (gameRuntime().skipDifficultyMenu) return null;
-  return difficultyById(march.difficulty) ? null : 'start';
+function pickChoosing(_march: March): 'restart' | null {
+  return null;
+}
+
+export function clearKeep(): void {
+  try {
+    sessionStorage.removeItem(keepKey());
+  } catch {
+    // Хранилище недоступно.
+  }
+}
+
+/**
+ * После Preloader: обновление вкладки возвращает бой, первый заход — меню.
+ */
+export function shouldResumeBattle(): boolean {
+  const kept = readKeep();
+  if (!kept || kept.fresh) return false;
+  if (
+    !gameRuntime().skipDifficultyMenu &&
+    !difficultyById(kept.march.difficulty)
+  )
+    return false;
+  return true;
 }

@@ -7,7 +7,7 @@ import {
   restartLevel,
   type March,
 } from '../campaign/march';
-import { readKeep, storeFresh, storeKeep, type Keep } from '../keep';
+import { clearKeep, readKeep, storeFresh, storeKeep, type Keep } from '../keep';
 import { route } from '../campaign/route';
 import { difficultyById } from '../difficulty';
 import { bonusList, breakableCount, type Picture } from '../campaign/picture';
@@ -23,42 +23,28 @@ import {
   cssColor,
   fivek,
   grenade,
-  grenadeBoom,
-  grenadeDrop,
-  grenadeFly,
-  grenadeThrow,
   hud,
   medal,
   palette,
   pickup,
-  plaqueDrop,
-  rapidDrop,
-  spreadDrop,
   star,
-  starDrop,
   tenk,
   ton,
   type DropKind,
 } from '../constants';
 import type { FenceKind, FenceMark } from '../types/fence';
-import { infantryLooks } from '../infantrySheet';
 import type { Cover } from '../cover';
-import { loadExplosion } from '../explosionSheet';
 import { aimBounds, frameLayout, type FrameLayout } from '../layout';
 import {
-  loadFenceSheets,
-  loadSandbag,
-  loadShortFence,
   registerFenceAnims,
   registerSandbagAnim,
   registerShortFenceAnim,
 } from '../fenceSheet';
-import { treeBrokenAsset, treeWoodAsset } from './play/treeWood';
 import { Aim } from './play/aim';
 import { resolveAimStyle } from './play/aim-style';
 import { Barrels } from './play/barrels';
 import { Controls } from './play/input';
-import { touchGrenade, type TouchChrome } from './play/touch';
+import { type TouchChrome } from './play/touch';
 import { Debris } from './play/debris';
 import { DropBag, Drops } from './play/drops';
 import { Hostiles, openHostiles } from './play/hostiles';
@@ -68,15 +54,13 @@ import { Grenades } from './play/grenades';
 import { guns, WeaponFactory, type ShotMark } from '../guns';
 import { Houses } from './play/houses';
 import { Kilns } from './play/kilns';
-import { Hud, hudIcons } from './play/hud';
+import { Hud } from './play/hud';
 import { Props } from './play/props';
 import { plainAt } from './play/seat';
 import { Pickets } from './play/pickets';
 import { Rocks } from './play/rocks';
 import { Arches } from './play/arches';
-import { archIntactAsset } from './play/archSheet';
 import { Stairs } from './play/stairs';
-import { stairIntactAsset } from './play/stairSheet';
 import { Rails } from './play/rails';
 import { Sandbags } from './play/sandbag';
 import { ShortFences } from './play/shortFence';
@@ -86,7 +70,6 @@ import {
   soldierSheet,
   soldierSheetReady,
 } from '../soldierSheet';
-import { soldierDead, soldierDeath } from '../soldierDeath';
 import { Soldier } from './play/soldier';
 import { Sparks } from './play/sparks';
 import { Stage } from './play/stage';
@@ -155,7 +138,7 @@ export class Play extends Phaser.Scene {
   /** Подсказка по кнопкам. Бой стоит, меню паузы под ней не снимается. */
   private helpOpen = false;
   /** Старт без выбора или «Новая игра» на паузе. Бой в это время стоит. */
-  private choosing: 'start' | 'restart' | null = null;
+  private choosing: 'restart' | null = null;
   /** Сколько жизней снимает одна вражеская пуля. */
   private enemyStrike = 1;
   private cleared = false;
@@ -191,66 +174,7 @@ export class Play extends Phaser.Scene {
   };
 
   constructor() {
-    super('Play');
-  }
-
-  preload(): void {
-    for (const look of infantryLooks) {
-      if (!this.textures.exists(look.key)) this.load.image(look.key, look.url);
-    }
-    if (!this.textures.exists(treeWoodAsset.key))
-      this.load.image(treeWoodAsset.key, treeWoodAsset.url);
-    if (!this.textures.exists(treeBrokenAsset.key))
-      this.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
-    if (
-      this.picture.stairs.length > 0 &&
-      !this.textures.exists(stairIntactAsset.key)
-    )
-      this.load.image(stairIntactAsset.key, stairIntactAsset.url);
-    if (
-      this.picture.arches.length > 0 &&
-      !this.textures.exists(archIntactAsset.key)
-    )
-      this.load.image(archIntactAsset.key, archIntactAsset.url);
-    if (!this.textures.exists(hudIcons.heart))
-      this.load.image(hudIcons.heart, hudIcons.heartUrl);
-    if (!this.textures.exists(hudIcons.grenade))
-      this.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
-    if (!this.textures.exists(touchGrenade.key))
-      this.load.image(touchGrenade.key, touchGrenade.url);
-    if (!this.textures.exists(grenadeFly.key))
-      this.load.image(grenadeFly.key, grenadeFly.url);
-    if (!this.textures.exists(grenadeDrop.key))
-      this.load.image(grenadeDrop.key, grenadeDrop.url);
-    if (!this.textures.exists(spreadDrop.key))
-      this.load.image(spreadDrop.key, spreadDrop.url);
-    if (!this.textures.exists(rapidDrop.key))
-      this.load.image(rapidDrop.key, rapidDrop.url);
-    if (!this.textures.exists(starDrop.key))
-      this.load.image(starDrop.key, starDrop.url);
-    if (!this.textures.exists(plaqueDrop.key))
-      this.load.image(plaqueDrop.key, plaqueDrop.url);
-    if (!this.textures.exists(soldierDeath.key)) {
-      this.load.spritesheet(soldierDeath.key, soldierDeath.url, {
-        frameWidth: soldierDeath.frameWidth,
-        frameHeight: soldierDeath.frameHeight,
-      });
-    }
-    if (!this.textures.exists(soldierDead.key))
-      this.load.image(soldierDead.key, soldierDead.url);
-    Aim.loadHitFlash(this);
-    loadExplosion(this);
-    loadFenceSheets(this, fenceKinds(this.picture.fences));
-    if (this.picture.shorts.length > 0) loadShortFence(this);
-    if (this.picture.sandbags.length > 0) loadSandbag(this);
-    for (const gun of Object.values(guns)) {
-      if (!this.cache.audio.exists(gun.clipKey))
-        this.load.audio(gun.clipKey, gun.clipUrl);
-    }
-    if (!this.cache.audio.exists(grenadeThrow.key))
-      this.load.audio(grenadeThrow.key, grenadeThrow.url);
-    if (!this.cache.audio.exists(grenadeBoom.key))
-      this.load.audio(grenadeBoom.key, grenadeBoom.url);
+    super('Game');
   }
 
   init(data?: object): void {
@@ -270,16 +194,15 @@ export class Play extends Phaser.Scene {
     this.picture = marchPicture(this.march);
     const dead = deadHold(this.kept);
     if (dead) this.choosing = null;
-    else if (this.kept) this.choosing = this.kept.choosing;
-    else if (runtime.skipDifficultyMenu) this.choosing = null;
-    else this.choosing = difficultyById(this.march.difficulty) ? null : 'start';
+    else if (this.kept?.choosing === 'restart') this.choosing = 'restart';
+    else this.choosing = null;
     this.paused = this.kept !== null && dead === null && this.kept.paused;
     this.helpOpen = false;
     this.wantHelp =
       this.kept !== null &&
       this.kept.help &&
       dead === null &&
-      this.choosing !== 'start';
+      this.choosing === null;
     this.cleared = false;
     this.resumeClear = this.kept !== null && dead === null && this.kept.cleared;
     this.clearWait = this.kept && !this.resumeClear ? this.kept.clearWait : 0;
@@ -322,12 +245,16 @@ export class Play extends Phaser.Scene {
       this.march.picture,
       (index) => this.jumpPicture(index),
     );
-    this.hud.setPauseMenu({
-      resume: () => {
-        if (this.paused) this.setPaused(false);
+    this.hud.setPauseMenu(
+      {
+        resume: () => {
+          if (this.paused) this.setPaused(false);
+        },
+        restart: () => this.startOver(),
+        menu: () => this.quitToMainMenu(),
       },
-      restart: () => this.startOver(),
-    });
+      !gameRuntime().withoutEnemies,
+    );
     this.hud.setDifficultyMenu((id) => this.pickDifficulty(id));
     this.hud.setContinue(() => {
       if (this.down) this.acceptRestart();
@@ -550,13 +477,7 @@ export class Play extends Phaser.Scene {
     }
     this.keepStep(delta);
     const helpPressed = this.controls.helpPressed();
-    if (
-      helpPressed &&
-      !this.down &&
-      this.clearWait <= 0 &&
-      !this.cleared &&
-      this.choosing !== 'start'
-    ) {
+    if (helpPressed && !this.down && this.clearWait <= 0 && !this.cleared) {
       this.setHelp(!this.helpOpen);
     }
     if (this.choosing) {
@@ -1016,9 +937,15 @@ export class Play extends Phaser.Scene {
     this.guns.quiet();
   }
 
-  /**
-   * Выбор на старте или из «Новой игры». Заход начинается с первой картинки.
-   */
+  /** Выйти в заставку. Текущий бой из вкладки пропадает. */
+  private quitToMainMenu(): void {
+    if (!this.paused || this.handoff || this.choosing || this.down) return;
+    this.guns.quiet();
+    clearKeep();
+    this.scene.start('MainMenu');
+  }
+
+  /** Из «Новой игры» на паузе. Заход с первой картинки. */
   private pickDifficulty(id: string): void {
     if (!this.choosing || this.handoff || !difficultyById(id)) return;
     this.handoff = openMarch(id);
@@ -1215,7 +1142,7 @@ export class Play extends Phaser.Scene {
 
   /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
   private touchChrome(): TouchChrome {
-    if (this.cleared || this.choosing === 'start') return 'off';
+    if (this.cleared) return 'off';
     if (this.down) return 'down';
     if (this.choosing === 'restart' || this.paused) return 'pause';
     return 'play';

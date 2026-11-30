@@ -57,6 +57,7 @@ const packedFiles: Packed[] = [
   png('assets/tree-broken.png'),
   png('assets/stair.png'),
   png('assets/arch.png'),
+  png('assets/menu-splash.png'),
   png('assets/fence/stone/fence-stone.png'),
   ...frames('assets/fence/stone/animate'),
   ...ruins('assets/fence/stone'),

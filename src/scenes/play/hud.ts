@@ -10,6 +10,7 @@ import {
 import { type WeaponId } from '../../guns';
 import { gameVersion } from '../../version';
 import { difficulties } from '../../difficulty';
+import { fillHelpRows, fingerHints, keyHints } from '../../helpHints';
 import type { FrameLayout, Rect } from '../../layout';
 
 const fontFamily = 'Consolas, "Courier New", monospace';
@@ -30,6 +31,8 @@ type PauseMenu = {
   resume: () => void;
   /** Первый кадр, счёт, жизни и гранаты со старта. */
   restart: () => void;
+  /** Заставка до боя. */
+  menu: () => void;
 };
 
 /**
@@ -106,10 +109,15 @@ export class Hud {
     this.scene = scene;
     const font = inkFont(`${figurePx}px`);
     this.figures = mountFigures(scene);
-    const pause = mountPauseMenu(this.figures.root, (kind) => {
-      if (kind === 'resume') this.pauseActions?.resume();
-      else this.pauseActions?.restart();
-    });
+    const pause = mountPauseMenu(
+      this.figures.root,
+      (kind) => {
+        if (kind === 'resume') this.pauseActions?.resume();
+        else if (kind === 'restart') this.pauseActions?.restart();
+        else this.pauseActions?.menu();
+      },
+      false,
+    );
     this.pauseMenu = pause.menu;
     this.pauseTitle = pause.title;
     this.pauseButtons = pause.buttons;
@@ -236,8 +244,12 @@ export class Hud {
   }
 
   /** Кнопки на завесе паузы. На экране смерти их нет. */
-  setPauseMenu(actions: PauseMenu): void {
+  setPauseMenu(actions: PauseMenu, mainMenu = true): void {
     this.pauseActions = actions;
+    const menuButton = this.pauseButtons.find(
+      (row) => row.textContent === 'В главное меню',
+    );
+    if (menuButton) menuButton.style.display = mainMenu ? '' : 'none';
   }
 
   /** Кнопки сложности. Подписи берутся из списка уровней. */
@@ -704,9 +716,12 @@ function mountFigures(scene: Phaser.Scene): HudFigures {
   return { root, lives, score, grenades };
 }
 
+type PausePick = 'resume' | 'restart' | 'menu';
+
 function mountPauseMenu(
   root: HTMLElement,
-  pick: (kind: 'resume' | 'restart') => void,
+  pick: (kind: PausePick) => void,
+  showMainMenu: boolean,
 ): {
   menu: HTMLDivElement;
   title: HTMLParagraphElement;
@@ -718,15 +733,17 @@ function mountPauseMenu(
   title.className = 'pause-title';
   title.textContent = 'ПАУЗА';
   menu.append(title);
-  const rows: { label: string; kind: 'resume' | 'restart' }[] = [
+  const rows: { label: string; kind: PausePick }[] = [
     { label: 'В бой', kind: 'resume' },
     { label: 'Новая игра', kind: 'restart' },
+    { label: 'В главное меню', kind: 'menu' },
   ];
   const buttons = rows.map((row) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'pause-action';
     button.textContent = row.label;
+    if (row.kind === 'menu' && !showMainMenu) button.style.display = 'none';
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', (event) => {
       event.preventDefault();
@@ -791,48 +808,6 @@ function mountDifficultyMenu(
   });
   root.append(menu);
   return { menu, title, buttons };
-}
-
-const keyHints: { key: string; act: string }[] = [
-  { key: 'Мышь', act: 'Прицел' },
-  { key: 'Левая кнопка', act: 'Очередь, ноги стоят' },
-  { key: 'Правая, G', act: 'Граната' },
-  { key: 'A, D, стрелки', act: 'Шаг' },
-  { key: 'Shift и направление', act: 'Бег' },
-  { key: 'S, стрелка вниз', act: 'Колено' },
-  { key: 'Ctrl и направление', act: 'Перекат' },
-  { key: 'Esc', act: 'Пауза' },
-  { key: 'Наступить', act: 'Подбор' },
-];
-
-const fingerHints: { key: string; act: string }[] = [
-  { key: 'Стик вбок', act: 'Шаг' },
-  { key: 'Стик к краю', act: 'Бег' },
-  { key: 'Стик вниз', act: 'Колено' },
-  { key: 'Дважды в сторону', act: 'Перекат' },
-  { key: 'Палец справа', act: 'Прицел и огонь стоя' },
-  { key: 'Круг над стиком', act: 'Граната' },
-  { key: 'Кнопка в углу', act: 'Пауза' },
-  { key: 'Наступить', act: 'Подбор' },
-];
-
-function fillHelpRows(
-  list: HTMLElement,
-  rows: readonly { key: string; act: string }[],
-): void {
-  list.replaceChildren();
-  for (const row of rows) {
-    const line = document.createElement('div');
-    line.className = 'help-row';
-    const key = document.createElement('span');
-    key.className = 'help-key';
-    key.textContent = row.key;
-    const act = document.createElement('span');
-    act.className = 'help-act';
-    act.textContent = row.act;
-    line.append(key, act);
-    list.append(line);
-  }
 }
 
 function mountHelpDialog(

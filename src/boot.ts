@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { watchBootProgress } from './bootScreen';
 import { frame, palette } from './constants';
+import { Boot } from './scenes/Boot';
+import { MainMenu } from './scenes/MainMenu';
+import { Preloader } from './scenes/Preloader';
 import { Play } from './scenes/Play';
 import { cssViewportSize } from './mobile-landscape';
 import { readScreenPixel, screenPixel, setScreenPixel } from './screen';
@@ -26,12 +28,7 @@ export function bootGame(): Phaser.Game {
       autoRound: true,
       zoom: pixel,
     },
-    scene: [Play],
-    callbacks: {
-      postBoot: (game) => {
-        watchBootProgress(game);
-      },
-    },
+    scene: [Boot, Preloader, MainMenu, Play],
   });
 
   if (pixel > 1) fitDenseScreen(game);

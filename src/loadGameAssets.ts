@@ -1,0 +1,78 @@
+import Phaser from 'phaser';
+import { route } from './campaign/route';
+import {
+  grenadeBoom,
+  grenadeDrop,
+  grenadeFly,
+  grenadeThrow,
+  plaqueDrop,
+  rapidDrop,
+  spreadDrop,
+  starDrop,
+} from './constants';
+import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
+import { loadExplosion } from './explosionSheet';
+import { infantryLooks } from './infantrySheet';
+import { guns } from './guns';
+import { soldierDead, soldierDeath } from './soldierDeath';
+import { hudIcons } from './scenes/play/hud';
+import { touchGrenade } from './scenes/play/touch';
+import { treeBrokenAsset, treeWoodAsset } from './scenes/play/treeWood';
+import { stairIntactAsset } from './scenes/play/stairSheet';
+import { archIntactAsset } from './scenes/play/archSheet';
+import { menuSplash } from './menuSplash';
+import { Aim } from './scenes/play/aim';
+import type { FenceKind } from './types/fence';
+import type { Picture } from './campaign/picture';
+
+function fenceKindsOnRoute(): FenceKind[] {
+  const kinds = new Set<FenceKind>();
+  for (const level of route) {
+    for (const pic of level.pictures) {
+      for (const mark of pic.fences) kinds.add(mark.kind);
+    }
+  }
+  return [...kinds];
+}
+
+function routePictures(pred: (pic: Picture) => boolean): boolean {
+  return route.some((level) => level.pictures.some(pred));
+}
+
+/** Очередь Phaser: всё, что нужно бою по маршруту. */
+export function queueGameAssets(scene: Phaser.Scene): void {
+  scene.load.image(menuSplash.key, menuSplash.url);
+  for (const look of infantryLooks) {
+    scene.load.image(look.key, look.url);
+  }
+  scene.load.image(treeWoodAsset.key, treeWoodAsset.url);
+  scene.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
+  if (routePictures((pic) => pic.stairs.length > 0))
+    scene.load.image(stairIntactAsset.key, stairIntactAsset.url);
+  if (routePictures((pic) => pic.arches.length > 0))
+    scene.load.image(archIntactAsset.key, archIntactAsset.url);
+  scene.load.image(hudIcons.heart, hudIcons.heartUrl);
+  scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
+  scene.load.image(touchGrenade.key, touchGrenade.url);
+  scene.load.image(grenadeFly.key, grenadeFly.url);
+  scene.load.image(grenadeDrop.key, grenadeDrop.url);
+  scene.load.image(spreadDrop.key, spreadDrop.url);
+  scene.load.image(rapidDrop.key, rapidDrop.url);
+  scene.load.image(starDrop.key, starDrop.url);
+  scene.load.image(plaqueDrop.key, plaqueDrop.url);
+  scene.load.spritesheet(soldierDeath.key, soldierDeath.url, {
+    frameWidth: soldierDeath.frameWidth,
+    frameHeight: soldierDeath.frameHeight,
+  });
+  scene.load.image(soldierDead.key, soldierDead.url);
+  Aim.loadHitFlash(scene);
+  loadExplosion(scene);
+  loadFenceSheets(scene, fenceKindsOnRoute());
+  if (routePictures((pic) => pic.shorts.length > 0)) loadShortFence(scene);
+  if (routePictures((pic) => pic.sandbags.length > 0)) loadSandbag(scene);
+  for (const gun of Object.values(guns)) {
+    scene.load.audio(gun.clipKey, gun.clipUrl);
+  }
+  scene.load.audio(grenadeThrow.key, grenadeThrow.url);
+  scene.load.audio(grenadeBoom.key, grenadeBoom.url);
+}
