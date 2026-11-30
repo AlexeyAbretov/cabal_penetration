@@ -25,7 +25,6 @@ import { approachGround } from './approach';
  */
 const houses: readonly HouseMark[] = [
   { kind: 'hut', x: 0.12, y: 0.3, w: 150, h: 112 },
-  { kind: 'gate', x: 0.2, y: 0.54, w: 58, h: 96 },
   { kind: 'ruin', x: 0.88, y: 0.48, w: 148, h: 156 },
 ];
 
