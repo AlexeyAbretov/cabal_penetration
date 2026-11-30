@@ -156,8 +156,7 @@ function approachEdges(
 
 /**
  * Дальний аэродром на линии горизонта, поверх гор.
- * Просвет по центру — дорога к воротам 1-3. Вышка и ангары сидят в этом
- * просвете,
+ * По центру — те же ворота KEEP OUT, что на 1-3. Вышка и ангары по бокам,
  * не за избой и не за руиной.
  */
 function paintAirport(pix: Pix, skyH: number): void {
@@ -184,12 +183,87 @@ function paintAirport(pix: Pix, skyH: number): void {
       pix.px(x, y, color);
     }
   }
+  distantKeepOutGate(pix, mid, ground, s, gap);
   hangar(pix, Math.round(w * 0.36), ground, 22 * s, 9 * s);
   hangar(pix, Math.round(w * 0.43), ground, 32 * s, 12 * s);
   hangar(pix, Math.round(w * 0.66), ground, 48 * s, 13 * s);
   const right = Math.round(w * 0.66);
   disc(pix, right + 8 * s, ground - 13 * s, 4 * s, 3 * s, palette.steelLite);
   tower(pix, Math.round(w * 0.55), ground, s);
+}
+
+/** Ворота KEEP OUT на горизонте — уменьшенный силуэт ворот 1-3. */
+function distantKeepOutGate(
+  pix: Pix,
+  mid: number,
+  ground: number,
+  s: number,
+  gap: number,
+): void {
+  const wallH = 5 * s;
+  const left = mid - gap + 1;
+  // Цикл забора пропускает mid−gap+1 … mid+gap−1 — столько пикселей и заливаем.
+  const spanW = 2 * gap - 1;
+  if (spanW < 1) return;
+  const top = ground - wallH;
+  const post = Math.max(1, s);
+  pix.fill(left, top, spanW, wallH, palette.ironLite);
+  pix.fill(left, top, post, wallH, palette.iron);
+  pix.fill(left + spanW - post, top, post, wallH, palette.iron);
+  for (let x = left + post; x < left + spanW - post; x += 1) {
+    const weave = (x + top) % (4 * s) < 2 * s;
+    for (let y = top + post; y < ground - post; y += 1) {
+      if (x % (3 * s) === 0) {
+        pix.px(x, y, palette.iron);
+        continue;
+      }
+      pix.px(x, y, weave ? palette.iron : palette.pebble);
+    }
+  }
+  const doorW = Math.max(4 * s, Math.round(spanW * 0.32));
+  pix.fill(
+    mid - Math.floor(doorW / 2),
+    top + post,
+    doorW,
+    wallH - post,
+    palette.iron,
+  );
+  const signH = Math.max(2 * s, Math.round(wallH * 0.55));
+  const signW = Math.max(6 * s, Math.round(spanW * 0.55));
+  pix.fill(
+    mid - Math.floor(signW / 2),
+    top - signH - 1,
+    signW,
+    signH,
+    palette.ink,
+  );
+  pix.fill(
+    mid - Math.floor(signW / 2),
+    top - signH - 1,
+    signW,
+    1,
+    palette.pebble,
+  );
+  if (s >= 2) {
+    const letters = 'KEEP OUT';
+    const start = mid - Math.floor((letters.length * s) / 2);
+    for (let i = 0; i < letters.length; i += 1) {
+      if (letters[i] === ' ') continue;
+      pix.fill(
+        start + i * s,
+        top - signH + 1,
+        Math.max(1, s - 1),
+        Math.max(1, signH - 2),
+        palette.steel,
+      );
+    }
+  }
+  const roadW = Math.max(6 * s, Math.round(gap * 0.85));
+  pix.fill(mid - Math.floor(roadW / 2), ground - 1, roadW, 1, palette.dirtDark);
+  pix.px(mid - gap, top, palette.iron);
+  pix.px(mid + gap, top, palette.iron);
+  pix.fill(mid - gap, top, 1, wallH, palette.ironLite);
+  pix.fill(mid + gap, top, 1, wallH, palette.ironLite);
 }
 
 function hangar(
