@@ -304,6 +304,8 @@ export class Play extends Phaser.Scene {
   }
 
   create(): void {
+    // pauseAll победы живёт в общем менеджере. Новый кадр его снимает.
+    this.anims.resumeAll();
     this.cameras.main.setBackgroundColor(palette.black);
     this.wall = new FrontWall(this.picture.wall);
     this.sparks = new Sparks();
@@ -999,7 +1001,7 @@ export class Play extends Phaser.Scene {
       this.down = 'over';
       this.hud.setHold('over');
     }
-    this.tweens.pauseAll();
+    this.holdMotion(true);
   }
 
   /**
@@ -1180,12 +1182,7 @@ export class Play extends Phaser.Scene {
     this.gun.burn();
     this.restoreRifle();
     this.drops.freeze();
-    this.tweens.pauseAll();
-    this.anims.pauseAll();
-    for (const child of this.children.list) {
-      if (child instanceof Phaser.GameObjects.Particles.ParticleEmitter)
-        child.pause();
-    }
+    this.holdMotion(true);
     this.victoryText.setVisible(true);
   }
 
@@ -1225,8 +1222,34 @@ export class Play extends Phaser.Scene {
   private setPaused(paused: boolean): void {
     this.paused = paused;
     this.hud.setHold(paused ? 'pause' : null);
-    if (paused) this.tweens.pauseAll();
-    else if (!this.cleared) this.tweens.resumeAll();
+    if (paused) this.holdMotion(true);
+    else if (!this.cleared) this.holdMotion(false);
+  }
+
+  /**
+   * Твины сцены, общий менеджер анимаций и очаги.
+   * Свой update их не глушит, поэтому пауза держит их здесь.
+   */
+  private holdMotion(frozen: boolean): void {
+    if (frozen) {
+      this.tweens.pauseAll();
+      this.anims.pauseAll();
+      this.eachEmitter((emitter) => emitter.pause());
+      return;
+    }
+    this.tweens.resumeAll();
+    this.anims.resumeAll();
+    this.eachEmitter((emitter) => emitter.resume());
+  }
+
+  private eachEmitter(
+    visit: (emitter: Phaser.GameObjects.Particles.ParticleEmitter) => void,
+  ): void {
+    for (const child of this.children.list) {
+      if (child instanceof Phaser.GameObjects.Particles.ParticleEmitter) {
+        visit(child);
+      }
+    }
   }
 
   private bindWindow(): void {
@@ -1246,6 +1269,7 @@ export class Play extends Phaser.Scene {
     window.removeEventListener('beforeunload', this.hidePage);
     this.game.events.off(Phaser.Core.Events.BLUR, this.pauseOnBlur, this);
     this.game.events.off(Phaser.Core.Events.HIDDEN, this.pauseOnBlur, this);
+    this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
   }
 
   /**
@@ -1312,10 +1336,10 @@ export class Play extends Phaser.Scene {
   private openHold(): void {
     if (this.choosing) {
       this.hud.setHold('difficulty');
-      this.tweens.pauseAll();
+      this.holdMotion(true);
     } else if (this.down) {
       this.hud.setHold(this.down, this.march.continues);
-      this.tweens.pauseAll();
+      this.holdMotion(true);
     } else if (this.resumeClear) {
       this.finish();
       if (this.paused) this.setPaused(true);
@@ -1389,10 +1413,10 @@ export class Play extends Phaser.Scene {
     this.helpOpen = open;
     this.hud.setHelp(open, this.controls.fingerHints());
     if (open) {
-      this.tweens.pauseAll();
+      this.holdMotion(true);
       return;
     }
-    if (!this.paused && !this.choosing && !this.down) this.tweens.resumeAll();
+    if (!this.paused && !this.choosing && !this.down) this.holdMotion(false);
   }
 }
 
