@@ -70,7 +70,7 @@ export class MainMenu extends Phaser.Scene {
     menu.className = 'pause-menu main-menu is-open';
     const title = document.createElement('p');
     title.className = 'pause-title menu-title';
-    title.textContent = 'CABAL';
+    title.textContent = 'CABAL PENETRATION';
     menu.append(title);
     const rows = [
       { label: 'Играть', go: (): void => this.openPanel('difficulty') },
@@ -195,6 +195,7 @@ export class MainMenu extends Phaser.Scene {
     const cx = canvas.offsetLeft + canvas.clientWidth / 2;
     const cy = canvas.offsetTop + canvas.clientHeight / 2;
     const padY = Math.max(8, Math.round(10 * scaleY));
+    const homeTitlePx = Math.max(14, Math.round(17 * scaleY));
     const titlePx = Math.max(18, Math.round(22 * scaleY));
     const actionPx = Math.max(14, Math.round(16 * scaleY));
     const gap = Math.max(6, Math.round(8 * scaleY));
@@ -203,9 +204,11 @@ export class MainMenu extends Phaser.Scene {
       menu.style.top = `${cy}px`;
       menu.style.gap = `${gap}px`;
       menu.style.padding = `${padY}px`;
+      const isMain = menu.classList.contains('main-menu');
       const title = menu.querySelector('.pause-title');
       if (title instanceof HTMLElement) {
-        title.style.fontSize = `${titlePx}px`;
+        const px = isMain && menu === this.homeMenu ? homeTitlePx : titlePx;
+        title.style.fontSize = `${px}px`;
         title.style.marginBottom = `${gap}px`;
       }
       for (const button of menu.querySelectorAll('.pause-action')) {
@@ -214,7 +217,9 @@ export class MainMenu extends Phaser.Scene {
           button.style.padding = `${Math.round(6 * scaleY)}px ${Math.round(
             12 * scaleX,
           )}px`;
-          button.style.borderWidth = `${Math.max(1, Math.round(scaleY))}px`;
+          if (!isMain) {
+            button.style.borderWidth = `${Math.max(1, Math.round(scaleY))}px`;
+          }
         }
       }
     }
