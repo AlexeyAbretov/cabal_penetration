@@ -24,8 +24,8 @@ export class Controls {
   private readonly scene: Phaser.Scene;
   private readonly touch: TouchLayer;
   /**
-   * В бою стрелка спрятана: вместо неё крест. На проигрыше она нужна, чтобы
-   * нажать «ДАЛЬШЕ».
+   * В бою стрелка спрятана: вместо неё крест. На паузе и проигрыше нужна по
+   * всему экрану, не только над кнопками.
    */
   private cursor: 'none' | 'default' = 'none';
   private keys!: {
@@ -90,7 +90,8 @@ export class Controls {
    */
   setChrome(mode: TouchChrome): void {
     this.touch.setChrome(mode);
-    const cursor = mode === 'down' ? 'default' : 'none';
+    const showArrow = mode === 'down' || mode === 'pause';
+    const cursor = showArrow ? 'default' : 'none';
     if (cursor === this.cursor) return;
     this.cursor = cursor;
     this.scene.input.setDefaultCursor(cursor);

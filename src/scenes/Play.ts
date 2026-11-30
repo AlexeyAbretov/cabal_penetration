@@ -67,6 +67,7 @@ import { Rocks } from './play/rocks';
 import { Ruins } from './play/ruins';
 import { Arches } from './play/arches';
 import { Statues } from './play/statues';
+import { TownSigns } from './play/townSigns';
 import { Stairs } from './play/stairs';
 import { Rails } from './play/rails';
 import { Sandbags } from './play/sandbag';
@@ -130,6 +131,7 @@ export class Play extends Phaser.Scene {
   private stairs!: Stairs;
   private arches!: Arches;
   private statues!: Statues;
+  private townSigns!: TownSigns;
   private fences!: Fences;
   private shorts!: ShortFences;
   private bags!: Sandbags;
@@ -416,6 +418,13 @@ export class Play extends Phaser.Scene {
       this.debris,
       scatter,
     );
+    this.townSigns = new TownSigns(
+      this,
+      this.picture.townSigns,
+      this.stage.field,
+      this.debris,
+      (score) => this.hud.addScore(score),
+    );
     registerFenceAnims(this, fenceKinds(this.picture.fences));
     this.fences = new Fences(
       this,
@@ -441,6 +450,7 @@ export class Play extends Phaser.Scene {
       this.stairs.blast(x, y);
       this.arches.blast(x, y);
       this.statues.blast(x, y);
+      this.townSigns.blast(x, y);
       this.blastFrontWall(x, y);
     });
     this.controls = new Controls(this, () => this.onRightClick());
@@ -661,6 +671,7 @@ export class Play extends Phaser.Scene {
     this.stairs.step(step);
     this.arches.step(step);
     this.statues.step(step);
+    this.townSigns.step(step);
     this.drops.step(this.view, this.soldier.body());
     this.stepVictoryWait(step);
     this.drawBattle();
@@ -738,6 +749,7 @@ export class Play extends Phaser.Scene {
     this.stairs.place(this.view);
     this.arches.place(this.view);
     this.statues.place(this.view);
+    this.townSigns.place(this.view);
     this.hostiles.bind(this.view);
     this.props.bind(this.view);
     this.shorts.bind(this.view);
@@ -853,6 +865,7 @@ export class Play extends Phaser.Scene {
     this.stairs.hit(box, shot.damage);
     this.arches.hit(box, shot.damage);
     this.statues.hit(box, shot.damage);
+    this.townSigns.hit(box, shot.damage);
     this.chipCover(box, shot.damage, at);
   }
 
@@ -1174,6 +1187,7 @@ export class Play extends Phaser.Scene {
       ...this.stairs.shields(),
       ...this.arches.shields(),
       ...this.statues.shields(),
+      ...this.townSigns.shields(),
       ...this.kilns.shields(),
       ...this.props.shields(),
       ...this.shorts.shields(),
@@ -1326,6 +1340,7 @@ export class Play extends Phaser.Scene {
     this.stairs.recall(kept.stairs ?? []);
     this.arches.recall(kept.arches ?? []);
     this.statues.recall(kept.statues ?? []);
+    this.townSigns.recall(kept.townSigns ?? []);
     this.trees.recall(kept.trees);
     this.barrels.recall(kept.barrels);
     this.props.recall(kept.props);
@@ -1410,6 +1425,7 @@ export class Play extends Phaser.Scene {
       stairs: this.stairs.note(),
       arches: this.arches.note(),
       statues: this.statues.note(),
+      townSigns: this.townSigns.note(),
       trees: this.trees.note(),
       barrels: this.barrels.note(),
       props: this.props.note(),

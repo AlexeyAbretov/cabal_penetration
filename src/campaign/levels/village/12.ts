@@ -7,6 +7,7 @@ import type { RockMark } from '../../../types/rock';
 import type { ArchMark } from '../../../types/arch';
 import type { RuinMark } from '../../../types/ruins';
 import type { StatueMark } from '../../../types/statue';
+import type { TownSignMark } from '../../../types/townSign';
 import type { StairMark } from '../../../types/stair';
 import type { TreeMark } from '../../../types/tree';
 import type { InfantryGroup } from '../../../wave';
@@ -27,6 +28,8 @@ import { approachGround } from './approach';
  * листва, куча, бонус из списка.
  * Лестница и каменная арка слева: трещины без дыр, низкий остов без огня.
  * Три статуи на газоне: лиса, козёл и журавль. Трещины, осколки, 30% снизу.
+ * Слева от лисы знак конца пункта «Старая ведерня»: красная черта,
+ * две трубы. Вмятины, слом надвое, искры. Ничего не роняет.
  * Кирпич по бокам — лист забора перед солдатом.
  * Оранжевый крест на референсе — прицел аркады, сюда не переносится.
  */
@@ -77,7 +80,7 @@ const rocks: readonly RockMark[] = [{ x: 0.7, y: 0.47 }];
  * гребня.
  * Бонус берётся из списка картинки.
  */
-const props: readonly PropMark[] = [{ kind: 'bush', x: 0.72, y: 0.15 }];
+const props: readonly PropMark[] = [{ kind: 'bush', x: 0.7, y: 0.15 }];
 
 /**
  * Каменный марш слева от дороги, у стены избы и синей двери.
@@ -96,9 +99,23 @@ const arches: readonly ArchMark[] = [{ x: 0.4, y: 0.18, w: 50, h: 60 }];
  * Остаётся 30% высоты. Бонус из списка картинки.
  */
 const statues: readonly StatueMark[] = [
-  { variant: 'fox', x: 0.6, y: 0.2, w: 40, h: 68 },
+  { variant: 'fox', x: 0.67, y: 0.2, w: 40, h: 68 },
   { variant: 'goat', x: 0.18, y: 0.7, w: 36, h: 66 },
   { variant: 'crane', x: 0.1, y: 0.65, w: 38, h: 72 },
+];
+
+/**
+ * Конец «Старой ведерни» слева от лисы, чуть ближе к камере.
+ * Красная черта сверху слева вниз направо. В список бонусов не входит.
+ */
+const townSigns: readonly TownSignMark[] = [
+  {
+    text: 'Старая ведерня',
+    strike: true,
+    x: 0.6,
+    y: 0.21,
+    post: 45,
+  },
 ];
 
 /**
@@ -227,6 +244,7 @@ export const picture: Picture = {
   stairs,
   arches,
   statues,
+  townSigns,
   ruins,
   trees,
   pickets: [],

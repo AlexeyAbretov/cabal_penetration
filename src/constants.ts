@@ -60,6 +60,10 @@ export const palette = {
   leafDark: 0x0c3018,
   iron: 0x6e6c66,
   ironLite: 0xc8c4b4,
+  /** Щит знака: белая эмаль, скол у отверстия, красная черта. */
+  signFace: 0xf5f7f4,
+  signShade: 0xb7bbb4,
+  signRed: 0xde1b22,
   /** Летящие чёрточки Debris kind spark (ворота, ангар). */
   sparkLite: 0xfff6d0,
   spark: 0xf0c14a,
@@ -553,6 +557,22 @@ export const statue = {
   score: 500,
   collapseMs: 2000,
   remains: 0.5,
+} as const;
+
+/**
+ * Знак населённого пункта. Очередь колет, отверстия копятся.
+ * Четыре разрыва роняют: щит рвётся надвое, искры с места разрыва.
+ * Ничего не роняет. Очки — в момент слома.
+ * letter — высота прописной у ближнего края, до глубины.
+ * post — длинные трубы у ближнего края, до глубины.
+ * Картинка берёт их, когда щит должен встать выше забора.
+ */
+export const townSign = {
+  hp: 200,
+  blast: 50,
+  score: 500,
+  letter: 8,
+  post: 55,
 } as const;
 
 /**

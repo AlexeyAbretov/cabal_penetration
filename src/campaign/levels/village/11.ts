@@ -1,4 +1,4 @@
-import type { DropKind } from '../../../constants';
+import { townSign, type DropKind } from '../../../constants';
 import type { BarrelMark } from '../../../types/barrel';
 import type { KilnMark } from '../../../types/kiln';
 import type { FenceMark } from '../../../types/fence';
@@ -13,6 +13,7 @@ import type { TreeMark } from '../../../types/tree';
 import type { InfantryGroup, WaveGroup } from '../../../wave';
 import type { Picture } from '../../picture';
 import { villageGround } from './ground';
+import { TownSignMark } from '../../../types/townSign';
 
 /**
  * Техника 1-1 на потом: грузовик и оба танка. В бой этой картинки не входит.
@@ -141,6 +142,16 @@ const kilns: readonly KilnMark[] = [{ x: 0.95, y: 0.5 }];
  * Остаётся низкая куча. Один бонус из списка картинки.
  */
 const rocks: readonly RockMark[] = [{ x: 0.8, y: 0.52 }];
+
+const townSigns: readonly TownSignMark[] = [
+  {
+    text: 'Старая ведерня',
+    strike: false,
+    x: 0.2,
+    y: 0.8,
+    post: townSign.post,
+  },
+];
 
 /**
  * Сухое дерево дальше избы, живое ближе фасада. Те же места, где они были
@@ -295,6 +306,7 @@ export const picture: Picture = {
   stairs: [],
   arches: [],
   statues: [],
+  townSigns,
   ruins: [],
   trees,
   pickets,

@@ -14,6 +14,7 @@ import type { ShortMark } from '../types/shortFence';
 import type { ArchMark } from '../types/arch';
 import type { RuinMark } from '../types/ruins';
 import type { StatueMark } from '../types/statue';
+import type { TownSignMark } from '../types/townSign';
 import type { StairMark } from '../types/stair';
 import type { TreeMark } from '../types/tree';
 import type { WaveOrder } from '../wave';
@@ -63,6 +64,13 @@ export type Picture = {
    * Очередь колет, четыре гранаты роняют. Трещины без дыр, остаётся 30%.
    */
   statues: readonly StatueMark[];
+  /**
+   * Знаки населённых пунктов. Пустой список — знаков нет.
+   * Белый щит на двух трубах, с красной чертой или без неё.
+   * Очередь колет и оставляет отверстия. Слом рвёт щит надвое и сыплет искры.
+   * Бонус не роняет и в числе объектов списка не считается.
+   */
+  townSigns: readonly TownSignMark[];
   /**
    * Стена из средних квадратов одного фасада, без швов.
    * Пустой список — руин нет.
