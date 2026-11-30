@@ -3,13 +3,14 @@ import type { Ground } from '../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
 import type { StairMark } from '../../../types/stair';
-import { disc, hash, Pix, stamp } from '../../../scenes/play/pix';
+import { disc, hash, lerpColor, Pix, stamp } from '../../../scenes/play/pix';
 import {
   dirtTone,
   fillSky,
   grassTone,
   houseYards,
   paintMountains,
+  sandyGrassTone,
   sow,
   yard,
   yardTone,
@@ -18,8 +19,9 @@ import {
 
 /**
  * Земля 1-2. Дорога уже, чем в деревне: по бокам кирпичный забор.
- * Горы те же, что на 1-1. Перед ними дальний аэродром:
- * в 1-3 он подойдёт близко, в 1-4 это уже площадка под ногами.
+ * У горизонта газон сменяется песком, дорога упирается в пустыню
+ * перед дальним аэродромом. Горы те же, что на 1-1.
+ * В 1-3 площадка подойдёт близко, в 1-4 — уже под ногами.
  * Врагов на этом слое нет.
  */
 export function approachGround(
@@ -61,7 +63,7 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
     for (let x = 0; x < w; x += 1) {
       if (x >= edges.left && x <= edges.right)
         pix.px(x, y, dirtTone(x, gy, edges));
-      else pix.px(x, y, grassTone(x, gy));
+      else pix.px(x, y, approachOffRoadTone(x, gy, fieldH));
     }
   }
   return pix;
@@ -82,15 +84,22 @@ function paintField(
         dirt[y * w + x] = 1;
         pix.px(x, y, dirtTone(x, y, edges));
       } else {
-        pix.px(x, y, grassTone(x, y));
+        pix.px(x, y, approachOffRoadTone(x, y, h));
       }
     }
   }
 
   const field: Rect = { x: 0, y: 0, width: w, height: h };
   const fit = fitScale(field);
-  sow(pix, dirt, w, h, fit, (y, width, height) =>
-    approachEdges(y, width, height),
+  const grassFrom = Math.round(h * 0.38);
+  sow(
+    pix,
+    dirt,
+    w,
+    h,
+    fit,
+    (y, width, height) => approachEdges(y, width, height),
+    grassFrom,
   );
   doorYards = houseYards(houses, field);
   for (const spec of doorYards) yard(pix, spec);
@@ -127,14 +136,32 @@ function groundAt(
     const tx = xi - track.x;
     const edges = approachEdges(gy, track.width, field.height, true);
     const dirt = tx >= edges.left && tx <= edges.right;
-    return { tone: dirt ? dirtTone(tx, gy, edges) : grassTone(tx, gy), dirt };
+    const off = approachOffRoadTone(tx, gy, field.height);
+    return {
+      tone: dirt ? dirtTone(tx, gy, edges) : off,
+      dirt,
+    };
   }
   const gy = yi - field.y;
   const tx = xi - field.x;
   if (gy < 0) return { tone: palette.grass, dirt: false };
   const edges = approachEdges(gy, field.width, field.height);
   const dirt = tx >= edges.left && tx <= edges.right;
-  return { tone: dirt ? dirtTone(tx, gy, edges) : grassTone(tx, gy), dirt };
+  const off = approachOffRoadTone(tx, gy, field.height);
+  return { tone: dirt ? dirtTone(tx, gy, edges) : off, dirt };
+}
+
+/**
+ * Сверху песок к дальнему аэродрому, снизу зелёный газон. Между ними
+ * плавная полоса, как на референсе 1-2.
+ */
+function approachOffRoadTone(x: number, y: number, h: number): number {
+  const sandyEnd = h * 0;
+  const grassStart = h * 0.1;
+  if (y <= sandyEnd) return sandyGrassTone(x, y);
+  if (y >= grassStart) return grassTone(x, y);
+  const t = (y - sandyEnd) / (grassStart - sandyEnd);
+  return lerpColor(sandyGrassTone(x, y), grassTone(x, y), t);
 }
 
 /** Дорога 1-2 сходится в ту же точку, у ног она уже: место кирпичу. */

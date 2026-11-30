@@ -7,6 +7,7 @@ import {
   fillSky,
   houseYards,
   paintMountains,
+  sandyGrassTone,
   yard,
   yardTone,
   type YardSpec,
@@ -95,17 +96,6 @@ function gateEdges(
   const wobble = ((hash(6, y) % 3) - 1) * fade;
   const half = Math.min(w * 0.28, Math.max(2, near * 0.24 * w) + wobble);
   return { left: mid - half, right: mid + half };
-}
-
-/** Песок с редкой травой, как у оригинала на 1-3. */
-function sandyGrassTone(x: number, y: number): number {
-  const n = hash(x, y);
-  if (n % 83 === 0) return palette.grassLite;
-  if (n % 97 === 0) return palette.grass;
-  if (n % 31 === 0) return palette.pebble;
-  if (n % 23 === 0) return palette.dirtDark;
-  if (n % 17 === 0) return palette.dirtLite;
-  return n % 9 === 0 ? palette.dirt : palette.dirtLite;
 }
 
 /** Бетон площадки за сеткой, до кромки забора. */

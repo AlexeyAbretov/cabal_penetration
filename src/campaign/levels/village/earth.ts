@@ -31,6 +31,17 @@ export function grassTone(x: number, y: number): number {
   return palette.grass;
 }
 
+/** Песок с редкой травой, как у оригинала у ворот авиабазы. */
+export function sandyGrassTone(x: number, y: number): number {
+  const n = hash(x, y);
+  if (n % 83 === 0) return palette.grassLite;
+  if (n % 97 === 0) return palette.grass;
+  if (n % 31 === 0) return palette.pebble;
+  if (n % 23 === 0) return palette.dirtDark;
+  if (n % 17 === 0) return palette.dirtLite;
+  return n % 9 === 0 ? palette.dirt : palette.dirtLite;
+}
+
 export function dirtTone(
   x: number,
   y: number,
@@ -82,12 +93,14 @@ export function sow(
   h: number,
   fit: number,
   edgesAt: RoadAt = roadEdges,
+  minY = 0,
 ): void {
   const step = Math.max(7, Math.round(10 * fit));
   for (let y = step; y < h - 2; y += step) {
     for (let x = 3; x < w; x += step) {
       const jx = x + (hash(x, y) % 5) - 2;
       const jy = y + (hash(y, x) % 5) - 2;
+      if (jy < minY) continue;
       if (jx < 1 || jy < 1 || jx >= w - 1 || jy >= h) continue;
       if (dirt[jy * w + jx]) continue;
       dots(pix, dirt, w, jx, jy);
