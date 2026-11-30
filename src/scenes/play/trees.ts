@@ -1,11 +1,6 @@
 import Phaser from 'phaser';
-import {
-  circleHitsRect,
-  crossHitsSolid,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, tree as treeStats } from '../../constants';
 import { readNum, readRecord, type TreeRow } from '../../keep';
 import { belowHorizon, fitScale, type FrameLayout } from '../../layout';
@@ -156,23 +151,28 @@ export class Trees {
     this.tickBits(delta);
   }
 
-  /** Квадрат креста колет дерево, в которое попал. */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Ствол и крона. Ближний силуэт закрывает дерево от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const tree of this.trees) {
       if (!tree.whole || tree.pixH < 2) continue;
-      const hit = tree.mask
-        ? crossHitsSolid(box, spriteBox(tree), (x, y) => treeOpaque(tree, x, y))
-        : rectsOverlap(box, body(tree));
-      if (!hit) continue;
-      const face = body(tree);
-      this.wound(
-        tree,
-        amount,
-        Math.min(face.right, Math.max(face.left, at.x)),
-        Math.min(face.bottom, Math.max(face.top, at.y)),
+      const face = tree.mask ? spriteBox(tree) : body(tree);
+      const solid = tree.mask
+        ? (x: number, y: number) => treeOpaque(tree, x, y)
+        : () => true;
+      out.push(
+        shotFace(tree.image, face, solid, (x, y) => {
+          const trunk = body(tree);
+          this.wound(
+            tree,
+            amount,
+            Math.min(trunk.right, Math.max(trunk.left, x)),
+            Math.min(trunk.bottom, Math.max(trunk.top, y)),
+          );
+        }),
       );
     }
+    return out;
   }
 
   /** Стоящее и сломанное дерево закрывает дальнюю пехоту плотными пикселями. */

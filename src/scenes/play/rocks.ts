@@ -1,12 +1,7 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import {
-  circleHitsRect,
-  crossHitsSolid,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, rock as rockStats } from '../../constants';
 import { readNum, readRecord, type RockRow } from '../../keep';
 import {
@@ -163,13 +158,23 @@ export class Rocks {
     }
   }
 
-  /** Квадрат креста колет камень и сыплет крошкой с точки удара. */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Тело камня. Ближний силуэт закрывает его от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const stone of this.stones) {
-      if (stone.phase !== 'up' || !hitsBody(stone, box)) continue;
-      this.wound(stone, amount, at.x, at.y, false);
+      if (stone.phase !== 'up') continue;
+      out.push(
+        shotFace(
+          stone.root,
+          bounds(stone),
+          (x, y) => stoneSolid(stone, x, y),
+          (x, y) => {
+            this.wound(stone, amount, x, y, false);
+          },
+        ),
+      );
     }
+    return out;
   }
 
   /** Целый камень закрывает пехоту за собой. */
@@ -297,18 +302,13 @@ export class Rocks {
   }
 }
 
-function hitsBody(stone: Stone, box: HitBox): boolean {
-  const face = bounds(stone);
-  if (!rectsOverlap(box, face)) return false;
-  const cx = stone.root.x;
-  const cy = stone.sole - stone.h * 0.46;
+function stoneSolid(stone: Stone, x: number, y: number): boolean {
   const rx = stone.w * 0.48;
   const ry = stone.h * 0.46;
-  return crossHitsSolid(box, face, (x, y) => {
-    const dx = (x - cx) / rx;
-    const dy = (y - cy) / ry;
-    return dx * dx + dy * dy <= 1;
-  });
+  if (rx <= 0 || ry <= 0) return false;
+  const dx = (x - stone.root.x) / rx;
+  const dy = (y - (stone.sole - stone.h * 0.46)) / ry;
+  return dx * dx + dy * dy <= 1;
 }
 
 function bounds(stone: Stone): HitBox {

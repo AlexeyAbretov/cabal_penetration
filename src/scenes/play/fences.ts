@@ -1,10 +1,6 @@
 import Phaser from 'phaser';
-import {
-  circleHitsRect,
-  rectsOverlap,
-  type FlightBlock,
-  type HitBox,
-} from '../../combat';
+import { circleHitsRect, type FlightBlock } from '../../combat';
+import { shotFace, type ShotFace } from '../../cover';
 import { fence, wall } from '../../constants';
 import type { GroundAt } from '../../campaign/ground';
 import type { FenceMark } from '../../types/fence';
@@ -105,16 +101,24 @@ export class Fences {
     }
   }
 
-  /** Живые секции, чья кладка входит в квадрат креста. */
-  hitColumns(box: HitBox): number[] {
-    const columns: number[] = [];
+  /** Лист секции. Ближний к камере слой закрывает кладку от пули. */
+  faces(wound: (column: number, x: number, y: number) => void): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const piece of this.pieces) {
       const hit = piece.hit;
       if (!hit || piece.gone || piece.breaking) continue;
-      if (!rectsOverlap(box, hit)) continue;
-      columns.push(piece.column);
+      out.push(
+        shotFace(
+          piece.sprite,
+          hit,
+          () => true,
+          (x, y) => {
+            wound(piece.column, x, y);
+          },
+        ),
+      );
     }
-    return columns;
+    return out;
   }
 
   /** Живая кладка и ролик слома. Куча пулю не держит: у неё hit уже снят. */

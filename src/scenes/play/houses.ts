@@ -3,13 +3,8 @@ import type { GroundAt } from '../../campaign/ground';
 import { grenade, hangar, house as houseStats, palette } from '../../constants';
 import { readNum, readRecord, type HpPhase } from '../../keep';
 import type { HouseMark } from '../../types/house';
-import {
-  circleHitsRect,
-  crossHitsSolid,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { belowHorizon, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from './blit';
 import {
@@ -252,20 +247,23 @@ export class Houses {
   }
 
   /**
-   * Квадрат креста колет фасад, в который попал, и сыплет крошкой с точки
-   * удара.
+   * Фасад дома. Пустой пиксель пулю не берёт. Ближний силуэт закрывает дом.
    */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const house of this.houses) {
       if (house.phase !== 'up' || house.w < 1) continue;
       const face = facade(house);
-      const hit = house.mask
-        ? crossHitsSolid(box, face, (x, y) => houseOpaque(house, x, y))
-        : rectsOverlap(box, face);
-      if (!hit) continue;
-      this.wound(house, amount, at.x, at.y, false);
+      const solid = house.mask
+        ? (x: number, y: number) => houseOpaque(house, x, y)
+        : () => true;
+      out.push(
+        shotFace(house.root, face, solid, (x, y) => {
+          this.wound(house, amount, x, y, false);
+        }),
+      );
     }
+    return out;
   }
 
   /**

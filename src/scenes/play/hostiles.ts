@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import type { FlightArrival, FlightBlock, HitBox } from '../../combat';
-import type { Cover } from '../../cover';
+import type { FlightArrival, FlightBlock } from '../../combat';
+import type { Cover, ShotFace } from '../../cover';
 import type { Picture } from '../../campaign/picture';
 import {
   riderCount,
@@ -61,7 +61,7 @@ export abstract class Hostiles {
     blocks: readonly FlightBlock[],
   ): FlightArrival[];
 
-  abstract hit(box: HitBox, amount: number, covers: readonly Cover[]): void;
+  abstract faces(amount: number, covers: readonly Cover[]): ShotFace[];
 
   abstract blast(x: number, y: number, covers: readonly Cover[]): void;
 
@@ -156,9 +156,11 @@ class WaveHostiles extends Hostiles {
     ];
   }
 
-  hit(box: HitBox, amount: number, covers: readonly Cover[]): void {
-    this.enemies.hit(box, amount);
-    this.infantry.hit(box, amount, covers);
+  faces(amount: number, covers: readonly Cover[]): ShotFace[] {
+    return [
+      ...this.enemies.faces(amount),
+      ...this.infantry.faces(amount, covers),
+    ];
   }
 
   blast(x: number, y: number, covers: readonly Cover[]): void {
@@ -230,7 +232,9 @@ class QuietHostiles extends Hostiles {
     return [];
   }
 
-  hit(_box: HitBox, _amount: number, _covers: readonly Cover[]): void {}
+  faces(_amount: number, _covers: readonly Cover[]): ShotFace[] {
+    return [];
+  }
 
   blast(_x: number, _y: number, _covers: readonly Cover[]): void {}
 

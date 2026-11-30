@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { circleHitsRect, rectsOverlap, type HitBox } from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, picket } from '../../constants';
 import type { PicketMark } from '../../types/picket';
 import {
@@ -159,15 +159,25 @@ export class Pickets {
   }
 
   /** Квадрат креста колет секцию, в которую попал. */
-  hit(box: HitBox, amount: number): void {
-    const x = (box.left + box.right) / 2;
-    const y = (box.top + box.bottom) / 2;
+  /** Секция штакетника. Ближний силуэт закрывает доски от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const run of this.runs) {
       for (const bay of run.bays) {
-        if (!bay.alive || !rectsOverlap(box, bay)) continue;
-        this.wound(run, bay, amount, x, y);
+        if (!bay.alive) continue;
+        out.push(
+          shotFace(
+            run.image,
+            bay,
+            () => true,
+            (x, y) => {
+              this.wound(run, bay, amount, x, y);
+            },
+          ),
+        );
       }
     }
+    return out;
   }
 
   /** Целая секция штакетника закрывает пехоту за досками. */

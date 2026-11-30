@@ -20,7 +20,6 @@ import {
   hitBox,
   resolveColumnHit,
   type FlightBlock,
-  type HitBox,
 } from '../combat';
 import {
   bonus,
@@ -37,7 +36,7 @@ import {
   type DropKind,
 } from '../constants';
 import type { FenceKind, FenceMark } from '../types/fence';
-import type { Cover } from '../cover';
+import { shotFace, strikeFront, type Cover, type ShotFace } from '../cover';
 import { aimBounds, frameLayout, type FrameLayout } from '../layout';
 import {
   registerFenceAnims,
@@ -834,10 +833,9 @@ export class Play extends Phaser.Scene {
   }
 
   /**
-   * Прямоугольник креста бьёт всех, кто в него попал. Узкий выстрел, поймавший
-   * гранату
-   * на луче, до поля не доходит. Широкий снимает гранаты в кресте и всё равно
-   * бьёт.
+   * Крест бьёт то, что в его точке нарисовано сверху. Узкий выстрел, поймавший
+   * гранату на луче, до поля не доходит. Широкий снимает гранаты в кресте и
+   * всё равно бьёт.
    */
   private resolvePlayerShot(
     from: { x: number; y: number },
@@ -850,40 +848,54 @@ export class Play extends Phaser.Scene {
     const inCross = this.grenades.sweep(box);
     if (shot.reach <= guns.rifle.reach && (along || inCross)) return;
     const covers = this.covers();
-    this.hostiles.hit(box, shot.damage, covers);
-    this.props.hit(box, shot.damage);
-    this.shorts.hit(box, shot.damage);
-    this.bags.hit(box, shot.damage);
-    this.rails.hit(box, shot.damage);
-    this.barrels.hit(box, shot.damage);
-    this.trees.hit(box, shot.damage);
-    this.pickets.hit(box, shot.damage);
-    this.houses.hit(box, shot.damage);
-    this.kilns.hit(box, shot.damage);
-    this.rocks.hit(box, shot.damage);
-    this.ruins.hit(box, shot.damage);
-    this.stairs.hit(box, shot.damage);
-    this.arches.hit(box, shot.damage);
-    this.statues.hit(box, shot.damage);
-    this.townSigns.hit(box, shot.damage);
-    this.chipCover(box, shot.damage, at);
+    strikeFront(box, [
+      ...this.hostiles.faces(shot.damage, covers),
+      ...this.props.faces(shot.damage),
+      ...this.shorts.faces(shot.damage),
+      ...this.bags.faces(shot.damage),
+      ...this.rails.faces(shot.damage),
+      ...this.barrels.faces(shot.damage),
+      ...this.trees.faces(shot.damage),
+      ...this.pickets.faces(shot.damage),
+      ...this.houses.faces(shot.damage),
+      ...this.kilns.faces(shot.damage),
+      ...this.rocks.faces(shot.damage),
+      ...this.ruins.faces(shot.damage),
+      ...this.stairs.faces(shot.damage),
+      ...this.arches.faces(shot.damage),
+      ...this.statues.faces(shot.damage),
+      ...this.townSigns.faces(shot.damage),
+      ...this.wallFaces(shot.damage),
+    ]);
   }
 
-  /** Каждая секция стены, чья кладка входит в крест, теряет удар ствола. */
-  private chipCover(
-    box: HitBox,
-    amount: number,
-    at: { x: number; y: number },
-  ): void {
-    const hit = new Set<number>();
-    for (const column of this.fences.hitColumns(box)) hit.add(column);
+  /**
+   * Лист секции или голая кладка. Глубина листа и холста стены выше поля,
+   * поэтому пуля в стену не ранит то, что стоит за этими пикселями.
+   */
+  private wallFaces(amount: number): ShotFace[] {
+    const view = this.view;
+    if (!view) return [];
+    const faces = this.fences.faces((column, x, y) => {
+      this.strikeCover(column, x, y, amount);
+    });
     const sheet = this.fences.columns();
-    for (const column of this.wall.hitColumns(this.view, box)) {
-      if (!sheet.has(column)) hit.add(column);
+    for (let column = 0; column < this.wall.count(); column += 1) {
+      if (sheet.has(column)) continue;
+      const face = this.wall.stoneRect(view, column);
+      if (!face) continue;
+      faces.push(
+        shotFace(
+          this.battleGfx,
+          face,
+          () => true,
+          (x, y) => {
+            this.strikeCover(column, x, y, amount);
+          },
+        ),
+      );
     }
-    for (const column of hit) {
-      this.strikeCover(column, at.x, at.y, amount);
-    }
+    return faces;
   }
 
   /** Лист сыплет свою крошку. Голая стена оставляет крест. */

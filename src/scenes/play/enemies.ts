@@ -2,11 +2,10 @@ import Phaser from 'phaser';
 import {
   centerBox,
   flightSample,
-  rectsOverlap,
   type FlightArrival,
   type FlightBlock,
-  type HitBox,
 } from '../../combat';
+import { shotFace, type ShotFace } from '../../cover';
 import {
   frame,
   green,
@@ -349,19 +348,28 @@ export class Enemies {
   }
 
   /**
-   * Квадрат креста. Каждый, кто в него попал, получает удар, а не только
-   * ближний.
+   * Прямоугольник техники. Ближний холст закрывает дальний: у одного холста
+   * выше по экрану рисуется раньше.
    */
-  hit(box: HitBox, amount: number): void {
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const enemy of this.units) {
-      if (
-        !enemy.alive ||
-        !rectsOverlap(box, centerBox(enemy.x, enemy.y, enemy.w, enemy.h))
-      )
-        continue;
-      this.wound(enemy, amount);
+      if (!enemy.alive) continue;
+      const body = centerBox(enemy.x, enemy.y, enemy.w, enemy.h);
+      out.push(
+        shotFace(
+          this.bodies,
+          body,
+          () => true,
+          () => {
+            this.wound(enemy, amount);
+            this.bury();
+          },
+          enemy.y,
+        ),
+      );
     }
-    this.bury();
+    return out;
   }
 
   blast(x: number, y: number): void {

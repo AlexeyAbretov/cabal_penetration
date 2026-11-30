@@ -1,12 +1,7 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import {
-  circleHitsRect,
-  crossHitsSolid,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, kiln as kilnStats, palette } from '../../constants';
 import { readNum, readRecord, type HpPhase } from '../../keep';
 import { fitScale, type FrameLayout } from '../../layout';
@@ -227,16 +222,23 @@ export class Kilns {
     this.fire.step(delta);
   }
 
-  /**
-   * Квадрат креста колет купол, в который попал, и сыплет кирпичом с точки
-   * удара.
-   */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Купол печи. Ближний силуэт закрывает его от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const oven of this.ovens) {
-      if (oven.phase !== 'up' || oven.r < 1 || !hitsDome(oven, box)) continue;
-      this.wound(oven, amount, at.x, at.y, false);
+      if (oven.phase !== 'up' || oven.r < 1) continue;
+      out.push(
+        shotFace(
+          oven.root,
+          bounds(oven),
+          (x, y) => domeSolid(oven, x, y),
+          (x, y) => {
+            this.wound(oven, amount, x, y, false);
+          },
+        ),
+      );
     }
+    return out;
   }
 
   /** Целая печь закрывает пехоту за куполом. */
@@ -512,22 +514,15 @@ export class Kilns {
  * Верх купола — полукруг. Под экватором короткий прямой под, его и закрывает
  * земля.
  */
-function hitsDome(oven: Oven, box: HitBox): boolean {
-  const face = bounds(oven);
-  if (!rectsOverlap(box, face)) return false;
+function domeSolid(oven: Oven, x: number, y: number): boolean {
   const cx = oven.root.x;
   const half = oven.r * 0.92;
-  return crossHitsSolid(box, face, (x, y) => {
-    const dx = x - cx;
-    const dy = y - oven.ground;
-    if (dy <= 0 && dx * dx + dy * dy <= oven.r * oven.r) return true;
-    return (
-      x >= cx - half &&
-      x <= cx + half &&
-      y >= oven.ground &&
-      y <= oven.ground + 2
-    );
-  });
+  const dx = x - cx;
+  const dy = y - oven.ground;
+  if (dy <= 0 && dx * dx + dy * dy <= oven.r * oven.r) return true;
+  return (
+    x >= cx - half && x <= cx + half && y >= oven.ground && y <= oven.ground + 2
+  );
 }
 
 function blastHitsDome(x: number, y: number, oven: Oven): boolean {

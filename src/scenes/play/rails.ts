@@ -5,7 +5,7 @@ import {
   rectsOverlap,
   type HitBox,
 } from '../../combat';
-import type { Cover } from '../../cover';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, railFence } from '../../constants';
 import { readNum, readRecord, type RailRow } from '../../keep';
 import type { RailLayout, RailMark, RailPost } from '../../types/rail';
@@ -156,13 +156,29 @@ export class Rails {
     this.tickChips(delta);
   }
 
-  /** Квадрат креста колет забор, чья жердь или столб в него попали. */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Жердь и столб. Ближний силуэт закрывает дерево от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const run of this.runs) {
-      if (!this.struck(run, box)) continue;
-      this.wound(run, amount, at);
+      if (!run.alive || run.pixW < 1) continue;
+      const box = {
+        left: run.ox - 3,
+        right: run.ox + run.pixW + 3,
+        top: run.oy - 3,
+        bottom: run.oy + run.pixH + 3,
+      };
+      out.push(
+        shotFace(
+          run.image,
+          box,
+          (x, y) => this.onWood(run, x, y),
+          (x, y) => {
+            this.wound(run, amount, { x, y });
+          },
+        ),
+      );
     }
+    return out;
   }
 
   /**
@@ -408,13 +424,14 @@ export class Rails {
     this.bursts = this.bursts.filter((burst) => burst.run !== run);
   }
 
-  private struck(run: Run, box: HitBox): boolean {
-    if (!run.alive) return false;
+  /** Точка на жерди или столбе. Толщина жерди как у прежнего креста. */
+  private onWood(run: Run, x: number, y: number): boolean {
+    const dot: HitBox = { left: x, right: x, top: y, bottom: y };
     for (const post of run.posts) {
-      if (rectsOverlap(box, postRect(post))) return true;
+      if (rectsOverlap(dot, postRect(post))) return true;
     }
     for (const line of railLines(run)) {
-      if (segmentHitsRect(line.x0, line.y0, line.x1, line.y1, box, 3))
+      if (segmentHitsRect(line.x0, line.y0, line.x1, line.y1, dot, 3))
         return true;
     }
     return false;

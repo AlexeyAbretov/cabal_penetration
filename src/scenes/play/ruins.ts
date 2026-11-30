@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import { circleHitsRect, rectsOverlap, type HitBox } from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, ruins as ruinStats } from '../../constants';
 import { readNum, readRecord, type RuinBlock } from '../../keep';
 import {
@@ -204,25 +204,29 @@ export class Ruins {
     }
   }
 
-  /** Квадрат креста колет блоки, в которые попал. */
-  hit(box: HitBox, amount: number): void {
-    const at = {
-      x: (box.left + box.right) / 2,
-      y: (box.top + box.bottom) / 2,
-    };
+  /** Квадрат руины. Ближний блок и чужой силуэт закрывают дальний. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const wall of this.walls) {
       if (wall.cell < 1) continue;
-      let broke = false;
       for (const block of wall.blocks) {
         if (!block.alive) continue;
         const face = this.box(wall, block);
-        if (!rectsOverlap(box, face)) continue;
-        if (this.strike(wall, block, amount, at.x, at.y, false)) broke = true;
+        out.push(
+          shotFace(
+            block.image,
+            face,
+            () => true,
+            (x, y) => {
+              if (!this.strike(wall, block, amount, x, y, false)) return;
+              this.settle(wall, false);
+              this.paintSeatsNow();
+            },
+          ),
+        );
       }
-      if (!broke) continue;
-      this.settle(wall, false);
-      this.paintSeatsNow();
     }
+    return out;
   }
 
   /** Живой блок закрывает пехоту за собой. Дыра уже нет. */

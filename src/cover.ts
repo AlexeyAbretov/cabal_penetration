@@ -1,4 +1,5 @@
-import { crossHitsSolid, rectsOverlap, type HitBox } from './combat';
+import Phaser from 'phaser';
+import { overlapRect, rectsOverlap, type HitBox } from './combat';
 
 /**
  * Объект сцены, который закрывает того, кто дальше от камеры. sole — ближний
@@ -36,19 +37,129 @@ export function pointHidden(
 }
 
 /**
- * Крест достаёт до бойца, если в пересечении тела и креста
- * есть точка, которую ближний объект не закрывает.
+ * Цель пули. depth и path — как объект нарисован: выше глубина ближе к
+ * камере, при равной глубине больший путь нарисован позже. sort различает
+ * фигуры одного холста: больше — ближе, её рисуют последней.
  */
-export function shotReaches(
-  enemy: HitBox,
-  shot: HitBox,
-  foot: number,
-  covers: readonly Cover[],
+export type ShotFace = {
+  box: HitBox;
+  depth: number;
+  path: readonly number[];
+  sort: number;
+  solid: (x: number, y: number) => boolean;
+  wound: (x: number, y: number) => void;
+};
+
+type Ranked = Phaser.GameObjects.GameObject &
+  Phaser.GameObjects.Components.Depth;
+
+/** Глубина на сцене и путь по спискам контейнеров до этого объекта. */
+export function paintRank(obj: Ranked): { depth: number; path: number[] } {
+  const chain: Ranked[] = [];
+  let node: Ranked | null = obj;
+  while (node) {
+    chain.push(node);
+    node = node.parentContainer;
+  }
+  const top = chain[chain.length - 1];
+  if (!top) return { depth: 0, path: [0] };
+  const sceneList = top.scene?.children.list ?? [];
+  const path = [Math.max(0, sceneList.indexOf(top))];
+  for (let i = chain.length - 1; i > 0; i -= 1) {
+    const parent = chain[i];
+    const child = chain[i - 1];
+    const siblings =
+      parent instanceof Phaser.GameObjects.Container ? parent.list : [];
+    path.push(child ? Math.max(0, siblings.indexOf(child)) : 0);
+  }
+  return { depth: top.depth, path };
+}
+
+export function shotFace(
+  obj: Ranked,
+  box: HitBox,
+  solid: (x: number, y: number) => boolean,
+  wound: (x: number, y: number) => void,
+  sort = 0,
+): ShotFace {
+  const rank = paintRank(obj);
+  return {
+    box,
+    depth: rank.depth,
+    path: rank.path,
+    sort,
+    solid,
+    wound,
+  };
+}
+
+/**
+ * Пуля достаёт лицо, если в кресте есть его плотная точка и никто,
+ * нарисованный ближе, в этой точке не плотный.
+ */
+export function strikeFront(cross: HitBox, faces: readonly ShotFace[]): void {
+  const live = faces.filter((face) => rectsOverlap(cross, face.box));
+  const struck: ShotFace[] = [];
+  for (const face of live) {
+    if (exposed(cross, face, live)) struck.push(face);
+  }
+  const x = (cross.left + cross.right) / 2;
+  const y = (cross.top + cross.bottom) / 2;
+  for (const face of struck) face.wound(x, y);
+}
+
+function exposed(
+  cross: HitBox,
+  face: ShotFace,
+  faces: readonly ShotFace[],
 ): boolean {
-  if (!rectsOverlap(enemy, shot)) return false;
-  return crossHitsSolid(
-    shot,
-    enemy,
-    (x, y) => !pointHidden(x, y, foot, covers),
-  );
+  const overlap = overlapRect(cross, face.box);
+  if (!overlap) return false;
+  const x0 = Math.ceil(overlap.left);
+  const y0 = Math.ceil(overlap.top);
+  const x1 = Math.floor(overlap.right);
+  const y1 = Math.floor(overlap.bottom);
+  if (x0 > x1 || y0 > y1) {
+    return open(
+      (overlap.left + overlap.right) / 2,
+      (overlap.top + overlap.bottom) / 2,
+      face,
+      faces,
+    );
+  }
+  for (let y = y0; y <= y1; y += 1) {
+    for (let x = x0; x <= x1; x += 1) {
+      if (open(x, y, face, faces)) return true;
+    }
+  }
+  return false;
+}
+
+function open(
+  x: number,
+  y: number,
+  face: ShotFace,
+  faces: readonly ShotFace[],
+): boolean {
+  if (!face.solid(x, y)) return false;
+  for (const other of faces) {
+    if (other === face || !inFront(other, face)) continue;
+    const box = other.box;
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom)
+      continue;
+    if (other.solid(x, y)) return false;
+  }
+  return true;
+}
+
+/** other нарисован ближе, чем face. */
+function inFront(other: ShotFace, face: ShotFace): boolean {
+  if (other.depth !== face.depth) return other.depth > face.depth;
+  const span = Math.max(other.path.length, face.path.length);
+  for (let i = 0; i < span; i += 1) {
+    const ahead = other.path[i] ?? -1;
+    const back = face.path[i] ?? -1;
+    if (ahead !== back) return ahead > back;
+  }
+  return other.sort > face.sort;
 }

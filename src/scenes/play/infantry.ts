@@ -10,7 +10,7 @@ import {
 import { frame, grenade, infantry, palette, volley } from '../../constants';
 import { scaleHp } from '../../difficulty';
 import { readNum, readRecord } from '../../keep';
-import { pointHidden, shotReaches, type Cover } from '../../cover';
+import { pointHidden, shotFace, type Cover, type ShotFace } from '../../cover';
 import {
   infantryLooks,
   infantrySheet,
@@ -358,18 +358,30 @@ export class Infantry {
     return landed;
   }
 
-  hit(
-    box: { left: number; right: number; top: number; bottom: number },
-    amount: number,
-    covers: readonly Cover[],
-  ): void {
+  /**
+   * Пиксель бойца занимает пулю, только если он нарисован. Ближняя подошва
+   * вырезает его так же, как при рисовании. Выше по экрану — дальше.
+   */
+  faces(amount: number, covers: readonly Cover[]): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const soldier of this.units) {
       if (!soldier.alive) continue;
       const body = this.bodyBox(soldier);
-      if (!shotReaches(body, box, this.foot(soldier), covers)) continue;
-      this.wound(soldier, amount);
+      const foot = this.foot(soldier);
+      out.push(
+        shotFace(
+          this.bodies,
+          body,
+          (x, y) => !pointHidden(x, y, foot, covers),
+          () => {
+            this.wound(soldier, amount);
+            this.units = this.units.filter((unit) => unit.alive);
+          },
+          soldier.y,
+        ),
+      );
     }
-    this.units = this.units.filter((soldier) => soldier.alive);
+    return out;
   }
 
   blast(x: number, y: number, covers: readonly Cover[]): void {

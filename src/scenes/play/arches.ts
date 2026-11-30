@@ -3,13 +3,8 @@ import type { GroundAt } from '../../campaign/ground';
 import { arch, grenade, house as archStats, palette } from '../../constants';
 import { readNum, readRecord, type HpPhase } from '../../keep';
 import type { ArchMark } from '../../types/arch';
-import {
-  circleHitsRect,
-  crossHitsSolid,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { belowHorizon, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from './blit';
 import { buildingBox } from './buildings';
@@ -222,17 +217,22 @@ export class Arches {
     this.tickDust(delta);
   }
 
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Арка. Ближний силуэт закрывает её от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const flight of this.flights) {
       if (flight.phase !== 'up' || flight.w < 1) continue;
       const face = facade(flight);
-      const hit = flight.mask
-        ? crossHitsSolid(box, face, (x, y) => opaque(flight, x, y))
-        : rectsOverlap(box, face);
-      if (!hit) continue;
-      this.wound(flight, amount, at.x, at.y, false);
+      const solid = flight.mask
+        ? (x: number, y: number) => opaque(flight, x, y)
+        : () => true;
+      out.push(
+        shotFace(flight.root, face, solid, (x, y) => {
+          this.wound(flight, amount, x, y, false);
+        }),
+      );
     }
+    return out;
   }
 
   shields(): Cover[] {

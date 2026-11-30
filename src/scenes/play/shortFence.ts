@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { circleHitsRect, rectsOverlap, type HitBox } from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, shortFence } from '../../constants';
 import { readNum, readRecord, type GoneRow } from '../../keep';
 import type { GroundAt } from '../../campaign/ground';
@@ -112,14 +112,25 @@ export class ShortFences {
     this.place();
   }
 
-  /** Квадрат креста бьёт забор, чья кладка в него попала. */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Кладка короткого забора. Ближний силуэт закрывает её от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const run of this.runs) {
       const hit = run.hit;
-      if (!run.alive || !hit || !rectsOverlap(box, hit)) continue;
-      this.wound(run, amount, at);
+      const sprite = run.sprites[0];
+      if (!run.alive || !hit || !sprite) continue;
+      out.push(
+        shotFace(
+          sprite,
+          hit,
+          () => true,
+          (x, y) => {
+            this.wound(run, amount, { x, y });
+          },
+        ),
+      );
     }
+    return out;
   }
 
   /** Целая кладка закрывает пехоту за собой. */

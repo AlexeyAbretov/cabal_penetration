@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { circleHitsRect, crossHitsSolid, type HitBox } from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, townSign } from '../../constants';
 import { readNum, readRecord, type TownSignRow } from '../../keep';
 import type { TownSignMark } from '../../types/townSign';
@@ -158,17 +158,23 @@ export class TownSigns {
     }
   }
 
-  hit(box: HitBox, amount: number): void {
-    const at = {
-      x: (box.left + box.right) / 2,
-      y: (box.top + box.bottom) / 2,
-    };
+  /** Плашка таблички. Пустая клетка пулю не берёт, ближний силуэт закрывает. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const board of this.boards) {
       if (!board.up || !board.mask) continue;
-      const face = body(board);
-      if (!crossHitsSolid(box, face, (x, y) => solid(board, x, y))) continue;
-      this.wound(board, amount, at.x, at.y);
+      out.push(
+        shotFace(
+          board.image,
+          body(board),
+          (x, y) => solid(board, x, y),
+          (x, y) => {
+            this.wound(board, amount, x, y);
+          },
+        ),
+      );
     }
+    return out;
   }
 
   shields(): Cover[] {

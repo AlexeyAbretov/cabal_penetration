@@ -1,11 +1,6 @@
 import Phaser from 'phaser';
-import {
-  circleHitsRect,
-  crossHitsMask,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { barrel, grenade, palette } from '../../constants';
 import { readNum, readRecord, type BarrelRow } from '../../keep';
 import type { BarrelMark } from '../../types/barrel';
@@ -140,14 +135,24 @@ export class Barrels {
   }
 
   /**
-   * Квадрат креста колет бочку, в чьё дерево попал. Пустой угол холста промах.
+   * Дерево бочки. Пустой угол холста пулю не берёт и дальний объект не
+   * закрывает.
    */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const keg of this.kegs) {
-      if (!keg.whole || !woodInBox(keg, box)) continue;
-      this.wound(keg, amount, at.x, at.y);
+      if (!keg.whole || keg.w < 1) continue;
+      const face = body(keg);
+      const solid = keg.mask
+        ? (x: number, y: number) => kegOpaque(keg, x, y)
+        : () => true;
+      out.push(
+        shotFace(keg.image, face, solid, (x, y) => {
+          this.wound(keg, amount, x, y);
+        }),
+      );
     }
+    return out;
   }
 
   /**
@@ -338,15 +343,6 @@ function kegOpaque(keg: Keg, x: number, y: number): boolean {
   const ly = Math.floor(y - face.top);
   if (lx < 0 || ly < 0 || lx >= keg.w || ly >= keg.h) return false;
   return mask[ly * keg.w + lx] === 1;
-}
-
-/** Плотный пиксель дерева в пересечении креста и холста бочки. */
-function woodInBox(keg: Keg, box: HitBox): boolean {
-  const face = body(keg);
-  if (!rectsOverlap(box, face)) return false;
-  const mask = keg.mask;
-  if (!mask) return true;
-  return crossHitsMask(box, face, keg.w, keg.h, mask);
 }
 
 function woodInCircle(keg: Keg, x: number, y: number, radius: number): boolean {

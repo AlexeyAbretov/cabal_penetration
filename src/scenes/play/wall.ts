@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { columnIndex, rectsOverlap, type HitBox } from '../../combat';
+import { columnIndex } from '../../combat';
 import { palette, wall } from '../../constants';
 import {
   soldierBodyY,
@@ -75,17 +75,6 @@ export class FrontWall {
   columnCenter(view: FrameLayout, column: number): number {
     const geom = this.geom(view);
     return geom.trackX + (column + 0.5) * geom.colW;
-  }
-
-  /** Живые секции, чьё лицо входит в квадрат креста. */
-  hitColumns(view: FrameLayout, box: HitBox): number[] {
-    const columns: number[] = [];
-    for (let column = 0; column < this.hp.length; column += 1) {
-      const face = this.stoneRect(view, column);
-      if (!face || !rectsOverlap(box, face)) continue;
-      columns.push(column);
-    }
-    return columns;
   }
 
   /**

@@ -93,7 +93,7 @@ export function overlapRect(a: HitBox, b: HitBox): HitBox | null {
   const left = Math.max(a.left, b.left);
   const right = Math.min(a.right, b.right);
   const top = Math.max(a.top, b.top);
-  const bottom = Math.min(b.bottom, b.bottom);
+  const bottom = Math.min(a.bottom, b.bottom);
   if (left > right || top > bottom) return null;
   return { left, right, top, bottom };
 }

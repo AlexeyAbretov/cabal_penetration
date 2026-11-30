@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { circleHitsRect, rectsOverlap, type HitBox } from '../../combat';
-import type { Cover } from '../../cover';
+import { circleHitsRect } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, palette, sandbag } from '../../constants';
 import { readNum, readRecord, type GoneRow } from '../../keep';
 import type { GroundAt } from '../../campaign/ground';
@@ -111,14 +111,24 @@ export class Sandbags {
     this.place();
   }
 
-  /** Квадрат креста бьёт мешки, чья кладка в него попала. */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  /** Кладка мешков. Ближний силуэт закрывает её от пули. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const pile of this.piles) {
       const hit = pile.hit;
-      if (!pile.alive || !hit || !rectsOverlap(box, hit)) continue;
-      this.wound(pile, amount, at);
+      if (!pile.alive || !hit) continue;
+      out.push(
+        shotFace(
+          pile.sprite,
+          hit,
+          () => true,
+          (x, y) => {
+            this.wound(pile, amount, { x, y });
+          },
+        ),
+      );
     }
+    return out;
   }
 
   /** Целые мешки закрывают пехоту за собой. */

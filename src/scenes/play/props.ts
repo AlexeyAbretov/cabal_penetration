@@ -1,13 +1,7 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../../campaign/ground';
-import {
-  centerBox,
-  circleHitsRect,
-  crossHitsSolid,
-  rectsOverlap,
-  type HitBox,
-} from '../../combat';
-import type { Cover } from '../../cover';
+import { centerBox, circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade, scenery, type PropKind } from '../../constants';
 import { readNum, readRecord, type PropRow } from '../../keep';
 import type { PropMark } from '../../types/prop';
@@ -166,25 +160,28 @@ export class Props {
     this.place();
   }
 
-  /** Квадрат креста бьёт каждый куст и ящик, который в него попал. */
-  hit(box: HitBox, amount: number): void {
-    const at = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-    let any = false;
+  /** Куст — по листве, ящик — по прямоугольнику. Ближний силуэт закрывает. */
+  faces(amount: number): ShotFace[] {
+    const out: ShotFace[] = [];
     for (const prop of this.props) {
-      if (!prop.alive) continue;
-      const hit =
-        prop.kind === 'bush'
-          ? prop.mask
-            ? crossHitsSolid(box, bushBox(prop), (x, y) =>
-                bushOpaque(prop, x, y),
-              )
-            : rectsOverlap(box, bushBox(prop))
-          : rectsOverlap(box, centerBox(prop.x, prop.y, prop.w, prop.h));
-      if (!hit) continue;
-      this.wound(prop, amount, at.x, at.y);
-      any = true;
+      const sprite = prop.sprite;
+      if (!prop.alive || !sprite) continue;
+      const bush = prop.kind === 'bush';
+      const face = bush
+        ? bushBox(prop)
+        : centerBox(prop.x, prop.y, prop.w, prop.h);
+      const solid =
+        bush && prop.mask
+          ? (x: number, y: number) => bushOpaque(prop, x, y)
+          : () => true;
+      out.push(
+        shotFace(sprite, face, solid, (x, y) => {
+          this.wound(prop, amount, x, y);
+          this.bury();
+        }),
+      );
     }
-    if (any) this.bury();
+    return out;
   }
 
   /**
