@@ -505,11 +505,11 @@ export class TouchLayer {
     this.gfx.lineStyle(2, palette.ink, held ? 0.7 : 0.35);
     this.gfx.strokeCircle(x, y, r);
     if (this.aimFiring) {
-      this.gfx.lineStyle(3, palette.aim, 0.9);
+      this.gfx.lineStyle(3, 0xf2e27a, 0.9);
       this.gfx.strokeCircle(x, y, r);
     }
     const arm = Math.round(r * 0.28);
-    this.gfx.lineStyle(2, palette.aim, 0.8);
+    this.gfx.lineStyle(2, 0xf2e27a, 0.8);
     this.gfx.lineBetween(x - arm, y, x + arm, y);
     this.gfx.lineBetween(x, y - arm, x, y + arm);
   }

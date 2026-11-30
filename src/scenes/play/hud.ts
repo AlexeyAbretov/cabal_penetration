@@ -4,8 +4,10 @@ import {
   enemyBar,
   hud,
   palette,
-  type WeaponId,
+  rapidDrop,
+  spreadDrop,
 } from '../../constants';
+import { type WeaponId } from '../../guns';
 import { gameVersion } from '../../version';
 import { difficulties } from '../../difficulty';
 import type { FrameLayout, Rect } from '../../layout';
@@ -67,7 +69,7 @@ export class Hud {
   private readonly grenadeText: Phaser.GameObjects.Text;
   private readonly enemyLabel: Phaser.GameObjects.Text;
   private readonly barGfx: Phaser.GameObjects.Graphics;
-  private readonly weaponGfx: Phaser.GameObjects.Graphics;
+  private readonly weaponIcon: Phaser.GameObjects.Image;
   private weapon: WeaponId = 'rifle';
   private readonly pauseVeil: Phaser.GameObjects.Graphics;
   private readonly pauseLabel: Phaser.GameObjects.Text;
@@ -150,7 +152,10 @@ export class Hud {
       .setOrigin(0, 0.5)
       .setVisible(false);
     this.barGfx = scene.add.graphics();
-    this.weaponGfx = scene.add.graphics();
+    this.weaponIcon = scene.add
+      .image(0, 0, rapidDrop.key)
+      .setOrigin(1, 0.5)
+      .setVisible(false);
     this.pauseVeil = scene.add.graphics().setVisible(false);
     this.pauseLabel = scene.add
       .text(0, 0, 'ПАУЗА', {
@@ -183,7 +188,7 @@ export class Hud {
     layer.add(this.grenadeText);
     layer.add(this.enemyLabel);
     layer.add(this.barGfx);
-    layer.add(this.weaponGfx);
+    layer.add(this.weaponIcon);
     layer.add(this.pauseVeil);
     layer.add(this.pauseLabel);
     layer.add(this.deathLabel);
@@ -323,12 +328,12 @@ export class Hud {
   }
 
   /**
-   * Автомат в рамке не рисуется: он и есть отсутствие ствола. Временный виден
-   * десять секунд.
+   * Автомат в рамке не рисуется: он и есть отсутствие ствола. Временный — та же
+   * картинка, что на дорожке, десять секунд.
    */
   setWeapon(kind: WeaponId): void {
     this.weapon = kind;
-    this.paintWeapon();
+    this.placeWeapon();
   }
 
   /** Сегмент снят. true — полоска пуста, кадр кончается. */
@@ -396,7 +401,7 @@ export class Hud {
     this.scoreText.setText(String(this.score).padStart(hud.scoreDigits, '0'));
     this.paintGrenades();
     this.paintBar();
-    this.paintWeapon();
+    this.placeWeapon();
 
     this.pauseVeil.clear();
     this.pauseVeil.fillStyle(palette.black, 0.55);
@@ -624,21 +629,19 @@ export class Hud {
     }
   }
 
-  private paintWeapon(): void {
+  /** Справа в рамке, левее кнопок картинок. Кадр дропа своими пикселями. */
+  private placeWeapon(): void {
     const band = this.band;
-    this.weaponGfx.clear();
-    if (!band || this.weapon === 'rifle' || this.frameWidth <= 0) return;
+    const show =
+      band !== null && this.weapon !== 'rifle' && this.frameWidth > 0;
+    this.weaponIcon.setVisible(show);
+    if (!band || !show) return;
+    const key = this.weapon === 'rapid' ? rapidDrop.key : spreadDrop.key;
+    if (this.weaponIcon.texture.key !== key) this.weaponIcon.setTexture(key);
     const mid = band.y + Math.round(band.height / 2);
     const reserve = this.pictureButtons.length > 1 ? 150 : 0;
-    const x = this.frameWidth - 36 - reserve;
-    if (this.weapon === 'rapid') {
-      this.weaponGfx.fillStyle(palette.rapid, 1);
-      for (let i = 0; i < 3; i += 1)
-        this.weaponGfx.fillRect(x + i * 5, mid - 8, 3, 16);
-      return;
-    }
-    this.weaponGfx.fillStyle(palette.spread, 1);
-    this.weaponGfx.fillRect(x - 2, mid - 4, 22, 8);
+    const right = this.frameWidth - 16 - reserve;
+    this.weaponIcon.setPosition(right, mid);
   }
 
   private paintGrenades(): void {

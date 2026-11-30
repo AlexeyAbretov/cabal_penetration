@@ -1,4 +1,5 @@
-import { hud, type DropKind, type WeaponId } from './constants';
+import { hud, type DropKind } from './constants';
+import { type WeaponId } from './guns';
 import { difficultyById } from './difficulty';
 import { marchFrom, type March } from './campaign/march';
 import { route } from './campaign/route';

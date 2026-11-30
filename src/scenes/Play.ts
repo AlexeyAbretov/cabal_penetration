@@ -27,22 +27,17 @@ import {
   grenadeDrop,
   grenadeFly,
   grenadeThrow,
-  gunFire,
-  hitFlash,
   hud,
   medal,
   palette,
   pickup,
   plaqueDrop,
   rapidDrop,
-  rapidFire,
-  shotgunFire,
   spreadDrop,
   star,
   starDrop,
   tenk,
   ton,
-  weapons,
   type DropKind,
 } from '../constants';
 import type { FenceKind, FenceMark } from '../types/fence';
@@ -60,6 +55,7 @@ import {
 } from '../fenceSheet';
 import { treeBrokenAsset, treeWoodAsset } from './play/treeWood';
 import { Aim } from './play/aim';
+import { resolveAimStyle } from './play/aim-style';
 import { Barrels } from './play/barrels';
 import { Controls } from './play/input';
 import { touchGrenade, type TouchChrome } from './play/touch';
@@ -69,7 +65,7 @@ import { Hostiles, openHostiles } from './play/hostiles';
 import { gameRuntime } from '../runtime';
 import { Fences } from './play/fences';
 import { Grenades } from './play/grenades';
-import { Gun, type ShotMark } from './play/gun';
+import { guns, WeaponFactory, type ShotMark } from '../guns';
 import { Houses } from './play/houses';
 import { Kilns } from './play/kilns';
 import { Hud, hudIcons } from './play/hud';
@@ -129,7 +125,7 @@ export class Play extends Phaser.Scene {
   private hud!: Hud;
   private soldier!: Soldier;
   private aim!: Aim;
-  private gun!: Gun;
+  private guns!: WeaponFactory;
   private wall!: FrontWall;
   private grenades!: Grenades;
   private hostiles!: Hostiles;
@@ -242,22 +238,15 @@ export class Play extends Phaser.Scene {
     }
     if (!this.textures.exists(soldierDead.key))
       this.load.image(soldierDead.key, soldierDead.url);
-    if (!this.textures.exists(hitFlash.key)) {
-      this.load.spritesheet(hitFlash.key, hitFlash.url, {
-        frameWidth: hitFlash.frameWidth,
-        frameHeight: hitFlash.frameHeight,
-      });
-    }
+    Aim.loadHitFlash(this);
     loadExplosion(this);
     loadFenceSheets(this, fenceKinds(this.picture.fences));
     if (this.picture.shorts.length > 0) loadShortFence(this);
     if (this.picture.sandbags.length > 0) loadSandbag(this);
-    if (!this.cache.audio.exists(gunFire.key))
-      this.load.audio(gunFire.key, gunFire.url);
-    if (!this.cache.audio.exists(rapidFire.key))
-      this.load.audio(rapidFire.key, rapidFire.url);
-    if (!this.cache.audio.exists(shotgunFire.key))
-      this.load.audio(shotgunFire.key, shotgunFire.url);
+    for (const gun of Object.values(guns)) {
+      if (!this.cache.audio.exists(gun.clipKey))
+        this.load.audio(gun.clipKey, gun.clipUrl);
+    }
     if (!this.cache.audio.exists(grenadeThrow.key))
       this.load.audio(grenadeThrow.key, grenadeThrow.url);
     if (!this.cache.audio.exists(grenadeBoom.key))
@@ -323,7 +312,7 @@ export class Play extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(7)
       .setVisible(false);
-    this.gun = new Gun(this);
+    this.guns = new WeaponFactory(this);
     this.aim = new Aim(this);
     this.soldier = new Soldier(this);
     this.hud = new Hud(this, this.stage.hud);
@@ -555,7 +544,7 @@ export class Play extends Phaser.Scene {
     if (this.handoff) {
       const next = this.handoff;
       this.handoff = null;
-      this.gun.quiet();
+      this.guns.quiet();
       this.scene.restart(next);
       return;
     }
@@ -571,7 +560,7 @@ export class Play extends Phaser.Scene {
       this.setHelp(!this.helpOpen);
     }
     if (this.choosing) {
-      this.gun.quiet();
+      this.guns.quiet();
       this.controls.sample();
       if (this.helpOpen && this.controls.escPressed()) this.setHelp(false);
       else if (this.choosing === 'restart' && this.controls.escPressed()) {
@@ -581,7 +570,7 @@ export class Play extends Phaser.Scene {
       return;
     }
     if (this.cleared) {
-      this.gun.quiet();
+      this.guns.quiet();
       if (this.paused && this.controls.escPressed()) this.setPaused(false);
       this.victoryText.setVisible(!this.paused);
       if (!this.paused) this.stepClear(Math.min(delta, 50));
@@ -597,7 +586,7 @@ export class Play extends Phaser.Scene {
       else this.setPaused(!this.paused);
     }
     if (this.paused || this.down || this.helpOpen) {
-      this.gun.quiet();
+      this.guns.quiet();
       this.controls.sample();
       return;
     }
@@ -609,18 +598,18 @@ export class Play extends Phaser.Scene {
     const step = Math.min(delta, 50);
     this.aim.step(step);
     if (this.soldier.dying) {
-      this.gun.quiet();
+      this.guns.quiet();
       this.soldier.advanceDeath(step);
     } else {
-      if (pointer) this.aim.aimAt(pointer.x, pointer.y, aimBounds(this.view));
+      if (pointer) this.moveAim(pointer.x, pointer.y);
       if (input.grenadePressed) this.throwGrenade();
-      if (this.soldier.tryRoll(input)) this.gun.interrupt(input.firing);
+      if (this.soldier.tryRoll(input)) this.guns.interrupt(input.firing);
       if (this.soldier.rolling) this.soldier.advanceRoll(step);
       else
         this.soldier.step(
           step,
           input,
-          input.firing && this.gun.acceptsTrigger(),
+          input.firing && this.guns.acceptsTrigger(),
           this.aim.x,
           this.aim.y,
         );
@@ -634,14 +623,14 @@ export class Play extends Phaser.Scene {
       this.soldier.body().x,
     );
     if (this.cleared) {
-      this.gun.quiet();
+      this.guns.quiet();
       this.stepClear(step);
       this.drawBattle();
       return;
     }
     const weaponSpent =
       !this.soldier.dying &&
-      this.gun.step(step, {
+      this.guns.step(step, {
         rolling: this.soldier.rolling,
         triggerDown: input.firing,
         aimX: this.aim.x,
@@ -656,7 +645,7 @@ export class Play extends Phaser.Scene {
       });
     if (weaponSpent) this.restoreRifle();
     if (this.cleared) {
-      this.gun.quiet();
+      this.guns.quiet();
       this.stepClear(step);
       this.drawBattle();
       return;
@@ -721,7 +710,7 @@ export class Play extends Phaser.Scene {
       score: this.hud.points,
       grenades: this.grenades.count(),
     };
-    this.gun.quiet();
+    this.guns.quiet();
   }
 
   private onRightClick(): void {
@@ -736,7 +725,7 @@ export class Play extends Phaser.Scene {
       return;
     const pointer = this.controls.pointer;
     if (!pointer) return;
-    this.aim.aimAt(pointer.x, pointer.y, aimBounds(this.view));
+    this.moveAim(pointer.x, pointer.y);
     this.throwGrenade();
   }
 
@@ -771,14 +760,10 @@ export class Play extends Phaser.Scene {
     );
     const pointer = this.controls.pointer;
     if (pointer) {
-      this.aim.aimAt(pointer.x, pointer.y, aimBounds(this.view));
+      this.moveAim(pointer.x, pointer.y);
     } else {
       const field = this.view.field;
-      this.aim.aimAt(
-        field.x + field.width / 2,
-        field.y + field.height / 2,
-        aimBounds(this.view),
-      );
+      this.moveAim(field.x + field.width / 2, field.y + field.height / 2);
     }
     this.hud.draw(this.view, width, height);
     this.victoryText.setPosition(width / 2, this.view.hud.y / 2);
@@ -790,6 +775,23 @@ export class Play extends Phaser.Scene {
 
   private placeSoldier(): void {
     this.soldier.place();
+  }
+
+  private moveAim(x: number, y: number): void {
+    if (!this.view) return;
+    this.aim.aimAt(x, y, aimBounds(this.view));
+    this.syncAimStyle();
+  }
+
+  private syncAimStyle(): void {
+    this.aim.setStyle(
+      resolveAimStyle(
+        this.aim.x,
+        this.aim.y,
+        this.guns.note().weapon,
+        this.picture,
+      ),
+    );
   }
 
   /**
@@ -838,7 +840,7 @@ export class Play extends Phaser.Scene {
     const box = hitBox(at.x, at.y, shot.reach, shot.reachY);
     const along = this.grenades.intercept(from.x, from.y, at.x, at.y);
     const inCross = this.grenades.sweep(box);
-    if (shot.reach <= weapons.rifle.reach && (along || inCross)) return;
+    if (shot.reach <= guns.rifle.reach && (along || inCross)) return;
     const covers = this.covers();
     this.hostiles.hit(box, shot.damage, covers);
     this.props.hit(box, shot.damage);
@@ -974,8 +976,8 @@ export class Play extends Phaser.Scene {
     this.march.score = this.hud.points;
     this.march.grenades = this.grenades.count();
     if (!spent) return;
-    this.gun.quiet();
-    this.gun.interrupt(true);
+    this.guns.quiet();
+    this.guns.interrupt(true);
     this.deathSpent = true;
     if (this.soldier.fall(this.soldier.lookDir())) return;
     this.openDeathScreen();
@@ -993,7 +995,7 @@ export class Play extends Phaser.Scene {
   }
 
   private openDeathScreen(): void {
-    this.gun.quiet();
+    this.guns.quiet();
     if (this.march.continues > 0) {
       this.down = 'continue';
       this.hud.setHold('continue', this.march.continues);
@@ -1011,7 +1013,7 @@ export class Play extends Phaser.Scene {
     if (!this.paused || this.handoff || this.choosing) return;
     this.choosing = 'restart';
     this.hud.setHold('difficulty');
-    this.gun.quiet();
+    this.guns.quiet();
   }
 
   /**
@@ -1020,7 +1022,7 @@ export class Play extends Phaser.Scene {
   private pickDifficulty(id: string): void {
     if (!this.choosing || this.handoff || !difficultyById(id)) return;
     this.handoff = openMarch(id);
-    this.gun.quiet();
+    this.guns.quiet();
   }
 
   /**
@@ -1029,7 +1031,7 @@ export class Play extends Phaser.Scene {
    */
   private acceptRestart(): void {
     this.handoff = restartLevel(this.march);
-    this.gun.quiet();
+    this.guns.quiet();
   }
 
   /** Кадр замер. Через три секунды следующая картинка или лишняя жизнь. */
@@ -1141,8 +1143,8 @@ export class Play extends Phaser.Scene {
       this.hud.addScore(tenk.score);
       return;
     }
-    this.gun.equip(kind);
-    this.aim.setWeapon(kind);
+    this.guns.equip(kind);
+    this.syncAimStyle();
     this.hud.setWeapon(kind);
   }
 
@@ -1150,7 +1152,7 @@ export class Play extends Phaser.Scene {
    * Десять секунд вышли или сцена кончилась: крест и значок снова от автомата.
    */
   private restoreRifle(): void {
-    this.aim.setWeapon('rifle');
+    this.syncAimStyle();
     this.hud.setWeapon('rifle');
   }
 
@@ -1179,7 +1181,7 @@ export class Play extends Phaser.Scene {
     if (this.cleared) return;
     this.cleared = true;
     this.hostiles.freeze();
-    this.gun.burn();
+    this.guns.burn();
     this.restoreRifle();
     this.drops.freeze();
     this.holdMotion(true);
@@ -1287,8 +1289,8 @@ export class Play extends Phaser.Scene {
     )
       return;
     this.input.keyboard?.resetKeys();
-    this.gun.interrupt(true);
-    this.gun.quiet();
+    this.guns.interrupt(true);
+    this.guns.quiet();
     this.setPaused(true);
   }
 
@@ -1299,8 +1301,8 @@ export class Play extends Phaser.Scene {
   private applyKept(kept: Keep): void {
     this.hud.recall(kept.slain, kept.quota, kept.hurt);
     if (!this.resumeClear && !this.down) {
-      this.gun.recall(kept.weapon, kept.holdLeft);
-      this.aim.setWeapon(kept.weapon);
+      this.guns.recall(kept.weapon, kept.holdLeft);
+      this.syncAimStyle();
       this.hud.setWeapon(kept.weapon);
     }
     this.soldier.standShare(kept.ratio, kept.kneel && !this.down);
@@ -1361,7 +1363,7 @@ export class Play extends Phaser.Scene {
   private writeKeep(): void {
     if (!this.seated || this.handoff) return;
     const pose = this.soldier.note();
-    const gun = this.gun.note();
+    const gun = this.guns.note();
     const bar = this.hud.note();
     storeKeep({
       v: 1,

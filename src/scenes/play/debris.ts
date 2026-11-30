@@ -63,10 +63,10 @@ const tiles = [
   palette.roofWood,
 ] as const;
 const sparks = [
-  palette.muzzle,
-  palette.explosion,
-  palette.aim,
-  palette.enemyLane,
+  palette.sparkLite,
+  palette.spark,
+  palette.sparkWarm,
+  palette.sparkAmber,
 ] as const;
 
 type ChunkKind = 'stone' | 'brick' | 'plaster' | 'stucco' | 'tile';

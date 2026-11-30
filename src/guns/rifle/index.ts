@@ -1,0 +1,1 @@
+export { Rifle } from './rifle';

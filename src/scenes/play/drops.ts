@@ -21,7 +21,7 @@ type Item = {
   fall: number;
   landed: boolean;
   taken: boolean;
-  icon: Phaser.GameObjects.Image | null;
+  icon: Phaser.GameObjects.Image;
 };
 
 type Body = {
@@ -262,11 +262,19 @@ export class Drops {
     for (const item of this.items) {
       if (!item.landed || item.taken) continue;
       const at = this.point(view, item);
-      const box = item.icon ? iconBox(item.kind) : null;
-      const span = pickupSpan(item.kind);
-      const width = box?.width ?? span;
-      const height = box?.height ?? span;
-      if (!overlaps(at.x, at.y, width, height, body.x, body.y, body.w, body.h))
+      const box = iconBox(item.kind);
+      if (
+        !overlaps(
+          at.x,
+          at.y,
+          box.width,
+          box.height,
+          body.x,
+          body.y,
+          body.w,
+          body.h,
+        )
+      )
         continue;
       item.taken = true;
       taken.push(item);
@@ -275,7 +283,7 @@ export class Drops {
     if (taken.length === 0) return;
     this.items = this.items.filter((item) => !item.taken);
     for (const item of taken) {
-      item.icon?.destroy();
+      item.icon.destroy();
       this.onTake(item.kind);
     }
   }
@@ -291,20 +299,14 @@ export class Drops {
         gfx.fillStyle(palette.black, 0.45);
         gfx.fillRect(Math.round(at.x - 6), Math.round(at.landY - 2), 12, 3);
       }
-      if (item.icon) {
-        item.icon.setPosition(Math.round(at.x), Math.round(at.y));
-        const glyphs = plaqueGlyphs(item.kind);
-        if (glyphs) paintDigits(this.marks, at.x, at.y, glyphs);
-        continue;
-      }
-      paint(gfx, item.kind, at.x, at.y);
+      item.icon.setPosition(Math.round(at.x), Math.round(at.y));
+      const glyphs = plaqueGlyphs(item.kind);
+      if (glyphs) paintDigits(this.marks, at.x, at.y, glyphs);
     }
   }
 
-  /** Картинка бонуса. Нет файла — в draw остаётся фигура кода. */
-  private dropIcon(kind: DropKind): Phaser.GameObjects.Image | null {
+  private dropIcon(kind: DropKind): Phaser.GameObjects.Image {
     const box = iconBox(kind);
-    if (!box || !this.scene.textures.exists(box.key)) return null;
     return this.scene.add
       .image(0, 0, box.key)
       .setOrigin(0.5, 0.5)
@@ -326,56 +328,16 @@ export class Drops {
   }
 }
 
-function iconBox(
-  kind: DropKind,
-): { key: string; width: number; height: number } | null {
+function iconBox(kind: DropKind): {
+  key: string;
+  width: number;
+  height: number;
+} {
   if (kind === 'grenades') return grenadeDrop;
   if (kind === 'rapid') return rapidDrop;
   if (kind === 'spread') return spreadDrop;
   if (kind === 'star') return starDrop;
-  if (plaqueGlyphs(kind)) return plaqueDrop;
-  return null;
-}
-
-function paint(
-  gfx: Phaser.GameObjects.Graphics,
-  kind: DropKind,
-  x: number,
-  y: number,
-): void {
-  const glyphs = plaqueGlyphs(kind);
-  if (glyphs) {
-    paintPlaque(gfx, x, y, glyphs);
-    return;
-  }
-  const s = pickup.size;
-  const left = Math.round(x - s / 2);
-  const top = Math.round(y - s / 2);
-  gfx.fillStyle(palette.black, 1);
-  gfx.fillRect(left - 1, top - 1, s + 2, s + 2);
-  if (kind === 'grenades') {
-    gfx.fillStyle(palette.grenade, 1);
-    gfx.fillRect(left + 2, top + 3, s - 4, s - 7);
-    gfx.fillStyle(palette.grenadeArc, 1);
-    gfx.fillRect(left + 4, top + 1, s - 8, 3);
-    return;
-  }
-  if (kind === 'rapid') {
-    gfx.fillStyle(palette.rapid, 1);
-    gfx.fillRect(left + 3, top + 2, 2, s - 4);
-    gfx.fillRect(left + 8, top + 2, 2, s - 4);
-    gfx.fillRect(left + 13, top + 2, 2, s - 4);
-    return;
-  }
-  if (kind === 'spread') {
-    gfx.fillStyle(palette.spread, 1);
-    gfx.fillRect(left + 2, top + Math.round(s / 2) - 3, s - 4, 6);
-    return;
-  }
-  const r = s / 2 - 2;
-  gfx.fillStyle(palette.star, 1);
-  gfx.fillTriangle(x, y - r, x + r, y, x, y + r);
-  gfx.fillTriangle(x, y - r, x - r, y, x, y + r);
+  return plaqueDrop;
 }
 
 /** «0», «1» и «5». Клетка 3×5. */
@@ -402,13 +364,6 @@ function plaqueGlyphs(kind: DropKind): readonly string[] | null {
   return [...text].map((char) => digitGlyph[char as keyof typeof digitGlyph]);
 }
 
-function pickupSpan(kind: DropKind): number {
-  if (kind === 'tenk') return 44;
-  if (kind === 'medal' || kind === 'fivek') return 36;
-  if (kind === 'bonus') return 28;
-  return pickup.size;
-}
-
 /** Только цифры, по центру плашки. Точка 2 пикселя. */
 function paintDigits(
   gfx: Phaser.GameObjects.Graphics,
@@ -433,26 +388,6 @@ function paintDigits(
       }
     });
   });
-}
-
-function paintPlaque(
-  gfx: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  glyphs: readonly string[],
-): void {
-  const dot = 2;
-  const gap = 2;
-  const digitW = 3 * dot;
-  const digitH = 5 * dot;
-  const width = glyphs.length * digitW + (glyphs.length - 1) * gap;
-  const left = Math.round(x - width / 2);
-  const top = Math.round(y - digitH / 2);
-  gfx.fillStyle(palette.black, 1);
-  gfx.fillRect(left - 3, top - 3, width + 6, digitH + 6);
-  gfx.fillStyle(palette.star, 1);
-  gfx.fillRect(left - 2, top - 2, width + 4, digitH + 4);
-  paintDigits(gfx, x, y, glyphs);
 }
 
 function overlaps(

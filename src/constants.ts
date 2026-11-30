@@ -60,6 +60,11 @@ export const palette = {
   leafDark: 0x0c3018,
   iron: 0x6e6c66,
   ironLite: 0xc8c4b4,
+  /** Летящие чёрточки Debris kind spark (ворота, ангар). */
+  sparkLite: 0xfff6d0,
+  spark: 0xf0c14a,
+  sparkWarm: 0xf2e27a,
+  sparkAmber: 0xff9a2e,
   /** Синяя дверь 1-2 и дальние ангары. Плоская крыша, не черепица деревни. */
   steel: 0x3a5c9a,
   steelLite: 0x7aa4d4,
@@ -80,7 +85,6 @@ export const palette = {
   hud: 0x675546,
   ink: 0xe7dcc4,
   soldier: 0x243044,
-  aim: 0xf2e27a,
   muzzle: 0xfff6d0,
   soldierRoll: 0x3d5c82,
   wall: 0xa89880,
@@ -109,8 +113,6 @@ export const palette = {
   crateBand: 0x8a6234,
   crateHurt: 0xa85a32,
   crateCrit: 0x6e3a28,
-  rapid: 0x3c7edb,
-  spread: 0xd24b3a,
   star: 0xf2c14e,
   tank: 0x5c6770,
   tankShade: 0x2a3138,
@@ -170,38 +172,6 @@ export const aimFan = {
   lowFromTop: 0.58,
 } as const;
 
-/** Интервал очереди, пока левая кнопка зажата. */
-export const fireIntervalMs = 200;
-
-/**
- * На сколько один выстрел удлиняет вспышку. Сама вспышка горит, пока зажат
- * спуск.
- */
-export const muzzleFlashMs = 36;
-
-/** Петля автомата. Повтор без паузы и без щелчка на стыке. */
-export const gunFire = {
-  key: 'gun-fire',
-  url: 'sounds/gun-fire-loop.wav',
-} as const;
-
-/**
- * Петля частого ствола: третий залп из
- * `freesound_community-smgshoot2-35768.mp3`.
- */
-export const rapidFire = {
-  key: 'rapid-fire',
-  url: 'sounds/rapid-fire.wav',
-  /** Можно чуть поджать, если стык петли слышен. */
-  loopRate: 1,
-} as const;
-
-/** Выстрел широкого ствола. На каждый залп своя запись, без петли. */
-export const shotgunFire = {
-  key: 'shotgun-fire',
-  url: 'sounds/shotgun-fire.mp3',
-} as const;
-
 /**
  * Бросок гранаты. На каждый бросок своя запись. Пустой запас и перекат молчат.
  */
@@ -217,76 +187,6 @@ export const grenadeBoom = {
   key: 'grenade-boom',
   url: 'sounds/grenade_exposion.mp3',
 } as const;
-
-/**
- * Вспышка попадания в кресте. Восемь кадров 92×69.
- * Кадр 25 мс: облако разгорается и рассыпается за 200 мс.
- * Пока ролик идёт, новый выстрел его не обрывает — иначе очередь видела бы
- * только вспышку в центре.
- * На экране кадр вписан в прямоугольник креста того ствола, который выстрелил.
- */
-export const hitFlash = {
-  key: 'hit-flash',
-  url: 'assets/hit-flash.png',
-  frameWidth: 92,
-  frameHeight: 69,
-  frames: 8,
-  frameMs: 25,
-} as const;
-
-/** Толщина штриха прерывистого квадрата. */
-export const aimMark = {
-  thickness: 2,
-} as const;
-
-/**
- * Три креста аркады, в пикселях кадра 512 (на экране 256 это вдвое меньше).
- * reach — половина ширины. reachY — половина высоты. Прямоугольник креста и
- * есть попадание.
- * gap — разрыв посередине каждой стороны: туда смотрит треугольник.
- * mark — цвет четырёх треугольников. Рамка у всех одного рисунка.
- * Автомат — квадрат со стороной 16, удар 0.5. Частый — тот же квадрат и чаще,
- * удар 1.
- * Широкий — 56 на 28, реже, удар 3: зелёный снимается залпом.
- * Оба временных держатся десять секунд и сгорают раньше, если сцена кончилась.
- * Вспышка попадания одна и та же, на экране она вписана в прямоугольник креста
- * этого ствола.
- */
-export const weapons = {
-  rifle: {
-    intervalMs: fireIntervalMs,
-    muzzleFlashMs,
-    damage: 0.5,
-    reach: 8,
-    reachY: 8,
-    gap: 2,
-    mark: palette.enemyLane,
-  },
-  rapid: {
-    intervalMs: 70,
-    muzzleFlashMs,
-    damage: 1,
-    reach: 8,
-    reachY: 8,
-    gap: 2,
-    mark: palette.rapid,
-  },
-  spread: {
-    intervalMs: fireIntervalMs * 3,
-    /** Вспышка на залп, не между ними; четверть паузы между выстрелами. */
-    muzzleFlashMs: (fireIntervalMs * 3) / 4,
-    damage: 3,
-    reach: 28,
-    reachY: 14,
-    gap: 6,
-    mark: palette.spread,
-  },
-} as const;
-
-export type WeaponId = keyof typeof weapons;
-
-/** Срок частого и широкого ствола. Новый подбор начинает его заново. */
-export const weaponHoldMs = 10_000;
 
 /** Доля роста стойки. Колено — поза, колонку попадания не меняет. */
 export const kneelScale = 0.62;
@@ -356,7 +256,7 @@ export const grenadeFly = {
 
 /**
  * Пачка гранат на дорожке. Кадр 32×32, первая клетка листа.
- * Своими пикселями. Нет файла — остаётся зелёный прямоугольник.
+ * Своими пикселями.
  */
 export const grenadeDrop = {
   key: 'grenade-drop',
@@ -367,7 +267,7 @@ export const grenadeDrop = {
 
 /**
  * Широкий ствол на дорожке. Кадр 40×24, третий в первом ряду листа.
- * Своими пикселями. Нет файла — остаётся красная полоса.
+ * Своими пикселями.
  */
 export const spreadDrop = {
   key: 'spread-drop',
@@ -378,7 +278,7 @@ export const spreadDrop = {
 
 /**
  * Частый ствол на дорожке. Кадр 40×24, третий в первом ряду листа.
- * Своими пикселями. Нет файла — остаются три синие полосы.
+ * Своими пикселями.
  */
 export const rapidDrop = {
   key: 'rapid-drop',
@@ -389,7 +289,7 @@ export const rapidDrop = {
 
 /**
  * Звезда на дорожке. Кадр 32×32, первая клетка листа.
- * Своими пикселями. Нет файла — остаётся жёлтый ромб.
+ * Своими пикселями.
  */
 export const starDrop = {
   key: 'star-drop',
@@ -400,7 +300,7 @@ export const starDrop = {
 
 /**
  * Плашка таблички на дорожке. Кадр 48×24.
- * Цифры рисует код по центру. Нет файла — остаётся жёлтый прямоугольник.
+ * Цифры рисует код по центру.
  */
 export const plaqueDrop = {
   key: 'plaque-drop',
@@ -418,7 +318,6 @@ export const grenadeBlast: 'ring' | 'ground' = 'ground';
 /** Падение на дорожку — твин. Подбор телом, когда предмет уже лёг. */
 export const pickup = {
   fallMs: 480,
-  size: 18,
   /**
    * Одна граната к текущему запасу. Потолка нет: между сценами гранаты копятся.
    */
