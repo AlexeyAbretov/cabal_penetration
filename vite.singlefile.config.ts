@@ -71,6 +71,8 @@ const packedFiles: Packed[] = [
   png('assets/jets/transport-wreck.png'),
   png('assets/crates/military/crate.png'),
   ...frames('assets/crates/military/animations'),
+  png('assets/crates/supply/supply-crate.png'),
+  ...frames('assets/crates/supply/animation'),
   png('assets/menu-splash.png'),
   png('assets/fence/stone/fence-stone.png'),
   ...frames('assets/fence/stone/animate'),

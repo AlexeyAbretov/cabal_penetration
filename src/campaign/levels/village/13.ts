@@ -29,10 +29,10 @@ const fences: readonly FenceMark[] = [
 
 /** Ящики у ограды и на обочине. Бонус — из списка картинки. */
 const props: readonly PropMark[] = [
-  { kind: 'crate', x: 0.3, y: 0.35, w: 44, h: 36 },
-  { kind: 'crate', x: 0.35, y: 0.35, w: 44, h: 36 },
-  { kind: 'crate', x: 0.65, y: 0.35, w: 44, h: 36 },
-  { kind: 'crate', x: 0.7, y: 0.35, w: 44, h: 36 },
+  { kind: 'crate', x: 0.3, y: 0.35 },
+  { kind: 'crate', x: 0.35, y: 0.35 },
+  { kind: 'crate', x: 0.65, y: 0.35 },
+  { kind: 'crate', x: 0.7, y: 0.35 },
 ];
 
 /** Два ангара и четыре ящика — шесть записей. */

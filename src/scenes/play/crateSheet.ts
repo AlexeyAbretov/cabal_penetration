@@ -1,64 +1,94 @@
 import Phaser from 'phaser';
-import { crateMilitary } from '../../constants';
+import { crateMilitary, crateSupply } from '../../constants';
 import { Pix } from './pix';
 
 /**
- * Военный ящик (PixelLab). Трещины на живом — код.
- * Целый: public/assets/crates/military/crate.png
- * Ролик: public/assets/crates/military/animations/frame_*.png
+ * Ящики PixelLab. Трещины на живом — код.
+ * Военный: crates/military/crate.png и animations/frame_*.png
+ * Жёлтая стопка: crates/supply/supply-crate.png и animation/frame_*.png
  */
-const sheet = {
-  idle: 'assets/crates/military/crate.png',
-  frames: Array.from({ length: crateMilitary.frames }, (_, index) => {
-    const n = index.toString().padStart(3, '0');
-    return `assets/crates/military/animations/frame_${n}.png`;
-  }),
-} as const;
+export type CrateLook = 'military' | 'supply';
 
-export const crateIntactAsset = {
-  key: 'crate-military',
-  url: sheet.idle,
-} as const;
+type Look = {
+  idleKey: string;
+  idle: string;
+  frames: readonly string[];
+  frameRate: number;
+  breakKey: string;
+};
 
-export function crateMilitaryFrameKey(index: number): string {
-  return `crate-military-${index}`;
-}
-
-export function crateMilitaryBreakKey(): string {
-  return 'crate-military-break';
-}
-
-/** Последний кадр ролика — руина на земле. */
-export function crateMilitaryRuinKey(): string {
-  return crateMilitaryFrameKey(crateMilitary.frames - 1);
-}
-
-export function crateMilitaryReady(scene: Phaser.Scene): boolean {
-  return scene.textures.exists(crateIntactAsset.key);
-}
-
-export function loadCrateMilitary(scene: Phaser.Scene): void {
-  const idle = crateIntactAsset.key;
-  if (!scene.textures.exists(idle))
-    scene.load.image(idle, crateIntactAsset.url);
-  for (let index = 0; index < crateMilitary.frames; index += 1) {
-    const key = crateMilitaryFrameKey(index);
-    if (!scene.textures.exists(key))
-      scene.load.image(key, sheet.frames[index]!);
-  }
-}
-
-export function registerCrateMilitaryAnim(scene: Phaser.Scene): void {
-  const key = crateMilitaryBreakKey();
-  if (scene.anims.exists(key)) return;
-  scene.anims.create({
-    key,
-    frames: Array.from({ length: crateMilitary.frames }, (_, index) => ({
-      key: crateMilitaryFrameKey(index),
-    })),
+const looks: Record<CrateLook, Look> = {
+  military: {
+    idleKey: 'crate-military',
+    idle: 'assets/crates/military/crate.png',
+    frames: [
+      'assets/crates/military/animations/frame_000.png',
+      'assets/crates/military/animations/frame_001.png',
+      'assets/crates/military/animations/frame_002.png',
+      'assets/crates/military/animations/frame_003.png',
+      'assets/crates/military/animations/frame_004.png',
+      'assets/crates/military/animations/frame_005.png',
+      'assets/crates/military/animations/frame_006.png',
+      'assets/crates/military/animations/frame_007.png',
+      'assets/crates/military/animations/frame_008.png',
+    ],
     frameRate: crateMilitary.frameRate,
+    breakKey: 'crate-military-break',
+  },
+  supply: {
+    idleKey: 'crate-supply',
+    idle: 'assets/crates/supply/supply-crate.png',
+    frames: [
+      'assets/crates/supply/animation/frame_000.png',
+      'assets/crates/supply/animation/frame_001.png',
+      'assets/crates/supply/animation/frame_002.png',
+      'assets/crates/supply/animation/frame_003.png',
+      'assets/crates/supply/animation/frame_004.png',
+      'assets/crates/supply/animation/frame_005.png',
+      'assets/crates/supply/animation/frame_006.png',
+      'assets/crates/supply/animation/frame_007.png',
+      'assets/crates/supply/animation/frame_008.png',
+    ],
+    frameRate: crateSupply.frameRate,
+    breakKey: 'crate-supply-break',
+  },
+};
+
+export function crateIdleKey(look: CrateLook): string {
+  return looks[look].idleKey;
+}
+
+export function crateBreakKey(look: CrateLook): string {
+  return looks[look].breakKey;
+}
+
+export function crateReady(scene: Phaser.Scene, look: CrateLook): boolean {
+  return scene.textures.exists(looks[look].idleKey);
+}
+
+export function loadCrateLook(scene: Phaser.Scene, look: CrateLook): void {
+  const spec = looks[look];
+  if (!scene.textures.exists(spec.idleKey))
+    scene.load.image(spec.idleKey, spec.idle);
+  spec.frames.forEach((url, index) => {
+    const key = frameKey(look, index);
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  });
+}
+
+export function registerCrateAnim(scene: Phaser.Scene, look: CrateLook): void {
+  const spec = looks[look];
+  if (scene.anims.exists(spec.breakKey)) return;
+  scene.anims.create({
+    key: spec.breakKey,
+    frames: spec.frames.map((_, index) => ({ key: frameKey(look, index) })),
+    frameRate: spec.frameRate,
     repeat: 0,
   });
+}
+
+function frameKey(look: CrateLook, index: number): string {
+  return `${looks[look].idleKey}-${index}`;
 }
 
 type Sheet = {
@@ -69,37 +99,32 @@ type Sheet = {
   h: number;
 };
 
-let stamp: Sheet | null = null;
+const stamps = new Map<CrateLook, Sheet>();
 
 export function captureCrateSheet(scene: Phaser.Scene): void {
-  if (stamp) return;
-  stamp = readSheet(scene, crateIntactAsset.key);
-}
-
-export function crateSheetReady(): boolean {
-  return stamp !== null;
-}
-
-/** Масштаб листа в w×h, подошва по нижнему ряду. */
-export function stampCrateSheet(w: number, h: number): Pix | null {
-  if (!stamp || w < 2 || h < 2) return null;
-  const pix = new Pix(w, h);
-  const { pix: src, x, y, w: sw, h: sh } = stamp;
-  for (let dy = 0; dy < h; dy += 1) {
-    const sy = y + Math.min(sh - 1, Math.floor(((dy + 0.5) * sh) / h));
-    for (let dx = 0; dx < w; dx += 1) {
-      const sx = x + Math.min(sw - 1, Math.floor(((dx + 0.5) * sw) / w));
-      const si = (sy * src.w + sx) * 4;
-      const a = src.data[si + 3]!;
-      if (a < 16) continue;
-      const di = (dy * w + dx) * 4;
-      pix.data[di] = src.data[si]!;
-      pix.data[di + 1] = src.data[si + 1]!;
-      pix.data[di + 2] = src.data[si + 2]!;
-      pix.data[di + 3] = a;
-    }
+  for (const look of ['military', 'supply'] as const) {
+    if (stamps.has(look)) continue;
+    const sheet = readSheet(scene, looks[look].idleKey);
+    if (sheet) stamps.set(look, sheet);
   }
-  return pix;
+}
+
+/** Кадр листа как есть. Глубина его не уменьшает. */
+export function crateSheetSize(
+  look: CrateLook,
+): { w: number; h: number } | null {
+  const stamp = stamps.get(look);
+  if (!stamp) return null;
+  return { w: stamp.pix.w, h: stamp.pix.h };
+}
+
+/** Копия кадра пиксель в пиксель. */
+export function copyCrateSheet(look: CrateLook): Pix | null {
+  const stamp = stamps.get(look);
+  if (!stamp) return null;
+  const out = new Pix(stamp.pix.w, stamp.pix.h);
+  out.data.set(stamp.pix.data);
+  return out;
 }
 
 function readSheet(scene: Phaser.Scene, key: string): Sheet | null {

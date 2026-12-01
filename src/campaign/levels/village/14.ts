@@ -2,6 +2,7 @@ import type { Picture } from '../../picture';
 import type { BarrelMark } from '../../../types/barrel';
 import type { FenceMark } from '../../../types/fence';
 import type { JetMark } from '../../../types/jet';
+import type { PropMark } from '../../../types/prop';
 import { apronGround } from './apron';
 
 /**
@@ -10,7 +11,7 @@ import { apronGround } from './apron';
  * казарма, дальний корпус, вышка, ряд сараев и кусты между ними.
  * Перед солдатом деревянные ящики своей ширины, уже сдвинутые встык.
  * Четыре прижаты к левому краю, пять к правому. Дыра между ними пустая.
- * Жёлтых ящиков и боевой техники нет.
+ * В глубине бетона одна жёлтая стопка. Лист своими пикселями.
  * На бетоне пара топливных бочек своим листом, между рядами лёгких.
  * На бетоне лёгкие самолёты по краям и один транспортный.
  * Транспорт — верхний центр бетона, нос влево, лист своими пикселями.
@@ -36,6 +37,15 @@ const fences: readonly FenceMark[] = [
 ];
 
 /**
+ * Одна стопка в глубине бетона, левее транспорта.
+ * Подошва — доля опорного поля вниз от горизонта.
+ */
+const props: readonly PropMark[] = [
+  { kind: 'supply', x: 0.38, y: 0.34, w: 54, h: 42 },
+  { kind: 'supply', x: 0.6, y: 0.15, w: 30, h: 24 },
+];
+
+/**
  * Пара топливных бочек на бетоне. Лист своими пикселями.
  * Левая у левой кучи, правая у правой, над ящиками и между рядами лёгких:
  * самолёты по краям их не накрывают.
@@ -55,7 +65,7 @@ export const picture: Picture = {
   boss: false,
   ground: apronGround(),
   houses: [],
-  props: [],
+  props,
   fences,
   shorts: [],
   sandbags: [],
@@ -72,10 +82,19 @@ export const picture: Picture = {
   jets,
   pickets: [],
   /**
-   * Семь записей на десять объектов: пять бочек и пять самолётов.
-   * Три слома ничего не роняют, остальные по одной случайной.
+   * Восемь записей на одиннадцать объектов: стопка, пять бочек
+   * и пять самолётов. Три слома ничего не роняют.
    */
-  drops: ['grenades', 'medal', 'star', 'ton', 'fivek', 'bonus', 'grenades'],
+  drops: [
+    'grenades',
+    'medal',
+    'star',
+    'ton',
+    'fivek',
+    'bonus',
+    'grenades',
+    'grenades',
+  ],
   enemyDrops: [],
   wave: [],
 };

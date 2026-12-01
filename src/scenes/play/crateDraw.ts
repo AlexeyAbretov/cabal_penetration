@@ -1,6 +1,6 @@
-import { palette } from '../../constants';
+import { crateMilitary, crateSupply, palette } from '../../constants';
 import { hash, Pix } from './pix';
-import { stampCrateSheet } from './crateSheet';
+import { copyCrateSheet, type CrateLook } from './crateSheet';
 
 /** Лист PixelLab + трещины, иначе цветной ящик. */
 export function paintCrate(
@@ -8,24 +8,36 @@ export function paintCrate(
   h: number,
   stage: number,
   flash: boolean,
+  look: CrateLook = 'military',
 ): Pix {
-  const fromSheet = stampCrateSheet(w, h);
-  const pix = fromSheet ?? paintCrateFallback(w, h, stage, flash);
+  const fromSheet = copyCrateSheet(look);
+  const pix = fromSheet ?? paintCrateFallback(w, h, stage, flash, look);
   if (!fromSheet) return pix;
   if (stage > 0) applyCrateScar(pix, stage);
   if (flash) inkFlash(pix);
   return pix;
 }
 
+const crateLip = {
+  military: crateMilitary.lip,
+  supply: crateSupply.lip,
+} as const;
+
 /**
- * Нижняя половина кейса с рваным срезом. Холст и подошва те же, что у
- * целого — как у сломанной бочки.
+ * Низ кейса с рваным срезом. Долю задаёт lip вида. Холст и подошва те же,
+ * что у целого — как у сломанной бочки.
  */
-export function paintCrateScrap(w: number, h: number): Pix {
-  const pix = stampCrateSheet(w, h) ?? paintCrateFallback(w, h, 0, false);
-  const cy = (h - 1) * 0.46;
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
+export function paintCrateScrap(
+  w: number,
+  h: number,
+  look: CrateLook = 'military',
+): Pix {
+  const pix = copyCrateSheet(look) ?? paintCrateFallback(w, h, 0, false, look);
+  const width = pix.w;
+  const height = pix.h;
+  const cy = (height - 1) * crateLip[look];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
       if (!solid(pix, x, y)) continue;
       const edge = crateLipY(x, cy);
       if (y < edge) {
@@ -44,11 +56,11 @@ export function paintCrateScrap(w: number, h: number): Pix {
         );
     }
   }
-  for (let x = 0; x < w; x += 1) {
+  for (let x = 0; x < width; x += 1) {
     if (hash(x, 4) % 3 !== 0) continue;
     const top = crateLipY(x, cy);
     const lip = Math.round(top);
-    if (!solid(pix, x, Math.min(h - 1, lip))) continue;
+    if (!solid(pix, x, Math.min(height - 1, lip))) continue;
     const n = 1 + (hash(x, 6) % 3);
     for (let k = 1; k <= n; k += 1) {
       const yy = lip - k;
@@ -75,15 +87,17 @@ function paintCrateFallback(
   h: number,
   stage: number,
   flash: boolean,
+  look: CrateLook,
 ): Pix {
   const pix = new Pix(w, h);
+  const whole = look === 'supply' ? palette.star : palette.crate;
   const body = flash
     ? palette.ink
     : stage === 2
       ? palette.crateCrit
       : stage === 1
         ? palette.crateHurt
-        : palette.crate;
+        : whole;
   pix.fill(0, 0, w, h, body);
   if (flash) return pix;
   pix.fill(

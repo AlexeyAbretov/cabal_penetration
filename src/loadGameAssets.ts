@@ -23,7 +23,7 @@ import { archIntactAsset } from './scenes/play/archSheet';
 import { statueAssets } from './scenes/play/statueSheet';
 import { hangarCornerIntactAsset } from './scenes/play/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './scenes/play/hangarFrontSheet';
-import { loadCrateMilitary } from './scenes/play/crateSheet';
+import { loadCrateLook } from './scenes/play/crateSheet';
 import { loadFuelBarrel } from './scenes/play/fuelSheet';
 import { loadJets } from './scenes/play/jetSheet';
 import { menuSplash } from './menuSplash';
@@ -74,7 +74,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   )
     scene.load.image(hangarFrontIntactAsset.key, hangarFrontIntactAsset.url);
   if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'crate')))
-    loadCrateMilitary(scene);
+    loadCrateLook(scene, 'military');
+  if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'supply')))
+    loadCrateLook(scene, 'supply');
   if (routePictures((pic) => pic.jets.length > 0)) loadJets(scene);
   if (routePictures((pic) => pic.barrels.some((mark) => mark.kind === 'fuel')))
     loadFuelBarrel(scene);

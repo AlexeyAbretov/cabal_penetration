@@ -15,9 +15,11 @@ import {
 import { blit, ensureCanvas } from './blit';
 import { paintCrate, paintCrateScrap } from './crateDraw';
 import {
-  crateIntactAsset,
-  crateMilitaryBreakKey,
-  crateMilitaryReady,
+  crateBreakKey,
+  crateIdleKey,
+  crateReady,
+  crateSheetSize,
+  type CrateLook,
 } from './crateSheet';
 import { Debris, onFace } from './debris';
 import { paintBush } from './plants';
@@ -38,6 +40,10 @@ type Prop = {
   h: number;
   baseW: number;
   baseH: number;
+  /** Метка задала ширину. Иначе кадр листа. */
+  fixedW: boolean;
+  /** Метка задала высоту. Иначе кадр листа. */
+  fixedH: boolean;
   score: number;
   sprite: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite | null;
   key: string;
@@ -46,7 +52,7 @@ type Prop = {
   paintedStage: number;
   paintedFlash: boolean;
   paintedRuin: boolean;
-  /** Ролик разрушения военного ящика. */
+  /** Ролик разрушения ящика. */
   breaking: boolean;
   /** Подошва ящика на земле. */
   sole: number;
@@ -55,11 +61,13 @@ type Prop = {
 };
 
 /**
- * Куст и ящик. Куст — пиксели, ящик — лист PixelLab или запасной. Хитбокс со
- * стадией не сжимается.
+ * Куст, военный ящик и жёлтая стопка. Куст — пиксели, глубина его уменьшает.
+ * Ящик — лист своими пикселями, глубина его не уменьшает.
+ * w и h метки задают ящик в пикселях. Нет — кадр листа.
+ * Хитбокс со стадией не сжимается.
  * Разрушение берёт долю из списка картинки. Граната сносит куст и тоже
  * роняет. Ящик она только колет.
- * С первой раны у куста на земле листья. Снесённый ящик — нижняя половина.
+ * С первой раны у куста на земле листья. Снесённый ящик оставляет низ.
  * Подошва ящика сажается на газон.
  */
 export class Props {
@@ -90,16 +98,17 @@ export class Props {
       const spec = scenery[mark.kind];
       const key = `prop-${index}`;
       ensureCanvas(scene, key);
+      const look = isCrate(mark.kind) ? lookOf(mark.kind) : null;
       const sprite =
-        mark.kind === 'crate' && scene.textures.exists(crateIntactAsset.key)
+        look && crateReady(scene, look)
           ? scene.add
-              .sprite(0, 0, crateIntactAsset.key)
+              .sprite(0, 0, crateIdleKey(look))
               .setOrigin(0.5, 1)
               .setDepth(2.5)
               .setVisible(false)
           : scene.add
               .image(0, 0, ensureCanvas(scene, key))
-              .setOrigin(0.5, mark.kind === 'crate' ? 1 : 0.5)
+              .setOrigin(0.5, isCrate(mark.kind) ? 1 : 0.5)
               .setDepth(2.5)
               .setVisible(false);
       return {
@@ -115,6 +124,8 @@ export class Props {
         h: mark.h ?? spec.height,
         baseW: mark.w ?? spec.width,
         baseH: mark.h ?? spec.height,
+        fixedW: mark.w !== undefined,
+        fixedH: mark.h !== undefined,
         score: mark.score ?? spec.score,
         sprite,
         key,
@@ -229,7 +240,7 @@ export class Props {
     const view = this.view;
     const ordered = this.props
       .filter(
-        (prop) => prop.alive || prop.kind === 'bush' || prop.kind === 'crate',
+        (prop) => prop.alive || prop.kind === 'bush' || isCrate(prop.kind),
       )
       .sort((a, b) => a.y - b.y);
     this.seatGfx.clear();
@@ -246,21 +257,17 @@ export class Props {
     const field = view.field;
     const ceiling = wallTopY(view.track);
     for (const prop of this.props) {
-      if (!prop.alive && prop.kind !== 'bush' && prop.kind !== 'crate')
-        continue;
-      if (prop.kind === 'crate') {
+      if (!prop.alive && prop.kind !== 'bush' && !isCrate(prop.kind)) continue;
+      if (isCrate(prop.kind)) {
         let sole = Math.round(field.y + belowHorizon(prop.ry, field));
-        let scale = fieldScale(sole, field) * fitScale(field);
-        let h = prop.baseH * scale;
         const maxSole = ceiling - 4;
-        if (sole > maxSole) {
-          sole = maxSole;
-          scale = fieldScale(sole, field) * fitScale(field);
-          h = prop.baseH * scale;
-        }
+        if (sole > maxSole) sole = maxSole;
+        const sheet = crateSheetSize(lookOf(prop.kind));
+        const w = prop.fixedW ? prop.baseW : (sheet?.w ?? prop.baseW);
+        const h = prop.fixedH ? prop.baseH : (sheet?.h ?? prop.baseH);
         prop.sole = sole;
         prop.x = field.x + prop.rx * field.width;
-        prop.w = prop.baseW * scale;
+        prop.w = w;
         prop.h = h;
         prop.y = sole - h / 2;
         continue;
@@ -287,7 +294,7 @@ export class Props {
     prop.hp -= amount;
     if (prop.kind === 'bush') prop.flash = 70;
     const killing = prop.hp <= 0;
-    if (prop.kind === 'crate') {
+    if (isCrate(prop.kind)) {
       const face = centerBox(prop.x, prop.y, prop.w, prop.h);
       const spot = onFace(face, x, y);
       this.debris.burst(spot.x, spot.y, 'spark', killing, 'field');
@@ -297,16 +304,15 @@ export class Props {
       return;
     }
     prop.alive = false;
-    if (prop.kind === 'crate' && crateMilitaryReady(this.scene)) {
+    const look = isCrate(prop.kind) ? lookOf(prop.kind) : null;
+    if (look && crateReady(this.scene, look)) {
       prop.breaking = true;
       prop.paintedW = 0;
       const sprite = prop.sprite as Phaser.GameObjects.Sprite;
-      const w = Math.max(8, Math.round(prop.w));
-      const h = Math.max(8, Math.round(prop.h));
       sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
-      sprite.setDisplaySize(w, h);
+      fitCrate(sprite, prop);
       sprite.setVisible(true);
-      sprite.play(crateMilitaryBreakKey());
+      sprite.play(crateBreakKey(look));
       sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
         prop.breaking = false;
         sprite.anims.stop();
@@ -325,7 +331,7 @@ export class Props {
   /** Мёртвый ящик остаётся кучей. Куст — листья на земле. */
   private bury(): void {
     this.props = this.props.filter(
-      (prop) => prop.alive || prop.kind === 'bush' || prop.kind === 'crate',
+      (prop) => prop.alive || prop.kind === 'bush' || isCrate(prop.kind),
     );
   }
 
@@ -360,15 +366,16 @@ export class Props {
   private drawCrate(prop: Prop): void {
     const sprite = prop.sprite;
     if (!sprite) return;
-    const w = Math.max(8, Math.round(prop.w));
-    const h = Math.max(8, Math.round(prop.h));
-    if (crateMilitaryReady(this.scene) && prop.breaking) {
+    const look = lookOf(prop.kind);
+    if (prop.breaking && crateReady(this.scene, look)) {
       sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
-      sprite.setDisplaySize(w, h);
+      fitCrate(sprite, prop);
       sprite.setDepth(2.5 + prop.sole / 10000);
       sprite.setVisible(true);
       return;
     }
+    const w = Math.max(8, Math.round(prop.w));
+    const h = Math.max(8, Math.round(prop.h));
     const ruin = !prop.alive;
     const stage = ruin ? 0 : stageOf(prop.kind, prop.hp);
     if (
@@ -377,12 +384,20 @@ export class Props {
       stage !== prop.paintedStage ||
       ruin !== prop.paintedRuin
     ) {
-      const art = ruin ? paintCrateScrap(w, h) : paintCrate(w, h, stage, false);
+      const art = ruin
+        ? paintCrateScrap(w, h, look)
+        : paintCrate(w, h, stage, false, look);
       blit(this.scene, prop.key, art);
       sprite.setTexture(prop.key);
-      sprite.setDisplaySize(w, h);
-      prop.paintedW = w;
-      prop.paintedH = h;
+      const box = crateBox(prop, art.w, art.h);
+      sprite.setDisplaySize(box.w, box.h);
+      if (!prop.fixedW && !prop.fixedH) {
+        prop.w = art.w;
+        prop.h = art.h;
+        prop.y = prop.sole - art.h / 2;
+      }
+      prop.paintedW = box.w;
+      prop.paintedH = box.h;
       prop.paintedStage = stage;
       prop.paintedRuin = ruin;
     }
@@ -394,7 +409,7 @@ export class Props {
   /** Прямую подошву закрывает газон картинки. */
   private paintCrateSeats(view: FrameLayout): void {
     for (const prop of this.props) {
-      if (prop.kind !== 'crate') continue;
+      if (!isCrate(prop.kind)) continue;
       if (prop.breaking) continue;
       const sprite = prop.sprite;
       if (!sprite?.visible) continue;
@@ -466,6 +481,35 @@ function shade(pix: Pix): Uint8Array {
     }
   }
   return mask;
+}
+
+/** Ручной размер метки. Без него кадр листа, пиксель в пиксель. */
+function fitCrate(
+  sprite: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite,
+  prop: Prop,
+): void {
+  const box = crateBox(prop, prop.w, prop.h);
+  if (prop.fixedW || prop.fixedH) sprite.setDisplaySize(box.w, box.h);
+  else sprite.setScale(1);
+}
+
+function crateBox(
+  prop: Prop,
+  nativeW: number,
+  nativeH: number,
+): { w: number; h: number } {
+  return {
+    w: prop.fixedW ? prop.w : nativeW,
+    h: prop.fixedH ? prop.h : nativeH,
+  };
+}
+
+function isCrate(kind: PropKind): boolean {
+  return kind === 'crate' || kind === 'supply';
+}
+
+function lookOf(kind: PropKind): CrateLook {
+  return kind === 'supply' ? 'supply' : 'military';
 }
 
 function stageOf(kind: PropKind, hp: number): number {

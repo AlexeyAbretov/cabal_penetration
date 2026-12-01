@@ -38,7 +38,7 @@ import {
   registerSandbagAnim,
   registerShortFenceAnim,
 } from '../fenceSheet';
-import { registerCrateMilitaryAnim } from './play/crateSheet';
+import { registerCrateAnim } from './play/crateSheet';
 import { Aim } from './play/aim';
 import { resolveAimStyle } from './play/aim-style';
 import { Barrels } from './play/barrels';
@@ -301,7 +301,9 @@ export class Play extends Phaser.Scene {
     };
     const earth = this.picture.ground?.at ?? plainAt;
     if (this.picture.props.some((mark) => mark.kind === 'crate'))
-      registerCrateMilitaryAnim(this);
+      registerCrateAnim(this, 'military');
+    if (this.picture.props.some((mark) => mark.kind === 'supply'))
+      registerCrateAnim(this, 'supply');
     this.props = new Props(
       this,
       this.picture.props,
