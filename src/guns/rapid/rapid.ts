@@ -27,7 +27,7 @@ export class Rapid extends Weapon {
   /** Можно чуть поджать, если стык петли слышен. */
   static readonly loopRate = 1;
   /** У частого ствола гильза меньше и летит резче. */
-  static readonly casingScale = 0.85;
+  static readonly casingScale = 0.6;
   static readonly casingHeft = 0.72;
   static readonly casingKind = 'rifle' as const;
 

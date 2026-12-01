@@ -28,7 +28,7 @@ export class Rifle extends Weapon {
   static readonly clipKey = 'gun-fire';
   static readonly clipUrl = 'sounds/gun-fire-loop.wav';
   static readonly loopRate = 1;
-  static readonly casingScale = 1;
+  static readonly casingScale = 0.6;
   static readonly casingHeft = 1;
   static readonly casingKind = 'rifle' as const;
 
