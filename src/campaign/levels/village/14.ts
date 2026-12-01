@@ -42,8 +42,11 @@ const fences: readonly FenceMark[] = [
  * Подошва — доля опорного поля вниз от горизонта.
  */
 const barrels: readonly BarrelMark[] = [
-  { kind: 'fuel', x: 0.32, y: 0.82, horizon: true },
-  { kind: 'fuel', x: 0.56, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.12, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.15, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.17, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.92, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.96, y: 0.82, horizon: true },
 ];
 
 /** Картинка 1-4. Фон площадки, без боя. */
@@ -68,6 +71,10 @@ export const picture: Picture = {
   trees: [],
   jets,
   pickets: [],
+  /**
+   * Семь записей на десять объектов: пять бочек и пять самолётов.
+   * Три слома ничего не роняют, остальные по одной случайной.
+   */
   drops: ['grenades', 'medal', 'star', 'ton', 'fivek', 'bonus', 'grenades'],
   enemyDrops: [],
   wave: [],

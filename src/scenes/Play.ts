@@ -294,11 +294,10 @@ export class Play extends Phaser.Scene {
     this.bag = new DropBag(
       bonusList(this.picture, opened),
       breakableCount(this.picture, opened),
-      this.picture.id,
     );
     const scatter = (score: number, rx: number, ry: number): void => {
       this.hud.addScore(score);
-      this.drops.spawn(this.bag.take(), rx, ry);
+      this.spillAt(this.bag.take(), rx, ry);
     };
     const earth = this.picture.ground?.at ?? plainAt;
     if (this.picture.props.some((mark) => mark.kind === 'crate'))
@@ -1003,12 +1002,15 @@ export class Play extends Phaser.Scene {
     if (this.hud.eat()) this.armVictory();
   }
 
-  /**
-   * Доля этого убийства. Пустая ничего не роняет. Несколько падают рядом, не в
-   * одну точку.
-   */
+  /** Доля этого убийства. */
   private spill(rx: number, ry: number): void {
-    const kinds = this.hostiles.takeKillDrops();
+    this.spillAt(this.hostiles.takeKillDrops(), rx, ry);
+  }
+
+  /**
+   * Пустая доля ничего не роняет. Несколько падают рядом, не в одну точку.
+   */
+  private spillAt(kinds: readonly DropKind[], rx: number, ry: number): void {
     const step = 0.1;
     kinds.forEach((kind, index) => {
       const shift = (index - (kinds.length - 1) / 2) * step;

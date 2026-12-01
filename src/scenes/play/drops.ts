@@ -32,44 +32,44 @@ type Body = {
 };
 
 /**
- * Мешок бонусов картинки. Ломается объект — берётся один случайный, без
- * возврата.
- * Лишние записи остаются в мешке и на дорожку не падают.
+ * Мешок бонусов картинки. Длина списка любая: ноль, меньше объектов или
+ * больше них.
+ * Слом забирает следующую долю. Пустая доля ничего не роняет.
+ * Если записей больше, чем объектов, в одной доле несколько: все записи
+ * выходят.
+ * Доля берётся по порядку сломов.
  */
 export class DropBag {
-  private left: DropKind[];
+  private slots: DropKind[][];
+  private next = 0;
 
-  constructor(kinds: readonly DropKind[], need: number, id: string) {
-    if (kinds.length < need) {
-      throw new Error(
-        `картинка ${id}: бонусов ${kinds.length}, разрушаемых объектов ${need}`,
-      );
-    }
-    this.left = shuffle([...kinds]);
+  constructor(kinds: readonly DropKind[], objects: number) {
+    this.slots = spreadShares(kinds, objects);
   }
 
-  take(): DropKind {
-    const kind = this.left.pop();
-    if (kind === undefined)
-      throw new Error('бонусы кончились раньше разрушаемых объектов');
-    return kind;
-  }
-
-  note(): DropKind[] {
-    return [...this.left];
+  take(): readonly DropKind[] {
+    const slot = this.slots[this.next];
+    if (slot === undefined) return [];
+    this.next += 1;
+    return slot;
   }
 
   /**
-   * Тот же остаток мешка. Иначе сломанное после обновления выпало бы второй раз
-   * другим бонусом.
+   * Хвост долей, включая пустые: обновление не сдвигает, кому что досталось.
+   */
+  note(): DropKind[][] {
+    return this.slots.slice(this.next).map((slot) => [...slot]);
+  }
+
+  /**
+   * Тот же хвост. Старая запись — плоский остаток: следующий дроп был в конце.
+   * Иначе сломанное после обновления выпало бы второй раз другим бонусом.
    */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
-    const next: DropKind[] = [];
-    for (const item of data) {
-      if (isDrop(item)) next.push(item);
-    }
-    this.left = next;
+    const slots = readBagSlots(data);
+    if (slots === null) return;
+    this.slots = slots;
+    this.next = 0;
   }
 }
 
@@ -89,6 +89,38 @@ function isDrop(value: unknown): value is DropKind {
   return dropKinds.includes(value as DropKind);
 }
 
+function readBagSlots(data: unknown): DropKind[][] | null {
+  if (!Array.isArray(data)) return null;
+  if (data.length === 0) return [];
+  if (Array.isArray(data[0])) return readShares(data);
+  return readFlatRemainder(data);
+}
+
+function readShares(data: unknown[]): DropKind[][] | null {
+  const slots: DropKind[][] = [];
+  for (const slot of data) {
+    if (!Array.isArray(slot)) return null;
+    const kinds: DropKind[] = [];
+    for (const item of slot) {
+      if (!isDrop(item)) return null;
+      kinds.push(item);
+    }
+    slots.push(kinds);
+  }
+  return slots;
+}
+
+/** Старый мешок: следующий дроп лежал в конце, лишние не выпадали. */
+function readFlatRemainder(data: unknown[]): DropKind[][] | null {
+  const slots: DropKind[][] = [];
+  for (let i = data.length - 1; i >= 0; i -= 1) {
+    const item = data[i];
+    if (!isDrop(item)) return null;
+    slots.push([item]);
+  }
+  return slots;
+}
+
 /**
  * Бонусы с врагов. Список картинки любой длины.
  * Ноль записей — никто ничего не роняет. Меньше, чем врагов — часть убийств
@@ -101,7 +133,7 @@ export class EnemyBag {
   private next = 0;
 
   constructor(kinds: readonly DropKind[], enemies: number) {
-    this.slots = spreadKills(kinds, enemies);
+    this.slots = spreadShares(kinds, enemies);
   }
 
   take(): readonly DropKind[] {
@@ -144,13 +176,15 @@ export class EnemyBag {
 }
 
 /**
- * Раскладывает записи по убийствам. Ноль врагов — пусто, бонусам некуда падать.
+ * Раскладывает записи по долям. Ноль долей — пусто, бонусам некуда падать.
+ * Записей меньше, чем долей — часть долей пустая.
+ * Записей больше — в части долей несколько, и все записи выходят.
  */
-function spreadKills(
+function spreadShares(
   kinds: readonly DropKind[],
-  enemies: number,
+  shares: number,
 ): DropKind[][] {
-  const count = Math.max(0, Math.floor(enemies));
+  const count = Math.max(0, Math.floor(shares));
   const slots: DropKind[][] = Array.from({ length: count }, () => []);
   if (count === 0 || kinds.length === 0) return slots;
   const order = shuffle([...kinds]);

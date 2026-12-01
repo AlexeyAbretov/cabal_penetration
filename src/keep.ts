@@ -79,7 +79,11 @@ export type Keep = {
   rails: RailRow[];
   pickets: boolean[][];
   drops: DropRow[];
-  bag: DropKind[];
+  /**
+   * Хвост долей с объектов, включая пустые.
+   * Старая запись — плоский остаток, без пустых долей.
+   */
+  bag: DropKind[][] | DropKind[];
   /** Хвост долей бонусов с врагов. null — запись ещё без этого поля. */
   enemyBag: DropKind[][] | null;
   infantry: unknown;
@@ -161,7 +165,9 @@ export function readKeep(): Keep | null {
       rails: Array.isArray(data.rails) ? (data.rails as RailRow[]) : [],
       pickets: Array.isArray(data.pickets) ? (data.pickets as boolean[][]) : [],
       drops: Array.isArray(data.drops) ? (data.drops as DropRow[]) : [],
-      bag: Array.isArray(data.bag) ? (data.bag as DropKind[]) : [],
+      bag: Array.isArray(data.bag)
+        ? (data.bag as DropKind[] | DropKind[][])
+        : [],
       enemyBag: Array.isArray(data.enemyBag)
         ? (data.enemyBag as DropKind[][])
         : null,
