@@ -163,8 +163,9 @@ export class Play extends Phaser.Scene {
   private handoff: March | null = null;
   private settled = false;
   private march: March = marchFrom(undefined);
-  /** Полигон: «1» — дроп широкого ствола у креста. */
+  /** Полигон: «1» — spread, «2» — rapid у креста. */
   private rangeSpreadKey?: Phaser.Input.Keyboard.Key;
+  private rangeRapidKey?: Phaser.Input.Keyboard.Key;
   private picture!: Picture;
   private bag!: DropBag;
   /**
@@ -459,7 +460,11 @@ export class Play extends Phaser.Scene {
         this.rangeSpreadKey = keyboard.addKey(
           Phaser.Input.Keyboard.KeyCodes.ONE,
         );
+        this.rangeRapidKey = keyboard.addKey(
+          Phaser.Input.Keyboard.KeyCodes.TWO,
+        );
         keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.ONE);
+        keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.TWO);
       }
     }
     this.hud.setQuota(this.hostiles.quota());
@@ -579,7 +584,8 @@ export class Play extends Phaser.Scene {
       this.controls.sample();
       return;
     }
-    this.spawnRangeSpreadDrop();
+    this.spawnRangeWeaponDrop(this.rangeSpreadKey, 'spread');
+    this.spawnRangeWeaponDrop(this.rangeRapidKey, 'rapid');
     this.grenades.step(Math.min(delta, 50));
 
     const input = this.controls.sample(this.soldier.rolling);
@@ -1167,13 +1173,12 @@ export class Play extends Phaser.Scene {
     this.finish();
   }
 
-  /** Полигон: широкий ствол падает у прицела. */
-  private spawnRangeSpreadDrop(): void {
-    if (
-      !this.rangeSpreadKey ||
-      !Phaser.Input.Keyboard.JustDown(this.rangeSpreadKey)
-    )
-      return;
+  /** Полигон: временный ствол падает у прицела. */
+  private spawnRangeWeaponDrop(
+    key: Phaser.Input.Keyboard.Key | undefined,
+    kind: 'rapid' | 'spread',
+  ): void {
+    if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
     const field = this.view.field;
     const rx = Phaser.Math.Clamp(
       (this.aim.x - field.x) / field.width,
@@ -1185,7 +1190,7 @@ export class Play extends Phaser.Scene {
       0.12,
       0.75,
     );
-    this.drops.spawn('spread', rx, ry);
+    this.drops.spawn(kind, rx, ry);
   }
 
   private takeDrop(kind: DropKind): void {

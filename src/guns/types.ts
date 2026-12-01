@@ -1,5 +1,8 @@
 export type WeaponId = 'rifle' | 'rapid' | 'spread';
 
+/** Картинка гильзы: латунь автомата или красный дробовой корпус. */
+export type CasingKind = 'rifle' | 'shell';
+
 /** Числа ствола. Живут статическими свойствами его класса. */
 export type GunFace = {
   readonly intervalMs: number;
@@ -12,6 +15,11 @@ export type GunFace = {
   readonly holdMs: number;
   readonly clipKey: string;
   readonly clipUrl: string;
+  /** Масштаб латуни у дула. */
+  readonly casingScale: number;
+  /** Тяжесть дуги: меньше — быстрее вылет. */
+  readonly casingHeft: number;
+  readonly casingKind: CasingKind;
 };
 
 export type ShotMark = {

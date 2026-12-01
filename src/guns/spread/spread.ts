@@ -21,6 +21,9 @@ export class Spread extends Weapon {
   /** На каждый залп своя запись, без петли. */
   static readonly clipKey = 'shotgun-fire';
   static readonly clipUrl = 'sounds/shotgun-fire.mp3';
+  static readonly casingScale = 1;
+  static readonly casingHeft = 2;
+  static readonly casingKind = 'shell' as const;
 
   protected readonly numbers = Spread;
   /**

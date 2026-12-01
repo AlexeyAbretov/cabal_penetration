@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { casingDepth, ejectCasing } from '../gfx/casing';
 import { MuzzleFlash } from './flash';
 import { type GunFace, type ShotFrame, type WeaponId } from './types';
 
@@ -133,14 +134,27 @@ export abstract class Weapon {
     this.shotSound();
     const spec = this.numbers;
     const muzzle = frame.muzzlePoint();
-    frame.onShot(
-      muzzle,
-      { x: frame.aimX, y: frame.aimY },
-      {
-        damage: spec.damage,
-        reach: spec.reach,
-        reachY: spec.reachY,
-      },
+    const aim = { x: frame.aimX, y: frame.aimY };
+    frame.onShot(muzzle, aim, {
+      damage: spec.damage,
+      reach: spec.reach,
+      reachY: spec.reachY,
+    });
+    const travel = Math.atan2(aim.y - muzzle.y, aim.x - muzzle.x);
+    const grip = frame.gripPoint();
+    const port = {
+      x: grip.x + (muzzle.x - grip.x) * 0.35,
+      y: grip.y + (muzzle.y - grip.y) * 0.35,
+    };
+    ejectCasing(
+      this.scene,
+      port.x,
+      port.y,
+      travel,
+      casingDepth,
+      spec.casingScale,
+      spec.casingHeft,
+      spec.casingKind,
     );
     this.muzzleLife = spec.muzzleFlashMs;
   }
