@@ -1,14 +1,20 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type HitBox } from '../../combat';
 import { shotFace, type Cover, type ShotFace } from '../../cover';
-import { grenade, jet as jetSpec, palette } from '../../constants';
+import { grenade, jet as jetSpec, palette, transport } from '../../constants';
 import { readNum, readRecord, type JetHit, type JetRow } from '../../keep';
-import type { JetMark } from '../../types/jet';
+import type { JetKind, JetMark } from '../../types/jet';
 import { belowHorizon, type FrameLayout } from '../../layout';
 import { JetBurn } from './jetBurn';
 import { jetDeathBlast } from './jetBlast';
 import { jetArt } from './jetSheet';
-import { copyJetSheet, jetSeat, stampJet, type JetSkin } from './jetSkin';
+import {
+  copyJetSheet,
+  fitJetSheet,
+  jetSeat,
+  stampJet,
+  type JetSkin,
+} from './jetSkin';
 import type { Debris } from './debris';
 
 type Plane = {
@@ -22,6 +28,7 @@ type Plane = {
   rx: number;
   ry: number;
   score: number;
+  maxHp: number;
   hp: number;
   flash: number;
   up: boolean;
@@ -30,7 +37,15 @@ type Plane = {
   w: number;
   h: number;
   hits: JetHit[];
+  /** Попадания пули. След садится на каждое десятое. */
+  shots: number;
 };
+
+/** Десятое попадание пули: дыра в точке удара и вмятина рядом. */
+const bulletPair: readonly { du: number; dv: number; hole: boolean }[] = [
+  { du: 0, dv: 0, hole: true },
+  { du: 0.045, dv: -0.07, hole: false },
+];
 
 const cluster: readonly { du: number; dv: number; hole: boolean }[] = [
   { du: 0, dv: 0, hole: true },
@@ -41,11 +56,13 @@ const cluster: readonly { du: number; dv: number; hole: boolean }[] = [
 ];
 
 /**
- * Два лёгких самолёта площадки. Очередь колет: искры, отверстия и вмятины.
- * Разрыв снимает долю жизней. На нуле — два клуба, затем остов
+ * Самолёты площадки: лёгкие и транспорт. Очередь сыплет искры.
+ * Отверстие и вмятина — каждое десятое попадание пули.
+ * Разрыв снимает долю жизней.
+ * На нуле — два клуба, затем остов
  * и несколько очагов с дымом.
  * Очки и один бонус из списка картинки — в момент слома.
- * Сломанный пулю не держит.
+ * Сломанный пулю не держит. Лист своими пикселями, глубина его не уменьшает.
  */
 export class Jets {
   private readonly planes: Plane[];
@@ -66,9 +83,12 @@ export class Jets {
     this.onBreak = onBreak;
     this.fire = new JetBurn(scene, 1.18);
     this.planes = marks.map((mark, index) => {
-      const art = jetArt(mark.face);
+      const art = jetArt(mark.kind, mark.face);
+      const wholeKey = sheetKey(scene, mark.kind, art.whole.key);
+      const wreckKey = sheetKey(scene, mark.kind, art.wreck.key);
       const skinKey = `jet-skin-${index}`;
-      const skin = copyJetSheet(scene, art.whole.key, skinKey);
+      const skin = copyJetSheet(scene, wholeKey, skinKey);
+      const spec = planeSpec(mark.kind);
       const image = scene.add
         .image(0, 0, skinKey)
         .setOrigin(0.5, 1)
@@ -78,13 +98,14 @@ export class Jets {
         index,
         image,
         skinKey,
-        wholeKey: art.whole.key,
-        wreckKey: art.wreck.key,
+        wholeKey,
+        wreckKey,
         skin,
         rx: mark.x,
         ry: mark.y,
-        score: mark.score ?? jetSpec.score,
-        hp: jetSpec.hp,
+        score: mark.score ?? spec.score,
+        maxHp: spec.hp,
+        hp: spec.hp,
         flash: 0,
         up: true,
         x: 0,
@@ -92,6 +113,7 @@ export class Jets {
         w: 0,
         h: 0,
         hits: [],
+        shots: 0,
       };
     });
     const order = [...this.planes].sort((a, b) => a.ry - b.ry);
@@ -103,6 +125,7 @@ export class Jets {
       hp: plane.hp,
       up: plane.up,
       hits: plane.hits.map((hit) => ({ ...hit })),
+      shots: plane.shots,
     }));
   }
 
@@ -117,12 +140,14 @@ export class Jets {
         plane.up = false;
         plane.hp = 0;
         plane.hits = readHits(row.hits);
+        plane.shots = readShots(row.shots);
         return;
       }
       plane.up = true;
       plane.hp =
-        hp === null ? jetSpec.hp : Math.min(jetSpec.hp, Math.max(0, hp));
+        hp === null ? plane.maxHp : Math.min(plane.maxHp, Math.max(0, hp));
       plane.hits = readHits(row.hits);
+      plane.shots = readShots(row.shots);
       this.replay(plane);
     });
   }
@@ -241,9 +266,14 @@ export class Jets {
   private scar(plane: Plane, x: number, y: number, heavy: boolean): void {
     const uv = this.texel(plane, x, y);
     if (!uv) return;
-    const spots = heavy
-      ? cluster
-      : [{ du: 0, dv: 0, hole: plane.hits.length % 2 === 0 }];
+    if (!heavy) {
+      plane.shots += 1;
+      if (plane.shots % jetSpec.holeEvery !== 0) {
+        this.spark(plane, uv.u, uv.v, false);
+        return;
+      }
+    }
+    const spots = heavy ? cluster : bulletPair;
     let sparked = false;
     for (const spot of spots) {
       const seat = jetSeat(
@@ -270,6 +300,14 @@ export class Jets {
         this.debris.burst(at.x, at.y, 'spark', heavy, 'field');
       }
     }
+  }
+
+  /** Искра в металл рядом с точкой удара. Следа на листе нет. */
+  private spark(plane: Plane, u: number, v: number, heavy: boolean): void {
+    const seat = jetSeat(plane.skin.mask, plane.skin.w, plane.skin.h, u, v);
+    if (!seat) return;
+    const at = worldOf(plane, seat.u, seat.v);
+    this.debris.burst(at.x, at.y, 'spark', heavy, 'field');
   }
 
   private texel(
@@ -317,6 +355,12 @@ function hearthSpots(plane: Plane): { x: number; y: number }[] {
     x: left + plane.w * seat.along,
     y: plane.sole - plane.h * seat.lift,
   }));
+}
+
+function readShots(value: unknown): number {
+  const n = readNum(value);
+  if (n === null || n < 0) return 0;
+  return Math.floor(n);
 }
 
 function readHits(value: unknown): JetHit[] {
@@ -390,4 +434,19 @@ function worldOf(plane: Plane, u: number, v: number): { x: number; y: number } {
 
 function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
+}
+
+/** Транспорт на листе с пустым полем: подошва садится на колёса. */
+function sheetKey(
+  scene: Phaser.Scene,
+  kind: JetKind | undefined,
+  key: string,
+): string {
+  if (kind !== 'transport') return key;
+  return fitJetSheet(scene, key);
+}
+
+function planeSpec(kind: JetKind | undefined): { hp: number; score: number } {
+  if (kind === 'transport') return transport;
+  return jetSpec;
 }

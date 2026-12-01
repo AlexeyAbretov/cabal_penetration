@@ -24,7 +24,13 @@ export type RuinBlock = { hp: number; row: number };
 export type RailRow = { hp: number; alive: boolean };
 export type TownSignRow = { hp: number; up: boolean };
 export type JetHit = { u: number; v: number; hole: boolean };
-export type JetRow = { hp: number; up: boolean; hits: JetHit[] };
+export type JetRow = {
+  hp: number;
+  up: boolean;
+  hits: JetHit[];
+  /** Попадания пули. Отверстие и вмятина — каждое десятое. */
+  shots: number;
+};
 export type DropRow = { kind: DropKind; rx: number; ry: number };
 
 export type Keep = {

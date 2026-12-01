@@ -44,6 +44,58 @@ export function copyJetSheet(
 }
 
 /**
+ * Обрезает пустое поле листа. Подошва становится нижним пикселем корпуса,
+ * размер на экране — размер рисунка, без масштаба.
+ * Повтор того же ключа лист не пересобирает.
+ */
+export function fitJetSheet(scene: Phaser.Scene, srcKey: string): string {
+  const destKey = `${srcKey}-fit`;
+  if (scene.textures.exists(destKey)) return destKey;
+  const source = scene.textures.get(srcKey).getSourceImage();
+  const image = source as CanvasImageSource & {
+    width: number;
+    height: number;
+  };
+  const w = image.width;
+  const h = image.height;
+  const full = document.createElement('canvas');
+  full.width = w;
+  full.height = h;
+  const ctx = full.getContext('2d');
+  if (!ctx) throw new Error('холст самолёта не создан');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (data[(y * w + x) * 4 + 3]! <= 20) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < 0) return srcKey;
+  const cw = maxX - minX + 1;
+  const ch = maxY - minY + 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const out = canvas.getContext('2d');
+  if (!out) throw new Error('холст самолёта не создан');
+  out.imageSmoothingEnabled = false;
+  out.drawImage(full, minX, minY, cw, ch, 0, 0, cw, ch);
+  const added = scene.textures.addCanvas(destKey, canvas);
+  if (!added) throw new Error('холст самолёта не создан');
+  added.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return destKey;
+}
+
+/**
  * Ближайший плотный пиксель. Крест часто попадает в щель между крылом
  * и фюзеляжем: след садится на металл рядом.
  */
