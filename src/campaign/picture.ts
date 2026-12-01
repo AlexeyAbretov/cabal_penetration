@@ -16,6 +16,7 @@ import type { RuinMark } from '../types/ruins';
 import type { StatueMark } from '../types/statue';
 import type { TownSignMark } from '../types/townSign';
 import type { StairMark } from '../types/stair';
+import type { JetMark } from '../types/jet';
 import type { TreeMark } from '../types/tree';
 import type { WaveOrder } from '../wave';
 
@@ -85,11 +86,17 @@ export type Picture = {
    * сторона зеркалится.
    */
   trees: readonly TreeMark[];
+  /**
+   * Лёгкие самолёты. Пустой список — их нет.
+   * Очередь колет, оставляет отверстия и вмятины. На нуле — взрыв, остов
+   * и несколько очагов с дымом. Бонус берётся из списка картинки.
+   */
+  jets: readonly JetMark[];
   /** Штакетник. Пустой список — его на картинке нет. Секции считает кадр. */
   pickets: readonly PicketMark[];
   /**
    * Бонусы из домов, кустов, ящиков, короткого кирпича, мешков, заборов у
-   * дороги, бочек, печей, камней, деревьев и секций штакетника.
+   * дороги, бочек, печей, камней, деревьев, самолётов и секций штакетника.
    * Забор перед солдатом не роняет. Уцелевший дом, печь и прочее по пустой
    * полоске не роняют и не падают: кадр замирает как есть.
    * Записей не меньше, чем таких объектов без штакетника: каждый забирает одну
@@ -112,7 +119,8 @@ export type Picture = {
 
 /**
  * Дома, кусты, ящики, короткий кирпич, мешки, заборы у дороги, бочки, печи,
- * камни, деревья и секции штакетника. Забор перед солдатом не считается.
+ * камни, деревья, самолёты и секции штакетника. Забор перед солдатом не
+ * считается.
  */
 export function breakableCount(
   picture: Pick<
@@ -129,6 +137,7 @@ export function breakableCount(
     | 'arches'
     | 'statues'
     | 'trees'
+    | 'jets'
     | 'pickets'
   >,
   field: Rect,
@@ -146,6 +155,7 @@ export function breakableCount(
     picture.arches.length +
     picture.statues.length +
     picture.trees.length +
+    picture.jets.length +
     picketTotal(picture.pickets, field)
   );
 }

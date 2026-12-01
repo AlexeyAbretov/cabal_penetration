@@ -23,6 +23,8 @@ export type GoneRow = { hp: number; gone: boolean };
 export type RuinBlock = { hp: number; row: number };
 export type RailRow = { hp: number; alive: boolean };
 export type TownSignRow = { hp: number; up: boolean };
+export type JetHit = { u: number; v: number; hole: boolean };
+export type JetRow = { hp: number; up: boolean; hits: JetHit[] };
 export type DropRow = { kind: DropKind; rx: number; ry: number };
 
 export type Keep = {
@@ -53,6 +55,7 @@ export type Keep = {
   arches: HpPhase[];
   statues: HpPhase[];
   townSigns: TownSignRow[];
+  jets: JetRow[];
   ruins: RuinBlock[][];
   trees: TreeRow[];
   barrels: BarrelRow[];
@@ -134,6 +137,7 @@ export function readKeep(): Keep | null {
       townSigns: Array.isArray(data.townSigns)
         ? (data.townSigns as TownSignRow[])
         : [],
+      jets: Array.isArray(data.jets) ? (data.jets as JetRow[]) : [],
       ruins: Array.isArray(data.ruins) ? (data.ruins as RuinBlock[][]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
@@ -184,6 +188,7 @@ function blank(march: March, fresh: boolean): Keep {
     arches: [],
     statues: [],
     townSigns: [],
+    jets: [],
     ruins: [],
     trees: [],
     barrels: [],

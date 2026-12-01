@@ -243,6 +243,7 @@ export const picture: Picture = {
   townSigns,
   ruins,
   trees,
+  jets: [],
   pickets: [],
   drops,
   enemyDrops,

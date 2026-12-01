@@ -24,6 +24,7 @@ import { statueAssets } from './scenes/play/statueSheet';
 import { hangarCornerIntactAsset } from './scenes/play/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './scenes/play/hangarFrontSheet';
 import { loadCrateMilitary } from './scenes/play/crateSheet';
+import { loadJets } from './scenes/play/jetSheet';
 import { menuSplash } from './menuSplash';
 import { Aim } from './scenes/play/aim';
 import type { FenceKind } from './types/fence';
@@ -73,6 +74,7 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     scene.load.image(hangarFrontIntactAsset.key, hangarFrontIntactAsset.url);
   if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'crate')))
     loadCrateMilitary(scene);
+  if (routePictures((pic) => pic.jets.length > 0)) loadJets(scene);
   scene.load.image(hudIcons.heart, hudIcons.heartUrl);
   scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
   scene.load.image(touchGrenade.key, touchGrenade.url);
