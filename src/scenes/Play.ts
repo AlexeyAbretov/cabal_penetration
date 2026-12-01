@@ -338,6 +338,7 @@ export class Play extends Phaser.Scene {
       this,
       this.picture.barrels,
       this.stage.field,
+      this.debris,
       scatter,
     );
     this.trees = new Trees(this, this.picture.trees, scatter);

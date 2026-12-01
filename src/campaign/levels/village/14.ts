@@ -1,4 +1,5 @@
 import type { Picture } from '../../picture';
+import type { BarrelMark } from '../../../types/barrel';
 import type { FenceMark } from '../../../types/fence';
 import type { JetMark } from '../../../types/jet';
 import { apronGround } from './apron';
@@ -10,6 +11,7 @@ import { apronGround } from './apron';
  * Перед солдатом деревянные ящики своей ширины, уже сдвинутые встык.
  * Четыре прижаты к левому краю, пять к правому. Дыра между ними пустая.
  * Жёлтых ящиков и боевой техники нет.
+ * На бетоне пара топливных бочек своим листом, между рядами лёгких.
  * На бетоне лёгкие самолёты по краям и один транспортный.
  * Транспорт — верхний центр бетона, нос влево, лист своими пикселями.
  * Волна пустая: бомбардировщик ещё не заведён.
@@ -33,6 +35,17 @@ const fences: readonly FenceMark[] = [
   { kind: 'wooden', count: 8, edge: 'end' },
 ];
 
+/**
+ * Пара топливных бочек на бетоне. Лист своими пикселями.
+ * Левая у левой кучи, правая у правой, над ящиками и между рядами лёгких:
+ * самолёты по краям их не накрывают.
+ * Подошва — доля опорного поля вниз от горизонта.
+ */
+const barrels: readonly BarrelMark[] = [
+  { kind: 'fuel', x: 0.32, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.56, y: 0.82, horizon: true },
+];
+
 /** Картинка 1-4. Фон площадки, без боя. */
 export const picture: Picture = {
   id: '1-4',
@@ -44,7 +57,7 @@ export const picture: Picture = {
   shorts: [],
   sandbags: [],
   rails: [],
-  barrels: [],
+  barrels,
   kilns: [],
   rocks: [],
   stairs: [],
@@ -55,7 +68,7 @@ export const picture: Picture = {
   trees: [],
   jets,
   pickets: [],
-  drops: ['grenades', 'medal', 'star', 'ton', 'fivek'],
+  drops: ['grenades', 'medal', 'star', 'ton', 'fivek', 'bonus', 'grenades'],
   enemyDrops: [],
   wave: [],
 };

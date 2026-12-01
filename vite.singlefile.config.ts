@@ -52,6 +52,7 @@ const packedFiles: Packed[] = [
   png('assets/pickup-star.png'),
   png('assets/pickup-plaque.png'),
   png('assets/explosion.png'),
+  png('assets/barrels/fuel-barrel.png'),
   png('assets/ground-blast.png'),
   png('assets/tree-wood.png'),
   png('assets/tree-broken.png'),

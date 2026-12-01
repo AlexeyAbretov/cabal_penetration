@@ -17,7 +17,15 @@ function keepKey(): string {
 export type HpPhase = { hp: number; phase: 'up' | 'scrap' | 'down' };
 export type RockRow = { hp: number; phase: 'up' | 'scrap' };
 export type TreeRow = { hp: number; whole: boolean; pile: boolean };
-export type BarrelRow = { hp: number; whole: boolean };
+export type BarrelHit = { u: number; v: number };
+export type BarrelRow = {
+  hp: number;
+  whole: boolean;
+  /** Отверстия топлива. У деревянной пусто. */
+  hits?: BarrelHit[];
+  /** Попадания пули по топливу. Отверстие — каждое третье. */
+  shots?: number;
+};
 export type PropRow = { hp: number; alive: boolean };
 export type GoneRow = { hp: number; gone: boolean };
 export type RuinBlock = { hp: number; row: number };
