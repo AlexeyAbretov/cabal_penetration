@@ -3,6 +3,7 @@ import type { Ground } from '../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
 import { hash, Pix, stamp } from '../../../scenes/play/pix';
+import { controlTower, hangarDome, steelHangar } from './airport';
 import {
   fillSky,
   houseYards,
@@ -15,7 +16,7 @@ import {
 
 /**
  * Земля 1-3. Песок у дороги, за забором — бетон, серый асфальт с полосой.
- * У ворот авиабазы: сетка, табличка KEEP OUT, вышка, постройки за оградой.
+ * Сетка, ангары и вышка на всю ширину сцены. Размер ближний.
  * Горы ближе, чем на 1-2. Врагов на этом слое нет.
  */
 export function gateGround(houses: readonly HouseMark[]): Ground {
@@ -40,7 +41,11 @@ function paintBackdrop(
     paintMountains(sky, skyH, 1.38);
     stamp(pix, sky, 0, 0);
   }
-  if (fieldH > 0) stamp(pix, paintField(houses, w, fieldH), 0, skyH);
+  if (fieldH > 0) {
+    stamp(pix, paintField(houses, w, fieldH), 0, skyH);
+    paintAirbaseFence(pix, skyH, fieldH);
+    paintAirbaseSkyline(pix, skyH, fieldH);
+  }
   return pix;
 }
 
@@ -77,7 +82,7 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
   scatterGrass(pix, road, w, h, fit);
   doorYards = houseYards(houses, field);
   for (const spec of doorYards) yard(pix, spec);
-  paintAirbaseGate(pix, w, h);
+  paintAirbaseApron(pix, w, h);
   return pix;
 }
 
@@ -168,8 +173,8 @@ function airbaseFenceBand(w: number, h: number): FenceBand {
   const mid = Math.round(w * 0.5);
   const gapW = Math.max(18, Math.round(w * 0.11));
   return {
-    x0: Math.round(w * 0.12),
-    x1: Math.round(w * 0.88),
+    x0: 0,
+    x1: w,
     sole,
     top,
     mid,
@@ -242,10 +247,7 @@ function groundAt(
   };
 }
 
-/**
- * Ворота KEEP OUT, сетчатый забор, вышка и ангары за оградой.
- * Центр дороги остаётся проходом к воротам.
- */
+/** Бетон за сеткой. Дорога по центру остаётся асфальтом. */
 function paintAirbaseApron(pix: Pix, w: number, h: number): void {
   const band = airbaseFenceBand(w, h);
   for (let y = 0; y < band.sole; y += 1) {
@@ -257,16 +259,63 @@ function paintAirbaseApron(pix: Pix, w: number, h: number): void {
   }
 }
 
-function paintAirbaseGate(pix: Pix, w: number, h: number): void {
-  const band = airbaseFenceBand(w, h);
+/**
+ * Ангары и вышка на всю ширину: крайние у рамки, ближние у ворот.
+ * Размер прежний, ближний. Рисунок поверх сетки, вышка в небе.
+ */
+function paintAirbaseSkyline(pix: Pix, skyH: number, fieldH: number): void {
+  const band = airbaseFenceBand(pix.w, fieldH);
+  const ground = skyH + band.sole;
+  const s = closeAirbaseScale(pix.w, band.sole, skyH);
+  const pad = 4 * s;
+  const gateHalf = Math.floor(band.gapW / 2);
+  const gateLeft = band.mid - gateHalf;
+  const gateRight = band.mid + gateHalf;
+  const smallW = 22 * s;
+  const midW = 32 * s;
+  const largeW = 48 * s;
+  const largeH = 13 * s;
+  const cabinW = 13 * s;
+  const smallCx = Math.floor(smallW / 2 + 80);
+  let midCx = gateLeft - pad - Math.floor(midW / 2);
+  const smallRight = smallCx + Math.floor(smallW / 2);
+  if (midCx - Math.floor(midW / 2) < smallRight + pad)
+    midCx = smallRight + pad + Math.floor(midW / 2);
+  const towerCx = gateRight + pad + Math.floor(cabinW / 2);
+  let largeCx = pix.w - Math.floor(largeW / 2 + 110);
+  const towerRight = towerCx + Math.floor(cabinW / 2);
+  if (largeCx - Math.floor(largeW / 2) < towerRight + pad)
+    largeCx = towerRight + pad + Math.floor(largeW / 2);
+  steelHangar(pix, smallCx, ground, smallW, 9 * s);
+  steelHangar(pix, midCx, ground, midW, 12 * s);
+  steelHangar(pix, largeCx, ground, largeW, largeH);
+  hangarDome(pix, largeCx, ground, largeH, s);
+  controlTower(pix, towerCx, ground, s);
+}
+
+/**
+ * Ближний размер, как до растягивания на всю ширину.
+ * Узкая сцена по-прежнему уменьшает ангары, чтобы они сели у ворот.
+ */
+function closeAirbaseScale(w: number, sole: number, skyH: number): number {
+  const mid = Math.round(w * 0.5);
+  const gateHalf = Math.floor(Math.max(18, Math.round(w * 0.11)) / 2);
+  const left = mid - gateHalf - Math.round(w * 0.12);
+  const right = Math.round(w * 0.88) - (mid + gateHalf);
+  const leftUnit = 22 + 32 + 8;
+  const rightUnit = 13 + 48 + 8;
+  const fit = Math.floor(Math.min(left / leftUnit, right / rightUnit));
+  const bySky = Math.floor((skyH + sole) / 37);
+  return Math.max(1, Math.min(3, fit, bySky));
+}
+
+/** Сетка и табличка. Ангары рисуются следом и закрывают забор. */
+function paintAirbaseFence(pix: Pix, skyH: number, fieldH: number): void {
+  const band = airbaseFenceBand(pix.w, fieldH);
+  const sole = skyH + band.sole;
   const fenceH = band.sole - band.top;
-  paintAirbaseApron(pix, w, h);
-  chainFence(pix, band.x0, band.x1, band.sole, fenceH);
-  keepOutGate(pix, band.mid, band.sole, fenceH);
-  tower(pix, Math.round(w * 0.42), band.sole);
-  farHangar(pix, Math.round(w * 0.24), band.sole, 54, 22, false);
-  farHangar(pix, Math.round(w * 0.72), band.sole, 38, 18, true);
-  bunker(pix, Math.round(w * 0.58), band.sole);
+  chainFence(pix, band.x0, band.x1, sole, fenceH);
+  keepOutGate(pix, band.mid, sole, fenceH);
 }
 
 function chainFence(
@@ -326,89 +375,4 @@ function keepOutGate(
     pix.fill(start + i * 2, top - signH + 1, 1, signH - 2, palette.steel);
   }
   pix.fill(mid - Math.floor(gapW / 2), sole - 1, gapW, 1, palette.dirtDark);
-}
-
-function tower(pix: Pix, cx: number, ground: number): void {
-  const fit = Math.max(1, Math.round(pix.w / 420));
-  const s = fit;
-  const baseW = 11 * s;
-  const baseH = 4 * s;
-  const shaftW = 6 * s;
-  const shaftH = 34 * s;
-  const cabinW = 16 * s;
-  const cabinH = 9 * s;
-  pix.fill(
-    cx - Math.floor(baseW / 2),
-    ground - baseH,
-    baseW,
-    baseH,
-    palette.creamDark,
-  );
-  const shaftTop = ground - baseH - shaftH;
-  pix.fill(
-    cx - Math.floor(shaftW / 2),
-    shaftTop,
-    shaftW,
-    shaftH,
-    palette.cream,
-  );
-  pix.fill(cx - Math.floor(shaftW / 2), shaftTop, s, shaftH, palette.creamLite);
-  const cabinTop = shaftTop - cabinH;
-  pix.fill(
-    cx - Math.floor(cabinW / 2),
-    cabinTop,
-    cabinW,
-    cabinH,
-    palette.steel,
-  );
-  pix.fill(cx - Math.floor(cabinW / 2), cabinTop, cabinW, s, palette.steelDark);
-  pix.fill(
-    cx - Math.floor(cabinW / 2) + s,
-    cabinTop + 2 * s,
-    cabinW - 2 * s,
-    2 * s,
-    palette.glassLite,
-  );
-  pix.fill(cx, cabinTop - 10 * s, s, 10 * s, palette.ironLite);
-  pix.fill(cx - 2 * s, cabinTop - 7 * s, 5 * s, s, palette.iron);
-}
-
-function farHangar(
-  pix: Pix,
-  cx: number,
-  ground: number,
-  width: number,
-  height: number,
-  green: boolean,
-): void {
-  if (width < 8 || height < 6) return;
-  const left = cx - Math.floor(width / 2);
-  const roofH = Math.max(3, Math.round(height * 0.32));
-  const top = ground - height;
-  const roofLite = green ? palette.shutter : palette.roofLite;
-  const roofDark = green ? palette.shutterDark : palette.roofDark;
-  const roof = green ? palette.grassDeep : palette.roof;
-  for (let x = left; x < left + width; x += 1) {
-    for (let y = top; y < top + roofH; y += 1) {
-      const stripe = (x + y) % 5 === 0 ? roofDark : roof;
-      pix.px(x, y, hash(x, y) % 11 === 0 ? roofLite : stripe);
-    }
-  }
-  pix.fill(left, top + roofH, width, height - roofH, palette.steel);
-  const doorW = Math.max(4, Math.round(width * 0.28));
-  pix.fill(
-    cx - Math.floor(doorW / 2),
-    ground - height + roofH + 1,
-    doorW,
-    height - roofH - 2,
-    palette.steelDark,
-  );
-}
-
-function bunker(pix: Pix, cx: number, ground: number): void {
-  const w = 20;
-  const h = 12;
-  pix.fill(cx - Math.floor(w / 2), ground - h, w, h, palette.wallLite);
-  pix.fill(cx - Math.floor(w / 2), ground - h, w, 2, palette.pebble);
-  pix.fill(cx - 2, ground - h - 4, 4, 4, palette.iron);
 }
