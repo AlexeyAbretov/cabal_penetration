@@ -59,13 +59,14 @@ const enemyDrops: readonly DropKind[] = [
 /**
  * Пехота 1-3. Сорок восемь бойцов, восемь групп по шесть.
  * На сцене не больше шести. Края выпускают бойцов одновременно.
+ * Полоса не выше подошвы сетки авиабазы (забор на 0.11 у горизонта).
  */
 const infantryWave: readonly InfantryGroup[] = [
   {
     kind: 'infantry',
     count: 6,
     from: 'left',
-    band: { far: 0, near: 0.1 },
+    band: { far: 0.14, near: 0.24 },
     step: { min: 360, max: 940 },
     gap: { min: 680, max: 1180 },
   },
@@ -73,7 +74,7 @@ const infantryWave: readonly InfantryGroup[] = [
     kind: 'infantry',
     count: 6,
     from: 'right',
-    band: { far: 0, near: 0.1 },
+    band: { far: 0.14, near: 0.24 },
     step: { min: 400, max: 1020 },
     gap: { min: 680, max: 1180 },
   },
@@ -81,7 +82,7 @@ const infantryWave: readonly InfantryGroup[] = [
     kind: 'infantry',
     count: 6,
     from: 'left',
-    band: { far: 0.12, near: 0.24 },
+    band: { far: 0.14, near: 0.26 },
     step: { min: 340, max: 900 },
     gap: { min: 1400, max: 2500 },
   },
@@ -89,7 +90,7 @@ const infantryWave: readonly InfantryGroup[] = [
     kind: 'infantry',
     count: 6,
     from: 'right',
-    band: { far: 0.1, near: 0.26 },
+    band: { far: 0.14, near: 0.28 },
     step: { min: 380, max: 980 },
     gap: { min: 1600, max: 2700 },
   },
@@ -105,7 +106,7 @@ const infantryWave: readonly InfantryGroup[] = [
     kind: 'infantry',
     count: 6,
     from: 'right',
-    band: { far: 0.22, near: 0.38 },
+    band: { far: 0.24, near: 0.38 },
     step: { min: 360, max: 920 },
     gap: { min: 1500, max: 2600 },
   },
@@ -121,7 +122,7 @@ const infantryWave: readonly InfantryGroup[] = [
     kind: 'infantry',
     count: 6,
     from: 'right',
-    band: { far: 0.32, near: 0.48 },
+    band: { far: 0.34, near: 0.48 },
     step: { min: 340, max: 880 },
     gap: { min: 1400, max: 2400 },
   },
