@@ -37,6 +37,10 @@ IRON_L = (141, 106, 50, 255)
 IRON_H = (198, 162, 78, 255)
 RIVET = (110, 108, 102, 255)
 
+WOOD = (196, 152, 96, 255)
+WOOD_M = (138, 98, 52, 255)
+WOOD_D = (90, 58, 30, 255)
+
 
 def hash2(x: int, y: int) -> int:
     n = (x * 374761393 + y * 668265263) & 0xFFFFFFFF
@@ -323,6 +327,88 @@ def rust(variant: int) -> Image.Image:
     return im
 
 
+def board(
+    im: Image.Image,
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    x0: int,
+    x1: int,
+    base: int,
+) -> None:
+    """Лежащая доска. y — верх, низ не уходит ниже подошвы ящика."""
+    for yy in range(y, y + h):
+        if yy > base:
+            continue
+        for xx in range(x, x + w):
+            if xx < x0 or xx > x1:
+                continue
+            n = hash2(xx, yy)
+            if yy == y:
+                color = WOOD
+            elif yy == y + h - 1 or yy == base:
+                color = WOOD_D
+            elif xx == x:
+                color = WOOD if n % 2 == 0 else WOOD_M
+            else:
+                color = WOOD_M if n % 3 else WOOD_D
+            put(im, xx, yy, color)
+
+
+def stub(
+    im: Image.Image,
+    x: int,
+    base: int,
+    h: int,
+    lean: int,
+    x0: int,
+    x1: int,
+) -> None:
+    """Короткая доска торчком. lean — на сколько пикселей верх уехал вправо."""
+    for i in range(h):
+        yy = base - i
+        xx = x + (lean * i) // max(1, h - 1)
+        for t in range(2):
+            px = xx + t
+            if px < x0 or px > x1 or yy < 0:
+                continue
+            if i >= h - 2 or t == 0:
+                color = WOOD
+            else:
+                color = WOOD_D if hash2(px, yy) % 2 else WOOD_M
+            put(im, px, yy, color)
+
+
+def wooden(variant: int) -> Image.Image:
+    im = blank(64, 48)
+    # Кладка x 14..49, подошва y 46. Куча не выше трети кадра.
+    x0, x1, base = 14, 49, 46
+    if variant == 0:
+        boards = [
+            (15, 43, 14, 4),
+            (27, 44, 11, 3),
+            (36, 42, 13, 5),
+            (18, 40, 8, 3),
+            (40, 45, 8, 2),
+        ]
+        sticks: list[tuple[int, int, int]] = []
+    else:
+        boards = [
+            (15, 44, 12, 3),
+            (30, 43, 10, 4),
+            (39, 45, 10, 2),
+            (20, 42, 8, 3),
+        ]
+        sticks = [(18, 11, 4), (36, 8, -3)]
+    for x, y, w, h in boards:
+        board(im, x, y, w, h, x0, x1, base)
+    for x, h, lean in sticks:
+        stub(im, x, base, h, lean, x0, x1)
+    outline(im)
+    return im
+
+
 def save_all() -> None:
     writers = {
         "sandbag": sandbag,
@@ -331,6 +417,7 @@ def save_all() -> None:
         "short": short,
         "rust": rust,
         "square": square,
+        "wooden": wooden,
     }
     for name, writer in writers.items():
         folder = ROOT / name

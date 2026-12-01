@@ -221,16 +221,13 @@ const enemyDrops: readonly DropKind[] = [
   'medal',
 ];
 
-/** false — дыра: пуля этой колонки доходит до тела. */
-const wall = [true, true, true, false, true, true, true, true] as const;
-
 /**
- * Забор перед солдатом, по колонкам дорожки. Дыра в маске стены остаётся дырой.
- * Слева камень, справа ржавые плиты. Другая картинка пишет свой список.
+ * Забор перед солдатом. Слева камень, справа ржавые плиты.
+ * Секция — одна восьмая дорожки. Дыра между кусками пустая.
  */
 const fences: readonly FenceMark[] = [
-  { kind: 'stone', from: 0, to: 2 },
-  { kind: 'rust', from: 4, to: 7 },
+  { kind: 'stone', count: 3, edge: 'start', share: 1 / 8 },
+  { kind: 'rust', count: 4, edge: 'end', share: 1 / 8 },
 ];
 
 /**
@@ -293,7 +290,6 @@ export const picture: Picture = {
   id: '1-1',
   boss: false,
   ground: villageGround(houses),
-  wall,
   houses,
   props,
   fences,

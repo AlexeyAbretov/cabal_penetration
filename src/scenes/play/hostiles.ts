@@ -16,7 +16,6 @@ import { EnemyBag } from './drops';
 import { Enemies } from './enemies';
 import { Infantry } from './infantry';
 import type { Sparks } from './sparks';
-import type { FrontWall } from './wall';
 
 export type HostileNote = {
   infantry: unknown;
@@ -38,7 +37,7 @@ export type HostileMount = {
 };
 
 /**
- * Всё, что спавнит волну, ест полоску ENEMY и стреляет в колонку.
+ * Всё, что спавнит волну, ест полоску ENEMY и стреляет в точку солдата.
  * Play зовёт один фасад; бой и полигон подставляют свою реализацию.
  */
 export abstract class Hostiles {
@@ -46,18 +45,11 @@ export abstract class Hostiles {
 
   abstract bind(view: FrameLayout): void;
 
-  abstract step(
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-    playerX: number,
-  ): void;
+  abstract step(delta: number, view: FrameLayout, playerX: number): void;
 
   abstract arrive(
     delta: number,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): FlightArrival[];
 
@@ -72,7 +64,6 @@ export abstract class Hostiles {
   abstract drawBullets(
     gfx: Phaser.GameObjects.Graphics,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): void;
 
@@ -133,26 +124,19 @@ class WaveHostiles extends Hostiles {
     this.infantry.bind(view);
   }
 
-  step(
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-    playerX: number,
-  ): void {
-    this.enemies.step(delta, playerColumn, view, columns, playerX);
-    this.infantry.step(delta, playerColumn, view, columns, playerX);
+  step(delta: number, view: FrameLayout, playerX: number): void {
+    this.enemies.step(delta, view, playerX);
+    this.infantry.step(delta, view, playerX);
   }
 
   arrive(
     delta: number,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
     return [
-      ...this.enemies.arrive(delta, view, columns, blocks),
-      ...this.infantry.arrive(delta, view, columns, blocks),
+      ...this.enemies.arrive(delta, view, blocks),
+      ...this.infantry.arrive(delta, view, blocks),
     ];
   }
 
@@ -181,11 +165,10 @@ class WaveHostiles extends Hostiles {
   drawBullets(
     gfx: Phaser.GameObjects.Graphics,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): void {
-    this.enemies.drawBullets(gfx, view, columns, blocks);
-    this.infantry.drawBullets(gfx, view, columns, blocks);
+    this.enemies.drawBullets(gfx, view, blocks);
+    this.infantry.drawBullets(gfx, view, blocks);
   }
 
   recall(kept: HostileRecall): void {
@@ -215,18 +198,11 @@ class QuietHostiles extends Hostiles {
 
   bind(_view: FrameLayout): void {}
 
-  step(
-    _delta: number,
-    _playerColumn: number,
-    _view: FrameLayout,
-    _columns: FrontWall,
-    _playerX: number,
-  ): void {}
+  step(_delta: number, _view: FrameLayout, _playerX: number): void {}
 
   arrive(
     _delta: number,
     _view: FrameLayout,
-    _columns: FrontWall,
     _blocks: readonly FlightBlock[],
   ): FlightArrival[] {
     return [];
@@ -245,7 +221,6 @@ class QuietHostiles extends Hostiles {
   drawBullets(
     _gfx: Phaser.GameObjects.Graphics,
     _view: FrameLayout,
-    _columns: FrontWall,
     _blocks: readonly FlightBlock[],
   ): void {}
 

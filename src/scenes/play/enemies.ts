@@ -23,11 +23,11 @@ import { type EnemyKind, type WaveGroup } from '../../wave';
 import {
   fieldScale,
   fieldShare,
+  soldierBodyY,
   wallTopY,
   type FrameLayout,
 } from '../../layout';
 import type { Sparks } from './sparks';
-import type { FrontWall } from './wall';
 
 type Phase = 'run' | 'hold' | 'aim' | 'burst' | 'recover' | 'leave';
 
@@ -46,7 +46,6 @@ type Actor = {
   phase: Phase;
   wait: number;
   shotsLeft: number;
-  column: number;
   x: number;
   y: number;
   w: number;
@@ -70,14 +69,13 @@ type Pocket = {
 };
 
 type Incoming = {
-  column: number;
   elapsed: number;
   heavy: boolean;
   travelMs: number;
   fromX: number;
   fromY: number;
   /**
-   * Горизонталь цели в момент выстрела. Середина колонки сюда не подставляется.
+   * Горизонталь цели в момент выстрела. Пуля её держит до прилёта.
    */
   aimX: number;
 };
@@ -86,7 +84,7 @@ type Incoming = {
  * Волна из фиксированных точек: зелёные, два танка и грузовик.
  * Оба танка встают, дают один залп и едут дальше. Колёсный быстрее.
  * Грузовик едет поперёк, высаживает зелёных и уходит. Сам не стреляет.
- * Зелёный выпускает одну пулю из себя. Она летит в запертую колонку медленнее,
+ * Зелёный выпускает одну пулю из себя. Она летит в точку тела медленнее,
  * чем залп танка.
  * Граната по обоим танкам и грузовику смертельна: её место не очередь в одного
  * зелёного.
@@ -98,7 +96,7 @@ export class Enemies {
   private clock = 0;
   private frozen = false;
   /**
-   * Где стоял солдат, когда волна шагала. Пуля открытой колонки целится сюда.
+   * Где стоял солдат, когда волна шагала. Пуля в момент выстрела целится сюда.
    */
   private playerX = 0;
   private view: FrameLayout | null = null;
@@ -153,7 +151,6 @@ export class Enemies {
       phase: Phase;
       wait: number;
       shotsLeft: number;
-      column: number;
       runMs: number;
       holdMs: number;
       leadMs: number;
@@ -184,7 +181,6 @@ export class Enemies {
           phase: enemy.phase,
           wait: enemy.wait,
           shotsLeft: enemy.shotsLeft,
-          column: enemy.column,
           runMs: enemy.runMs,
           holdMs: enemy.holdMs,
           leadMs: enemy.leadMs,
@@ -249,8 +245,6 @@ export class Enemies {
       if (wait !== null) body.wait = Math.max(0, wait);
       const shots = readNum(saved.shotsLeft);
       if (shots !== null) body.shotsLeft = Math.max(0, Math.floor(shots));
-      const column = readNum(saved.column);
-      if (column !== null) body.column = Math.max(0, Math.floor(column));
       copyNum(saved.runMs, (n) => {
         body.runMs = Math.max(1, n);
       });
@@ -292,20 +286,13 @@ export class Enemies {
     this.place(view);
   }
 
-  step(
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-    playerX: number,
-  ): void {
+  step(delta: number, view: FrameLayout, playerX: number): void {
     this.view = view;
     this.playerX = playerX;
     if (!this.frozen) {
       this.clock += delta;
       this.spawn();
-      for (const enemy of this.units)
-        this.advance(enemy, delta, playerColumn, view, columns);
+      for (const enemy of this.units) this.advance(enemy, delta);
       if (this.dropped.length > 0) {
         this.units.push(...this.dropped);
         this.dropped.length = 0;
@@ -316,13 +303,12 @@ export class Enemies {
   }
 
   /**
-   * Пули, которые в этом кадре дошли до колонки или раньше упёрлись в кладку.
+   * Пули, которые в этом кадре дошли до точки или раньше упёрлись в кладку.
    * Наклонный отрезок к дыре останавливает соседняя секция.
    */
   arrive(
     delta: number,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
     if (this.frozen) return [];
@@ -330,7 +316,7 @@ export class Enemies {
     const pending: Incoming[] = [];
     for (const shot of this.incoming) {
       shot.elapsed += delta;
-      const to = this.flightEnd(view, columns, shot);
+      const to = this.flightEnd(view, shot);
       const pose = flightSample(
         shot.fromX,
         shot.fromY,
@@ -341,7 +327,7 @@ export class Enemies {
         blocks,
       );
       if (!pose.arrived) pending.push(shot);
-      else landed.push({ ...pose, column: shot.column });
+      else landed.push(pose);
     }
     this.incoming = pending;
     return landed;
@@ -388,11 +374,10 @@ export class Enemies {
   drawBullets(
     gfx: Phaser.GameObjects.Graphics,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): void {
     for (const shot of this.incoming) {
-      const to = this.flightEnd(view, columns, shot);
+      const to = this.flightEnd(view, shot);
       const pose = flightSample(
         shot.fromX,
         shot.fromY,
@@ -565,7 +550,6 @@ export class Enemies {
       phase: 'run',
       wait: 0,
       shotsLeft: 0,
-      column: 0,
       x: 0,
       y: 0,
       w: profile.baseW,
@@ -583,20 +567,14 @@ export class Enemies {
     };
   }
 
-  private advance(
-    enemy: Actor,
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-  ): void {
+  private advance(enemy: Actor, delta: number): void {
     enemy.flash = Math.max(0, enemy.flash - delta);
     if (enemy.kind === 'truck') {
       this.advanceTruck(enemy, delta);
       return;
     }
     if (enemy.kind === 'tank' || enemy.kind === 'wheel') {
-      this.advanceArmor(enemy, delta, playerColumn, view, columns);
+      this.advanceArmor(enemy, delta);
       return;
     }
     if (enemy.phase === 'run') {
@@ -611,7 +589,6 @@ export class Enemies {
     if (enemy.wait > 0) return;
     if (enemy.phase === 'hold' || enemy.phase === 'recover') {
       enemy.phase = 'aim';
-      enemy.column = playerColumn;
       enemy.wait = enemy.leadMs;
       return;
     }
@@ -621,7 +598,9 @@ export class Enemies {
       enemy.wait = 0;
       return;
     }
-    this.launch(enemy, false, volley.speed, view, columns);
+    const view = this.view;
+    if (!view) return;
+    this.launch(enemy, false, volley.speed, view);
     enemy.shotsLeft -= 1;
     if (enemy.shotsLeft > 0) {
       enemy.wait = enemy.gapMs;
@@ -659,13 +638,7 @@ export class Enemies {
   }
 
   /** Стоянка, один залп, уход. Второй очереди нет: после залпа едет дальше. */
-  private advanceArmor(
-    enemy: Actor,
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-  ): void {
+  private advanceArmor(enemy: Actor, delta: number): void {
     if (enemy.phase === 'run' || enemy.phase === 'leave') {
       enemy.moveT = Math.min(1, enemy.moveT + delta / enemy.runMs);
       if (enemy.moveT < 1) return;
@@ -681,7 +654,6 @@ export class Enemies {
     if (enemy.wait > 0) return;
     if (enemy.phase === 'hold') {
       enemy.phase = 'aim';
-      enemy.column = playerColumn;
       enemy.wait = enemy.leadMs;
       return;
     }
@@ -691,7 +663,9 @@ export class Enemies {
       enemy.wait = 0;
       return;
     }
-    this.launch(enemy, true, tankVolley.speed, view, columns);
+    const view = this.view;
+    if (!view) return;
+    this.launch(enemy, true, tankVolley.speed, view);
     enemy.shotsLeft -= 1;
     if (enemy.shotsLeft > 0) {
       enemy.wait = enemy.gapMs;
@@ -708,12 +682,8 @@ export class Enemies {
     heavy: boolean,
     speed: number,
     view: FrameLayout,
-    columns: FrontWall,
   ): void {
-    const to = columns.impact(view, enemy.column, {
-      column: enemy.column,
-      x: this.playerX,
-    });
+    const to = { x: this.playerX, y: soldierBodyY(view.track) };
     const dist = Math.hypot(to.x - enemy.x, to.y - enemy.y);
     const span = view.width / frame.width;
     const travelMs = Math.max(
@@ -721,7 +691,6 @@ export class Enemies {
       (dist / (speed * span)) * 1000,
     );
     this.incoming.push({
-      column: enemy.column,
       elapsed: 0,
       heavy,
       travelMs,
@@ -732,18 +701,13 @@ export class Enemies {
   }
 
   /**
-   * Высота следует за стеной. По горизонтали пуля держит тело, в которое
-   * целились.
+   * Точка заморожена в момент выстрела. Пока пуля летит, она её держит.
    */
   private flightEnd(
     view: FrameLayout,
-    columns: FrontWall,
     shot: Incoming,
   ): { x: number; y: number } {
-    return columns.impact(view, shot.column, {
-      column: shot.column,
-      x: shot.aimX,
-    });
+    return { x: shot.aimX, y: soldierBodyY(view.track) };
   }
 
   private driveAway(enemy: Actor): void {

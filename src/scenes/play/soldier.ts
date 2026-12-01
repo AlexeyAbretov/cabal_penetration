@@ -24,7 +24,6 @@ import {
   soldierDeath,
 } from '../../soldierDeath';
 import type { MoveInput } from './input';
-import type { FrontWall } from './wall';
 
 type Roll = {
   dir: -1 | 1;
@@ -110,7 +109,6 @@ export class Soldier {
   /** Середина дороги на строке ступней. Задаёт сцена. */
   private roadX: ((y: number) => number) | null = null;
   private view: FrameLayout | null = null;
-  private columns: FrontWall | null = null;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -211,14 +209,8 @@ export class Soldier {
     return this.roll !== null;
   }
 
-  bind(view: FrameLayout, columns: FrontWall): void {
+  bind(view: FrameLayout): void {
     this.view = view;
-    this.columns = columns;
-  }
-
-  column(): number {
-    if (!this.view || !this.columns) return 0;
-    return this.columns.columnAt(this.view, this.cx);
   }
 
   note(): { ratio: number; kneel: boolean; angle: number } {
@@ -251,16 +243,13 @@ export class Soldier {
     this.clip = '';
   }
 
-  /** Доля дорожки, на которой центр солдата совпадает с центром колонки. */
-  standInColumn(index: number): void {
-    if (!this.view || !this.columns) return;
+  /** Поставить ступни в точку на дорожке. Ресайз держит ту же долю. */
+  standAt(x: number): void {
+    if (!this.view) return;
     const { min, max } = this.walkSpan(this.view);
-    const x = Math.min(
-      max,
-      Math.max(min, this.columns.columnCenter(this.view, index)),
-    );
-    this.soldierX = x;
-    this.soldierRatio = max > min ? (x - min) / (max - min) : 0.5;
+    const at = Math.min(max, Math.max(min, x));
+    this.soldierX = at;
+    this.soldierRatio = max > min ? (at - min) / (max - min) : 0.5;
   }
 
   /**
@@ -677,13 +666,12 @@ export class Soldier {
 
   private startRoll(dir: -1 | 1): boolean {
     const view = this.view;
-    const columns = this.columns;
-    if (!view || !columns) return false;
+    if (!view) return false;
     this.roll = {
       dir,
       duration: rollMove.short.durationMs,
       elapsed: 0,
-      distance: rollMove.short.columns * columns.columnWidth(view),
+      distance: rollMove.short.distance * (view.width / frame.width),
       originX: this.soldierX,
     };
     this.kneeling = false;

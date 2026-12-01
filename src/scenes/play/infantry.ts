@@ -20,12 +20,12 @@ import {
   belowHorizon,
   fieldScale,
   fieldShare,
+  soldierBodyY,
   wallTopY,
   type FrameLayout,
 } from '../../layout';
 import type { InfantryGroup, Wait } from '../../wave';
 import type { Sparks } from './sparks';
-import type { FrontWall } from './wall';
 
 type Phase = 'run' | 'hold' | 'aim' | 'burst' | 'recover';
 
@@ -42,7 +42,6 @@ type Soldier = {
   runMs: number;
   phase: Phase;
   wait: number;
-  column: number;
   anim: number;
   /** Какой лист: новый или прежний. Труп хранит тот же номер. */
   look: number;
@@ -98,13 +97,12 @@ type Limb = {
 };
 
 type Shot = {
-  column: number;
   elapsed: number;
   travelMs: number;
   fromX: number;
   fromY: number;
   /**
-   * Горизонталь цели в момент выстрела. Середина колонки сюда не подставляется.
+   * Горизонталь цели в момент выстрела. Пуля её держит до прилёта.
    */
   aimX: number;
 };
@@ -139,7 +137,7 @@ export class Infantry {
   private clock = 0;
   private frozen = false;
   /**
-   * Где стоял солдат, когда пехота шагала. Пуля открытой колонки целится сюда.
+   * Где стоял солдат, когда пехота шагала. Пуля в момент выстрела целится сюда.
    */
   private playerX = 0;
   private view: FrameLayout | null = null;
@@ -188,7 +186,6 @@ export class Infantry {
       runMs: number;
       phase: Phase;
       wait: number;
-      column: number;
       anim: number;
       look: number;
     }[];
@@ -212,7 +209,6 @@ export class Infantry {
           runMs: soldier.runMs,
           phase: soldier.phase,
           wait: soldier.wait,
-          column: soldier.column,
           anim: soldier.anim,
           look: soldier.look,
         })),
@@ -270,7 +266,6 @@ export class Infantry {
       }
       const look = readNum(saved.look);
       const wait = readNum(saved.wait);
-      const column = readNum(saved.column);
       const anim = readNum(saved.anim);
       units.push({
         alive: true,
@@ -285,7 +280,6 @@ export class Infantry {
         runMs: Math.max(1, runMs),
         phase: phaseOf(saved.phase),
         wait: wait === null ? 0 : Math.max(0, wait),
-        column: column === null ? 0 : Math.max(0, Math.floor(column)),
         anim: anim === null ? 0 : Math.max(0, anim),
         look:
           look === null ? 0 : Math.abs(Math.floor(look)) % infantryLooks.length,
@@ -303,19 +297,12 @@ export class Infantry {
     this.place(view);
   }
 
-  step(
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-    playerX: number,
-  ): void {
+  step(delta: number, view: FrameLayout, playerX: number): void {
     this.view = view;
     this.playerX = playerX;
     if (!this.frozen) {
       this.clock += delta;
-      for (const soldier of this.units)
-        this.advance(soldier, delta, playerColumn, view, columns);
+      for (const soldier of this.units) this.advance(soldier, delta);
       this.units = this.units.filter((soldier) => soldier.alive);
       this.corpses = this.corpses.filter(
         (corpse) => this.clock - corpse.born < infantry.corpseMs,
@@ -327,13 +314,12 @@ export class Infantry {
   }
 
   /**
-   * Пули, которые в этом кадре дошли до колонки или раньше упёрлись в кладку.
+   * Пули, которые в этом кадре дошли до точки или раньше упёрлись в кладку.
    * Наклонный отрезок к дыре останавливает соседняя секция.
    */
   arrive(
     delta: number,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
     if (this.frozen) return [];
@@ -341,7 +327,7 @@ export class Infantry {
     const pending: Shot[] = [];
     for (const shot of this.incoming) {
       shot.elapsed += delta;
-      const to = this.flightEnd(view, columns, shot);
+      const to = this.flightEnd(view, shot);
       const pose = flightSample(
         shot.fromX,
         shot.fromY,
@@ -352,7 +338,7 @@ export class Infantry {
         blocks,
       );
       if (!pose.arrived) pending.push(shot);
-      else landed.push({ ...pose, column: shot.column });
+      else landed.push(pose);
     }
     this.incoming = pending;
     return landed;
@@ -431,11 +417,10 @@ export class Infantry {
   drawBullets(
     gfx: Phaser.GameObjects.Graphics,
     view: FrameLayout,
-    columns: FrontWall,
     blocks: readonly FlightBlock[],
   ): void {
     for (const shot of this.incoming) {
-      const to = this.flightEnd(view, columns, shot);
+      const to = this.flightEnd(view, shot);
       const pose = flightSample(
         shot.fromX,
         shot.fromY,
@@ -508,7 +493,6 @@ export class Infantry {
       runMs: this.legMs(Math.abs(leg.to - x0)),
       phase: 'run',
       wait: 0,
-      column: 0,
       anim: 0,
       look: Math.floor(Math.random() * infantryLooks.length),
       x: 0,
@@ -518,13 +502,7 @@ export class Infantry {
     };
   }
 
-  private advance(
-    soldier: Soldier,
-    delta: number,
-    playerColumn: number,
-    view: FrameLayout,
-    columns: FrontWall,
-  ): void {
+  private advance(soldier: Soldier, delta: number): void {
     soldier.flash = Math.max(0, soldier.flash - delta);
     if (soldier.phase === 'run') {
       soldier.anim += delta;
@@ -539,12 +517,13 @@ export class Infantry {
     if (soldier.wait > 0) return;
     if (soldier.phase === 'hold') {
       soldier.phase = 'aim';
-      soldier.column = playerColumn;
       soldier.wait = volley.leadMs;
       return;
     }
     if (soldier.phase === 'aim') {
-      this.launch(soldier, view, columns);
+      const view = this.view;
+      if (!view) return;
+      this.launch(soldier, view);
       soldier.phase = 'burst';
       soldier.wait = infantry.muzzleMs;
       return;
@@ -592,15 +571,8 @@ export class Infantry {
     return Math.max(280, (distance / infantry.speed) * 1000);
   }
 
-  private launch(
-    soldier: Soldier,
-    view: FrameLayout,
-    columns: FrontWall,
-  ): void {
-    const to = columns.impact(view, soldier.column, {
-      column: soldier.column,
-      x: this.playerX,
-    });
+  private launch(soldier: Soldier, view: FrameLayout): void {
+    const to = { x: this.playerX, y: soldierBodyY(view.track) };
     const dist = Math.hypot(to.x - soldier.x, to.y - soldier.y);
     const span = view.width / frame.width;
     const travelMs = Math.max(
@@ -608,7 +580,6 @@ export class Infantry {
       (dist / (volley.speed * span)) * 1000,
     );
     this.incoming.push({
-      column: soldier.column,
       elapsed: 0,
       travelMs,
       fromX: soldier.x,
@@ -618,18 +589,10 @@ export class Infantry {
   }
 
   /**
-   * Высота следует за стеной. По горизонтали пуля держит тело, в которое
-   * целились.
+   * Точка заморожена в момент выстрела. Пока пуля летит, она её держит.
    */
-  private flightEnd(
-    view: FrameLayout,
-    columns: FrontWall,
-    shot: Shot,
-  ): { x: number; y: number } {
-    return columns.impact(view, shot.column, {
-      column: shot.column,
-      x: shot.aimX,
-    });
+  private flightEnd(view: FrameLayout, shot: Shot): { x: number; y: number } {
+    return { x: shot.aimX, y: soldierBodyY(view.track) };
   }
 
   private wound(

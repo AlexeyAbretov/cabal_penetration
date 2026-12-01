@@ -1,36 +1,3 @@
-export type BulletVerdict = 'wall' | 'whiff' | 'hurt' | 'miss';
-
-/**
- * Колонка дорожки. Граница принадлежит правой секции, край кадра зажимается.
- */
-export function columnIndex(
-  x: number,
-  origin: number,
-  width: number,
-  count: number,
-): number {
-  if (width <= 0 || count <= 0) return 0;
-  const raw = ((x - origin) / width) * count;
-  return Math.min(count - 1, Math.max(0, Math.floor(raw)));
-}
-
-/**
- * Пуля уже выбрала колонку и долетела.
- * Целая секция ловит её. Иначе жизнь снимается, только если точка
- * попала в стойку: пустая полоса колонки вокруг тела не считается.
- * Кувырок и мигание после ранения удар пропускают.
- */
-export function resolveColumnHit(args: {
-  wallUp: boolean;
-  reached: boolean;
-  invulnerable: boolean;
-}): BulletVerdict {
-  if (args.wallUp) return 'wall';
-  if (!args.reached) return 'miss';
-  if (args.invulnerable) return 'whiff';
-  return 'hurt';
-}
-
 export function arcPoint(
   t: number,
   fromX: number,
@@ -193,9 +160,9 @@ export function circleHitsRect(
   return Math.hypot(x - nearestX, y - nearestY) <= radius;
 }
 
-/** Кладка, которая ловит чужую пулю на пути к колонке. */
+/** Кладка, которая ловит чужую пулю на пути к точке. */
 export type FlightBlock = {
-  column: number;
+  id: number;
   left: number;
   right: number;
   top: number;
@@ -203,24 +170,23 @@ export type FlightBlock = {
 };
 
 /**
- * Куда дошла пуля за кадр. fence — секция, которую отрезок пересёк раньше цели.
+ * Куда дошла пуля за кадр.
+ * section — секция, которую отрезок пересёк раньше точки.
  */
 export type FlightPose = {
   x: number;
   y: number;
-  fence: number | null;
+  section: number | null;
   arrived: boolean;
 };
 
-/** Пуля долетела. column — колонка, в которую целились. */
-export type FlightArrival = FlightPose & {
-  column: number;
-};
+/** Пуля долетела до точки или до секции на отрезке. */
+export type FlightArrival = FlightPose;
 
 /**
  * Первая кладка на отрезке.
- * Прямой выстрел в дыру её не касается. Наклонный к колонке у ног
- * пересекает соседнюю секцию и должен остановиться на ней.
+ * Прямой выстрел в дыру её не касается. Наклонный к телу
+ * пересекает соседнюю секцию и останавливается на ней.
  */
 export function flightSample(
   fromX: number,
@@ -234,12 +200,12 @@ export function flightSample(
   const u = Math.min(1, elapsed / Math.max(travelMs, 1));
   const hit = firstBlock(fromX, fromY, toX, toY, blocks);
   if (hit && u >= hit.t) {
-    return { x: hit.x, y: hit.y, fence: hit.column, arrived: true };
+    return { x: hit.x, y: hit.y, section: hit.id, arrived: true };
   }
   return {
     x: fromX + (toX - fromX) * u,
     y: fromY + (toY - fromY) * u,
-    fence: null,
+    section: null,
     arrived: u >= 1,
   };
 }
@@ -250,14 +216,14 @@ function firstBlock(
   x1: number,
   y1: number,
   blocks: readonly FlightBlock[],
-): { t: number; x: number; y: number; column: number } | null {
-  let best: { t: number; x: number; y: number; column: number } | null = null;
+): { t: number; x: number; y: number; id: number } | null {
+  let best: { t: number; x: number; y: number; id: number } | null = null;
   for (const block of blocks) {
     const t = segmentEnter(x0, y0, x1, y1, block);
     if (t === null || (best && t >= best.t)) continue;
     best = {
       t,
-      column: block.column,
+      id: block.id,
       x: x0 + (x1 - x0) * t,
       y: y0 + (y1 - y0) * t,
     };

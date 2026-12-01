@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { palette } from '../../constants';
 
 export type DebrisKind =
-  'sand' | 'stone' | 'brick' | 'spark' | 'plaster' | 'stucco' | 'tile';
+  'sand' | 'stone' | 'brick' | 'wood' | 'spark' | 'plaster' | 'stucco' | 'tile';
 
 type DebrisLayer = 'field' | 'wall';
 
@@ -68,13 +68,19 @@ const sparks = [
   palette.sparkWarm,
   palette.sparkAmber,
 ] as const;
+const woods = [
+  palette.wood,
+  palette.woodLite,
+  palette.woodDark,
+  palette.bark,
+] as const;
 
 type ChunkKind = 'stone' | 'brick' | 'plaster' | 'stucco' | 'tile';
 
 /**
  * Ошметки удара. Летят так же, как щепа жердей и бочек: дуга и падение.
- * Песок — пыль, камень и кирпич — крошка, штукатурка и черепица — дом, ржавое
- * железо — искры.
+ * Песок — пыль, камень и кирпич — крошка, штукатурка и черепица — дом,
+ * ржавое железо — искры, деревянный ящик — щепки.
  * Поле рисуется перед мешками и кирпичом, стена — перед листом у ног.
  */
 export class Debris {
@@ -142,6 +148,10 @@ export class Debris {
       this.glint(x, y, power, heavy, layer);
       return;
     }
+    if (kind === 'wood') {
+      this.splinter(x, y, power, heavy, layer);
+      return;
+    }
     this.rubble(x, y, power, heavy, layer, kind);
   }
 
@@ -198,6 +208,54 @@ export class Debris {
           0,
           150 + Math.random() * 130,
           false,
+          layer,
+        ),
+      );
+    }
+  }
+
+  /** Щепки ящика: короткие стружки и длинные доски той же древесины. */
+  private splinter(
+    x: number,
+    y: number,
+    power: number,
+    heavy: boolean,
+    layer: DebrisLayer,
+  ): void {
+    const count = heavy ? 7 : 4;
+    const planks = heavy ? 3 : 1;
+    for (let i = 0; i < count; i += 1) {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      this.chips.push(
+        chip(
+          x,
+          y,
+          dir * (70 + Math.random() * 140) * power,
+          -(80 + Math.random() * 170) * power,
+          3 + Math.floor(Math.random() * 3),
+          1 + Math.floor(Math.random() * 2),
+          pick(woods),
+          0,
+          400 + Math.random() * 240,
+          true,
+          layer,
+        ),
+      );
+    }
+    for (let i = 0; i < planks; i += 1) {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      this.chips.push(
+        chip(
+          x,
+          y,
+          dir * (40 + Math.random() * 90) * power,
+          -(50 + Math.random() * 120) * power,
+          7 + Math.floor(Math.random() * 4),
+          2,
+          palette.wood,
+          palette.woodLite,
+          520 + Math.random() * 200,
+          true,
           layer,
         ),
       );

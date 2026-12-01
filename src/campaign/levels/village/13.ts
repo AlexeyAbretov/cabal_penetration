@@ -18,13 +18,13 @@ const houses: readonly HouseMark[] = [
   { kind: 'hangarCorner', x: 0.85, y: 0.58, w: 200, h: 128 },
 ];
 
-/** false — дыра: пуля этой колонки доходит до тела. */
-const wall = [true, true, true, false, true, true, true, true] as const;
-
-/** Забор перед солдатом. Квадратные блоки, как на референсе. */
+/**
+ * Забор перед солдатом. Квадратные блоки, как на референсе.
+ * Секция — одна восьмая дорожки. Дыра между кусками пустая.
+ */
 const fences: readonly FenceMark[] = [
-  { kind: 'square', from: 0, to: 2 },
-  { kind: 'square', from: 4, to: 7 },
+  { kind: 'square', count: 3, edge: 'start', share: 1 / 8 },
+  { kind: 'square', count: 4, edge: 'end', share: 1 / 8 },
 ];
 
 /** Ящики у ограды и на обочине. Бонус — из списка картинки. */
@@ -133,7 +133,6 @@ export const picture: Picture = {
   id: '1-3',
   boss: false,
   ground: gateGround(houses),
-  wall,
   houses,
   props,
   fences,

@@ -15,12 +15,7 @@ import {
 } from '../levelSearch';
 import { difficultyById } from '../difficulty';
 import { bonusList, breakableCount, type Picture } from '../campaign/picture';
-import {
-  circleHitsRect,
-  hitBox,
-  resolveColumnHit,
-  type FlightBlock,
-} from '../combat';
+import { hitBox } from '../combat';
 import {
   bonus,
   cssColor,
@@ -36,7 +31,7 @@ import {
   type DropKind,
 } from '../constants';
 import type { FenceKind, FenceMark } from '../types/fence';
-import { shotFace, strikeFront, type Cover, type ShotFace } from '../cover';
+import { strikeFront, type Cover, type ShotFace } from '../cover';
 import { aimBounds, frameLayout, type FrameLayout } from '../layout';
 import {
   registerFenceAnims,
@@ -80,7 +75,6 @@ import {
 import { Soldier } from './play/soldier';
 import { Sparks } from './play/sparks';
 import { Stage } from './play/stage';
-import { FrontWall } from './play/wall';
 
 /**
  * Картинка из маршрута. Гранаты, счёт и жизни приходят с захода, ствол — нет.
@@ -118,7 +112,6 @@ export class Play extends Phaser.Scene {
   private soldier!: Soldier;
   private aim!: Aim;
   private guns!: WeaponFactory;
-  private wall!: FrontWall;
   private grenades!: Grenades;
   private hostiles!: Hostiles;
   private props!: Props;
@@ -252,7 +245,6 @@ export class Play extends Phaser.Scene {
     // pauseAll победы живёт в общем менеджере. Новый кадр его снимает.
     this.anims.resumeAll();
     this.cameras.main.setBackgroundColor(palette.black);
-    this.wall = new FrontWall(this.picture.wall);
     this.sparks = new Sparks();
     this.debris = new Debris(this);
     this.stage = new Stage(this);
@@ -426,13 +418,7 @@ export class Play extends Phaser.Scene {
       (score) => this.hud.addScore(score),
     );
     registerFenceAnims(this, fenceKinds(this.picture.fences));
-    this.fences = new Fences(
-      this,
-      this.picture.fences,
-      this.picture.wall,
-      this.debris,
-      earth,
-    );
+    this.fences = new Fences(this, this.picture.fences, this.debris, earth);
     this.grenades.onLand((x, y) => {
       if (this.cleared) return;
       this.hostiles.blast(x, y, this.covers());
@@ -474,10 +460,9 @@ export class Play extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.layout();
     if (!this.kept) {
-      // Центр секции, не стык. Стык у дыры читается как «стою в проломе».
-      this.soldier.standInColumn(
-        Math.min(4, Math.max(0, this.picture.wall.length - 1)),
-      );
+      // Центр секции, не стык. Дыра рядом читается как пролом.
+      const start = this.fences.opening();
+      if (start !== null) this.soldier.standAt(start);
       this.placeSoldier();
     }
     this.openHold();
@@ -610,13 +595,7 @@ export class Play extends Phaser.Scene {
         );
     }
 
-    this.hostiles.step(
-      step,
-      this.soldier.column(),
-      this.view,
-      this.wall,
-      this.soldier.body().x,
-    );
+    this.hostiles.step(step, this.view, this.soldier.body().x);
     if (this.cleared) {
       this.guns.quiet();
       this.stepClear(step);
@@ -645,19 +624,14 @@ export class Play extends Phaser.Scene {
       this.drawBattle();
       return;
     }
-    const blocks = this.flightBlocks();
-    for (const shot of this.hostiles.arrive(
-      step,
-      this.view,
-      this.wall,
-      blocks,
-    )) {
+    const blocks = this.fences.blocks();
+    for (const shot of this.hostiles.arrive(step, this.view, blocks)) {
       if (this.down || this.handoff) break;
-      if (shot.fence !== null) {
-        this.stopOnFence(shot.fence, shot.x, shot.y);
+      if (shot.section !== null) {
+        this.stopOnFence(shot.section, shot.x, shot.y);
         continue;
       }
-      this.resolveIncoming(shot.column, shot.x, shot.y);
+      this.resolveIncoming(shot.x, shot.y);
     }
     this.soldier.setAlpha(this.soldier.dying ? 1 : this.hud.stepHurt(step));
     this.sparks.step(step);
@@ -745,7 +719,7 @@ export class Play extends Phaser.Scene {
     this.cameras.resize(width, height);
     this.view = frameLayout(width, height);
     this.stage.paint(this.view, this.picture.ground ?? null);
-    this.soldier.bind(this.view, this.wall);
+    this.soldier.bind(this.view);
     this.grenades.bind(this.view);
     this.houses.place(this.view);
     this.kilns.place(this.view);
@@ -763,7 +737,7 @@ export class Play extends Phaser.Scene {
     this.barrels.bind(this.view);
     this.trees.bind(this.view);
     this.pickets.bind(this.view);
-    this.fences.sync(this.view, this.wall);
+    this.fences.sync(this.view);
     this.placeSoldier();
     this.controls.setFrame(
       width,
@@ -812,19 +786,8 @@ export class Play extends Phaser.Scene {
    * рядом стену не берёт.
    */
   private blastFrontWall(x: number, y: number): void {
-    const doomed = new Set(this.fences.blastColumns(x, y, grenade.blastRadius));
-    const sheet = this.fences.columns();
-    for (let column = 0; column < this.wall.count(); column += 1) {
-      if (sheet.has(column)) continue;
-      const face = this.wall.stoneRect(this.view, column);
-      if (!face || !circleHitsRect(x, y, grenade.blastRadius, face)) continue;
-      doomed.add(column);
-    }
-    const geom = this.wall.geom(this.view);
-    const mid = geom.top + geom.height / 2;
-    for (const column of doomed) {
-      this.breakCover(column, this.wall.columnCenter(this.view, column), mid);
-    }
+    for (const id of this.fences.blastIds(x, y, grenade.blastRadius))
+      this.breakCover(id, x, y);
   }
 
   private throwGrenade(): void {
@@ -876,121 +839,51 @@ export class Play extends Phaser.Scene {
   }
 
   /**
-   * Лист секции или голая кладка. Глубина листа и холста стены выше поля,
-   * поэтому пуля в стену не ранит то, что стоит за этими пикселями.
+   * Лист секции. Глубина листа выше поля, поэтому пуля в стену не ранит
+   * то, что стоит за этими пикселями.
    */
   private wallFaces(amount: number): ShotFace[] {
-    const view = this.view;
-    if (!view) return [];
-    const faces = this.fences.faces((column, x, y) => {
-      this.strikeCover(column, x, y, amount);
+    return this.fences.faces((id, x, y) => {
+      this.strikeCover(id, x, y, amount);
     });
-    const sheet = this.fences.columns();
-    for (let column = 0; column < this.wall.count(); column += 1) {
-      if (sheet.has(column)) continue;
-      const face = this.wall.stoneRect(view, column);
-      if (!face) continue;
-      faces.push(
-        shotFace(
-          this.battleGfx,
-          face,
-          () => true,
-          (x, y) => {
-            this.strikeCover(column, x, y, amount);
-          },
-        ),
-      );
-    }
-    return faces;
   }
 
-  /** Лист сыплет свою крошку. Голая стена оставляет крест. */
-  private strikeCover(
-    column: number,
-    x: number,
-    y: number,
-    amount: number,
-  ): void {
-    const sheet = this.fences.columns().has(column);
-    const flashX = this.wall.columnCenter(this.view, column);
-    const verdict = this.wall.chip(
-      column,
-      flashX,
-      y,
-      this.sparks,
-      amount,
-      !sheet,
-    );
-    if (sheet && verdict !== 'miss')
-      this.fences.spray(column, x, y, verdict === 'down');
+  /** Лист сыплет свою крошку. */
+  private strikeCover(id: number, x: number, y: number, amount: number): void {
+    const verdict = this.fences.chip(id, amount);
+    if (verdict !== 'miss') this.fences.spray(id, x, y, verdict === 'down');
   }
 
-  /** Граната снимает секцию. У листа вместо вспышки — осколки по лицу. */
-  private breakCover(column: number, x: number, y: number): void {
-    const sheet = this.fences.columns().has(column);
-    const fell = this.wall.ruin(column, x, y, this.sparks, !sheet);
-    if (sheet && fell) this.fences.spray(column, x, y, true);
-  }
-
-  /**
-   * Кладка передней стены. Лист — по чернилам, голая секция — по лицу колонки.
-   */
-  private flightBlocks(): FlightBlock[] {
-    const blocks = this.fences.blocks();
-    const sheet = this.fences.columns();
-    for (let column = 0; column < this.wall.count(); column += 1) {
-      if (sheet.has(column)) continue;
-      const face = this.wall.stoneRect(this.view, column);
-      if (!face) continue;
-      blocks.push({
-        column,
-        left: face.left,
-        right: face.right,
-        top: face.top,
-        bottom: face.bottom,
-      });
-    }
-    return blocks;
+  /** Граната снимает секцию. Вместо вспышки — осколки по лицу. */
+  private breakCover(id: number, x: number, y: number): void {
+    if (this.fences.ruin(id)) this.fences.spray(id, x, y, true);
   }
 
   /**
    * Пуля упёрлась в секцию по пути. Целая кладка колется, ролик только гасит
    * полёт.
    */
-  private stopOnFence(column: number, x: number, y: number): void {
-    const standing = this.wall.up(column);
-    this.strikeCover(column, x, y, 1);
+  private stopOnFence(id: number, x: number, y: number): void {
+    const standing = this.fences.standing(id);
+    this.strikeCover(id, x, y, 1);
     if (!standing) this.sparks.add(x, y, 120, 'puff');
   }
 
-  private resolveIncoming(column: number, atX: number, atY: number): void {
-    const section = this.fences.sectionAt(atX);
-    const cover = section !== null && this.wall.up(section);
-    const bare =
-      !this.fences.columns().has(column) &&
-      this.wall.covers(this.view, column, atX);
-    const wallUp = cover || bare;
+  /**
+   * Точка дошла до стойки. Пустое место вокруг тела жизнь не снимает.
+   * Кувырок и мигание после ранения удар пропускают.
+   */
+  private resolveIncoming(atX: number, atY: number): void {
     const body = this.soldier.hurtBox();
     const reached =
       atX >= body.left &&
       atX <= body.right &&
       atY >= body.top &&
       atY <= body.bottom;
-    const verdict = resolveColumnHit({
-      wallUp,
-      reached,
-      invulnerable: this.soldier.rolling || this.soldier.dying || this.hud.hurt,
-    });
-    const point = cover
-      ? { x: atX, y: this.wall.geom(this.view).top }
-      : { x: atX, y: atY };
-    if (verdict === 'wall') {
-      this.strikeCover(section ?? column, point.x, point.y, 1);
-      return;
-    }
-    this.sparks.add(point.x, point.y, 120, 'puff');
-    if (verdict === 'hurt' && this.enemyStrike > 0)
-      this.onLifeLost(this.enemyStrike);
+    this.sparks.add(atX, atY, 120, 'puff');
+    if (!reached) return;
+    if (this.soldier.rolling || this.soldier.dying || this.hud.hurt) return;
+    if (this.enemyStrike > 0) this.onLifeLost(this.enemyStrike);
   }
 
   /**
@@ -1277,12 +1170,10 @@ export class Play extends Phaser.Scene {
     gfx.clear();
     this.props.draw();
     this.hostiles.draw(this.covers());
-    this.fences.sync(this.view, this.wall);
-    this.wall.draw(gfx, this.view, this.fences.columns());
+    this.fences.sync(this.view);
     this.drops.draw(this.view);
     this.soldier.draw();
-    const blocks = this.flightBlocks();
-    this.hostiles.drawBullets(gfx, this.view, this.wall, blocks);
+    this.hostiles.drawBullets(gfx, this.view, this.fences.blocks());
     this.grenades.draw(gfx);
     this.sparks.draw(gfx);
     this.debris.draw();
@@ -1394,8 +1285,7 @@ export class Play extends Phaser.Scene {
     }
     this.soldier.standShare(kept.ratio, kept.kneel && !this.down);
     if (this.down) this.soldier.lie(kept.angle);
-    this.wall.recall(kept.wall);
-    this.fences.recall(this.wall);
+    this.fences.recall(kept.wall);
     this.houses.recall(kept.houses);
     this.kilns.recall(kept.kilns);
     this.rocks.recall(kept.rocks);
@@ -1480,7 +1370,7 @@ export class Play extends Phaser.Scene {
       holdLeft: gun.holdLeft,
       ratio: pose.ratio,
       kneel: pose.kneel,
-      wall: this.wall.note(),
+      wall: this.fences.note(),
       houses: this.houses.note(),
       kilns: this.kilns.note(),
       rocks: this.rocks.note(),

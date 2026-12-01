@@ -49,16 +49,13 @@ const ruins: readonly RuinMark[] = [
   },
 ];
 
-/** false — дыра: пуля этой колонки доходит до тела. */
-const wall = [true, true, true, false, true, true, true, true] as const;
-
 /**
  * Забор перед солдатом. Слева и справа кирпич, как на 1-1 камень и ржавчина.
- * Дыра в маске стены остаётся дырой.
+ * Секция — одна восьмая дорожки. Дыра между кусками пустая.
  */
 const fences: readonly FenceMark[] = [
-  { kind: 'brick', from: 0, to: 2 },
-  { kind: 'brick', from: 4, to: 7 },
+  { kind: 'brick', count: 3, edge: 'start', share: 1 / 8 },
+  { kind: 'brick', count: 4, edge: 'end', share: 1 / 8 },
 ];
 
 /**
@@ -231,7 +228,6 @@ export const picture: Picture = {
   id: '1-2',
   boss: false,
   ground: approachGround(houses, stairs),
-  wall,
   houses,
   props,
   fences,
