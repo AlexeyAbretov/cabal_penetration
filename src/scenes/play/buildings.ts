@@ -49,32 +49,26 @@ export function drawBuilding(
   w: number,
   h: number,
   stage = 0,
-): Pix {
+): Pix | null {
+  if (kind === 'hangarFront' || kind === 'hangarCorner') {
+    const fromSheet =
+      kind === 'hangarFront'
+        ? stampHangarFrontSheet(w, h)
+        : stampHangarCornerSheet(w, h);
+    if (!fromSheet) return null;
+    if (stage > 0) hangarScar(fromSheet, stage);
+    return fromSheet;
+  }
   const pix = new Pix(w, h);
   if (kind === 'cottage') cottage(pix);
   else if (kind === 'manor') manor(pix);
   else if (kind === 'hut') hut(pix);
   else if (kind === 'hangar') hangarBuilding(pix);
-  else if (kind === 'hangarFront') {
-    const fromSheet = stampHangarFrontSheet(w, h);
-    if (fromSheet) {
-      if (stage > 0) hangarScar(fromSheet, stage);
-      return fromSheet;
-    }
-    hangarBuilding(pix);
-  } else if (kind === 'hangarCorner') {
-    const fromSheet = stampHangarCornerSheet(w, h);
-    if (fromSheet) {
-      if (stage > 0) hangarScar(fromSheet, stage);
-      return fromSheet;
-    }
-    hangarBuilding(pix);
-  } else if (kind === 'ruin') ruin(pix);
+  else if (kind === 'ruin') ruin(pix);
   else if (kind === 'gate') gate(pix);
   else shed(pix);
   if (stage > 0) {
-    if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner')
-      hangarScar(pix, stage);
+    if (kind === 'hangar') hangarScar(pix, stage);
     else scar(pix, stage);
   }
   inkOutline(pix, palette.line);
@@ -173,37 +167,6 @@ export function drawFacadeRemains(src: Pix, share: number, char = false): Pix {
  */
 export function drawHangarRemains(src: Pix): Pix {
   return drawFacadeRemains(src, hangar.remains, true);
-}
-
-/** Запасной остов, если листа ещё нет. */
-export function drawHangarRemainsFallback(w: number, h: number): Pix {
-  const pix = new Pix(w, h);
-  const found = Math.max(2, Math.round(h * 0.42));
-  brickCourses(pix, 1, h - found, w - 2, found);
-  for (let x = 2; x < w - 2; x += 1) {
-    const jag = (hash(x, 3) % 5) * Math.max(1, Math.round(h * 0.06));
-    const top = Math.max(2, h - found - 2 - jag);
-    for (let y = top; y < h - found; y += 1) {
-      const rib = x % Math.max(8, Math.round(w * 0.14)) === 0;
-      pix.px(
-        x,
-        y,
-        rib
-          ? hash(x, y) % 3 === 0
-            ? palette.steelDark
-            : palette.iron
-          : hash(x, y) % 5 === 0
-            ? palette.mortar
-            : palette.creamDark,
-      );
-    }
-    if (hash(x, 9) % 4 === 0) {
-      crack(pix, x, top, x + (hash(x, 1) % 3) - 1, h - found - 1);
-    }
-  }
-  charHangarRemains(pix);
-  inkOutline(pix, palette.line);
-  return pix;
 }
 
 function raggedHangarTop(pix: Pix): void {

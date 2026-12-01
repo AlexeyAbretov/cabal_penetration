@@ -195,7 +195,7 @@ export class Arches {
       if (flight.phase === 'collapse' && flight.art) this.sink(flight);
       if (flight.phase === 'scrap') {
         flight.image.setVisible(false);
-        flight.scrap.setVisible(true);
+        flight.scrap.setVisible(flight.art !== null);
       }
       if (flight.phase === 'up') {
         flight.image.x = 0;
@@ -412,6 +412,12 @@ export class Arches {
   private paintStanding(flight: Flight): void {
     if (flight.w < 1 || flight.h < 1) return;
     const art = paintArchFrame(flight.w, flight.h, flight.stage);
+    if (!art) {
+      flight.art = null;
+      flight.mask = null;
+      flight.image.setVisible(false);
+      return;
+    }
     flight.art = art;
     flight.mask = shade(art);
     blit(this.scene, flight.key, art);
@@ -421,11 +427,11 @@ export class Arches {
   }
 
   private paintScrap(flight: Flight): void {
-    const art = flight.art
-      ? drawArchRemains(flight.art)
-      : drawArchRemains(
-          paintArchFrame(flight.w, flight.h, archStats.blasts - 1),
-        );
+    if (!flight.art) {
+      flight.scrap.setVisible(false);
+      return;
+    }
+    const art = drawArchRemains(flight.art);
     blit(this.scene, flight.scrapKey, art);
     flight.scrap.setTexture(flight.scrapKey);
     flight.scrap.setDisplaySize(flight.w, archRemainsHeight(flight.h));

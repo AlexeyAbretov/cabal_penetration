@@ -11,7 +11,6 @@ import {
   buildingBox,
   drawBuilding,
   drawHangarRemains,
-  drawHangarRemainsFallback,
   drawScrap,
   facadeBands,
   hangarScrapHeight,
@@ -222,8 +221,8 @@ export class Houses {
       if (house.phase === 'collapse' && house.art) this.sink(house);
       if (house.phase === 'scrap') {
         house.image.setVisible(false);
-        house.scrap.setVisible(true);
-        this.ignite(house);
+        house.scrap.setVisible(house.art !== null);
+        if (house.art) this.ignite(house);
       }
       if (house.phase === 'up') {
         house.image.x = 0;
@@ -500,6 +499,12 @@ export class Houses {
       captureHangarFrontSheet(this.scene);
     }
     const art = drawBuilding(house.mark.kind, house.w, house.h, house.stage);
+    if (!art) {
+      house.art = null;
+      house.mask = null;
+      house.image.setVisible(false);
+      return;
+    }
     house.art = art;
     house.mask = shade(art);
     blit(this.scene, house.key, art);
@@ -514,8 +519,12 @@ export class Houses {
     const art = isHangar
       ? house.art
         ? drawHangarRemains(house.art)
-        : drawHangarRemainsFallback(house.w, h)
+        : null
       : drawScrap(house.w, h);
+    if (!art) {
+      house.scrap.setVisible(false);
+      return;
+    }
     blit(this.scene, house.scrapKey, art);
     house.scrap.setTexture(house.scrapKey);
     house.scrap.setDisplaySize(house.w, h);

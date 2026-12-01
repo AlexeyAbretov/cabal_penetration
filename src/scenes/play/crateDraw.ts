@@ -2,17 +2,14 @@ import { crateMilitary, crateSupply, palette } from '../../constants';
 import { hash, Pix } from './pix';
 import { copyCrateSheet, type CrateLook } from './crateSheet';
 
-/** Лист PixelLab + трещины, иначе цветной ящик. */
+/** Лист и трещины. */
 export function paintCrate(
-  w: number,
-  h: number,
   stage: number,
   flash: boolean,
   look: CrateLook = 'military',
-): Pix {
-  const fromSheet = copyCrateSheet(look);
-  const pix = fromSheet ?? paintCrateFallback(w, h, stage, flash, look);
-  if (!fromSheet) return pix;
+): Pix | null {
+  const pix = copyCrateSheet(look);
+  if (!pix) return null;
   if (stage > 0) applyCrateScar(pix, stage);
   if (flash) inkFlash(pix);
   return pix;
@@ -27,12 +24,9 @@ const crateLip = {
  * Низ кейса с рваным срезом. Долю задаёт lip вида. Холст и подошва те же,
  * что у целого — как у сломанной бочки.
  */
-export function paintCrateScrap(
-  w: number,
-  h: number,
-  look: CrateLook = 'military',
-): Pix {
-  const pix = copyCrateSheet(look) ?? paintCrateFallback(w, h, 0, false, look);
+export function paintCrateScrap(look: CrateLook = 'military'): Pix | null {
+  const pix = copyCrateSheet(look);
+  if (!pix) return null;
   const width = pix.w;
   const height = pix.h;
   const cy = (height - 1) * crateLip[look];
@@ -80,40 +74,6 @@ function crateLipY(x: number, cy: number): number {
   let y = cy + ((n % 5) - 2);
   if (n % 5 === 0) y += 2 + (n % 3);
   return y;
-}
-
-function paintCrateFallback(
-  w: number,
-  h: number,
-  stage: number,
-  flash: boolean,
-  look: CrateLook,
-): Pix {
-  const pix = new Pix(w, h);
-  const whole = look === 'supply' ? palette.star : palette.crate;
-  const body = flash
-    ? palette.ink
-    : stage === 2
-      ? palette.crateCrit
-      : stage === 1
-        ? palette.crateHurt
-        : whole;
-  pix.fill(0, 0, w, h, body);
-  if (flash) return pix;
-  pix.fill(
-    0,
-    Math.round(h * 0.28),
-    w,
-    Math.max(3, Math.round(h * 0.16)),
-    palette.crateBand,
-  );
-  if (stage >= 1) {
-    pix.fill(Math.round(w * 0.38), 0, 2, Math.max(2, h), palette.crateCrit);
-  }
-  if (stage >= 2) {
-    pix.fill(0, Math.round(h * 0.58), Math.max(2, w), 2, palette.ink);
-  }
-  return pix;
 }
 
 /**

@@ -7,7 +7,9 @@ import { hash, inkOutline, Pix } from './pix';
  * Квадраты — нарезка этого рисунка, не отдельные кирпичи со швом.
  */
 export function paintRuinFacade(cols: number, rows: number, cell: number): Pix {
-  return drawBuilding('ruin', cols * cell, rows * cell);
+  const pix = drawBuilding('ruin', cols * cell, rows * cell);
+  if (pix) return pix;
+  return new Pix(cols * cell, rows * cell);
 }
 
 /** Квадрат фасада. `x` и `y` — левый верхний угол в пикселях рисунка. */

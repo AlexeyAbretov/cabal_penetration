@@ -1,56 +1,20 @@
 import { palette, statue as statueStats } from '../../constants';
 import type { StatueVariant } from '../../types/statue';
 import { drawFacadeRemains, remainsHeight } from './buildings';
-import { hash, inkOutline, Pix } from './pix';
+import { hash, Pix } from './pix';
 import { stampStatueSheet } from './statueSheet';
 
-/** Запасная колонна с фигурой, если листа нет. */
-export function paintStatue(w: number, h: number, stage = 0): Pix {
-  const pix = new Pix(w, h);
-  const base = Math.max(3, Math.round(h * 0.28));
-  const plinthTop = h - base;
-  const mid = Math.round(w * 0.5);
-  const bodyW = Math.max(6, Math.round(w * 0.46));
-  const bodyX = mid - Math.floor(bodyW / 2);
-
-  pix.fill(bodyX, plinthTop, bodyW, base, palette.brickDark);
-  pix.fill(bodyX, plinthTop, bodyW, 1, palette.mortar);
-  for (let y = plinthTop + 2; y < h - 2; y += 5) {
-    pix.fill(bodyX + 1, y, bodyW - 2, 1, palette.joint);
-  }
-
-  const shaftTop = Math.round(h * 0.12);
-  const shaftH = plinthTop - shaftTop;
-  pix.fill(bodyX, shaftTop, bodyW, shaftH, palette.wall);
-  pix.fill(bodyX, shaftTop, 1, shaftH, palette.wallLite);
-  pix.fill(bodyX + bodyW - 1, shaftTop, 1, shaftH, palette.wallBand);
-  const headR = Math.max(3, Math.round(bodyW * 0.38));
-  const headY = shaftTop + Math.round(shaftH * 0.18);
-  for (let dy = -headR; dy <= headR; dy += 1) {
-    for (let dx = -headR; dx <= headR; dx += 1) {
-      if (dx * dx + dy * dy > headR * headR) continue;
-      pix.px(mid + dx, headY + dy, palette.pebble);
-    }
-  }
-
-  if (stage > 0) applyStatueScar(pix, stage);
-  inkOutline(pix, palette.line);
-  return pix;
-}
-
-/** Лист + трещины, иначе запасная отрисовка. */
+/** Лист и трещины. */
 export function paintStatueFrame(
   w: number,
   h: number,
   variant: StatueVariant,
   stage = 0,
-): Pix {
-  const fromSheet = stampStatueSheet(w, h, variant);
-  if (fromSheet) {
-    if (stage > 0) applyStatueScar(fromSheet, stage);
-    return fromSheet;
-  }
-  return paintStatue(w, h, stage);
+): Pix | null {
+  const pix = stampStatueSheet(w, h, variant);
+  if (!pix) return null;
+  if (stage > 0) applyStatueScar(pix, stage);
+  return pix;
 }
 
 export function statueRemainsHeight(facade: number): number {

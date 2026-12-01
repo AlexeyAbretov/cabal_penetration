@@ -204,7 +204,7 @@ export class Statues {
       if (flight.phase === 'collapse' && flight.art) this.sink(flight);
       if (flight.phase === 'scrap') {
         flight.image.setVisible(false);
-        flight.scrap.setVisible(true);
+        flight.scrap.setVisible(flight.art !== null);
       }
       if (flight.phase === 'up') {
         flight.image.x = 0;
@@ -426,6 +426,12 @@ export class Statues {
       flight.mark.variant,
       flight.stage,
     );
+    if (!art) {
+      flight.art = null;
+      flight.mask = null;
+      flight.image.setVisible(false);
+      return;
+    }
     flight.art = art;
     flight.mask = shade(art);
     blit(this.scene, flight.key, art);
@@ -435,16 +441,11 @@ export class Statues {
   }
 
   private paintScrap(flight: Flight): void {
-    const art = flight.art
-      ? drawStatueRemains(flight.art)
-      : drawStatueRemains(
-          paintStatueFrame(
-            flight.w,
-            flight.h,
-            flight.mark.variant,
-            statueStats.blasts - 1,
-          ),
-        );
+    if (!flight.art) {
+      flight.scrap.setVisible(false);
+      return;
+    }
+    const art = drawStatueRemains(flight.art);
     blit(this.scene, flight.scrapKey, art);
     flight.scrap.setTexture(flight.scrapKey);
     flight.scrap.setDisplaySize(flight.w, statueRemainsHeight(flight.h));

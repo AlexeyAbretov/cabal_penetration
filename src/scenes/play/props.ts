@@ -384,9 +384,11 @@ export class Props {
       stage !== prop.paintedStage ||
       ruin !== prop.paintedRuin
     ) {
-      const art = ruin
-        ? paintCrateScrap(w, h, look)
-        : paintCrate(w, h, stage, false, look);
+      const art = ruin ? paintCrateScrap(look) : paintCrate(stage, false, look);
+      if (!art) {
+        sprite.setVisible(false);
+        return;
+      }
       blit(this.scene, prop.key, art);
       sprite.setTexture(prop.key);
       const box = crateBox(prop, art.w, art.h);
