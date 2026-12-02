@@ -274,28 +274,6 @@ export const grenadeDrop = {
 } as const;
 
 /**
- * Дробовик на дорожке. Кадр 40×24, третий в первом ряду листа.
- * Своими пикселями.
- */
-export const shotgunDrop = {
-  key: 'shotgun-drop',
-  url: 'assets/pickup-shotgun.png',
-  width: 40,
-  height: 24,
-} as const;
-
-/**
- * Пулемёт на дорожке. Кадр 40×24, третий в первом ряду листа.
- * Своими пикселями.
- */
-export const machinegunDrop = {
-  key: 'machinegun-drop',
-  url: 'assets/pickup-machinegun.png',
-  width: 40,
-  height: 24,
-} as const;
-
-/**
  * Звезда на дорожке. Кадр 32×32, первая клетка листа.
  * Своими пикселями.
  */

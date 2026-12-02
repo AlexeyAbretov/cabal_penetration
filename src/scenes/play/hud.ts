@@ -1,13 +1,6 @@
 import Phaser from 'phaser';
-import {
-  cssColor,
-  enemyBar,
-  hud,
-  machinegunDrop,
-  palette,
-  shotgunDrop,
-} from '../../constants';
-import { type WeaponId } from '../../guns';
+import { cssColor, enemyBar, hud, palette } from '../../constants';
+import { Machinegun, Shotgun, type WeaponId } from '../../guns';
 import { gameVersion } from '../../version';
 import { difficulties } from '../../difficulty';
 import { fillHelpRows, fingerHints, keyHints } from '../../helpHints';
@@ -161,7 +154,7 @@ export class Hud {
       .setVisible(false);
     this.barGfx = scene.add.graphics();
     this.weaponIcon = scene.add
-      .image(0, 0, machinegunDrop.key)
+      .image(0, 0, Machinegun.drop.key)
       .setOrigin(1, 0.5)
       .setVisible(false);
     this.pauseVeil = scene.add.graphics().setVisible(false);
@@ -643,7 +636,7 @@ export class Hud {
       return;
     }
     const key =
-      this.weapon === 'machinegun' ? machinegunDrop.key : shotgunDrop.key;
+      this.weapon === 'machinegun' ? Machinegun.drop.key : Shotgun.drop.key;
     if (this.weaponIcon.texture.key !== key) {
       this.weaponIcon.setTexture(key);
     }

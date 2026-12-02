@@ -24,6 +24,16 @@ export class Machinegun extends Weapon {
    */
   static readonly clipKey = 'machinegun-fire';
   static readonly clipUrl = 'sounds/machinegun-fire.wav';
+  /**
+   * На дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
+   * Своими пикселями.
+   */
+  static readonly drop = {
+    key: 'machinegun-drop',
+    url: 'assets/pickup-machinegun.png',
+    width: 40,
+    height: 24,
+  } as const;
   /** Можно чуть поджать, если стык петли слышен. */
   static readonly loopRate = 1;
   /** У пулемёта гильза меньше и летит резче. */
