@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { barrel, palette } from '../constants';
+import { palette } from '../constants';
 import { belowHorizon, fieldScale, fitScale, type Rect } from '../layout';
-import type { BarrelMark } from '../types/barrel';
+import type { BarrelMark } from './barrels.types';
 import { blit, ensureCanvas } from '../gfx/blit';
 import { disc, hash, Pix } from '../gfx/pix';
 import {
@@ -22,6 +22,11 @@ import {
  * Сломанная оставляет рваную нижнюю половину. Холст тот же, низ не прыгает.
  */
 export class WoodBarrel implements Barrel, BarrelPose {
+  static readonly hp = 6;
+  static readonly score = 500;
+  /** Пиксели у ближнего края, до глубины. */
+  static readonly width = 20;
+  static readonly height = 28;
   x = 0;
   y = 0;
   w = 0;
@@ -51,9 +56,9 @@ export class WoodBarrel implements Barrel, BarrelPose {
     this.ry = mark.y;
     this.dx = mark.dx ?? 0;
     this.horizon = mark.horizon ?? false;
-    this.score = mark.score ?? barrel.score;
-    this.maxHp = barrel.hp;
-    this.hp = barrel.hp;
+    this.score = mark.score ?? WoodBarrel.score;
+    this.maxHp = WoodBarrel.hp;
+    this.hp = WoodBarrel.hp;
     this.key = `barrel-${index}`;
     this.image = scene.add
       .image(0, 0, ensureCanvas(scene, this.key))
@@ -85,15 +90,15 @@ export class WoodBarrel implements Barrel, BarrelPose {
     let y = ground;
     let scale = fieldScale(y, field) * fitScale(field);
     if (this.horizon) {
-      const stand = Math.max(10, Math.round(barrel.height * scale));
+      const stand = Math.max(10, Math.round(WoodBarrel.height * scale));
       y = ground - stand / 2;
       scale = fieldScale(y, field) * fitScale(field);
-      y = ground - Math.max(10, Math.round(barrel.height * scale)) / 2;
+      y = ground - Math.max(10, Math.round(WoodBarrel.height * scale)) / 2;
     }
     this.x = field.x + this.rx * field.width + this.dx * scale;
     this.y = y;
-    this.w = Math.max(8, Math.round(barrel.width * scale));
-    this.h = Math.max(10, Math.round(barrel.height * scale));
+    this.w = Math.max(8, Math.round(WoodBarrel.width * scale));
+    this.h = Math.max(10, Math.round(WoodBarrel.height * scale));
     this.image.setDepth(0.4 + this.y / 10000);
     this.paint();
   }

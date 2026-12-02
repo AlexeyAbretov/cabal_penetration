@@ -1,7 +1,7 @@
 import type { DropKind } from '../constants';
 import type { Rect } from '../layout';
 import type { Ground } from './ground';
-import type { BarrelMark } from '../types/barrel';
+import type { BarrelMark } from '../barrels';
 import type { FenceMark } from '../types/fence';
 import type { HouseMark } from '../types/house';
 import type { KilnMark } from '../types/kiln';

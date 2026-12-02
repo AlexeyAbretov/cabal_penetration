@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { fuelBarrel, palette } from '../constants';
+import { palette } from '../constants';
 import { belowHorizon, type Rect } from '../layout';
-import type { BarrelMark } from '../types/barrel';
+import type { BarrelMark } from './barrels.types';
 import { fuelBarrelSheet } from '../gfx/fuelSheet';
 import { hash } from '../gfx/pix';
 import { copySkin, mix, oval, solidSeat, type Skin } from '../gfx/skin';
@@ -28,6 +28,12 @@ import {
  * Сломанная оставляет нижние 30%. С обреза идут пламя и дым.
  */
 export class FuelBarrel implements Barrel, BarrelPose {
+  static readonly hp = 6;
+  static readonly score = 500;
+  /** Отверстие — каждое такое попадание пули. */
+  static readonly holeEvery = 3;
+  /** Нижняя доля листа. С обреза идут пламя и дым. */
+  static readonly remains = 0.5;
   x = 0;
   y = 0;
   w = 0;
@@ -60,9 +66,9 @@ export class FuelBarrel implements Barrel, BarrelPose {
     this.ry = mark.y;
     this.dx = mark.dx ?? 0;
     this.horizon = mark.horizon ?? false;
-    this.score = mark.score ?? fuelBarrel.score;
-    this.maxHp = fuelBarrel.hp;
-    this.hp = fuelBarrel.hp;
+    this.score = mark.score ?? FuelBarrel.score;
+    this.maxHp = FuelBarrel.hp;
+    this.hp = FuelBarrel.hp;
     this.key = `fuel-skin-${index}`;
     this.skin = copySkin(scene, fuelBarrelSheet.key, this.key);
     this.mask = this.skin.mask;
@@ -145,7 +151,7 @@ export class FuelBarrel implements Barrel, BarrelPose {
     if (this.hp > 0) {
       this.shots += 1;
       this.fx.debris.burst(x, y, 'spark', false, 'field');
-      if (this.shots % fuelBarrel.holeEvery === 0) {
+      if (this.shots % FuelBarrel.holeEvery === 0) {
         this.bore(x, y);
       }
       return;
@@ -208,7 +214,7 @@ export class FuelBarrel implements Barrel, BarrelPose {
       return;
     }
     this.stub = true;
-    cutStub(this.scene, skin.key, skin.mask, fuelBarrel.remains);
+    cutStub(this.scene, skin.key, skin.mask, FuelBarrel.remains);
   }
 
   private replay(): void {
@@ -252,7 +258,7 @@ function stubLip(
     }
     return { x: (left + right) / 2, y };
   }
-  return { x: (w - 1) / 2, y: Math.floor(h * (1 - fuelBarrel.remains)) };
+  return { x: (w - 1) / 2, y: Math.floor(h * (1 - FuelBarrel.remains)) };
 }
 
 /** Нижний плотный ряд листа. Подошва садится на него, поле кадра не висит. */

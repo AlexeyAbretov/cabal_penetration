@@ -5,7 +5,7 @@ import { explosionSheet } from '../explosionSheet';
 import type { FrameLayout } from '../layout';
 import type { Debris } from '../gfx/debris';
 import { SheetBurn } from '../gfx/sheetBurn';
-import type { BarrelMark } from '../types/barrel';
+import type { BarrelMark } from './barrels.types';
 import {
   readRecord,
   type Barrel,

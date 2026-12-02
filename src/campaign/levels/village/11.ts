@@ -1,5 +1,5 @@
 import { townSign, type DropKind } from '../../../constants';
-import type { BarrelMark } from '../../../types/barrel';
+import type { BarrelMark } from '../../../barrels';
 import type { KilnMark } from '../../../types/kiln';
 import type { FenceMark } from '../../../types/fence';
 import type { HouseMark } from '../../../types/house';

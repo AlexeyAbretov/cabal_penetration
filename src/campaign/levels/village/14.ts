@@ -1,5 +1,5 @@
 import type { Picture } from '../../picture';
-import type { BarrelMark } from '../../../types/barrel';
+import type { BarrelMark } from '../../../barrels';
 import type { FenceMark } from '../../../types/fence';
 import type { JetMark } from '../../../types/jet';
 import type { PropMark } from '../../../types/prop';
