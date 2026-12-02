@@ -19,6 +19,7 @@ import type { StairMark } from '../types/stair';
 import type { JetMark } from '../types/jet';
 import type { TreeMark } from '../types/tree';
 import type { WaveOrder } from '../wave';
+import { ForkliftMark } from '../gfx/forklifts';
 import { GeneratorMark } from '../gfx/generators';
 
 /**
@@ -107,12 +108,18 @@ export type Picture = {
    * Бонус берётся из списка картинки. Лист своими пикселями.
    */
   generators: readonly GeneratorMark[];
+  /**
+   * Погрузчик. Пустой список — его нет.
+   * Ломается как генератор: искры, разрыв сразу, верх на куски,
+   * нижние 30%, пламя и дым с обреза. Лист своими пикселями.
+   */
+  forklifts: readonly ForkliftMark[];
   /** Штакетник. Пустой список — его на картинке нет. Секции считает кадр. */
   pickets: readonly PicketMark[];
   /**
    * Бонусы из домов, кустов, ящиков, короткого кирпича, мешков, заборов у
-   * дороги, бочек, печей, камней, деревьев, самолётов, генератора и секций
-   * штакетника.
+   * дороги, бочек, печей, камней, деревьев, самолётов, генератора,
+   * погрузчика и секций штакетника.
    * Забор перед солдатом не роняет. Уцелевший дом, печь и прочее по пустой
    * полоске не роняют и не падают: кадр замирает как есть.
    * Длина любая: ноль, меньше объектов или больше них.
@@ -136,8 +143,8 @@ export type Picture = {
 
 /**
  * Дома, кусты, ящики, короткий кирпич, мешки, заборы у дороги, бочки, печи,
- * камни, деревья, самолёты, генератор и секции штакетника. Забор перед
- * солдатом не считается.
+ * камни, деревья, самолёты, генератор, погрузчик и секции штакетника.
+ * Забор перед солдатом не считается.
  */
 export function breakableCount(
   picture: Pick<
@@ -156,6 +163,7 @@ export function breakableCount(
     | 'trees'
     | 'jets'
     | 'generators'
+    | 'forklifts'
     | 'pickets'
   >,
   field: Rect,
@@ -175,6 +183,7 @@ export function breakableCount(
     picture.trees.length +
     picture.jets.length +
     picture.generators.length +
+    picture.forklifts.length +
     picketTotal(picture.pickets, field)
   );
 }

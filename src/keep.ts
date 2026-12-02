@@ -63,6 +63,7 @@ export type Keep = {
   townSigns: ObjectRow[];
   jets: JetRow[];
   generators: ObjectRow[];
+  forklifts: ObjectRow[];
   ruins: RuinBlock[][];
   trees: TreeRow[];
   barrels: BarrelRow[];
@@ -162,6 +163,9 @@ export function readKeep(): Keep | null {
       generators: Array.isArray(data.generators)
         ? (data.generators as ObjectRow[])
         : [],
+      forklifts: Array.isArray(data.forklifts)
+        ? (data.forklifts as ObjectRow[])
+        : [],
       ruins: Array.isArray(data.ruins) ? (data.ruins as RuinBlock[][]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
@@ -216,6 +220,7 @@ function blank(march: March, fresh: boolean): Keep {
     townSigns: [],
     jets: [],
     generators: [],
+    forklifts: [],
     ruins: [],
     trees: [],
     barrels: [],

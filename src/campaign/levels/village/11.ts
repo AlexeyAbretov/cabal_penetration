@@ -312,6 +312,7 @@ export const picture: Picture = {
   trees,
   jets: [],
   generators: [],
+  forklifts: [],
   pickets,
   drops,
   enemyDrops,

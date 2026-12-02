@@ -4,6 +4,7 @@ import type { FenceMark } from '../../../types/fence';
 import type { JetMark } from '../../../types/jet';
 import type { PropMark } from '../../../types/prop';
 import { apronGround } from './apron';
+import { ForkliftMark } from '../../../gfx/forklifts';
 import { GeneratorMark } from '../../../gfx/generators';
 
 /**
@@ -17,6 +18,7 @@ import { GeneratorMark } from '../../../gfx/generators';
  * Пара еврокубов своим листом стоит в середине бетона.
  * На бетоне лёгкие самолёты по краям и один транспортный.
  * Слева на бетоне передвижной генератор своим листом.
+ * Погрузчик на бетоне левее генератора. Глубина его не уменьшает.
  * Транспорт — верхний центр бетона, нос влево, лист своими пикселями.
  * Волна пустая: бомбардировщик ещё не заведён.
  */
@@ -30,6 +32,13 @@ import { GeneratorMark } from '../../../gfx/generators';
  * Подошва — доля опорного поля вниз от горизонта.
  */
 const generators: readonly GeneratorMark[] = [{ x: 0.92, y: 0.42 }];
+
+/**
+ * Погрузчик на бетоне, левее генератора.
+ * Подошва — доля опорного поля вниз от горизонта.
+ * Вилы на листе смотрят вправо.
+ */
+const forklifts: readonly ForkliftMark[] = [{ x: 0.3, y: 0.46 }];
 
 const jets: readonly JetMark[] = [
   { face: 'left', x: 0.1, y: 0.7 },
@@ -108,11 +117,12 @@ export const picture: Picture = {
   trees: [],
   jets,
   generators,
+  forklifts,
   pickets: [],
   /**
-   * Одиннадцать записей на пятнадцать объектов: две стопки, пять бочек,
-   * пара еврокубов, пять самолётов и генератор. Четыре слома ничего
-   * не роняют.
+   * Двенадцать записей на шестнадцать объектов: две стопки, пять бочек,
+   * пара еврокубов, пять самолётов, генератор и погрузчик. Четыре слома
+   * ничего не роняют.
    */
   drops: [
     'grenades',
@@ -126,6 +136,7 @@ export const picture: Picture = {
     'grenades',
     'grenades',
     'medal',
+    'grenades',
   ],
   enemyDrops: [],
   wave: [],

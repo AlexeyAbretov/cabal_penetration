@@ -66,6 +66,20 @@ const door = { x: 23, y: 29, w: 12, h: 4 };
  */
 const word = ['###.###.#.#', '#...#...###', '#.#.##..#.#', '###.###.#.#'];
 
+/** Лист и то, что код дописывает поверх. Погрузчик берёт тот же слом. */
+export type SheetRig = {
+  key: string;
+  prefix: string;
+  /** Буквы двери и горка у колеса. У погрузчика этого нет. */
+  paint: boolean;
+};
+
+const generatorSheet: SheetRig = {
+  key: 'generator',
+  prefix: 'generator',
+  paint: true,
+};
+
 /**
  * Генератор площадки. Лист своими пикселями, глубина его не уменьшает.
  * Очередь сыплет искры. Разрыв снимает сразу.
@@ -77,7 +91,6 @@ const word = ['###.###.#.#', '#...#...###', '#.#.##..#.#', '###.###.#.#'];
  */
 export class Generators {
   /** Кадр 56×64. */
-  private static readonly sheetKey = 'generator';
   private static readonly sheetUrl = 'assets/generator.png';
   private static readonly hp = 12;
   private static readonly score = 1000;
@@ -92,9 +105,12 @@ export class Generators {
   private readonly debris: Debris;
   private readonly fire: SheetBurn;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
+  private readonly sheetKey: string;
+  private readonly prefix: string;
+  private readonly paint: boolean;
 
   static load(scene: Phaser.Scene): void {
-    scene.load.image(Generators.sheetKey, Generators.sheetUrl);
+    scene.load.image(generatorSheet.key, Generators.sheetUrl);
   }
 
   constructor(
@@ -103,13 +119,17 @@ export class Generators {
     field: Phaser.GameObjects.Container,
     debris: Debris,
     onBreak: (score: number, rx: number, ry: number) => void,
+    sheet: SheetRig = generatorSheet,
   ) {
     this.scene = scene;
     this.debris = debris;
     this.onBreak = onBreak;
+    this.sheetKey = sheet.key;
+    this.prefix = sheet.prefix;
+    this.paint = sheet.paint;
     this.fire = new SheetBurn(scene, 1.18);
     this.units = marks.map((mark, index) => {
-      const skinKey = `generator-skin-${index}`;
+      const skinKey = `${this.prefix}-skin-${index}`;
       const skin = this.dress(skinKey);
       const image = scene.add
         .image(0, 0, skinKey)
@@ -228,7 +248,7 @@ export class Generators {
     return out;
   }
 
-  /** Целый шкаф закрывает пехоту за собой. Нижние 30% — нет. */
+  /** Целый лист закрывает пехоту за собой. Нижние 30% — нет. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const unit of this.units) {
@@ -245,7 +265,7 @@ export class Generators {
     return out;
   }
 
-  /** Разрыв снимает генератор, чей металл входит в круг. */
+  /** Разрыв снимает машину, чей металл входит в круг. */
   blast(x: number, y: number): void {
     for (const unit of this.units) {
       if (!unit.up || unit.w < 1) {
@@ -263,10 +283,12 @@ export class Generators {
    * Буквы на двери, если они рассыпались, заменяются короткой надписью.
    */
   private dress(destKey: string): Skin {
-    copySkin(this.scene, Generators.sheetKey, destKey);
+    copySkin(this.scene, this.sheetKey, destKey);
     const pix = this.readCanvas(destKey);
-    this.fixLetters(pix);
-    this.paintMound(pix);
+    if (this.paint) {
+      this.fixLetters(pix);
+      this.paintMound(pix);
+    }
     const cropped = cropOpaque(pix)?.pix ?? pix;
     blit(this.scene, destKey, cropped);
     return this.skinOf(destKey, cropped);
@@ -360,7 +382,7 @@ export class Generators {
         if (!pix) {
           continue;
         }
-        const piece = `generator-shard-${this.shardSeq}`;
+        const piece = `${this.prefix}-shard-${this.shardSeq}`;
         this.shardSeq += 1;
         blit(this.scene, piece, pix);
         const px = left + x + cw / 2;

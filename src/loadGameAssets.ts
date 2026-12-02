@@ -25,6 +25,7 @@ import { loadCrateLook } from './gfx/crateSheet';
 import { FuelBarrel, IbcBarrel } from './barrels';
 import { loadJets } from './gfx/jetSheet';
 import { Generators } from './gfx/generators';
+import { Forklifts } from './gfx/forklifts';
 import { menuSplash } from './menuSplash';
 import { Aim } from './gfx/aim';
 import type { FenceKind } from './types/fence';
@@ -92,6 +93,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   }
   if (routePictures((pic) => pic.generators.length > 0)) {
     Generators.load(scene);
+  }
+  if (routePictures((pic) => pic.forklifts.length > 0)) {
+    Forklifts.load(scene);
   }
   if (
     routePictures((pic) => pic.barrels.some((mark) => mark.kind === 'fuel'))
