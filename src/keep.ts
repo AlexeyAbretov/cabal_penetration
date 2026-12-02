@@ -5,6 +5,7 @@ import { marchFrom, type March } from './campaign/march';
 import { route } from './campaign/route';
 import { gameRuntime } from './runtime';
 import type { BarrelRow } from './barrels';
+import { ObjectRow } from './types';
 
 /**
  * Бой этой вкладки. Обновление страницы читает запись обратно.
@@ -22,7 +23,6 @@ export type PropRow = { hp: number; alive: boolean };
 export type GoneRow = { hp: number; gone: boolean };
 export type RuinBlock = { hp: number; row: number };
 export type RailRow = { hp: number; alive: boolean };
-export type TownSignRow = { hp: number; up: boolean };
 export type JetHit = { u: number; v: number; hole: boolean };
 export type JetRow = {
   hp: number;
@@ -60,8 +60,9 @@ export type Keep = {
   stairs: HpPhase[];
   arches: HpPhase[];
   statues: HpPhase[];
-  townSigns: TownSignRow[];
+  townSigns: ObjectRow[];
   jets: JetRow[];
+  generators: ObjectRow[];
   ruins: RuinBlock[][];
   trees: TreeRow[];
   barrels: BarrelRow[];
@@ -155,9 +156,12 @@ export function readKeep(): Keep | null {
       arches: Array.isArray(data.arches) ? (data.arches as HpPhase[]) : [],
       statues: Array.isArray(data.statues) ? (data.statues as HpPhase[]) : [],
       townSigns: Array.isArray(data.townSigns)
-        ? (data.townSigns as TownSignRow[])
+        ? (data.townSigns as ObjectRow[])
         : [],
       jets: Array.isArray(data.jets) ? (data.jets as JetRow[]) : [],
+      generators: Array.isArray(data.generators)
+        ? (data.generators as ObjectRow[])
+        : [],
       ruins: Array.isArray(data.ruins) ? (data.ruins as RuinBlock[][]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
@@ -211,6 +215,7 @@ function blank(march: March, fresh: boolean): Keep {
     statues: [],
     townSigns: [],
     jets: [],
+    generators: [],
     ruins: [],
     trees: [],
     barrels: [],

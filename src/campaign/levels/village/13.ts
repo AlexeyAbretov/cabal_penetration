@@ -155,6 +155,7 @@ export const picture: Picture = {
   ruins: [],
   trees: [],
   jets: [],
+  generators: [],
   pickets: [],
   drops,
   enemyDrops,

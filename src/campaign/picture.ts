@@ -19,6 +19,7 @@ import type { StairMark } from '../types/stair';
 import type { JetMark } from '../types/jet';
 import type { TreeMark } from '../types/tree';
 import type { WaveOrder } from '../wave';
+import { GeneratorMark } from '../gfx/generators';
 
 /**
  * Одна картинка маршрута. Фон рисует сцена из земли картинки.
@@ -99,11 +100,19 @@ export type Picture = {
    * Бонус берётся из списка картинки. Лист своими пикселями.
    */
   jets: readonly JetMark[];
+  /**
+   * Передвижной генератор. Пустой список — его нет.
+   * Очередь сыплет искры. Разрыв снимает сразу.
+   * Слом рвёт верх на куски, остаются нижние 30%, с обреза идут пламя и дым.
+   * Бонус берётся из списка картинки. Лист своими пикселями.
+   */
+  generators: readonly GeneratorMark[];
   /** Штакетник. Пустой список — его на картинке нет. Секции считает кадр. */
   pickets: readonly PicketMark[];
   /**
    * Бонусы из домов, кустов, ящиков, короткого кирпича, мешков, заборов у
-   * дороги, бочек, печей, камней, деревьев, самолётов и секций штакетника.
+   * дороги, бочек, печей, камней, деревьев, самолётов, генератора и секций
+   * штакетника.
    * Забор перед солдатом не роняет. Уцелевший дом, печь и прочее по пустой
    * полоске не роняют и не падают: кадр замирает как есть.
    * Длина любая: ноль, меньше объектов или больше них.
@@ -127,8 +136,8 @@ export type Picture = {
 
 /**
  * Дома, кусты, ящики, короткий кирпич, мешки, заборы у дороги, бочки, печи,
- * камни, деревья, самолёты и секции штакетника. Забор перед солдатом не
- * считается.
+ * камни, деревья, самолёты, генератор и секции штакетника. Забор перед
+ * солдатом не считается.
  */
 export function breakableCount(
   picture: Pick<
@@ -146,6 +155,7 @@ export function breakableCount(
     | 'statues'
     | 'trees'
     | 'jets'
+    | 'generators'
     | 'pickets'
   >,
   field: Rect,
@@ -164,6 +174,7 @@ export function breakableCount(
     picture.statues.length +
     picture.trees.length +
     picture.jets.length +
+    picture.generators.length +
     picketTotal(picture.pickets, field)
   );
 }

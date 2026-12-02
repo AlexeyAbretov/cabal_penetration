@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { circleHitsRect, type HitBox } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, palette, townSign } from '../constants';
-import { readNum, readRecord, type TownSignRow } from '../keep';
+import { readNum, readRecord } from '../keep';
 import type { TownSignMark } from '../types/townSign';
 import {
   belowHorizon,
@@ -19,6 +19,7 @@ import {
   type SignHalf,
   type SignHit,
 } from './townSignDraw';
+import { ObjectRow } from '../types';
 
 type Shard = {
   image: Phaser.GameObjects.Image;
@@ -105,7 +106,7 @@ export class TownSigns {
     });
   }
 
-  note(): TownSignRow[] {
+  note(): ObjectRow[] {
     return this.boards.map((board) => ({ hp: board.hp, up: board.up }));
   }
 

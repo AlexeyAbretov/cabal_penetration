@@ -43,6 +43,7 @@ import { Aim } from '../gfx/aim';
 import { resolveAimStyle } from '../gfx/aim-style';
 import { BarrelFactory } from '../barrels';
 import { Jets } from '../gfx/jets';
+import { Generators } from '../gfx/generators';
 import { Controls } from '../gfx/input';
 import { type TouchChrome } from '../gfx/touch';
 import { Debris } from '../gfx/debris';
@@ -80,7 +81,7 @@ import { Stage } from '../gfx/stage';
 /**
  * Картинка из маршрута. Гранаты, счёт и жизни приходят с захода, ствол — нет.
  * Куст, ящик, короткий кирпич, мешки, заборы у дороги, бочки, печь, камень,
- * деревья и секции штакетника роняют на дорожку пачку, ствол или звезду.
+ * деревья, генератор и секции штакетника роняют пачку, ствол или звезду.
  * Подбор телом.
  * Дерево колет очередь, граната валит сразу. Щепки с места удара, у живого ещё
  * листья и куча по ширине кроны. Ствол не пропадает: пень на месте ствола,
@@ -133,6 +134,7 @@ export class Play extends Phaser.Scene {
   private barrels!: BarrelFactory;
   private trees!: Trees;
   private jets!: Jets;
+  private generators!: Generators;
   private sparks!: Sparks;
   private debris!: Debris;
   private battleGfx!: Phaser.GameObjects.Graphics;
@@ -357,6 +359,13 @@ export class Play extends Phaser.Scene {
       scatter,
       (width, height) => this.stage.railLayout(width, height),
     );
+    this.generators = new Generators(
+      this,
+      this.picture.generators,
+      this.stage.field,
+      this.debris,
+      scatter,
+    );
     this.barrels = new BarrelFactory(
       this,
       this.picture.barrels,
@@ -473,6 +482,7 @@ export class Play extends Phaser.Scene {
       this.statues.blast(x, y);
       this.townSigns.blast(x, y);
       this.jets.blast(x, y);
+      this.generators.blast(x, y);
       this.blastFrontWall(x, y);
     });
     this.controls = new Controls(this, () => this.onRightClick());
@@ -718,6 +728,7 @@ export class Play extends Phaser.Scene {
     this.statues.step(step);
     this.townSigns.step(step);
     this.jets.step(step);
+    this.generators.step(step);
     this.drops.step(this.view, this.soldier.body());
     this.stepVictoryWait(step);
     this.drawBattle();
@@ -802,6 +813,7 @@ export class Play extends Phaser.Scene {
     this.statues.place(this.view);
     this.townSigns.place(this.view);
     this.jets.place(this.view);
+    this.generators.place(this.view);
     this.hostiles.bind(this.view);
     this.props.bind(this.view);
     this.shorts.bind(this.view);
@@ -915,6 +927,7 @@ export class Play extends Phaser.Scene {
       ...this.statues.faces(shot.damage),
       ...this.townSigns.faces(shot.damage),
       ...this.jets.faces(shot.damage),
+      ...this.generators.faces(shot.damage),
       ...this.wallFaces(shot.damage),
     ]);
   }
@@ -1290,6 +1303,7 @@ export class Play extends Phaser.Scene {
       ...this.statues.shields(),
       ...this.townSigns.shields(),
       ...this.jets.shields(),
+      ...this.generators.shields(),
       ...this.kilns.shields(),
       ...this.props.shields(),
       ...this.shorts.shields(),
@@ -1338,6 +1352,7 @@ export class Play extends Phaser.Scene {
     this.statues.draw();
     this.ruins.draw();
     this.jets.draw();
+    this.generators.draw();
   }
 
   /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
@@ -1460,6 +1475,7 @@ export class Play extends Phaser.Scene {
     this.statues.recall(kept.statues ?? []);
     this.townSigns.recall(kept.townSigns ?? []);
     this.jets.recall(kept.jets ?? []);
+    this.generators.recall(kept.generators ?? []);
     this.trees.recall(kept.trees);
     this.barrels.recall(kept.barrels);
     this.props.recall(kept.props);
@@ -1556,6 +1572,7 @@ export class Play extends Phaser.Scene {
       statues: this.statues.note(),
       townSigns: this.townSigns.note(),
       jets: this.jets.note(),
+      generators: this.generators.note(),
       trees: this.trees.note(),
       barrels: this.barrels.note(),
       props: this.props.note(),
