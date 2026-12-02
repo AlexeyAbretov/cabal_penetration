@@ -5,7 +5,7 @@ import {
   hud,
   machinegunDrop,
   palette,
-  spreadDrop,
+  shotgunDrop,
 } from '../../constants';
 import { type WeaponId } from '../../guns';
 import { gameVersion } from '../../version';
@@ -599,7 +599,7 @@ export class Hud {
     this.weaponIcon.setVisible(show);
     if (!band || !show) return;
     const key =
-      this.weapon === 'machinegun' ? machinegunDrop.key : spreadDrop.key;
+      this.weapon === 'machinegun' ? machinegunDrop.key : shotgunDrop.key;
     if (this.weaponIcon.texture.key !== key) this.weaponIcon.setTexture(key);
     const mid = band.y + Math.round(band.height / 2);
     this.weaponIcon.setPosition(this.frameWidth - 16, mid);

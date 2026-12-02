@@ -6,7 +6,7 @@ import {
   pickup,
   plaqueDrop,
   soldierBox,
-  spreadDrop,
+  shotgunDrop,
   starDrop,
   type DropKind,
 } from '../../constants';
@@ -44,7 +44,7 @@ export class DropBag {
   private next = 0;
 
   constructor(kinds: readonly DropKind[], objects: number) {
-    this.slots = spreadShares(kinds, objects);
+    this.slots = dealShares(kinds, objects);
   }
 
   take(): readonly DropKind[] {
@@ -76,7 +76,7 @@ export class DropBag {
 const dropKinds: readonly DropKind[] = [
   'grenades',
   'machinegun',
-  'spread',
+  'shotgun',
   'star',
   'bonus',
   'medal',
@@ -133,7 +133,7 @@ export class EnemyBag {
   private next = 0;
 
   constructor(kinds: readonly DropKind[], enemies: number) {
-    this.slots = spreadShares(kinds, enemies);
+    this.slots = dealShares(kinds, enemies);
   }
 
   take(): readonly DropKind[] {
@@ -180,10 +180,7 @@ export class EnemyBag {
  * Записей меньше, чем долей — часть долей пустая.
  * Записей больше — в части долей несколько, и все записи выходят.
  */
-function spreadShares(
-  kinds: readonly DropKind[],
-  shares: number,
-): DropKind[][] {
+function dealShares(kinds: readonly DropKind[], shares: number): DropKind[][] {
   const count = Math.max(0, Math.floor(shares));
   const slots: DropKind[][] = Array.from({ length: count }, () => []);
   if (count === 0 || kinds.length === 0) return slots;
@@ -369,7 +366,7 @@ function iconBox(kind: DropKind): {
 } {
   if (kind === 'grenades') return grenadeDrop;
   if (kind === 'machinegun') return machinegunDrop;
-  if (kind === 'spread') return spreadDrop;
+  if (kind === 'shotgun') return shotgunDrop;
   if (kind === 'star') return starDrop;
   return plaqueDrop;
 }

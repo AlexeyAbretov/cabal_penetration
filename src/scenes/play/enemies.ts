@@ -428,7 +428,7 @@ export class Enemies {
       return;
     }
     const span = (count - 1) / 2;
-    const shift = (index - span) * green.spread;
+    const shift = (index - span) * green.fan;
     const tx = Math.min(0.92, Math.max(0.08, spec.point.x + shift));
     const ty = Math.min(0.84, spec.point.y + green.run);
     this.units.push(this.unit(kind, spec.point.x, spec.point.y, tx, ty));
@@ -483,7 +483,7 @@ export class Enemies {
     const pos = this.fieldPos(enemy);
     const index = this.riders - enemy.ridersLeft;
     const span = (this.riders - 1) / 2;
-    const shift = (index - span) * green.spread * 0.65;
+    const shift = (index - span) * green.fan * 0.65;
     const tx = Math.min(0.92, Math.max(0.08, pos.x + shift));
     const ty = Math.min(0.84, pos.y + green.run);
     this.dropped.push(this.unit('green', pos.x, pos.y, tx, ty));

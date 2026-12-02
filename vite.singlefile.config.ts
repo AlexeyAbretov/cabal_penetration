@@ -47,7 +47,7 @@ const packedFiles: Packed[] = [
   png('assets/hit-flash.png'),
   png('assets/grenade.png'),
   png('assets/pickup-grenade.png'),
-  png('assets/pickup-spread.png'),
+  png('assets/pickup-shotgun.png'),
   png('assets/pickup-machinegun.png'),
   png('assets/pickup-star.png'),
   png('assets/pickup-plaque.png'),

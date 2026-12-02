@@ -2,11 +2,11 @@ import { autoBaseline } from '../baseline';
 import { Weapon } from '../weapon';
 
 /**
- * Широкий ствол. Крест 56 на 28, реже, удар 3: зелёный снимается залпом.
+ * Дробовик. Крест 56 на 28, реже, удар 3: зелёный снимается залпом.
  * Десять секунд, на границе картинки сгорает раньше срока.
  */
-export class Spread extends Weapon {
-  readonly id = 'spread' as const;
+export class Shotgun extends Weapon {
+  readonly id = 'shotgun' as const;
   /** Три паузы автомата. */
   static readonly intervalMs = autoBaseline.intervalMs * 3;
   /** Вспышка на залп; четверть паузы между выстрелами. */
@@ -25,7 +25,7 @@ export class Spread extends Weapon {
   static readonly casingHeft = 2;
   static readonly casingKind = 'shell' as const;
 
-  protected readonly numbers = Spread;
+  protected readonly numbers = Shotgun;
   /**
    * Тот же язык, утолщён цельным блоком, без разъезжающихся рядов.
    * Между залпами его нет.
@@ -34,7 +34,7 @@ export class Spread extends Weapon {
   protected tongueOnShot = true;
 
   protected shotSound(): void {
-    if (!this.scene.cache.audio.exists(Spread.clipKey)) return;
-    this.scene.sound.play(Spread.clipKey);
+    if (!this.scene.cache.audio.exists(Shotgun.clipKey)) return;
+    this.scene.sound.play(Shotgun.clipKey);
   }
 }

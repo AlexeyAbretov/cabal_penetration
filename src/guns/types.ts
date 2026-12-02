@@ -1,4 +1,4 @@
-export type WeaponId = 'rifle' | 'machinegun' | 'spread';
+export type WeaponId = 'rifle' | 'machinegun' | 'shotgun';
 
 /** Картинка гильзы: латунь автомата или красный дробовой корпус. */
 export type CasingKind = 'rifle' | 'shell';

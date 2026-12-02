@@ -1122,13 +1122,13 @@ export class Infantry {
     const foot = this.sole(corpse);
     const cx = Math.round(corpse.x);
     const cy = foot - Math.max(1, Math.round(dh * 0.12));
-    const spread = corpse.torn ? 1.45 : 1;
+    const scale = corpse.torn ? 1.45 : 1;
     this.ellipse(
       gfx,
       cx,
       cy,
-      Math.max(3, Math.round(dw * 0.48 * spread)),
-      Math.max(2, Math.round(dh * 0.16 * spread)),
+      Math.max(3, Math.round(dw * 0.48 * scale)),
+      Math.max(2, Math.round(dh * 0.16 * scale)),
       palette.bloodDeep,
       foot,
       covers,
@@ -1137,8 +1137,8 @@ export class Infantry {
       gfx,
       cx,
       cy,
-      Math.max(2, Math.round(dw * 0.3 * spread)),
-      Math.max(1, Math.round(dh * 0.09 * spread)),
+      Math.max(2, Math.round(dw * 0.3 * scale)),
+      Math.max(1, Math.round(dh * 0.09 * scale)),
       palette.blood,
       foot,
       covers,

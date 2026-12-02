@@ -274,12 +274,12 @@ export const grenadeDrop = {
 } as const;
 
 /**
- * Широкий ствол на дорожке. Кадр 40×24, третий в первом ряду листа.
+ * Дробовик на дорожке. Кадр 40×24, третий в первом ряду листа.
  * Своими пикселями.
  */
-export const spreadDrop = {
-  key: 'spread-drop',
-  url: 'assets/pickup-spread.png',
+export const shotgunDrop = {
+  key: 'shotgun-drop',
+  url: 'assets/pickup-shotgun.png',
   width: 40,
   height: 24,
 } as const;
@@ -337,7 +337,7 @@ export const pickup = {
 export type DropKind =
   | 'grenades'
   | 'machinegun'
-  | 'spread'
+  | 'shotgun'
   | 'star'
   | 'bonus'
   | 'medal'
@@ -682,7 +682,7 @@ export const green = {
   /** Выбег к игроку, доля высоты поля. */
   run: 0.12,
   /** Веер пачки, доля ширины поля на шаг от середины. */
-  spread: 0.07,
+  fan: 0.07,
   runMs: 560,
   /**
    * Стоит и ещё не целится. Вся пачка успевает выйти, пока первый не открыл

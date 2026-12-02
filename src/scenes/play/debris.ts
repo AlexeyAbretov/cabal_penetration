@@ -163,13 +163,13 @@ export class Debris {
     layer: DebrisLayer,
   ): void {
     const count = heavy ? 14 : 7;
-    const spread = heavy ? 16 : 4;
+    const scatter = heavy ? 16 : 4;
     for (let i = 0; i < count; i += 1) {
       const dir = Math.random() < 0.5 ? -1 : 1;
       const wide = Math.random() > 0.55;
       this.chips.push(
         chip(
-          x + (Math.random() - 0.5) * spread,
+          x + (Math.random() - 0.5) * scatter,
           y + (Math.random() - 0.5) * 4,
           dir * (30 + Math.random() * 70) * power,
           -(40 + Math.random() * 100) * power,

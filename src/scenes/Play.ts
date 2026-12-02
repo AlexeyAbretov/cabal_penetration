@@ -95,7 +95,7 @@ import { Stage } from './play/stage';
  * уход в землю, пыль у подошвы, лом остаётся. Прямой низ закрывает газон.
  * Камень колет очередь, граната разбивает сразу. Крошка с места удара. Куча
  * руин остаётся. Прямой низ закрывает газон.
- * Удар — прямоугольник креста: пулемёт уже, широкий шире и ниже, и больнее.
+ * Удар — прямоугольник креста: пулемёт уже, дробовик шире и ниже, и больнее.
  * Оба держат десять секунд и сгорают на конце сцены.
  * Танк-прямоугольник ест полоску. Очки за него и за крупные объекты выше, чем
  * за зелёного.
@@ -158,8 +158,8 @@ export class Play extends Phaser.Scene {
   private handoff: March | null = null;
   private settled = false;
   private march: March = marchFrom(undefined);
-  /** Полигон: «1» — spread, «2» — machinegun у креста. */
-  private rangeSpreadKey?: Phaser.Input.Keyboard.Key;
+  /** Полигон: «1» — shotgun, «2» — machinegun у креста. */
+  private rangeShotgunKey?: Phaser.Input.Keyboard.Key;
   private rangeMachinegunKey?: Phaser.Input.Keyboard.Key;
   private picture!: Picture;
   private bag!: DropBag;
@@ -455,7 +455,7 @@ export class Play extends Phaser.Scene {
     if (gameRuntime().withoutEnemies) {
       const keyboard = this.input.keyboard;
       if (keyboard) {
-        this.rangeSpreadKey = keyboard.addKey(
+        this.rangeShotgunKey = keyboard.addKey(
           Phaser.Input.Keyboard.KeyCodes.ONE,
         );
         this.rangeMachinegunKey = keyboard.addKey(
@@ -581,7 +581,7 @@ export class Play extends Phaser.Scene {
       this.controls.sample();
       return;
     }
-    this.spawnRangeWeaponDrop(this.rangeSpreadKey, 'spread');
+    this.spawnRangeWeaponDrop(this.rangeShotgunKey, 'shotgun');
     this.spawnRangeWeaponDrop(this.rangeMachinegunKey, 'machinegun');
     this.grenades.step(Math.min(delta, 50));
 
@@ -1087,7 +1087,7 @@ export class Play extends Phaser.Scene {
   /** Полигон: временный ствол падает у прицела. */
   private spawnRangeWeaponDrop(
     key: Phaser.Input.Keyboard.Key | undefined,
-    kind: 'machinegun' | 'spread',
+    kind: 'machinegun' | 'shotgun',
   ): void {
     if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
     const field = this.view.field;
