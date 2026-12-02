@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type FlightBlock } from '../../combat';
 import { shotFace, type ShotFace } from '../../cover';
-import { wall } from '../../constants';
+import { frame, wall } from '../../constants';
 import type { GroundAt } from '../../campaign/ground';
 import type { FenceMark } from '../../types/fence';
 import {
@@ -26,9 +26,8 @@ type InkRect = {
 
 type Piece = {
   id: number;
-  run: number;
-  edge: FenceMark['edge'];
-  share?: number;
+  /** Доля ширины дорожки, середина секции. */
+  x: number;
   kind: FenceMark['kind'];
   hp: number;
   sprite: Phaser.GameObjects.Sprite;
@@ -43,7 +42,7 @@ type Piece = {
  * Наклонный полёт останавливает первая кладка на отрезке.
  * Когда жизни кончаются, секция играет ролик и оставляет кучу на
  * ширине кладки.
- * Куча пулю не держит. У картинки свой список кусков.
+ * Куча пулю не держит. У картинки свой список секций.
  * Удар по камню сыплет осколки, по ржавому железу — искры,
  * по деревянному ящику — щепки.
  */
@@ -63,28 +62,22 @@ export class Fences {
     this.scene = scene;
     this.at = at;
     this.seatGfx = scene.add.graphics().setDepth(3.52);
-    this.pieces = [];
-    marks.forEach((mark, run) => {
-      const count = Math.max(0, Math.floor(mark.count));
-      for (let n = 0; n < count; n += 1) {
-        const sprite = scene.add
-          .sprite(0, 0, fenceIdleKey(mark.kind))
-          .setOrigin(0.5, 1)
-          .setDepth(3.5)
-          .setVisible(false);
-        this.pieces.push({
-          id: this.pieces.length,
-          run,
-          edge: mark.edge,
-          share: mark.share,
-          kind: mark.kind,
-          hp: wall.hits,
-          sprite,
-          breaking: false,
-          gone: false,
-          hit: null,
-        });
-      }
+    this.pieces = marks.map((mark, id) => {
+      const sprite = scene.add
+        .sprite(0, 0, fenceIdleKey(mark.kind))
+        .setOrigin(0.5, 1)
+        .setDepth(3.5)
+        .setVisible(false);
+      return {
+        id,
+        x: mark.x,
+        kind: mark.kind,
+        hp: wall.hits,
+        sprite,
+        breaking: false,
+        gone: false,
+        hit: null,
+      };
     });
   }
 
@@ -234,20 +227,20 @@ export class Fences {
   }
 
   /**
-   * Где встать в начале картинки: центр первой секции правого куска.
-   * Один кусок — его средняя секция. Нет стены — null.
+   * Где встать в начале картинки: середина первой секции правого ряда.
+   * Один ряд — его средняя секция. Нет стены — null.
    */
   opening(): number | null {
-    const grouped = this.grouped();
-    if (grouped.length === 0) {
+    const rows = this.rows();
+    if (rows.length === 0) {
       return null;
     }
-    const run = grouped.length > 1 ? grouped[grouped.length - 1] : grouped[0];
-    if (!run || run.length === 0) {
+    const row = rows.length > 1 ? rows[rows.length - 1] : rows[0];
+    if (!row || row.length === 0) {
       return null;
     }
     const piece =
-      grouped.length > 1 ? run[0] : run[Math.floor((run.length - 1) / 2)];
+      rows.length > 1 ? row[0] : row[Math.floor((row.length - 1) / 2)];
     return piece?.sprite.x ?? null;
   }
 
@@ -255,16 +248,10 @@ export class Fences {
     const track = view.track;
     const bottom = wallBottomY(track);
     const height = Math.max(1, bottom - wallTopY(track));
-    const centers = placeCenters(
-      this.grouped(),
-      track.x,
-      track.x + track.width,
-      track.width,
-      height,
-    );
+    const centers = placeCenters(this.pieces, track.x, track.width, height);
     for (const piece of this.pieces) {
       const sprite = piece.sprite;
-      const sized = pieceSize(piece, track.width, height);
+      const sized = pieceSize(piece, height);
       const x = centers.get(piece.id) ?? sprite.x;
       if (piece.gone) {
         piece.hit = null;
@@ -326,7 +313,7 @@ export class Fences {
     }
     this.seatGfx.clear();
     let ready = true;
-    for (const run of this.grouped()) {
+    for (const run of this.rows()) {
       const live = run.filter((piece) => piece.gone || !piece.breaking);
       live.forEach((piece, index) => {
         ready =
@@ -351,78 +338,146 @@ export class Fences {
     }
   }
 
-  /** Куски в порядке картинки. Дыра между кусками в стык не входит. */
-  private grouped(): Piece[][] {
+  /**
+   * Секции слева направо. Соседние, чья кладка сходится, — один ряд:
+   * трава садится только по внешним краям. Дыра ряд не склеивает.
+   */
+  private rows(): Piece[][] {
+    const sorted = [...this.pieces].sort((a, b) => a.sprite.x - b.sprite.x);
     const runs: Piece[][] = [];
-    for (const piece of this.pieces) {
-      const run = runs[piece.run];
-      if (run) {
-        run.push(piece);
-      } else {
-        runs[piece.run] = [piece];
+    for (const piece of sorted) {
+      const span = inkSpan(piece);
+      const prev = runs[runs.length - 1];
+      const tail = prev?.[prev.length - 1];
+      const tailSpan = tail ? inkSpan(tail) : null;
+      if (prev && tailSpan && span.left <= tailSpan.right + 2) {
+        prev.push(piece);
+        continue;
       }
+      runs.push([piece]);
     }
-    return runs.filter((run) => run.length > 0);
+    return runs;
   }
 }
 
 /**
- * Ящик 1-4 рисуется шириной своего листа, 64.
- * Высота — как у стены, чтобы подошва села на ту же линию.
- * Остальные секции берут долю дорожки. Пустые поля сдвигает стык.
+ * Ширина — кадр листа. Высота — как у стены, чтобы подошва села
+ * на ту же линию.
  */
 function pieceSize(
   piece: Piece,
-  trackWidth: number,
   height: number,
 ): { width: number; height: number } {
-  const share = piece.share;
-  if (share === undefined) {
-    return { width: fenceFrame(piece.kind).width, height };
-  }
-  return {
-    width: Math.max(1, trackWidth * share - wall.seam),
-    height,
-  };
+  return { width: fenceFrame(piece.kind).width, height };
 }
 
 /**
- * Кладка соседних секций сходится встык. Ширина кадра та же:
- * сдвигается только середина, прозрачные поля наезжают друг на друга.
- * Кусок у края сцены начинается от этого края.
+ * Середины секций. Соседние с шагом около ширины кладки сходятся встык.
+ * Секция держит ширину листа, поэтому ряд собирается по пикселям кладки.
+ * Ряд у левого края держится за этот край, ряд у правого — за правый.
+ * Одинокая секция и ряд в середине стоят на своём x.
  */
 function placeCenters(
-  runs: readonly Piece[][],
+  pieces: readonly Piece[],
   trackX: number,
-  trackRight: number,
   trackWidth: number,
   height: number,
 ): Map<number, number> {
   const centers = new Map<number, number>();
-  for (const run of runs) {
-    if (run.length === 0) {
+  for (const group of rowsByMark(pieces)) {
+    const widthOf = (piece: Piece): number => pieceSize(piece, height).width;
+    const rel = [0];
+    for (let i = 0; i < group.length - 1; i += 1) {
+      const right = inkRight(group[i].kind, widthOf(group[i]));
+      const left = inkLeft(group[i + 1].kind, widthOf(group[i + 1]));
+      rel.push((rel[i] ?? 0) + right - left - 1);
+    }
+    const first = group[0];
+    const last = group[group.length - 1];
+    if (!first || !last) {
       continue;
     }
-    const widthOf = (piece: Piece): number =>
-      pieceSize(piece, trackWidth, height).width;
-    const rel = [0];
-    for (let i = 0; i < run.length - 1; i += 1) {
-      const right = inkRight(run[i].kind, widthOf(run[i]));
-      const left = inkLeft(run[i + 1].kind, widthOf(run[i + 1]));
-      rel.push(rel[i] + right - left - 1);
-    }
-    const first = run[0];
-    const last = run[run.length - 1];
     const lastRel = rel[rel.length - 1] ?? 0;
-    const origin =
-      first.edge === 'start'
-        ? trackX - inkLeft(first.kind, widthOf(first))
-        : trackRight - inkRight(last.kind, widthOf(last)) - lastRel;
-    for (let i = 0; i < run.length; i += 1) {
-      centers.set(run[i].id, Math.round(origin + (rel[i] ?? 0)));
+    const origin = rowOrigin(first, last, lastRel, trackX, trackWidth, widthOf);
+    for (let i = 0; i < group.length; i += 1) {
+      const piece = group[i];
+      if (!piece) {
+        continue;
+      }
+      centers.set(piece.id, Math.round(origin + (rel[i] ?? 0)));
     }
   }
   return centers;
+}
+
+/** Секции слева направо. Шаг шире кладки начинает новый ряд. */
+function rowsByMark(pieces: readonly Piece[]): Piece[][] {
+  const sorted = [...pieces].sort((a, b) => a.x - b.x);
+  const groups: Piece[][] = [];
+  for (const piece of sorted) {
+    const prev = groups[groups.length - 1];
+    const tail = prev?.[prev.length - 1];
+    if (prev && tail && sameRow(tail, piece)) {
+      prev.push(piece);
+      continue;
+    }
+    groups.push([piece]);
+  }
+  return groups;
+}
+
+/** Насколько середины могут разойтись и всё ещё считаться одним рядом. */
+const rowSlack = 0.012;
+
+function sameRow(prev: Piece, next: Piece): boolean {
+  const span = Math.max(inkShare(prev), inkShare(next));
+  return next.x - prev.x <= span + rowSlack;
+}
+
+/** Доля опорной дорожки, которую занимает кладка. */
+function inkShare(piece: Piece): number {
+  const sheet = fenceFrame(piece.kind);
+  const width = pieceSize(piece, 1).width;
+  return (fenceInk(piece.kind).w * width) / sheet.width / frame.width;
+}
+
+/** Середина, если секцию прижать к краю опорного кадра. */
+function edgeFlush(piece: Piece): { left: number; right: number } {
+  const width = pieceSize(piece, 1).width;
+  const home = frame.width;
+  return {
+    left: -inkLeft(piece.kind, width) / home,
+    right: 1 - inkRight(piece.kind, width) / home,
+  };
+}
+
+/** Насколько x может отступить от края и всё ещё прилипнуть к нему. */
+const edgeSlack = 0.008;
+
+function rowOrigin(
+  first: Piece,
+  last: Piece,
+  lastRel: number,
+  trackX: number,
+  trackWidth: number,
+  widthOf: (piece: Piece) => number,
+): number {
+  const trackRight = trackX + trackWidth;
+  if (last.x >= edgeFlush(last).right - edgeSlack) {
+    return trackRight - inkRight(last.kind, widthOf(last)) - lastRel;
+  }
+  if (first.x <= edgeFlush(first).left + edgeSlack) {
+    return trackX - inkLeft(first.kind, widthOf(first));
+  }
+  return trackX + first.x * trackWidth;
+}
+
+function inkSpan(piece: Piece): { left: number; right: number } {
+  const width = piece.sprite.displayWidth;
+  return {
+    left: piece.sprite.x + inkLeft(piece.kind, width),
+    right: piece.sprite.x + inkRight(piece.kind, width),
+  };
 }
 
 function inkRect(
