@@ -5,17 +5,12 @@ import { grenade, jet as jetSpec, palette, transport } from '../../constants';
 import { readNum, readRecord, type JetHit, type JetRow } from '../../keep';
 import type { JetKind, JetMark } from '../../types/jet';
 import { belowHorizon, type FrameLayout } from '../../layout';
-import { JetBurn } from './jetBurn';
+import type { Debris } from './debris';
 import { jetDeathBlast } from './jetBlast';
 import { jetArt } from './jetSheet';
-import {
-  copyJetSheet,
-  fitJetSheet,
-  jetSeat,
-  stampJet,
-  type JetSkin,
-} from './jetSkin';
-import type { Debris } from './debris';
+import { fitJetSheet, stampJet } from './jetSkin';
+import { SheetBurn } from './sheetBurn';
+import { copySkin, solidSeat, type Skin } from './skin';
 
 type Plane = {
   mark: JetMark;
@@ -24,7 +19,7 @@ type Plane = {
   skinKey: string;
   wholeKey: string;
   wreckKey: string;
-  skin: JetSkin;
+  skin: Skin;
   rx: number;
   ry: number;
   score: number;
@@ -68,7 +63,7 @@ export class Jets {
   private readonly planes: Plane[];
   private readonly scene: Phaser.Scene;
   private readonly debris: Debris;
-  private readonly fire: JetBurn;
+  private readonly fire: SheetBurn;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
 
   constructor(
@@ -81,13 +76,13 @@ export class Jets {
     this.scene = scene;
     this.debris = debris;
     this.onBreak = onBreak;
-    this.fire = new JetBurn(scene, 1.18);
+    this.fire = new SheetBurn(scene, 1.18);
     this.planes = marks.map((mark, index) => {
       const art = jetArt(mark.kind, mark.face);
       const wholeKey = sheetKey(scene, mark.kind, art.whole.key);
       const wreckKey = sheetKey(scene, mark.kind, art.wreck.key);
       const skinKey = `jet-skin-${index}`;
-      const skin = copyJetSheet(scene, wholeKey, skinKey);
+      const skin = copySkin(scene, wholeKey, skinKey);
       const spec = planeSpec(mark.kind);
       const image = scene.add
         .image(0, 0, skinKey)
@@ -242,7 +237,7 @@ export class Jets {
   }
 
   private replay(plane: Plane): void {
-    plane.skin = copyJetSheet(this.scene, plane.wholeKey, plane.skinKey);
+    plane.skin = copySkin(this.scene, plane.wholeKey, plane.skinKey);
     for (const hit of plane.hits) {
       stampJet(
         this.scene,
@@ -301,7 +296,7 @@ export class Jets {
     const spots = heavy ? cluster : bulletPair;
     let sparked = false;
     for (const spot of spots) {
-      const seat = jetSeat(
+      const seat = solidSeat(
         plane.skin.mask,
         plane.skin.w,
         plane.skin.h,
@@ -333,7 +328,7 @@ export class Jets {
 
   /** Искра в металл рядом с точкой удара. Следа на листе нет. */
   private spark(plane: Plane, u: number, v: number, heavy: boolean): void {
-    const seat = jetSeat(plane.skin.mask, plane.skin.w, plane.skin.h, u, v);
+    const seat = solidSeat(plane.skin.mask, plane.skin.w, plane.skin.h, u, v);
     if (!seat) {
       return;
     }

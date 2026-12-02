@@ -35,10 +35,10 @@ const smokeTones = [
 const puffGap = 720;
 
 /**
- * Несколько редких очагов на остове самолёта. У каждого свой короткий
+ * Несколько редких очагов на сломанном листе. У каждого свой короткий
  * язык и свой дым. Куча дома и печи сюда не входит.
  */
-export class JetBurn {
+export class SheetBurn {
   private burns: Burn[] = [];
   private wisps: Wisp[] = [];
   private readonly scene: Phaser.Scene;
@@ -129,7 +129,7 @@ export class JetBurn {
     }
   }
 
-  /** Короткий язык поверх дыма. Мелкая частица на остове не читалась. */
+  /** Короткий язык поверх дыма. Мелкая частица на листе не читалась. */
   private lick(
     gfx: Phaser.GameObjects.Graphics,
     seat: Seat,

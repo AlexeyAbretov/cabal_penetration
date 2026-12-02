@@ -26,9 +26,9 @@ import { explosionSheet } from '../../explosionSheet';
 import { blit, ensureCanvas } from './blit';
 import type { Debris } from './debris';
 import { fuelBarrelSheet } from './fuelSheet';
-import { JetBurn } from './jetBurn';
-import { copyJetSheet, jetSeat, type JetSkin } from './jetSkin';
 import { disc, hash, Pix } from './pix';
+import { SheetBurn } from './sheetBurn';
+import { copySkin, mix, oval, solidSeat, type Skin } from './skin';
 
 type KegKind = 'wood' | 'fuel';
 
@@ -55,7 +55,7 @@ type Keg = {
   key: string;
   sig: string;
   mask: Uint8Array | null;
-  skin: JetSkin | null;
+  skin: Skin | null;
 };
 
 type Chip = {
@@ -96,7 +96,7 @@ export class Barrels {
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
   private readonly debris: Debris;
-  private readonly fire: JetBurn;
+  private readonly fire: SheetBurn;
   private readonly chipsGfx: Phaser.GameObjects.Graphics;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
 
@@ -110,12 +110,12 @@ export class Barrels {
     this.scene = scene;
     this.debris = debris;
     this.onBreak = onBreak;
-    this.fire = new JetBurn(scene, 1.2);
+    this.fire = new SheetBurn(scene, 1.2);
     this.chipsGfx = scene.add.graphics().setDepth(3.2);
     this.kegs = marks.map((mark, index) => {
       const fuel = mark.kind === 'fuel';
       const key = fuel ? `fuel-skin-${index}` : `barrel-${index}`;
-      const skin = fuel ? copyJetSheet(scene, fuelBarrelSheet.key, key) : null;
+      const skin = fuel ? copySkin(scene, fuelBarrelSheet.key, key) : null;
       const image = scene.add
         .image(0, 0, fuel ? key : ensureCanvas(scene, key))
         .setOrigin(0.5, 0.5)
@@ -397,7 +397,7 @@ export class Barrels {
     if (!uv) {
       return;
     }
-    const seat = jetSeat(skin.mask, skin.w, skin.h, uv.u, uv.v);
+    const seat = solidSeat(skin.mask, skin.w, skin.h, uv.u, uv.v);
     if (!seat) {
       return;
     }
@@ -438,7 +438,7 @@ export class Barrels {
   }
 
   private replayFuel(keg: Keg): void {
-    const skin = copyJetSheet(this.scene, fuelBarrelSheet.key, keg.key);
+    const skin = copySkin(this.scene, fuelBarrelSheet.key, keg.key);
     keg.skin = skin;
     keg.mask = skin.mask;
     keg.stub = false;
@@ -770,49 +770,6 @@ function cutStub(
   ctx.putImageData(image, 0, 0);
   tex.refresh();
   tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
-}
-
-function mix(
-  data: Uint8ClampedArray,
-  i: number,
-  color: number,
-  t: number,
-): void {
-  const r = (color >> 16) & 255;
-  const g = (color >> 8) & 255;
-  const b = color & 255;
-  data[i] = Math.round(data[i]! + (r - data[i]!) * t);
-  data[i + 1] = Math.round(data[i + 1]! + (g - data[i + 1]!) * t);
-  data[i + 2] = Math.round(data[i + 2]! + (b - data[i + 2]!) * t);
-}
-
-function oval(
-  w: number,
-  h: number,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  plot: (x: number, y: number) => void,
-): void {
-  if (rx <= 0 || ry <= 0) {
-    return;
-  }
-  const rx2 = rx * rx;
-  const ry2 = ry * ry;
-  const x0 = Math.max(0, Math.floor(cx - rx));
-  const x1 = Math.min(w - 1, Math.ceil(cx + rx));
-  const y0 = Math.max(0, Math.floor(cy - ry));
-  const y1 = Math.min(h - 1, Math.ceil(cy + ry));
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) {
-        plot(x, y);
-      }
-    }
-  }
 }
 
 function clamp01(n: number): number {
