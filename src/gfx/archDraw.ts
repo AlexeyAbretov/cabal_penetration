@@ -1,4 +1,5 @@
-import { arch, palette } from '../constants';
+import { arch } from '../constants';
+import { palette } from '../palette';
 import { drawFacadeRemains, remainsHeight } from './buildings';
 import { hash, Pix } from './pix';
 import { stampArchSheet } from './archSheet';

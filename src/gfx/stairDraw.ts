@@ -1,4 +1,5 @@
-import { palette, stair } from '../constants';
+import { stair } from '../constants';
+import { palette } from '../palette';
 import { drawFacadeRemains, remainsHeight } from './buildings';
 import { hash, Pix } from './pix';
 import { stampStairSheet } from './stairSheet';

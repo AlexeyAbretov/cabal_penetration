@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { palette } from '../constants';
+import { palette } from '../palette';
 
 /**
  * Чёрное дуло и анимированный язык вспышки. Под солдатом и только по

@@ -7,9 +7,10 @@ import {
   type FlightBlock,
   type HitBox,
 } from '../combat';
-import { frame, grenade, infantry, palette, volley } from '../constants';
+import { frame, grenade, infantry, volley } from '../constants';
+import { palette } from '../palette';
 import { scaleHp } from '../difficulty';
-import { readNum, readRecord } from '../keep';
+import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import {
   infantryLooks,

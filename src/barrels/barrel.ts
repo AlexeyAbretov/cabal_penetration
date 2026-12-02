@@ -90,19 +90,7 @@ export function breakAt(
   };
 }
 
-export function readNum(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return null;
-  }
-  return value;
-}
-
-export function readRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-  return value as Record<string, unknown>;
-}
+import { readNum } from '../fieldSnapshot';
 
 /** Жизнь из строки бочки. Строка без числа жизнь не трогает. */
 export function takeLife(

@@ -1,14 +1,6 @@
 import Phaser from 'phaser';
-import {
-  aimFan,
-  deathFall,
-  frame,
-  kneelScale,
-  motion,
-  palette,
-  rollMove,
-  soldierBox,
-} from '../constants';
+import { aimFan, deathFall, frame, kneelScale, motion, rollMove, soldierBox } from '../constants';
+import { palette } from '../palette';
 import { soldierFeetY, wallTopY, type FrameLayout } from '../layout';
 import {
   aimSideFrame,

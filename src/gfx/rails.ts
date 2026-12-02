@@ -6,11 +6,14 @@ import {
   type HitBox,
 } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, railFence } from '../constants';
-import { readNum, readRecord, type RailRow } from '../keep';
-import type { RailLayout, RailMark, RailPost } from '../types/rail';
+import { grenade, railFence } from '../constants';
+import { palette } from '../palette';
+import { readNum, readRecord, type RailRow } from '../fieldSnapshot';
+import type { RailLayout, RailMark } from '../types/index';
+import type { RailPost } from '../types/rail';
 import type { FrameLayout } from '../layout';
 import { blit, ensureCanvas } from './blit';
+import { fieldBonusAt } from './sheetBreak';
 import { hash, Pix } from './pix';
 
 type Bay = {
@@ -290,9 +293,7 @@ export class Rails {
       return;
     }
     run.alive = false;
-    const field = this.view?.field;
-    const rx = field ? (spot.x - field.x) / Math.max(1, field.width) : 0.5;
-    const ry = field ? (spot.y - field.y) / Math.max(1, field.height) : 0.5;
+    const { rx, ry } = fieldBonusAt(this.view?.field, spot.x, spot.y, 0.5, 0.5);
     this.onBreak(railFence.score, rx, ry);
     this.snap(run, spot.bay, true, spot);
     for (let index = 0; index < run.bays.length; index += 1) {

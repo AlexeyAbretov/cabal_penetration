@@ -6,13 +6,8 @@ import {
   rectsOverlap,
   type HitBox,
 } from '../combat';
-import {
-  grenade,
-  grenadeBoom,
-  grenadeFly,
-  grenadeThrow,
-  palette,
-} from '../constants';
+import { grenade, grenadeBoom, grenadeFly, grenadeThrow } from '../constants';
+import { palette } from '../palette';
 import { blastSheet } from '../explosionSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import type { Sparks } from './sparks';

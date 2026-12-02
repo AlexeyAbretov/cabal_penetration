@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { circleHitsRect } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, shortFence } from '../constants';
-import { readNum, readRecord, type GoneRow } from '../keep';
-import type { GroundAt } from '../campaign/ground';
-import type { ShortMark } from '../types/shortFence';
+import { grenade, shortFence } from '../constants';
+import { palette } from '../palette';
+import type { GroundAt } from '../ground';
+import type { ShortMark } from '../types/index';
 import {
   ruinVariants,
   shortFenceBreakKey,
@@ -14,6 +14,13 @@ import {
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
+import {
+  fieldBonusAt,
+  noteGoneRow,
+  playSheetBreakLead,
+  recallGoneRow,
+  stepGoneFlash,
+} from './sheetBreak';
 
 type InkRect = {
   left: number;
@@ -79,33 +86,12 @@ export class ShortFences {
     }));
   }
 
-  note(): GoneRow[] {
-    return this.runs.map((run) => ({ hp: run.hp, gone: !run.alive }));
+  note() {
+    return noteGoneRow(this.runs);
   }
 
-  /** Сломанный забор сразу куча. Ролик слома после обновления не крутится. */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) {
-      return;
-    }
-    data.forEach((item, index) => {
-      const run = this.runs[index];
-      const row = readRecord(item);
-      if (!run || !row) {
-        return;
-      }
-      if (row.gone === true) {
-        run.alive = false;
-        run.gone = true;
-        run.breaking = false;
-        run.hp = 0;
-        return;
-      }
-      const hp = readNum(row.hp);
-      if (hp !== null) {
-        run.hp = Math.min(shortFence.hp, Math.max(0, hp));
-      }
-    });
+    recallGoneRow(this.runs, data, shortFence.hp);
   }
 
   bind(view: FrameLayout): void {
@@ -114,9 +100,7 @@ export class ShortFences {
   }
 
   step(delta: number): void {
-    for (const run of this.runs) {
-      run.flash = Math.max(0, run.flash - delta);
-    }
+    stepGoneFlash(this.runs, delta);
     this.place();
   }
 
@@ -309,25 +293,22 @@ export class ShortFences {
       }
       this.debris.burst(px, py, 'brick', false, 'field');
     }
-    const view = this.view;
-    const field = view?.field;
-    const rx = field
-      ? (spot.x - field.x) / Math.max(1, field.width)
-      : run.mark.x;
-    const ry = field ? (spot.y - field.y) / Math.max(1, field.height) : 0.7;
+    const { rx, ry } = fieldBonusAt(
+      this.view?.field,
+      spot.x,
+      spot.y,
+      run.mark.x,
+      0.7,
+    );
     this.onBreak(shortFence.score, rx, ry);
-    const key = shortFenceBreakKey();
-    for (const sprite of run.sprites) {
-      sprite.play(key);
-    }
-    run.sprites[0]?.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-      run.gone = true;
-      run.sprites.forEach((sprite, index) => {
-        sprite.anims.stop();
-        sprite.setTexture(shortFenceRuinKey(index % ruinVariants));
-        sprite.setVisible(true);
-      });
-    });
+    playSheetBreakLead(
+      run.sprites,
+      shortFenceBreakKey(),
+      (index) => shortFenceRuinKey(index % ruinVariants),
+      () => {
+        run.gone = true;
+      },
+    );
   }
 }
 

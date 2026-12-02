@@ -1,8 +1,7 @@
 import type { DropKind } from '../../../constants';
-import type { Picture } from '../../picture';
-import type { FenceMark } from '../../../types/fence';
-import type { HouseMark } from '../../../types/house';
-import type { PropMark } from '../../../types/prop';
+import { fieldMarks, type Picture } from '../../picture';
+import { houseFacades } from '../../../gfx/fieldFacades';
+import type { FenceMark, HouseMark, PropMark } from '../../../types';
 import type { InfantryGroup } from '../../../wave';
 import { gateGround } from './gates';
 
@@ -33,7 +32,7 @@ const fences: readonly FenceMark[] = [
   { kind: 'square', x: 0.973 },
 ];
 
-/** Ящики у ограды и на обочине. Бонус — из списка картинки. */
+/** Ящики у ограды. Бонус — из списка картинки. */
 const props: readonly PropMark[] = [
   { kind: 'crate', x: 0.3, y: 0.35 },
   { kind: 'crate', x: 0.35, y: 0.35 },
@@ -139,25 +138,11 @@ export const picture: Picture = {
   id: '1-3',
   boss: false,
   ground: gateGround(houses),
-  houses,
-  props,
+  breakables: [
+    ...fieldMarks('fieldFacades', houseFacades(houses)),
+    ...fieldMarks('props', props),
+  ],
   fences,
-  shorts: [],
-  sandbags: [],
-  rails: [],
-  barrels: [],
-  kilns: [],
-  rocks: [],
-  stairs: [],
-  arches: [],
-  statues: [],
-  townSigns: [],
-  ruins: [],
-  trees: [],
-  jets: [],
-  generators: [],
-  forklifts: [],
-  pickets: [],
   drops,
   enemyDrops,
   wave: infantryWave,

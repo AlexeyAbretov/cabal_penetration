@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { cssColor, enemyBar, hud, palette } from '../constants';
+import { cssColor, enemyBar, hud } from '../constants';
+import { palette } from '../palette';
 import { Machinegun, Shotgun, type WeaponId } from '../guns';
 import { gameVersion } from '../version';
 import { difficulties } from '../difficulty';

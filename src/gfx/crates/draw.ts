@@ -1,6 +1,7 @@
-import { crateMilitary, crateSupply, palette } from '../constants';
-import { hash, Pix } from './pix';
-import { copyCrateSheet, type CrateLook } from './crateSheet';
+import { palette } from '../../palette';
+import { hash, Pix } from '../pix';
+import { crateMilitary, crateSupply } from './constants';
+import { copyCrateSheet, type CrateLook } from './sheet';
 
 /** Лист и трещины. */
 export function paintCrate(

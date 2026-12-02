@@ -14,7 +14,12 @@ import {
   type LevelSlot,
 } from '../levelSearch';
 import { difficultyById } from '../difficulty';
-import { bonusList, breakableCount, type Picture } from '../campaign/picture';
+import {
+  bonusList,
+  breakableCount,
+  pictureMarks,
+  type Picture,
+} from '../campaign/picture';
 import { hitBox } from '../combat';
 import {
   bonus,
@@ -23,14 +28,14 @@ import {
   grenade,
   hud,
   medal,
-  palette,
   pickup,
   star,
   tenk,
   ton,
   type DropKind,
 } from '../constants';
-import type { FenceKind, FenceMark } from '../types/fence';
+import { palette } from '../palette';
+import type { FenceKind, FenceMark } from '../types';
 import { strikeFront, type Cover, type ShotFace } from '../cover';
 import { aimBounds, frameLayout, type FrameLayout } from '../layout';
 import {
@@ -38,13 +43,25 @@ import {
   registerSandbagAnim,
   registerShortFenceAnim,
 } from '../fenceSheet';
-import { registerCrateAnim } from '../gfx/crateSheet';
+import { registerCrateAnim } from '../gfx/crates';
 import { Aim } from '../gfx/aim';
 import { resolveAimStyle } from '../gfx/aim-style';
+import {
+  breakableBlast,
+  breakableDraw,
+  breakableFaces,
+  breakableLayout,
+  breakableShields,
+  breakableStep,
+  noteFieldKeep,
+  recallFieldKeep,
+  wireFieldHosts,
+  type FieldBreakable,
+  type FieldKeepSlot,
+} from '../breakable';
 import { BarrelFactory } from '../barrels';
 import { Jets } from '../gfx/jets';
-import { Forklifts } from '../gfx/forklifts';
-import { Generators } from '../gfx/generators';
+import { SheetMetals } from '../gfx/sheetMetals';
 import { Controls } from '../gfx/input';
 import { type TouchChrome } from '../gfx/touch';
 import { Debris } from '../gfx/debris';
@@ -54,18 +71,14 @@ import { gameRuntime } from '../runtime';
 import { Fences } from '../gfx/fences';
 import { Grenades } from '../gfx/grenades';
 import { guns, WeaponFactory, type ShotMark } from '../guns';
-import { Houses } from '../gfx/houses';
-import { Kilns } from '../gfx/kilns';
+import { FieldFacades } from '../gfx/fieldFacades';
 import { Hud } from '../gfx/hud';
 import { Props } from '../gfx/props';
 import { plainAt } from '../gfx/seat';
 import { Pickets } from '../gfx/pickets';
 import { Rocks } from '../gfx/rocks';
 import { Ruins } from '../gfx/ruins';
-import { Arches } from '../gfx/arches';
-import { Statues } from '../gfx/statues';
 import { TownSigns } from '../gfx/townSigns';
-import { Stairs } from '../gfx/stairs';
 import { Rails } from '../gfx/rails';
 import { Sandbags } from '../gfx/sandbag';
 import { ShortFences } from '../gfx/shortFence';
@@ -119,13 +132,9 @@ export class Play extends Phaser.Scene {
   private hostiles!: Hostiles;
   private props!: Props;
   private drops!: Drops;
-  private houses!: Houses;
-  private kilns!: Kilns;
+  private fieldFacades!: FieldFacades;
   private rocks!: Rocks;
   private ruins!: Ruins;
-  private stairs!: Stairs;
-  private arches!: Arches;
-  private statues!: Statues;
   private townSigns!: TownSigns;
   private fences!: Fences;
   private shorts!: ShortFences;
@@ -135,8 +144,13 @@ export class Play extends Phaser.Scene {
   private barrels!: BarrelFactory;
   private trees!: Trees;
   private jets!: Jets;
-  private generators!: Generators;
-  private forklifts!: Forklifts;
+  private sheetMetal!: SheetMetals;
+  private fieldForStep!: FieldBreakable[];
+  private fieldForShots!: FieldBreakable[];
+  private fieldForCover!: FieldBreakable[];
+  private fieldForLayout!: FieldBreakable[];
+  private fieldForDraw!: FieldBreakable[];
+  private fieldKeepSlots!: FieldKeepSlot[];
   private sparks!: Sparks;
   private debris!: Debris;
   private battleGfx!: Phaser.GameObjects.Graphics;
@@ -320,82 +334,65 @@ export class Play extends Phaser.Scene {
       this.spillAt(this.bag.take(), rx, ry);
     };
     const earth = this.picture.ground?.at ?? plainAt;
-    if (this.picture.props.some((mark) => mark.kind === 'crate')) {
+    const marks = pictureMarks(this.picture);
+    if (marks.props.some((mark) => mark.kind === 'crate')) {
       registerCrateAnim(this, 'military');
     }
-    if (this.picture.props.some((mark) => mark.kind === 'supply')) {
+    if (marks.props.some((mark) => mark.kind === 'supply')) {
       registerCrateAnim(this, 'supply');
     }
     this.props = new Props(
       this,
-      this.picture.props,
+      marks.props,
       earth,
       this.sparks,
       this.debris,
       scatter,
     );
-    if (this.picture.shorts.length > 0) {
+    if (marks.shorts.length > 0) {
       registerShortFenceAnim(this);
     }
     this.shorts = new ShortFences(
       this,
-      this.picture.shorts,
+      marks.shorts,
       this.debris,
       scatter,
       earth,
     );
-    if (this.picture.sandbags.length > 0) {
+    if (marks.sandbags.length > 0) {
       registerSandbagAnim(this);
     }
-    this.bags = new Sandbags(
-      this,
-      this.picture.sandbags,
-      this.debris,
-      scatter,
-      earth,
-    );
+    this.bags = new Sandbags(this, marks.sandbags, this.debris, scatter, earth);
     this.rails = new Rails(
       this,
-      this.picture.rails,
+      marks.rails,
       this.stage.field,
       scatter,
       (width, height) => this.stage.railLayout(width, height),
     );
-    this.generators = new Generators(
+    this.sheetMetal = new SheetMetals(
       this,
-      this.picture.generators,
-      this.stage.field,
-      this.debris,
-      scatter,
-    );
-    this.forklifts = new Forklifts(
-      this,
-      this.picture.forklifts,
+      marks.sheetMetal,
       this.stage.field,
       this.debris,
       scatter,
     );
     this.barrels = new BarrelFactory(
       this,
-      this.picture.barrels,
+      marks.barrels,
       this.stage.field,
       this.debris,
       scatter,
     );
-    this.trees = new Trees(this, this.picture.trees, scatter);
+    this.trees = new Trees(this, marks.trees, scatter);
     this.jets = new Jets(
       this,
-      this.picture.jets,
+      marks.jets,
       this.stage.field,
       this.debris,
       scatter,
     );
-    this.pickets = new Pickets(
-      this,
-      this.picture.pickets,
-      this.stage.field,
-      scatter,
-    );
+    this.pickets = new Pickets(this, marks.pickets, this.stage.field, scatter);
     const difficulty = difficultyById(this.march.difficulty);
     const hostileMount = openHostiles(
       this,
@@ -407,92 +404,39 @@ export class Play extends Phaser.Scene {
     );
     this.hostiles = hostileMount.layer;
     this.enemyStrike = hostileMount.strike;
-    this.houses = new Houses(
+    this.fieldFacades = new FieldFacades(
       this,
-      this.picture.houses,
+      marks.fieldFacades,
       this.stage.field,
       earth,
       this.debris,
       scatter,
     );
-    this.kilns = new Kilns(
-      this,
-      this.picture.kilns,
-      earth,
-      this.debris,
-      scatter,
-    );
-    this.rocks = new Rocks(
-      this,
-      this.picture.rocks,
-      earth,
-      this.debris,
-      scatter,
-    );
+    this.rocks = new Rocks(this, marks.rocks, earth, this.debris, scatter);
     this.ruins = new Ruins(
       this,
-      this.picture.ruins,
+      marks.ruins,
       this.stage.field,
       earth,
       this.debris,
       (score) => this.hud.addScore(score),
     );
-    this.stairs = new Stairs(
-      this,
-      this.picture.stairs,
-      this.stage.field,
-      earth,
-      this.debris,
-      scatter,
-    );
-    this.arches = new Arches(
-      this,
-      this.picture.arches,
-      this.stage.field,
-      earth,
-      this.debris,
-      scatter,
-    );
-    this.statues = new Statues(
-      this,
-      this.picture.statues,
-      this.stage.field,
-      earth,
-      this.debris,
-      scatter,
-    );
     this.townSigns = new TownSigns(
       this,
-      this.picture.townSigns,
+      marks.townSigns,
       this.stage.field,
       this.debris,
       (score) => this.hud.addScore(score),
     );
     registerFenceAnims(this, fenceKinds(this.picture.fences));
     this.fences = new Fences(this, this.picture.fences, this.debris, earth);
+    this.wireFieldBreakables();
     this.grenades.onLand((x, y) => {
       if (this.cleared) {
         return;
       }
       this.hostiles.blast(x, y, this.covers());
-      this.props.blast(x, y);
-      this.shorts.blast(x, y);
-      this.bags.blast(x, y);
-      this.rails.blast(x, y);
-      this.barrels.blast(x, y);
-      this.trees.blast(x, y);
-      this.pickets.blast(x, y);
-      this.houses.blast(x, y);
-      this.kilns.blast(x, y);
-      this.rocks.blast(x, y);
-      this.ruins.blast(x, y);
-      this.stairs.blast(x, y);
-      this.arches.blast(x, y);
-      this.statues.blast(x, y);
-      this.townSigns.blast(x, y);
-      this.jets.blast(x, y);
-      this.generators.blast(x, y);
-      this.forklifts.blast(x, y);
+      breakableBlast(this.fieldForStep, x, y);
       this.blastFrontWall(x, y);
     });
     this.controls = new Controls(this, () => this.onRightClick());
@@ -722,24 +666,7 @@ export class Play extends Phaser.Scene {
     this.soldier.setAlpha(this.soldier.dying ? 1 : this.hud.stepHurt(step));
     this.sparks.step(step);
     this.debris.step(step);
-    this.props.step(step);
-    this.shorts.step(step);
-    this.bags.step(step);
-    this.rails.step(step);
-    this.barrels.step(step);
-    this.trees.step(step);
-    this.pickets.step(step);
-    this.houses.step(step);
-    this.kilns.step(step);
-    this.rocks.step(step);
-    this.ruins.step(step);
-    this.stairs.step(step);
-    this.arches.step(step);
-    this.statues.step(step);
-    this.townSigns.step(step);
-    this.jets.step(step);
-    this.generators.step(step);
-    this.forklifts.step(step);
+    breakableStep(this.fieldForStep, step);
     this.drops.step(this.view, this.soldier.body());
     this.stepVictoryWait(step);
     this.drawBattle();
@@ -815,25 +742,8 @@ export class Play extends Phaser.Scene {
     this.stage.paint(this.view, this.picture.ground ?? null);
     this.soldier.bind(this.view);
     this.grenades.bind(this.view);
-    this.houses.place(this.view);
-    this.kilns.place(this.view);
-    this.rocks.place(this.view);
-    this.ruins.place(this.view);
-    this.stairs.place(this.view);
-    this.arches.place(this.view);
-    this.statues.place(this.view);
-    this.townSigns.place(this.view);
-    this.jets.place(this.view);
-    this.generators.place(this.view);
-    this.forklifts.place(this.view);
+    breakableLayout(this.fieldForLayout, this.view);
     this.hostiles.bind(this.view);
-    this.props.bind(this.view);
-    this.shorts.bind(this.view);
-    this.bags.bind(this.view);
-    this.rails.bind(this.view);
-    this.barrels.bind(this.view);
-    this.trees.bind(this.view);
-    this.pickets.bind(this.view);
     this.fences.sync(this.view);
     this.placeSoldier();
     this.controls.setFrame(
@@ -923,24 +833,7 @@ export class Play extends Phaser.Scene {
     const covers = this.covers();
     strikeFront(box, [
       ...this.hostiles.faces(shot.damage, covers),
-      ...this.props.faces(shot.damage),
-      ...this.shorts.faces(shot.damage),
-      ...this.bags.faces(shot.damage),
-      ...this.rails.faces(shot.damage),
-      ...this.barrels.faces(shot.damage),
-      ...this.trees.faces(shot.damage),
-      ...this.pickets.faces(shot.damage),
-      ...this.houses.faces(shot.damage),
-      ...this.kilns.faces(shot.damage),
-      ...this.rocks.faces(shot.damage),
-      ...this.ruins.faces(shot.damage),
-      ...this.stairs.faces(shot.damage),
-      ...this.arches.faces(shot.damage),
-      ...this.statues.faces(shot.damage),
-      ...this.townSigns.faces(shot.damage),
-      ...this.jets.faces(shot.damage),
-      ...this.generators.faces(shot.damage),
-      ...this.forklifts.faces(shot.damage),
+      ...breakableFaces(this.fieldForShots, shot.damage),
       ...this.wallFaces(shot.damage),
     ]);
   }
@@ -1305,26 +1198,7 @@ export class Play extends Phaser.Scene {
    * поверх. Сломанное дерево тоже.
    */
   private covers(): Cover[] {
-    return [
-      ...this.houses.shields(),
-      ...this.trees.shields(),
-      ...this.barrels.shields(),
-      ...this.rocks.shields(),
-      ...this.ruins.shields(),
-      ...this.stairs.shields(),
-      ...this.arches.shields(),
-      ...this.statues.shields(),
-      ...this.townSigns.shields(),
-      ...this.jets.shields(),
-      ...this.generators.shields(),
-      ...this.forklifts.shields(),
-      ...this.kilns.shields(),
-      ...this.props.shields(),
-      ...this.shorts.shields(),
-      ...this.bags.shields(),
-      ...this.rails.shields(),
-      ...this.pickets.shields(),
-    ];
+    return breakableShields(this.fieldForCover);
   }
 
   private finish(): void {
@@ -1346,7 +1220,6 @@ export class Play extends Phaser.Scene {
     }
     const gfx = this.battleGfx;
     gfx.clear();
-    this.props.draw();
     this.hostiles.draw(this.covers());
     this.fences.sync(this.view);
     this.drops.draw(this.view);
@@ -1355,19 +1228,7 @@ export class Play extends Phaser.Scene {
     this.grenades.draw(gfx);
     this.sparks.draw(gfx);
     this.debris.draw();
-    this.rails.draw();
-    this.barrels.draw();
-    this.trees.draw();
-    this.pickets.draw();
-    this.houses.draw();
-    this.kilns.draw();
-    this.stairs.draw();
-    this.arches.draw();
-    this.statues.draw();
-    this.ruins.draw();
-    this.jets.draw();
-    this.generators.draw();
-    this.forklifts.draw();
+    breakableDraw(this.fieldForDraw);
   }
 
   /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
@@ -1466,6 +1327,34 @@ export class Play extends Phaser.Scene {
   }
 
   /**
+   * Полевые ломаемые: общий контракт и порядки как в Play до реестра.
+   * Новый тип — одна строка в keepSlots и в нужный массив.
+   */
+  private wireFieldBreakables(): void {
+    const wired = wireFieldHosts({
+      props: this.props,
+      shorts: this.shorts,
+      bags: this.bags,
+      rails: this.rails,
+      barrels: this.barrels,
+      trees: this.trees,
+      pickets: this.pickets,
+      fieldFacades: this.fieldFacades,
+      rocks: this.rocks,
+      ruins: this.ruins,
+      townSigns: this.townSigns,
+      jets: this.jets,
+      sheetMetal: this.sheetMetal,
+    });
+    this.fieldForShots = wired.forShots;
+    this.fieldForCover = wired.forCover;
+    this.fieldForStep = wired.forStep;
+    this.fieldForLayout = wired.forLayout;
+    this.fieldForDraw = wired.forDraw;
+    this.fieldKeepSlots = wired.keepSlots;
+  }
+
+  /**
    * Запись вкладки на объекты, которые сцена уже собрала. Раскладка потом их
    * рисует.
    */
@@ -1481,24 +1370,7 @@ export class Play extends Phaser.Scene {
       this.soldier.lie(kept.angle);
     }
     this.fences.recall(kept.wall);
-    this.houses.recall(kept.houses);
-    this.kilns.recall(kept.kilns);
-    this.rocks.recall(kept.rocks);
-    this.ruins.recall(kept.ruins ?? []);
-    this.stairs.recall(kept.stairs ?? []);
-    this.arches.recall(kept.arches ?? []);
-    this.statues.recall(kept.statues ?? []);
-    this.townSigns.recall(kept.townSigns ?? []);
-    this.jets.recall(kept.jets ?? []);
-    this.generators.recall(kept.generators ?? []);
-    this.forklifts.recall(kept.forklifts ?? []);
-    this.trees.recall(kept.trees);
-    this.barrels.recall(kept.barrels);
-    this.props.recall(kept.props);
-    this.shorts.recall(kept.shorts);
-    this.bags.recall(kept.bags);
-    this.rails.recall(kept.rails);
-    this.pickets.recall(kept.pickets);
+    recallFieldKeep(this.fieldKeepSlots, kept);
     this.bag.recall(kept.bag);
     this.hostiles.recall({
       enemyBag: kept.enemyBag,
@@ -1579,24 +1451,7 @@ export class Play extends Phaser.Scene {
       ratio: pose.ratio,
       kneel: pose.kneel,
       wall: this.fences.note(),
-      houses: this.houses.note(),
-      kilns: this.kilns.note(),
-      rocks: this.rocks.note(),
-      ruins: this.ruins.note(),
-      stairs: this.stairs.note(),
-      arches: this.arches.note(),
-      statues: this.statues.note(),
-      townSigns: this.townSigns.note(),
-      jets: this.jets.note(),
-      generators: this.generators.note(),
-      forklifts: this.forklifts.note(),
-      trees: this.trees.note(),
-      barrels: this.barrels.note(),
-      props: this.props.note(),
-      shorts: this.shorts.note(),
-      bags: this.bags.note(),
-      rails: this.rails.note(),
-      pickets: this.pickets.note(),
+      ...noteFieldKeep(this.fieldKeepSlots),
       drops: this.drops.note(),
       bag: this.bag.note(),
       ...this.hostiles.note(),

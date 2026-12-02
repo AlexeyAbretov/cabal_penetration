@@ -1,11 +1,8 @@
-import type { Picture } from '../../picture';
+import { fieldMarks, type Picture } from '../../picture';
 import type { BarrelMark } from '../../../barrels';
-import type { FenceMark } from '../../../types/fence';
-import type { JetMark } from '../../../types/jet';
-import type { PropMark } from '../../../types/prop';
+import type { FenceMark, JetMark, PropMark } from '../../../types';
 import { apronGround } from './apron';
-import { ForkliftMark } from '../../../gfx/forklifts';
-import { GeneratorMark } from '../../../gfx/generators';
+import type { SheetMetalMark } from '../../../gfx/sheetMetal';
 
 /**
  * 1-4. Аэродром. Небо, горы, газон у горизонта, бетон площадки.
@@ -27,18 +24,12 @@ import { GeneratorMark } from '../../../gfx/generators';
  * Лёгкие по краям. Транспорт — верхний центр бетона, сразу под газоном.
  * Нос на листе слева. Подошва — доля опорного поля вниз от горизонта.
  */
-/**
- * Генератор слева на бетоне, впереди жёлтых стопок и позади лёгких.
- * Подошва — доля опорного поля вниз от горизонта.
- */
-const generators: readonly GeneratorMark[] = [{ x: 0.92, y: 0.42 }];
-
-/**
- * Погрузчик на бетоне, левее генератора.
- * Подошва — доля опорного поля вниз от горизонта.
- * Вилы на листе смотрят вправо.
- */
-const forklifts: readonly ForkliftMark[] = [{ x: 0.3, y: 0.46 }];
+/** Генератор справа, погрузчик левее. Подошва — доля поля от горизонта. */
+const sheetMetal: readonly SheetMetalMark[] = [
+  { kind: 'generator', x: 0.92, y: 0.42 },
+  { kind: 'forklift', x: 0.3, y: 0.46 },
+  { kind: 'cart', x: 0.62, y: 0.44 },
+];
 
 const jets: readonly JetMark[] = [
   { face: 'left', x: 0.1, y: 0.7 },
@@ -98,30 +89,18 @@ const barrels: readonly BarrelMark[] = [
 /** Картинка 1-4. Фон площадки, без боя. */
 export const picture: Picture = {
   id: '1-4',
-  boss: false,
+  boss: true,
   ground: apronGround(),
-  houses: [],
-  props,
+  breakables: [
+    ...fieldMarks('props', props),
+    ...fieldMarks('barrels', barrels),
+    ...fieldMarks('jets', jets),
+    ...fieldMarks('sheetMetal', sheetMetal),
+  ],
   fences,
-  shorts: [],
-  sandbags: [],
-  rails: [],
-  barrels,
-  kilns: [],
-  rocks: [],
-  stairs: [],
-  arches: [],
-  statues: [],
-  townSigns: [],
-  ruins: [],
-  trees: [],
-  jets,
-  generators,
-  forklifts,
-  pickets: [],
   /**
-   * Двенадцать записей на шестнадцать объектов: две стопки, пять бочек,
-   * пара еврокубов, пять самолётов, генератор и погрузчик. Четыре слома
+   * Тринадцать записей на семнадцать объектов: две стопки, пять бочек,
+   * пара еврокубов, пять самолётов, три листа техники. Четыре слома
    * ничего не роняют.
    */
   drops: [
@@ -137,6 +116,7 @@ export const picture: Picture = {
     'grenades',
     'medal',
     'grenades',
+    'bonus',
   ],
   enemyDrops: [],
   wave: [],

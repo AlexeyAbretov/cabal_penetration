@@ -1,4 +1,4 @@
-import type { PropKind } from '../constants';
+import type { PropKind } from '../scenery';
 
 export type PropMark = {
   kind: PropKind;

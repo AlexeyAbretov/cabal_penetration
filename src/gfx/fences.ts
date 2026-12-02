@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { circleHitsRect, type FlightBlock } from '../combat';
 import { shotFace, type ShotFace } from '../cover';
 import { frame, wall } from '../constants';
-import type { GroundAt } from '../campaign/ground';
+import type { GroundAt } from '../ground';
 import type { FenceMark } from '../types/fence';
 import {
   fenceBreakKey,
@@ -13,7 +13,7 @@ import {
   ruinVariants,
 } from '../fenceSheet';
 import { wallBottomY, wallTopY, type FrameLayout } from '../layout';
-import { readNum } from '../keep';
+import { readNum } from '../fieldSnapshot';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
 

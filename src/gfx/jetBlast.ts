@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { palette } from '../constants';
+import { palette } from '../palette';
 
 type BlastAt = { x: number; y: number };
 

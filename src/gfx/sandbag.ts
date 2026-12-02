@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { circleHitsRect } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, sandbag } from '../constants';
-import { readNum, readRecord, type GoneRow } from '../keep';
-import type { GroundAt } from '../campaign/ground';
-import type { SandbagMark } from '../types/sandbag';
+import { grenade, sandbag } from '../constants';
+import { palette } from '../palette';
+import type { GroundAt } from '../ground';
+import type { SandbagMark } from '../types/index';
 import {
   ruinVariants,
   sandbagBreakKey,
@@ -14,6 +14,13 @@ import {
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';
+import {
+  fieldBonusAt,
+  noteGoneRow,
+  playSheetBreak,
+  recallGoneRow,
+  stepGoneFlash,
+} from './sheetBreak';
 
 type InkRect = {
   left: number;
@@ -78,33 +85,12 @@ export class Sandbags {
     }));
   }
 
-  note(): GoneRow[] {
-    return this.piles.map((pile) => ({ hp: pile.hp, gone: !pile.alive }));
+  note() {
+    return noteGoneRow(this.piles);
   }
 
-  /** Сломанная секция сразу куча. Ролик после обновления не крутится. */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) {
-      return;
-    }
-    data.forEach((item, index) => {
-      const pile = this.piles[index];
-      const row = readRecord(item);
-      if (!pile || !row) {
-        return;
-      }
-      if (row.gone === true) {
-        pile.alive = false;
-        pile.gone = true;
-        pile.breaking = false;
-        pile.hp = 0;
-        return;
-      }
-      const hp = readNum(row.hp);
-      if (hp !== null) {
-        pile.hp = Math.min(sandbag.hp, Math.max(0, hp));
-      }
-    });
+    recallGoneRow(this.piles, data, sandbag.hp);
   }
 
   bind(view: FrameLayout): void {
@@ -113,9 +99,7 @@ export class Sandbags {
   }
 
   step(delta: number): void {
-    for (const pile of this.piles) {
-      pile.flash = Math.max(0, pile.flash - delta);
-    }
+    stepGoneFlash(this.piles, delta);
     this.place();
   }
 
@@ -265,22 +249,22 @@ export class Sandbags {
     pile.hit = null;
     pile.breaking = true;
     this.debris.burst(spot.x, spot.y, 'sand', true, 'field');
-    const view = this.view;
-    const field = view?.field;
-    const rx = field
-      ? (spot.x - field.x) / Math.max(1, field.width)
-      : pile.mark.x;
-    const ry = field
-      ? (spot.y - field.y) / Math.max(1, field.height)
-      : pile.mark.y;
+    const { rx, ry } = fieldBonusAt(
+      this.view?.field,
+      spot.x,
+      spot.y,
+      pile.mark.x,
+      pile.mark.y,
+    );
     this.onBreak(sandbag.score, rx, ry);
-    pile.sprite.play(sandbagBreakKey());
-    pile.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-      pile.gone = true;
-      pile.sprite.anims.stop();
-      pile.sprite.setTexture(sandbagRuinKey(pile.variant));
-      pile.sprite.setVisible(true);
-    });
+    playSheetBreak(
+      pile.sprite,
+      sandbagBreakKey(),
+      sandbagRuinKey(pile.variant),
+      () => {
+        pile.gone = true;
+      },
+    );
   }
 }
 

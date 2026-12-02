@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { frame, palette } from './constants';
+import { frame } from './constants';
+import { palette } from './palette';
 import { Boot } from './scenes/Boot';
 import { MainMenu } from './scenes/MainMenu';
 import { Preloader } from './scenes/Preloader';

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { openMarch } from '../campaign/march';
-import { cssColor, palette } from '../constants';
+import { cssColor } from '../constants';
+import { palette } from '../palette';
 import { difficulties, difficultyById } from '../difficulty';
 import { fillHelpRows, keyHints } from '../helpHints';
 import { hideBootScreen } from '../bootScreen';

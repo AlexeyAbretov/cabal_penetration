@@ -1,4 +1,5 @@
-import { palette, statue as statueStats } from '../constants';
+import { statue as statueStats } from '../constants';
+import { palette } from '../palette';
 import type { StatueVariant } from '../types/statue';
 import { drawFacadeRemains, remainsHeight } from './buildings';
 import { hash, Pix } from './pix';

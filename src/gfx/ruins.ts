@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import type { GroundAt } from '../campaign/ground';
+import type { GroundAt } from '../ground';
 import { circleHitsRect, type HitBox } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, ruins as ruinStats } from '../constants';
-import { readNum, readRecord, type RuinBlock } from '../keep';
+import { grenade, ruins as ruinStats } from '../constants';
+import { palette } from '../palette';
+import { readNum, readRecord, type RuinBlock } from '../fieldSnapshot';
 import {
   belowHorizon,
   fieldScale,

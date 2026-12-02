@@ -1,5 +1,12 @@
 import type { DropKind } from '../../../constants';
-import type { Picture } from '../../picture';
+import { fieldMarks, type Picture } from '../../picture';
+import type { RectFacadeMark } from '../../../gfx/fieldFacades';
+import {
+  archFacades,
+  houseFacades,
+  stairFacades,
+  statueFacades,
+} from '../../../gfx/fieldFacades';
 import type { FenceMark } from '../../../types/fence';
 import type { HouseMark } from '../../../types/house';
 import type { PropMark } from '../../../types/prop';
@@ -229,30 +236,27 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
+const rectFacades: readonly RectFacadeMark[] = [
+  ...houseFacades(houses),
+  ...stairFacades(stairs),
+  ...archFacades(arches),
+  ...statueFacades(statues),
+];
+
 /** Картинка 1-2. Волна — сорок два пехотинца. Победа, когда убиты все. */
 export const picture: Picture = {
   id: '1-2',
   boss: false,
   ground: approachGround(houses, stairs),
-  houses,
-  props,
+  breakables: [
+    ...fieldMarks('fieldFacades', rectFacades),
+    ...fieldMarks('ruins', ruins),
+    ...fieldMarks('trees', trees),
+    ...fieldMarks('rocks', rocks),
+    ...fieldMarks('props', props),
+    ...fieldMarks('townSigns', townSigns),
+  ],
   fences,
-  shorts: [],
-  sandbags: [],
-  rails: [],
-  barrels: [],
-  kilns: [],
-  rocks,
-  stairs,
-  arches,
-  statues,
-  townSigns,
-  ruins,
-  trees,
-  jets: [],
-  generators: [],
-  forklifts: [],
-  pickets: [],
   drops,
   enemyDrops,
   wave: infantryWave,

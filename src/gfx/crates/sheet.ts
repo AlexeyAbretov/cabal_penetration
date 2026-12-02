@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { crateMilitary, crateSupply } from '../constants';
-import { Pix } from './pix';
+import { crateMilitary, crateSupply } from './constants';
+import { Pix } from '../pix';
 
 /**
  * Ящики PixelLab. Трещины на живом — код.

@@ -1,5 +1,5 @@
 import type { Picture } from '../campaign/picture';
-import { palette } from '../constants';
+import { palette } from '../palette';
 import { autoBaseline, guns, type GunFace, type WeaponId } from '../guns';
 
 /** Крест на экране: геометрия и цвет треугольников. */

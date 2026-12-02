@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import type { Ground } from '../campaign/ground';
-import { palette } from '../constants';
+import type { Ground } from '../ground';
+import { palette } from '../palette';
 import type { FrameLayout, Rect } from '../layout';
 import type { RailLayout } from '../types/rail';
 import { blit, ensureCanvas } from './blit';
@@ -9,7 +9,7 @@ import { captureArchSheet } from './archSheet';
 import { captureStatueSheets } from './statueSheet';
 import { captureHangarCornerSheet } from './hangarCornerSheet';
 import { captureHangarFrontSheet } from './hangarFrontSheet';
-import { captureCrateSheet } from './crateSheet';
+import { captureCrateSheet } from './crates';
 import { captureStairSheet } from './stairSheet';
 import { captureTreeWood } from './treeWood';
 

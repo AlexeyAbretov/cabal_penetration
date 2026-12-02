@@ -1,4 +1,4 @@
-import { palette } from '../../../constants';
+import { palette } from '../../../palette';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import { doorPath } from '../../../gfx/buildings';
 import { disc, hash, lerpColor, Pix } from '../../../gfx/pix';

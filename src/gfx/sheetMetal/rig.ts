@@ -1,20 +1,27 @@
 import Phaser from 'phaser';
-import { circleHitsRect, type HitBox } from '../combat';
-import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette } from '../constants';
-import { readNum, readRecord } from '../keep';
-import { belowHorizon, fieldShare, type FrameLayout } from '../layout';
-import { blit } from './blit';
-import type { Debris } from './debris';
-import { cropOpaque, hash, Pix } from './pix';
-import { SheetBurn } from './sheetBurn';
-import { copySkin, mix, type Skin } from './skin';
+import { circleHitsRect, type HitBox } from '../../combat';
+import { shotFace, type Cover, type ShotFace } from '../../cover';
+import { grenade } from '../../constants';
+import { palette } from '../../palette';
+import { readNum, readRecord } from '../../fieldSnapshot';
+import { belowHorizon, fieldShare, type FrameLayout } from '../../layout';
+import { blit } from '../blit';
+import type { Debris } from '../debris';
+import { cropOpaque, hash, Pix } from '../pix';
+import { SheetBurn } from '../sheetBurn';
+import { copySkin, mix, type Skin } from '../skin';
+import {
+  sheetMetalSpec,
+  type SheetMetalMark,
+  type SheetMetalSpec,
+} from './specs';
 
 type Unit = {
   index: number;
   image: Phaser.GameObjects.Image;
   skinKey: string;
   skin: Skin;
+  spec: SheetMetalSpec;
   rx: number;
   ry: number;
   score: number;
@@ -30,23 +37,6 @@ type Unit = {
   h: number;
 };
 
-/**
- * Передвижной генератор на площадке.
- * Подошва — доля опорного поля вниз от горизонта.
- * Лист своими пикселями, глубина его не уменьшает.
- */
-export type GeneratorMark = {
-  /** Доля поля: 0 слева, 1 справа. */
-  x: number;
-  /** Подошва: доля опорного поля вниз от горизонта. */
-  y: number;
-  /**
-   * Очки в момент разрушения. Нет — номинал генератора.
-   * Бонус берётся из списка картинки.
-   */
-  score?: number;
-};
-
 type Shard = {
   image: Phaser.GameObjects.Image;
   key: string;
@@ -57,46 +47,10 @@ type Shard = {
   max: number;
 };
 
-/** Дверь листа: рассыпавшиеся буквы сидят в этом прямоугольнике. */
-const door = { x: 23, y: 29, w: 12, h: 4 };
-
 /**
- * GEN, 3×4. Промежуток — одна колонка двери.
- * Тёмная краска поверх серой двери.
+ * Лист PNG на поле: искры, разрыв, осколки, 30% остова, огонь с обреза.
  */
-const word = ['###.###.#.#', '#...#...###', '#.#.##..#.#', '###.###.#.#'];
-
-/** Лист и то, что код дописывает поверх. Погрузчик берёт тот же слом. */
-export type SheetRig = {
-  key: string;
-  prefix: string;
-  /** Буквы двери и горка у колеса. У погрузчика этого нет. */
-  paint: boolean;
-};
-
-const generatorSheet: SheetRig = {
-  key: 'generator',
-  prefix: 'generator',
-  paint: true,
-};
-
-/**
- * Генератор площадки. Лист своими пикселями, глубина его не уменьшает.
- * Очередь сыплет искры. Разрыв снимает сразу.
- * Слом рвёт верх на куски: каждый летит в свою сторону.
- * Остаются нижние 30%. С обреза идут пламя и дым. Подошва на месте.
- * Очки и доля из списка картинки — в момент слома.
- * Сломанный пулю не держит.
- * Автомат бьёт на 0.5: двенадцать жизней — двадцать четыре попадания.
- */
-export class Generators {
-  /** Кадр 56×64. */
-  private static readonly sheetUrl = 'assets/generator.png';
-  private static readonly hp = 12;
-  private static readonly score = 1000;
-  /** Нижняя доля листа. Верх летит, подошва на том же пикселе. */
-  private static readonly remains = 0.3;
-
+export class SheetMetalRigs {
   private readonly units: Unit[];
   private shards: Shard[] = [];
   private shardSeq = 0;
@@ -105,32 +59,33 @@ export class Generators {
   private readonly debris: Debris;
   private readonly fire: SheetBurn;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
-  private readonly sheetKey: string;
-  private readonly prefix: string;
-  private readonly paint: boolean;
 
-  static load(scene: Phaser.Scene): void {
-    scene.load.image(generatorSheet.key, Generators.sheetUrl);
+  static loadSheet(
+    scene: Phaser.Scene,
+    sheet: Pick<SheetMetalSpec, 'sheetKey' | 'sheetUrl'>,
+  ): void {
+    scene.load.image(sheet.sheetKey, sheet.sheetUrl);
   }
 
   constructor(
     scene: Phaser.Scene,
-    marks: readonly GeneratorMark[],
+    marks: readonly SheetMetalMark[],
     field: Phaser.GameObjects.Container,
     debris: Debris,
     onBreak: (score: number, rx: number, ry: number) => void,
-    sheet: SheetRig = generatorSheet,
   ) {
     this.scene = scene;
     this.debris = debris;
     this.onBreak = onBreak;
-    this.sheetKey = sheet.key;
-    this.prefix = sheet.prefix;
-    this.paint = sheet.paint;
-    this.fire = new SheetBurn(scene, 1.18);
+    const fireDepth =
+      marks.length === 0
+        ? 1.18
+        : Math.max(...marks.map((mark) => sheetMetalSpec(mark.kind).fireScale));
+    this.fire = new SheetBurn(scene, fireDepth);
     this.units = marks.map((mark, index) => {
-      const skinKey = `${this.prefix}-skin-${index}`;
-      const skin = this.dress(skinKey);
+      const spec = sheetMetalSpec(mark.kind);
+      const skinKey = `${spec.idPrefix}-skin-${index}`;
+      const skin = this.dress(skinKey, spec);
       const image = scene.add
         .image(0, 0, skinKey)
         .setOrigin(0.5, 1)
@@ -140,11 +95,12 @@ export class Generators {
         image,
         skinKey,
         skin,
+        spec,
         rx: mark.x,
         ry: mark.y,
-        score: mark.score ?? Generators.score,
-        maxHp: Generators.hp,
-        hp: Generators.hp,
+        score: mark.score ?? spec.score,
+        maxHp: spec.hp,
+        hp: spec.hp,
         flash: 0,
         up: true,
         stub: false,
@@ -278,56 +234,13 @@ export class Generators {
     }
   }
 
-  /**
-   * Своя копия листа. Горка у колеса — iron и pebble.
-   * Буквы на двери, если они рассыпались, заменяются короткой надписью.
-   */
-  private dress(destKey: string): Skin {
-    copySkin(this.scene, this.sheetKey, destKey);
+  /** Своя копия листа. Берём PNG как есть, обрезаем прозрачность. */
+  private dress(destKey: string, spec: SheetMetalSpec): Skin {
+    copySkin(this.scene, spec.sheetKey, destKey);
     const pix = this.readCanvas(destKey);
-    if (this.paint) {
-      this.fixLetters(pix);
-      this.paintMound(pix);
-    }
     const cropped = cropOpaque(pix)?.pix ?? pix;
     blit(this.scene, destKey, cropped);
     return this.skinOf(destKey, cropped);
-  }
-
-  private fixLetters(pix: Pix): void {
-    for (let y = door.y; y < door.y + door.h; y += 1) {
-      for (let x = door.x; x < door.x + door.w; x += 1) {
-        if (this.colorAt(pix, x, y) === palette.enemyShade) {
-          pix.px(x, y, palette.iron);
-        }
-      }
-    }
-    word.forEach((row, dy) => {
-      for (let dx = 0; dx < row.length; dx += 1) {
-        if (row[dx] === '#') {
-          pix.px(door.x + 1 + dx, door.y + dy, palette.line);
-        }
-      }
-    });
-  }
-
-  /** Серая горка слева от колеса. Уже занятый пиксель листа не трогает. */
-  private paintMound(pix: Pix): void {
-    const sole = this.inkBottom(pix);
-    const wheel = this.inkLeft(pix, sole - 16, sole);
-    const crest = [1, 2, 3, 5, 6, 5, 4, 6, 5, 3, 2, 1];
-    const x0 = Math.max(0, wheel - crest.length);
-    for (let i = 0; i < crest.length; i += 1) {
-      const x = x0 + i;
-      const rise = crest[i] ?? 1;
-      for (let y = sole - rise; y <= sole; y += 1) {
-        if (this.alphaAt(pix, x, y) > 20) {
-          continue;
-        }
-        const tone = hash(x, y) % 3 === 0 ? palette.pebble : palette.iron;
-        pix.px(x, y, y === sole - rise ? palette.line : tone);
-      }
-    }
   }
 
   private wound(unit: Unit, amount: number, x: number, y: number): void {
@@ -365,7 +278,7 @@ export class Generators {
       return;
     }
     const cell = 8;
-    const keep = Math.round(unit.h * (1 - Generators.remains));
+    const keep = Math.round(unit.h * (1 - unit.spec.remains));
     const left = unit.x - unit.w / 2;
     const top = unit.sole - unit.h;
     const cx = unit.x;
@@ -382,7 +295,7 @@ export class Generators {
         if (!pix) {
           continue;
         }
-        const piece = `${this.prefix}-shard-${this.shardSeq}`;
+        const piece = `${unit.spec.idPrefix}-shard-${this.shardSeq}`;
         this.shardSeq += 1;
         blit(this.scene, piece, pix);
         const px = left + x + cw / 2;
@@ -434,7 +347,7 @@ export class Generators {
       return;
     }
     unit.stub = true;
-    this.cutStub(unit.skinKey, unit.skin.mask);
+    this.cutStub(unit, unit.skin.mask);
   }
 
   /**
@@ -442,7 +355,7 @@ export class Generators {
    * Повтор сдвигает очаги, не плодит новые.
    */
   private light(unit: Unit): void {
-    const lip = unit.sole - unit.h * Generators.remains;
+    const lip = unit.sole - unit.h * unit.spec.remains;
     const left = unit.x - unit.w / 2;
     this.fire.light(unit.index, [
       { x: left + unit.w * 0.38, y: lip },
@@ -451,14 +364,15 @@ export class Generators {
   }
 
   /** Оставляет нижнюю долю. Рваный край, подошва на том же пикселе. */
-  private cutStub(key: string, mask: Uint8Array): void {
+  private cutStub(unit: Unit, mask: Uint8Array): void {
+    const key = unit.skinKey;
     const tex = this.scene.textures.get(key) as Phaser.Textures.CanvasTexture;
     const w = tex.width;
     const h = tex.height;
     const ctx = tex.context;
     const image = ctx.getImageData(0, 0, w, h);
     const data = image.data;
-    const base = Math.round(h * (1 - Generators.remains));
+    const base = Math.round(h * (1 - unit.spec.remains));
     for (let x = 0; x < w; x += 1) {
       const jag = (hash(x, 11) % 5) - 2;
       const tooth = hash(x, 4) % 6 === 0 ? 1 + (hash(x, 5) % 2) : 0;
@@ -615,48 +529,5 @@ export class Generators {
       mask[i] = pix.data[i * 4 + 3]! > 20 ? 1 : 0;
     }
     return { key, w: pix.w, h: pix.h, mask };
-  }
-
-  private inkBottom(pix: Pix): number {
-    for (let y = pix.h - 1; y >= 0; y -= 1) {
-      for (let x = 0; x < pix.w; x += 1) {
-        if (this.alphaAt(pix, x, y) > 20) {
-          return y;
-        }
-      }
-    }
-    return pix.h - 1;
-  }
-
-  private inkLeft(pix: Pix, y0: number, y1: number): number {
-    let left = pix.w;
-    const top = Math.max(0, y0);
-    const bottom = Math.min(pix.h - 1, y1);
-    for (let y = top; y <= bottom; y += 1) {
-      for (let x = 0; x < pix.w; x += 1) {
-        if (this.alphaAt(pix, x, y) > 20 && x < left) {
-          left = x;
-        }
-      }
-    }
-    return left;
-  }
-
-  private alphaAt(pix: Pix, x: number, y: number): number {
-    if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) {
-      return 0;
-    }
-    return pix.data[(y * pix.w + x) * 4 + 3] ?? 0;
-  }
-
-  private colorAt(pix: Pix, x: number, y: number): number {
-    if (this.alphaAt(pix, x, y) === 0) {
-      return -1;
-    }
-    const i = (y * pix.w + x) * 4;
-    const r = pix.data[i] ?? 0;
-    const g = pix.data[i + 1] ?? 0;
-    const b = pix.data[i + 2] ?? 0;
-    return (r << 16) | (g << 8) | b;
   }
 }

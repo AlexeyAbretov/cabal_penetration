@@ -1,17 +1,16 @@
 import Phaser from 'phaser';
-import { palette } from '../constants';
+import { palette } from '../palette';
 import { belowHorizon, type Rect } from '../layout';
 import type { BarrelMark } from './barrels.types';
 import { hash } from '../gfx/pix';
 import { copySkin, mix, oval, solidSeat, type Skin } from '../gfx/skin';
+import { readNum, readRecord } from '../fieldSnapshot';
 import {
   barrelBlast,
   barrelBox,
   barrelFace,
   barrelShield,
   breakAt,
-  readNum,
-  readRecord,
   takeLife,
   tickFlash,
   type Barrel,

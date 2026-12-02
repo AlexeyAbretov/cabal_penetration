@@ -1,5 +1,5 @@
-import { palette } from '../../../constants';
-import type { Ground } from '../../ground';
+import { palette } from '../../../palette';
+import type { Ground } from '../../../ground';
 import { belowHorizon, fitScale, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
 import type { RailLayout, RailPost } from '../../../types/rail';

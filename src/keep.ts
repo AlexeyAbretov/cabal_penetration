@@ -5,7 +5,20 @@ import { marchFrom, type March } from './campaign/march';
 import { route } from './campaign/route';
 import { gameRuntime } from './runtime';
 import type { BarrelRow } from './barrels';
-import { ObjectRow } from './types';
+import {
+  readNum,
+  readRecord,
+  type DropRow,
+  type GoneRow,
+  type HpPhase,
+  type JetRow,
+  type PropRow,
+  type RailRow,
+  type RockRow,
+  type RuinBlock,
+  type TreeRow,
+} from './fieldSnapshot';
+import type { ObjectRow } from './types';
 
 /**
  * Бой этой вкладки. Обновление страницы читает запись обратно.
@@ -16,22 +29,71 @@ function keepKey(): string {
   return gameRuntime().keepKey;
 }
 
-export type HpPhase = { hp: number; phase: 'up' | 'scrap' | 'down' };
-export type RockRow = { hp: number; phase: 'up' | 'scrap' };
-export type TreeRow = { hp: number; whole: boolean; pile: boolean };
-export type PropRow = { hp: number; alive: boolean };
-export type GoneRow = { hp: number; gone: boolean };
-export type RuinBlock = { hp: number; row: number };
-export type RailRow = { hp: number; alive: boolean };
-export type JetHit = { u: number; v: number; hole: boolean };
-export type JetRow = {
-  hp: number;
-  up: boolean;
-  hits: JetHit[];
-  /** Попадания пули. Отверстие и вмятина — каждое десятое. */
-  shots: number;
-};
-export type DropRow = { kind: DropKind; rx: number; ry: number };
+/** Новый слот. Старая запись — generators, потом forklifts. */
+function readSheetMetalKeep(data: unknown): ObjectRow[] {
+  const row = readRecord(data);
+  if (!row) {
+    return [];
+  }
+  if (Array.isArray(row.sheetMetal)) {
+    return row.sheetMetal as ObjectRow[];
+  }
+  const out: ObjectRow[] = [];
+  if (Array.isArray(row.generators)) {
+    out.push(...(row.generators as ObjectRow[]));
+  }
+  if (Array.isArray(row.forklifts)) {
+    out.push(...(row.forklifts as ObjectRow[]));
+  }
+  return out;
+}
+
+/**
+ * Дома, лестницы, арки, статуи и печи. Старая запись — rectFacades + kilns
+ * или houses, stairs, arches, statues подряд.
+ */
+function readFieldFacadesKeep(data: unknown): HpPhase[] {
+  const row = readRecord(data);
+  if (!row) {
+    return [];
+  }
+  if (Array.isArray(row.fieldFacades)) {
+    const merged = row.fieldFacades as HpPhase[];
+    if (merged.length > 0) {
+      return merged;
+    }
+  }
+  return [...readRectFacadesKeep(data), ...readKilnsKeep(data)];
+}
+
+/** Часть миграции: прямоугольные фасады до fieldFacades. */
+function readRectFacadesKeep(data: unknown): HpPhase[] {
+  const row = readRecord(data);
+  if (!row) {
+    return [];
+  }
+  if (Array.isArray(row.rectFacades)) {
+    const merged = row.rectFacades as HpPhase[];
+    if (merged.length > 0) {
+      return merged;
+    }
+  }
+  const out: HpPhase[] = [];
+  for (const key of ['houses', 'stairs', 'arches', 'statues'] as const) {
+    if (Array.isArray(row[key])) {
+      out.push(...(row[key] as HpPhase[]));
+    }
+  }
+  return out;
+}
+
+function readKilnsKeep(data: unknown): HpPhase[] {
+  const row = readRecord(data);
+  if (!row || !Array.isArray(row.kilns)) {
+    return [];
+  }
+  return row.kilns as HpPhase[];
+}
 
 export type Keep = {
   v: 1;
@@ -54,16 +116,11 @@ export type Keep = {
   ratio: number;
   kneel: boolean;
   wall: number[];
-  houses: HpPhase[];
-  kilns: HpPhase[];
+  fieldFacades: HpPhase[];
   rocks: RockRow[];
-  stairs: HpPhase[];
-  arches: HpPhase[];
-  statues: HpPhase[];
   townSigns: ObjectRow[];
   jets: JetRow[];
-  generators: ObjectRow[];
-  forklifts: ObjectRow[];
+  sheetMetal: ObjectRow[];
   ruins: RuinBlock[][];
   trees: TreeRow[];
   barrels: BarrelRow[];
@@ -83,20 +140,6 @@ export type Keep = {
   infantry: unknown;
   enemies: unknown;
 };
-
-export function readNum(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return null;
-  }
-  return value;
-}
-
-export function readRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-  return value as Record<string, unknown>;
-}
 
 /** Смена картинки. Поле ещё не собрано, обновление откроет её с начала. */
 export function storeFresh(march: March): void {
@@ -150,22 +193,13 @@ export function readKeep(): Keep | null {
       ratio: ratioOf(data.ratio),
       kneel: data.kneel === true,
       wall: numberList(data.wall),
-      houses: Array.isArray(data.houses) ? (data.houses as HpPhase[]) : [],
-      kilns: Array.isArray(data.kilns) ? (data.kilns as HpPhase[]) : [],
+      fieldFacades: readFieldFacadesKeep(data),
       rocks: Array.isArray(data.rocks) ? (data.rocks as RockRow[]) : [],
-      stairs: Array.isArray(data.stairs) ? (data.stairs as HpPhase[]) : [],
-      arches: Array.isArray(data.arches) ? (data.arches as HpPhase[]) : [],
-      statues: Array.isArray(data.statues) ? (data.statues as HpPhase[]) : [],
       townSigns: Array.isArray(data.townSigns)
         ? (data.townSigns as ObjectRow[])
         : [],
       jets: Array.isArray(data.jets) ? (data.jets as JetRow[]) : [],
-      generators: Array.isArray(data.generators)
-        ? (data.generators as ObjectRow[])
-        : [],
-      forklifts: Array.isArray(data.forklifts)
-        ? (data.forklifts as ObjectRow[])
-        : [],
+      sheetMetal: readSheetMetalKeep(data),
       ruins: Array.isArray(data.ruins) ? (data.ruins as RuinBlock[][]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
@@ -211,16 +245,11 @@ function blank(march: March, fresh: boolean): Keep {
     ratio: 0.5,
     kneel: false,
     wall: [],
-    houses: [],
-    kilns: [],
+    fieldFacades: [],
     rocks: [],
-    stairs: [],
-    arches: [],
-    statues: [],
     townSigns: [],
     jets: [],
-    generators: [],
-    forklifts: [],
+    sheetMetal: [],
     ruins: [],
     trees: [],
     barrels: [],

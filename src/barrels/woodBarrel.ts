@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { palette } from '../constants';
+import { palette } from '../palette';
 import { belowHorizon, fieldScale, fitScale, type Rect } from '../layout';
 import type { BarrelMark } from './barrels.types';
 import { blit, ensureCanvas } from '../gfx/blit';

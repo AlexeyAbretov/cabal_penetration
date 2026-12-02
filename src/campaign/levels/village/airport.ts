@@ -1,4 +1,4 @@
-import { palette } from '../../../constants';
+import { palette } from '../../../palette';
 import { disc, Pix } from '../../../gfx/pix';
 
 /**

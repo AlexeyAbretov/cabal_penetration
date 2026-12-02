@@ -11,7 +11,8 @@ import type { ShortMark } from '../../../types/shortFence';
 import type { RockMark } from '../../../types/rock';
 import type { TreeMark } from '../../../types/tree';
 import type { InfantryGroup, WaveGroup } from '../../../wave';
-import type { Picture } from '../../picture';
+import { fieldMarks, type Picture } from '../../picture';
+import { houseFacades, kilnFacades } from '../../../gfx/fieldFacades';
 import { villageGround } from './ground';
 import { TownSignMark } from '../../../types/townSign';
 
@@ -295,25 +296,22 @@ export const picture: Picture = {
   id: '1-1',
   boss: false,
   ground: villageGround(houses),
-  houses,
-  props,
+  breakables: [
+    ...fieldMarks('fieldFacades', [
+      ...houseFacades(houses),
+      ...kilnFacades(kilns),
+    ]),
+    ...fieldMarks('props', props),
+    ...fieldMarks('shorts', shorts),
+    ...fieldMarks('sandbags', sandbags),
+    ...fieldMarks('rails', rails),
+    ...fieldMarks('barrels', barrels),
+    ...fieldMarks('rocks', rocks),
+    ...fieldMarks('townSigns', townSigns),
+    ...fieldMarks('trees', trees),
+    ...fieldMarks('pickets', pickets),
+  ],
   fences,
-  shorts,
-  sandbags,
-  rails,
-  barrels,
-  kilns,
-  rocks,
-  stairs: [],
-  arches: [],
-  statues: [],
-  townSigns,
-  ruins: [],
-  trees,
-  jets: [],
-  generators: [],
-  forklifts: [],
-  pickets,
   drops,
   enemyDrops,
   wave: infantryWave,

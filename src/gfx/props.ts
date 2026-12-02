@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import type { GroundAt } from '../campaign/ground';
+import type { GroundAt } from '../ground';
 import { centerBox, circleHitsRect, type HitBox } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, scenery, type PropKind } from '../constants';
-import { readNum, readRecord, type PropRow } from '../keep';
-import type { PropMark } from '../types/prop';
+import { grenade } from '../constants';
+import { scenery, type PropKind } from '../scenery';
+import type { PropRow } from '../fieldSnapshot';
+import type { PropMark } from '../types/index';
 import {
   belowHorizon,
   fieldScale,
@@ -13,14 +14,17 @@ import {
   type FrameLayout,
 } from '../layout';
 import { blit, ensureCanvas } from './blit';
-import { paintCrate, paintCrateScrap } from './crateDraw';
 import {
-  crateBreakKey,
   crateIdleKey,
+  crateLookOf,
   crateReady,
   crateSheetSize,
-  type CrateLook,
-} from './crateSheet';
+  isCrateKind,
+  paintCrate,
+  paintCrateScrap,
+  playCrateBreak,
+} from './crates';
+import { fieldBonusAt, noteHpAlive, recallHpAlive } from './sheetBreak';
 import { Debris, onFace } from './debris';
 import { paintBush } from './plants';
 import type { Pix } from './pix';
@@ -98,7 +102,7 @@ export class Props {
       const spec = scenery[mark.kind];
       const key = `prop-${index}`;
       ensureCanvas(scene, key);
-      const look = isCrate(mark.kind) ? lookOf(mark.kind) : null;
+      const look = isCrateKind(mark.kind) ? crateLookOf(mark.kind) : null;
       const sprite =
         look && crateReady(scene, look)
           ? scene.add
@@ -108,7 +112,7 @@ export class Props {
               .setVisible(false)
           : scene.add
               .image(0, 0, ensureCanvas(scene, key))
-              .setOrigin(0.5, isCrate(mark.kind) ? 1 : 0.5)
+              .setOrigin(0.5, isCrateKind(mark.kind) ? 1 : 0.5)
               .setDepth(2.5)
               .setVisible(false);
       return {
@@ -142,29 +146,15 @@ export class Props {
   }
 
   note(): PropRow[] {
-    return this.props.map((prop) => ({ hp: prop.hp, alive: prop.alive }));
+    return noteHpAlive(this.props);
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) {
-      return;
-    }
-    data.forEach((item, index) => {
-      const prop = this.props[index];
-      const row = readRecord(item);
-      if (!prop || !row) {
-        return;
-      }
-      const spec = scenery[prop.kind];
-      const hp = readNum(row.hp);
-      if (hp !== null) {
-        prop.hp = Math.min(spec.hp, Math.max(0, hp));
-      }
-      if (row.alive === false) {
-        prop.alive = false;
-        prop.hp = 0;
-      }
-    });
+    recallHpAlive(
+      this.props,
+      data,
+      (index) => scenery[this.props[index]!.kind].hp,
+    );
   }
 
   bind(view: FrameLayout): void {
@@ -258,7 +248,7 @@ export class Props {
     const view = this.view;
     const ordered = this.props
       .filter(
-        (prop) => prop.alive || prop.kind === 'bush' || isCrate(prop.kind),
+        (prop) => prop.alive || prop.kind === 'bush' || isCrateKind(prop.kind),
       )
       .sort((a, b) => a.y - b.y);
     this.seatGfx.clear();
@@ -282,16 +272,16 @@ export class Props {
     const field = view.field;
     const ceiling = wallTopY(view.track);
     for (const prop of this.props) {
-      if (!prop.alive && prop.kind !== 'bush' && !isCrate(prop.kind)) {
+      if (!prop.alive && prop.kind !== 'bush' && !isCrateKind(prop.kind)) {
         continue;
       }
-      if (isCrate(prop.kind)) {
+      if (isCrateKind(prop.kind)) {
         let sole = Math.round(field.y + belowHorizon(prop.ry, field));
         const maxSole = ceiling - 4;
         if (sole > maxSole) {
           sole = maxSole;
         }
-        const sheet = crateSheetSize(lookOf(prop.kind));
+        const sheet = crateSheetSize(crateLookOf(prop.kind));
         const w = prop.fixedW ? prop.baseW : (sheet?.w ?? prop.baseW);
         const h = prop.fixedH ? prop.baseH : (sheet?.h ?? prop.baseH);
         prop.sole = sole;
@@ -327,7 +317,7 @@ export class Props {
       prop.flash = 70;
     }
     const killing = prop.hp <= 0;
-    if (isCrate(prop.kind)) {
+    if (isCrateKind(prop.kind)) {
       const face = centerBox(prop.x, prop.y, prop.w, prop.h);
       const spot = onFace(face, x, y);
       this.debris.burst(spot.x, spot.y, 'spark', killing, 'field');
@@ -337,34 +327,29 @@ export class Props {
       return;
     }
     prop.alive = false;
-    const look = isCrate(prop.kind) ? lookOf(prop.kind) : null;
-    if (look && crateReady(this.scene, look)) {
-      prop.breaking = true;
-      prop.paintedW = 0;
+    const look = isCrateKind(prop.kind) ? crateLookOf(prop.kind) : null;
+    if (look) {
       const sprite = prop.sprite as Phaser.GameObjects.Sprite;
       sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
       fitCrate(sprite, prop);
       sprite.setVisible(true);
-      sprite.play(crateBreakKey(look));
-      sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        prop.breaking = false;
-        sprite.anims.stop();
-        prop.paintedW = 0;
-        prop.paintedRuin = false;
-      });
+      playCrateBreak(this.scene, sprite, look, prop);
     }
     this.sparks.add(prop.x, prop.y, 160, 'land');
-    const view = this.view;
-    const field = view?.field;
-    const rx = field ? (prop.x - field.x) / Math.max(1, field.width) : prop.rx;
-    const ry = field ? (prop.y - field.y) / Math.max(1, field.height) : prop.ry;
+    const { rx, ry } = fieldBonusAt(
+      this.view?.field,
+      prop.x,
+      prop.y,
+      prop.rx,
+      prop.ry,
+    );
     this.onBreak(prop.score, rx, ry);
   }
 
   /** Мёртвый ящик остаётся кучей. Куст — листья на земле. */
   private bury(): void {
     this.props = this.props.filter(
-      (prop) => prop.alive || prop.kind === 'bush' || isCrate(prop.kind),
+      (prop) => prop.alive || prop.kind === 'bush' || isCrateKind(prop.kind),
     );
   }
 
@@ -400,10 +385,10 @@ export class Props {
 
   private drawCrate(prop: Prop): void {
     const sprite = prop.sprite;
-    if (!sprite) {
+    if (!sprite || !isCrateKind(prop.kind)) {
       return;
     }
-    const look = lookOf(prop.kind);
+    const look = crateLookOf(prop.kind);
     if (prop.breaking && crateReady(this.scene, look)) {
       sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
       fitCrate(sprite, prop);
@@ -448,7 +433,7 @@ export class Props {
   /** Прямую подошву закрывает газон картинки. */
   private paintCrateSeats(view: FrameLayout): void {
     for (const prop of this.props) {
-      if (!isCrate(prop.kind)) {
+      if (!isCrateKind(prop.kind)) {
         continue;
       }
       if (prop.breaking) {
@@ -561,14 +546,6 @@ function crateBox(
     w: prop.fixedW ? prop.w : nativeW,
     h: prop.fixedH ? prop.h : nativeH,
   };
-}
-
-function isCrate(kind: PropKind): boolean {
-  return kind === 'crate' || kind === 'supply';
-}
-
-function lookOf(kind: PropKind): CrateLook {
-  return kind === 'supply' ? 'supply' : 'military';
 }
 
 function stageOf(kind: PropKind, hp: number): number {

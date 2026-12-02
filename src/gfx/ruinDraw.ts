@@ -1,4 +1,4 @@
-import { palette } from '../constants';
+import { palette } from '../palette';
 import { drawBuilding } from './buildings';
 import { hash, inkOutline, Pix } from './pix';
 

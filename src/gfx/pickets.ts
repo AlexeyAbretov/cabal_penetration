@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { circleHitsRect } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, picket } from '../constants';
-import type { PicketMark } from '../types/picket';
+import { grenade, picket } from '../constants';
+import { palette } from '../palette';
+import type { PicketMark } from '../types/index';
 import {
   picketBays,
   picketFrame,
@@ -11,6 +12,7 @@ import {
 } from '../types/picket';
 import type { FrameLayout } from '../layout';
 import { blit, ensureCanvas } from './blit';
+import { fieldBonusAt } from './sheetBreak';
 import { hash, Pix } from './pix';
 
 type Bay = {
@@ -335,11 +337,9 @@ export class Pickets {
       return;
     }
     bay.alive = false;
-    const field = this.view?.field;
     const sx = (bay.left + bay.right) / 2;
     const sy = (bay.top + bay.bottom) / 2;
-    const rx = field ? (sx - field.x) / Math.max(1, field.width) : 0.5;
-    const ry = field ? (sy - field.y) / Math.max(1, field.height) : 0.5;
+    const { rx, ry } = fieldBonusAt(this.view?.field, sx, sy, 0.5, 0.5);
     this.onBreak(run.score, rx, ry);
     this.shatter(run, bay);
     this.paint(run);

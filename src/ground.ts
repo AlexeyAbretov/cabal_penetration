@@ -1,11 +1,22 @@
-import type { Rect } from '../layout';
-import type { Pix } from '../gfx/pix';
-import type { RailLayout } from '../types/rail';
+import type { Rect } from './layout';
+import type { Pix } from './gfx/pix';
+import type { RailLayout } from './types';
 
 export type GroundTone = {
   tone: number;
   dirt: boolean;
 };
+
+/**
+ * Сэмплер земли под подошвой объекта. Реализацию даёт картинка,
+ * сцена подставляет `plainAt`, если своей земли нет.
+ */
+export type GroundAt = (
+  x: number,
+  y: number,
+  field: Rect,
+  track: Rect,
+) => GroundTone;
 
 /**
  * Земля одной картинки. Папка уровня её пишет, сцена рисует.
@@ -20,8 +31,6 @@ export type Ground = {
    */
   front?(width: number, skyH: number, fieldH: number): Pix;
   track(width: number, height: number, fieldH: number): Pix;
-  at(x: number, y: number, field: Rect, track: Rect): GroundTone;
+  at: GroundAt;
   rails(width: number, height: number): RailLayout;
 };
-
-export type GroundAt = Ground['at'];

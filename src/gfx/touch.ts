@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { palette, touch } from '../constants';
+import { touch } from '../constants';
+import { palette } from '../palette';
 import type { Rect } from '../layout';
 
 export type TouchChrome = 'play' | 'pause' | 'down' | 'off';

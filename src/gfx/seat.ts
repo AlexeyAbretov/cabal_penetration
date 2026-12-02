@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import type { GroundAt, GroundTone } from '../campaign/ground';
-import { palette } from '../constants';
+import type { GroundAt, GroundTone } from '../ground';
+import { palette } from '../palette';
 import type { Rect } from '../layout';
 import { hash } from './pix';
 

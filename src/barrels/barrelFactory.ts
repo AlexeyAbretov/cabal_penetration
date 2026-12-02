@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { grenadeBoom, palette } from '../constants';
+import { grenadeBoom } from '../constants';
+import { palette } from '../palette';
 import type { Cover, ShotFace } from '../cover';
 import { explosionSheet } from '../explosionSheet';
 import type { FrameLayout } from '../layout';
@@ -8,12 +9,8 @@ import { blit } from '../gfx/blit';
 import { Pix } from '../gfx/pix';
 import { SheetBurn } from '../gfx/sheetBurn';
 import type { BarrelMark } from './barrels.types';
-import {
-  readRecord,
-  type Barrel,
-  type BarrelFx,
-  type BarrelRow,
-} from './barrel';
+import { readRecord } from '../fieldSnapshot';
+import type { Barrel, BarrelFx, BarrelRow } from './barrel';
 import { FuelBarrel } from './fuelBarrel';
 import { IbcBarrel } from './ibcBarrel';
 import { WoodBarrel } from './woodBarrel';

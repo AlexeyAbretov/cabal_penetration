@@ -1,18 +1,20 @@
 import Phaser from 'phaser';
-import type { GroundAt } from '../campaign/ground';
+import type { GroundAt } from '../ground';
 import { circleHitsRect, type HitBox } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, rock as rockStats } from '../constants';
-import { readNum, readRecord, type RockRow } from '../keep';
+import { grenade, rock as rockStats } from '../constants';
+import { palette } from '../palette';
+import { readNum, readRecord, type RockRow } from '../fieldSnapshot';
 import {
   belowHorizon,
   fieldScale,
   fitScale,
   type FrameLayout,
 } from '../layout';
-import type { RockMark } from '../types/rock';
+import type { RockMark } from '../types/index';
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
+import { fieldBonusAt } from './sheetBreak';
 import { paintRock, paintRockRuin } from './rockDraw';
 import { paintSeat } from './seat';
 
@@ -128,7 +130,7 @@ export class Rocks {
       }
       stone.phase = 'up';
       stone.hp = Math.min(stone.maxHp, Math.max(0, hp));
-      stone.stage = woundStage(stone.hp, stone.maxHp);
+      stone.stage = rockCrackStage(stone.hp, stone.maxHp);
     });
   }
 
@@ -152,7 +154,7 @@ export class Rocks {
       if (stone.phase === 'up' && (resized || !stone.image.visible)) {
         this.paintStanding(stone);
       }
-      if (stone.phase === 'scrap' && (resized || !stone.scrap.visible)) {
+      if (stone.phase === 'scrap') {
         this.paintRuin(stone);
       }
     }
@@ -269,7 +271,7 @@ export class Rocks {
       this.break(stone);
       return;
     }
-    const stage = woundStage(stone.hp, stone.maxHp);
+    const stage = rockCrackStage(stone.hp, stone.maxHp);
     if (stage === stone.stage) {
       return;
     }
@@ -301,11 +303,15 @@ export class Rocks {
     stone.image.clearTint();
     stone.image.setVisible(false);
     this.paintRuin(stone);
-    const field = this.view?.field;
     const x = stone.root.x;
     const y = stone.sole - stone.h * 0.4;
-    const rx = field ? (x - field.x) / Math.max(1, field.width) : stone.mark.x;
-    const ry = field ? (y - field.y) / Math.max(1, field.height) : stone.mark.y;
+    const { rx, ry } = fieldBonusAt(
+      this.view?.field,
+      x,
+      y,
+      stone.mark.x,
+      stone.mark.y,
+    );
     this.onBreak(rockStats.score, rx, ry);
     this.refreshSeats();
   }
@@ -356,7 +362,7 @@ function bounds(stone: Stone): HitBox {
   };
 }
 
-function woundStage(hp: number, maxHp: number): number {
+function rockCrackStage(hp: number, maxHp: number): number {
   const lost = maxHp - Math.max(0, hp);
   if (lost >= 6) {
     return 2;

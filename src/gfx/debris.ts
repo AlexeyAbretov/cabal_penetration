@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { palette } from '../constants';
+import { palette } from '../palette';
 
 export type DebrisKind =
   'sand' | 'stone' | 'brick' | 'wood' | 'spark' | 'plaster' | 'stucco' | 'tile';

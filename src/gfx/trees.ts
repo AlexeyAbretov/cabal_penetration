@@ -1,13 +1,15 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type HitBox } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, palette, tree as treeStats } from '../constants';
-import { readNum, readRecord, type TreeRow } from '../keep';
+import { grenade, tree as treeStats } from '../constants';
+import { palette } from '../palette';
+import { readNum, readRecord, type TreeRow } from '../fieldSnapshot';
 import { belowHorizon, fitScale, type FrameLayout } from '../layout';
-import type { TreeMark } from '../types/tree';
+import type { TreeMark } from '../types/index';
 import { blit, ensureCanvas } from './blit';
 import { hash, type Pix } from './pix';
 import { paintTree, type TreeBox } from './treeDraw';
+import { fieldBonusAt } from './sheetBreak';
 
 type Tree = {
   mark: TreeMark;
@@ -287,11 +289,13 @@ export class Trees {
       return;
     }
     tree.whole = false;
-    const field = this.view?.field;
-    const rx = field
-      ? (tree.x - field.x) / Math.max(1, field.width)
-      : tree.mark.x;
-    const ry = field ? (y - field.y) / Math.max(1, field.height) : tree.mark.y;
+    const { rx, ry } = fieldBonusAt(
+      this.view?.field,
+      tree.x,
+      y,
+      tree.mark.x,
+      tree.mark.y,
+    );
     this.onBreak(treeStats.score, rx, ry);
     this.spawn(x, y, 1, false);
     this.spawn(tree.x, tree.sole - tree.height * 0.35, 0.85, false);

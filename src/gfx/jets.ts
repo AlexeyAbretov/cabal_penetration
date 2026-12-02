@@ -1,9 +1,16 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type HitBox } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, jet as jetSpec, palette, transport } from '../constants';
-import { readNum, readRecord, type JetHit, type JetRow } from '../keep';
-import type { JetKind, JetMark } from '../types/jet';
+import { grenade, jet as jetStats } from '../constants';
+import { palette } from '../palette';
+import {
+  readNum,
+  readRecord,
+  type JetHit,
+  type JetRow,
+} from '../fieldSnapshot';
+import type { JetKind, JetMark } from '../types/index';
+import { jetPlaneSpec } from './jets/specs';
 import { belowHorizon, type FrameLayout } from '../layout';
 import type { Debris } from './debris';
 import { jetDeathBlast } from './jetBlast';
@@ -83,7 +90,7 @@ export class Jets {
       const wreckKey = sheetKey(scene, mark.kind, art.wreck.key);
       const skinKey = `jet-skin-${index}`;
       const skin = copySkin(scene, wholeKey, skinKey);
-      const spec = planeSpec(mark.kind);
+      const spec = jetPlaneSpec(mark.kind);
       const image = scene.add
         .image(0, 0, skinKey)
         .setOrigin(0.5, 1)
@@ -232,7 +239,7 @@ export class Jets {
       if (!metalInCircle(plane, x, y, grenade.blastRadius)) {
         continue;
       }
-      this.wound(plane, jetSpec.blast, x, y);
+      this.wound(plane, jetStats.blast, x, y);
     }
   }
 
@@ -269,7 +276,7 @@ export class Jets {
     plane.hp -= amount;
     plane.flash = 70;
     if (plane.hp > 0) {
-      this.scar(plane, x, y, amount >= jetSpec.blast);
+      this.scar(plane, x, y, amount >= jetStats.blast);
       return;
     }
     plane.hp = 0;
@@ -288,7 +295,7 @@ export class Jets {
     }
     if (!heavy) {
       plane.shots += 1;
-      if (plane.shots % jetSpec.holeEvery !== 0) {
+      if (plane.shots % jetStats.holeEvery !== 0) {
         this.spark(plane, uv.u, uv.v, false);
         return;
       }
@@ -494,11 +501,4 @@ function sheetKey(
     return key;
   }
   return fitJetSheet(scene, key);
-}
-
-function planeSpec(kind: JetKind | undefined): { hp: number; score: number } {
-  if (kind === 'transport') {
-    return transport;
-  }
-  return jetSpec;
 }

@@ -1,4 +1,5 @@
-import { palette, townSign } from '../constants';
+import { townSign } from '../constants';
+import { palette } from '../palette';
 import { hash, Pix } from './pix';
 import { signGlyph, signGlyphCols, signGlyphRows } from './townSignGlyph';
 
