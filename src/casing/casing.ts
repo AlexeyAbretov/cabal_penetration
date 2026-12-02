@@ -1,9 +1,7 @@
-// Гильза выстрела. Автомат — латунь; дробовик — донышко и красный корпус.
-// Вылетает вверх и назад от ствола, крутится и гаснет в воздухе.
+// Латунная гильза. Вылетает вверх и назад, крутится и гаснет в воздухе.
 // На паузе стоит вместе со сценой: вспышка в это время тоже стоит.
 
 import Phaser from 'phaser';
-import { type CasingKind } from '../guns/types';
 
 const casingFit = 1.5;
 const gravity = 1200;
@@ -20,42 +18,71 @@ type Flight = {
   lifeMs: number;
 };
 
+/** Все гильзы одной сцены крутит один шаг. */
 const flights = new WeakMap<Phaser.Scene, Flight[]>();
 
-type CasingArt = { key: string; w: number; h: number };
+/**
+ * Гильза автомата и пулемёта: латунь.
+ * Дробовик подменяет только рисунок.
+ */
+export class Casing {
+  protected readonly key: string = 'spent-casing';
+  protected readonly w = 8;
+  protected readonly h = 4;
 
-const art: Record<CasingKind, CasingArt> = {
-  rifle: { key: 'spent-casing', w: 8, h: 4 },
-  shell: { key: 'spent-casing-shotgun', w: 8, h: 4 },
-};
+  /**
+   * travel — угол выстрела: 0 вправо.
+   * heft — тяжесть дуги: 1 у пули.
+   */
+  eject(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    travel: number,
+    depth: number,
+    scale: number,
+    heft: number,
+  ): void {
+    this.ensure(scene);
+    const image = scene.add.image(x, y, this.key);
+    image.setDepth(depth + 0.05);
+    image.setScale(scale * casingFit);
+    image.setRotation(Phaser.Math.FloatBetween(0, Math.PI * 2));
+    const launch = toss(travel, heft);
+    flightsOf(scene).push({
+      image,
+      vx: launch.vx,
+      vy: launch.vy,
+      spin: launch.spin,
+      gravity: launch.gravity,
+      age: 0,
+      lifeMs: Phaser.Math.Between(460, 620) * heft,
+    });
+  }
 
-// travel — угол выстрела: 0 вправо. heft — тяжесть дуги: 1 у пули.
-export function ejectCasing(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  travel: number,
-  depth: number,
-  scale: number,
-  heft: number,
-  kind: CasingKind,
-): void {
-  ensureCasing(scene, kind);
-  const sheet = art[kind];
-  const image = scene.add.image(x, y, sheet.key);
-  image.setDepth(depth + 0.05);
-  image.setScale(scale * casingFit);
-  image.setRotation(Phaser.Math.FloatBetween(0, Math.PI * 2));
-  const launch = toss(travel, heft);
-  flightsOf(scene).push({
-    image,
-    vx: launch.vx,
-    vy: launch.vy,
-    spin: launch.spin,
-    gravity: launch.gravity,
-    age: 0,
-    lifeMs: Phaser.Math.Between(460, 620) * heft,
-  });
+  /** Латунь: тёмная кромка, светлая грань, донце справа. */
+  protected draw(g: Phaser.GameObjects.Graphics): void {
+    const { w, h } = this;
+    g.fillStyle(0x4a3014, 1);
+    g.fillRect(0, 0, w, h);
+    g.fillStyle(0xc48a32, 1);
+    g.fillRect(1, 1, w - 2, h - 2);
+    g.fillStyle(0xf0d090, 1);
+    g.fillRect(1, 1, w - 3, 1);
+    g.fillStyle(0x6a4018, 1);
+    g.fillRect(w - 2, 0, 2, h);
+  }
+
+  private ensure(scene: Phaser.Scene): void {
+    if (scene.textures.exists(this.key)) {
+      return;
+    }
+    bake(scene, this.key, this.w, this.h, (g) => {
+      this.draw(g);
+    });
+    const sheet = scene.textures.get(this.key);
+    sheet.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
 }
 
 function flightsOf(scene: Phaser.Scene): Flight[] {
@@ -141,71 +168,6 @@ function skyward(travel: number): { x: number; y: number } {
   const a = { x: -Math.sin(travel), y: Math.cos(travel) };
   const b = { x: -a.x, y: -a.y };
   return a.y <= b.y ? a : b;
-}
-
-function ensureCasing(scene: Phaser.Scene, kind: CasingKind): void {
-  const sheet = art[kind];
-  if (scene.textures.exists(sheet.key)) {
-    return;
-  }
-  const { w, h } = sheet;
-  bake(scene, sheet.key, w, h, (g) => {
-    if (kind === 'shell') {
-      drawShotgunHull(g, w, h);
-      return;
-    }
-    drawRifleBrass(g, w, h);
-  });
-  scene.textures.get(sheet.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
-}
-
-function drawRifleBrass(
-  g: Phaser.GameObjects.Graphics,
-  w: number,
-  h: number,
-): void {
-  g.fillStyle(0x4a3014, 1);
-  g.fillRect(0, 0, w, h);
-  g.fillStyle(0xc48a32, 1);
-  g.fillRect(1, 1, w - 2, h - 2);
-  g.fillStyle(0xf0d090, 1);
-  g.fillRect(1, 1, w - 3, 1);
-  g.fillStyle(0x6a4018, 1);
-  g.fillRect(w - 2, 0, 2, h);
-}
-
-/** Дробовой патрон: латунное донышще треть длины, красный корпус, закрай. */
-function drawShotgunHull(
-  g: Phaser.GameObjects.Graphics,
-  w: number,
-  h: number,
-): void {
-  const brassW = 3;
-  const hullX = brassW;
-  const hullW = w - brassW - 1;
-  g.fillStyle(0x2a1810, 1);
-  g.fillRect(0, 0, w, h);
-  g.fillStyle(0xb88828, 1);
-  g.fillRect(0, 0, brassW, h);
-  g.fillStyle(0x6a4818, 1);
-  g.fillRect(0, h - 1, brassW + 1, 1);
-  g.fillStyle(0xecd070, 1);
-  g.fillRect(1, 1, brassW - 1, 1);
-  g.fillStyle(0x8a6020, 1);
-  g.fillRect(brassW - 1, 0, 1, h);
-  g.fillStyle(0xc01828, 1);
-  g.fillRect(hullX, 0, hullW, h);
-  g.fillStyle(0xe83040, 1);
-  g.fillRect(hullX + 1, 1, hullW - 2, 1);
-  g.fillStyle(0x901018, 1);
-  g.fillRect(hullX, h - 1, hullW, 1);
-  g.fillStyle(0x701018, 1);
-  g.fillRect(w - 1, 0, 1, h);
-  g.fillStyle(0xa01020, 1);
-  g.fillRect(w - 2, 1, 1, 1);
-  g.fillRect(w - 2, h - 2, 1, 1);
-  g.fillStyle(0x580810, 1);
-  g.fillRect(w - 2, 2, 1, h - 4);
 }
 
 function bake(

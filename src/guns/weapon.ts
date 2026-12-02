@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { casingDepth, ejectCasing } from '../gfx/casing';
+import { casingDepth, ejectCasing } from '../casing';
 import { MuzzleFlash } from './flash';
 import { type GunFace, type ShotFrame, type WeaponId } from './types';
 
