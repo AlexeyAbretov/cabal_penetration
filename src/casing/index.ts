@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 import type { CasingKind } from '../guns';
-import { Casing } from './casing';
-import { ShotgunCasing } from './shotgun';
+import { CasingBase } from './CasingBase';
+import { ShotgunCasing } from './ShotgunCasing';
 
-export { casingDepth } from './casing';
-export { Casing } from './casing';
-export { ShotgunCasing } from './shotgun';
+export { casingDepth } from './CasingBase';
+export { CasingBase } from './CasingBase';
+export { ShotgunCasing } from './ShotgunCasing';
 
-const kinds: Record<CasingKind, Casing> = {
-  rifle: new Casing(),
+const kinds: Record<CasingKind, CasingBase> = {
+  rifle: new CasingBase(),
   shell: new ShotgunCasing(),
 };
 

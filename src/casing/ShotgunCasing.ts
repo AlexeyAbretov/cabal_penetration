@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { Casing } from './casing';
+import { CasingBase } from './CasingBase';
 
 /** Дробовой патрон: донышко на треть длины, красный корпус, закраина. */
-export class ShotgunCasing extends Casing {
+export class ShotgunCasing extends CasingBase {
   protected readonly key = 'spent-casing-shotgun';
 
   protected draw(g: Phaser.GameObjects.Graphics): void {

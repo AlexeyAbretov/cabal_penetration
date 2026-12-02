@@ -25,7 +25,7 @@ const flights = new WeakMap<Phaser.Scene, Flight[]>();
  * Гильза автомата и пулемёта: латунь.
  * Дробовик подменяет только рисунок.
  */
-export class Casing {
+export class CasingBase {
   protected readonly key: string = 'spent-casing';
   protected readonly w = 8;
   protected readonly h = 4;
