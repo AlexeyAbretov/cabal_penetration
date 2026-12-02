@@ -22,7 +22,7 @@ import { statueAssets } from './gfx/statueSheet';
 import { hangarCornerIntactAsset } from './gfx/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './gfx/hangarFrontSheet';
 import { loadCrateLook } from './gfx/crateSheet';
-import { loadFuelBarrel } from './gfx/fuelSheet';
+import { FuelBarrel, IbcBarrel } from './barrels';
 import { loadJets } from './gfx/jetSheet';
 import { menuSplash } from './menuSplash';
 import { Aim } from './gfx/aim';
@@ -92,7 +92,10 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   if (
     routePictures((pic) => pic.barrels.some((mark) => mark.kind === 'fuel'))
   ) {
-    loadFuelBarrel(scene);
+    FuelBarrel.load(scene);
+  }
+  if (routePictures((pic) => pic.barrels.some((mark) => mark.kind === 'ibc'))) {
+    IbcBarrel.load(scene);
   }
   scene.load.image(hudIcons.heart, hudIcons.heartUrl);
   scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);

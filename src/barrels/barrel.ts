@@ -6,11 +6,11 @@ import type { Rect } from '../layout';
 import type { Debris } from '../gfx/debris';
 import type { SheetBurn } from '../gfx/sheetBurn';
 
-/** Точка отверстия на листе топлива. */
+/** Точка отверстия на листе топливной бочки или еврокуба. */
 export type BarrelHit = { u: number; v: number };
 
 /**
- * Строка одной бочки. Топливо помнит отверстия и счёт попаданий.
+ * Строка одной бочки. Топливо и еврокуб помнят отверстия и счёт попаданий.
  * У деревянной оба поля пустые.
  */
 export type BarrelRow = {
@@ -21,7 +21,7 @@ export type BarrelRow = {
 };
 
 /**
- * Одна бочка на поле. Деревянная и топливная держат один контракт:
+ * Одна бочка на поле. Деревянная, топливная и еврокуб держат один контракт:
  * строка, место, вспышка, лицо пули, укрытие и разрыв.
  */
 export type Barrel = {
@@ -45,7 +45,7 @@ export type BarrelPose = {
   image: Phaser.GameObjects.Image;
 };
 
-/** Щепа дерева, искры и пламя топлива. Одно на всё поле. */
+/** Щепа дерева, искры и пламя листа, куски еврокуба. Одно на всё поле. */
 export type BarrelFx = {
   field: () => Rect | null;
   onBreak: (score: number, rx: number, ry: number) => void;
@@ -59,6 +59,18 @@ export type BarrelFx = {
   debris: Debris;
   fire: SheetBurn;
   boom: (x: number, y: number) => void;
+  /**
+   * Верх листа режется на куски. Каждый летит от середины в свою сторону.
+   * Нижняя доля остаётся на листе.
+   */
+  shatter: (
+    key: string,
+    left: number,
+    top: number,
+    w: number,
+    h: number,
+    remains: number,
+  ) => void;
 };
 
 /** Доля поля в момент слома. Нет кадра — доля марки. */
