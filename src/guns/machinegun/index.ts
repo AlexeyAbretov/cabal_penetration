@@ -1,0 +1,1 @@
+export { Machinegun } from './machinegun';

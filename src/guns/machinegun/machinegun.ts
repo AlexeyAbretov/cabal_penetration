@@ -4,11 +4,11 @@ import { FireLoop } from '../fire-loop';
 import { Weapon } from '../weapon';
 
 /**
- * Частый ствол. Тот же квадрат, что у автомата, удар 1, очередь чаще.
+ * Пулемёт. Тот же квадрат, что у автомата, удар 1, очередь чаще.
  * Десять секунд, повторный подбор начинает срок заново.
  */
-export class Rapid extends Weapon {
-  readonly id = 'rapid' as const;
+export class Machinegun extends Weapon {
+  readonly id = 'machinegun' as const;
   static readonly intervalMs = 70;
   static readonly muzzleFlashMs = autoBaseline.muzzleFlashMs;
   static readonly damage = 1;
@@ -22,21 +22,21 @@ export class Rapid extends Weapon {
    * Петля: третий залп из
    * `freesound_community-smgshoot2-35768.mp3`.
    */
-  static readonly clipKey = 'rapid-fire';
-  static readonly clipUrl = 'sounds/rapid-fire.wav';
+  static readonly clipKey = 'machinegun-fire';
+  static readonly clipUrl = 'sounds/machinegun-fire.wav';
   /** Можно чуть поджать, если стык петли слышен. */
   static readonly loopRate = 1;
-  /** У частого ствола гильза меньше и летит резче. */
+  /** У пулемёта гильза меньше и летит резче. */
   static readonly casingScale = 0.6;
   static readonly casingHeft = 0.72;
   static readonly casingKind = 'rifle' as const;
 
-  protected readonly numbers = Rapid;
+  protected readonly numbers = Machinegun;
   private readonly loop: FireLoop;
 
   constructor(scene: Phaser.Scene) {
     super(scene);
-    this.loop = new FireLoop(scene, Rapid.clipKey, Rapid.loopRate);
+    this.loop = new FireLoop(scene, Machinegun.clipKey, Machinegun.loopRate);
   }
 
   protected hush(): void {

@@ -5,8 +5,8 @@ import {
   grenadeDrop,
   grenadeFly,
   grenadeThrow,
+  machinegunDrop,
   plaqueDrop,
-  rapidDrop,
   spreadDrop,
   starDrop,
 } from './constants';
@@ -86,7 +86,7 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.image(grenadeFly.key, grenadeFly.url);
   scene.load.image(grenadeDrop.key, grenadeDrop.url);
   scene.load.image(spreadDrop.key, spreadDrop.url);
-  scene.load.image(rapidDrop.key, rapidDrop.url);
+  scene.load.image(machinegunDrop.key, machinegunDrop.url);
   scene.load.image(starDrop.key, starDrop.url);
   scene.load.image(plaqueDrop.key, plaqueDrop.url);
   scene.load.spritesheet(soldierDeath.key, soldierDeath.url, {

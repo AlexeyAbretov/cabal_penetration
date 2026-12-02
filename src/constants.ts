@@ -285,12 +285,12 @@ export const spreadDrop = {
 } as const;
 
 /**
- * Частый ствол на дорожке. Кадр 40×24, третий в первом ряду листа.
+ * Пулемёт на дорожке. Кадр 40×24, третий в первом ряду листа.
  * Своими пикселями.
  */
-export const rapidDrop = {
-  key: 'rapid-drop',
-  url: 'assets/pickup-rapid.png',
+export const machinegunDrop = {
+  key: 'machinegun-drop',
+  url: 'assets/pickup-machinegun.png',
   width: 40,
   height: 24,
 } as const;
@@ -336,7 +336,7 @@ export const pickup = {
 
 export type DropKind =
   | 'grenades'
-  | 'rapid'
+  | 'machinegun'
   | 'spread'
   | 'star'
   | 'bonus'

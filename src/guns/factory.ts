@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { Rapid } from './rapid';
+import { Machinegun } from './machinegun';
 import { Rifle } from './rifle';
 import { type ShotFrame, type WeaponId } from './types';
 import { Spread } from './spread';
 import { type Weapon } from './weapon';
 
 /**
- * Ствол в руках. Подбор собирает частый или широкий класс.
+ * Ствол в руках. Подбор собирает пулемёт или широкий класс.
  * Срок вышел или сцена кончилась — снова автомат.
  */
 export class WeaponFactory {
@@ -20,7 +20,7 @@ export class WeaponFactory {
   }
 
   /**
-   * Частый или широкий на десять секунд. Повторный подбор начинает срок
+   * Пулемёт или широкий на десять секунд. Повторный подбор начинает срок
    * заново.
    */
   equip(kind: Exclude<WeaponId, 'rifle'>): void {
@@ -122,7 +122,7 @@ export class WeaponFactory {
   }
 
   private build(id: WeaponId): Weapon {
-    if (id === 'rapid') return new Rapid(this.scene);
+    if (id === 'machinegun') return new Machinegun(this.scene);
     if (id === 'spread') return new Spread(this.scene);
     return new Rifle(this.scene);
   }

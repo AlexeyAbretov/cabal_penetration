@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import {
   grenadeDrop,
+  machinegunDrop,
   palette,
   pickup,
   plaqueDrop,
-  rapidDrop,
   soldierBox,
   spreadDrop,
   starDrop,
@@ -75,7 +75,7 @@ export class DropBag {
 
 const dropKinds: readonly DropKind[] = [
   'grenades',
-  'rapid',
+  'machinegun',
   'spread',
   'star',
   'bonus',
@@ -368,7 +368,7 @@ function iconBox(kind: DropKind): {
   height: number;
 } {
   if (kind === 'grenades') return grenadeDrop;
-  if (kind === 'rapid') return rapidDrop;
+  if (kind === 'machinegun') return machinegunDrop;
   if (kind === 'spread') return spreadDrop;
   if (kind === 'star') return starDrop;
   return plaqueDrop;

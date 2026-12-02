@@ -95,8 +95,8 @@ import { Stage } from './play/stage';
  * уход в землю, пыль у подошвы, лом остаётся. Прямой низ закрывает газон.
  * Камень колет очередь, граната разбивает сразу. Крошка с места удара. Куча
  * руин остаётся. Прямой низ закрывает газон.
- * Удар — прямоугольник креста: частый уже, широкий шире и ниже, и больнее. Оба
- * держат десять секунд и сгорают на конце сцены.
+ * Удар — прямоугольник креста: пулемёт уже, широкий шире и ниже, и больнее.
+ * Оба держат десять секунд и сгорают на конце сцены.
  * Танк-прямоугольник ест полоску. Очки за него и за крупные объекты выше, чем
  * за зелёного.
  * Глубина сзади вперёд: небо и дома, крона живого дерева, замах, дорожка,
@@ -158,9 +158,9 @@ export class Play extends Phaser.Scene {
   private handoff: March | null = null;
   private settled = false;
   private march: March = marchFrom(undefined);
-  /** Полигон: «1» — spread, «2» — rapid у креста. */
+  /** Полигон: «1» — spread, «2» — machinegun у креста. */
   private rangeSpreadKey?: Phaser.Input.Keyboard.Key;
-  private rangeRapidKey?: Phaser.Input.Keyboard.Key;
+  private rangeMachinegunKey?: Phaser.Input.Keyboard.Key;
   private picture!: Picture;
   private bag!: DropBag;
   /**
@@ -458,7 +458,7 @@ export class Play extends Phaser.Scene {
         this.rangeSpreadKey = keyboard.addKey(
           Phaser.Input.Keyboard.KeyCodes.ONE,
         );
-        this.rangeRapidKey = keyboard.addKey(
+        this.rangeMachinegunKey = keyboard.addKey(
           Phaser.Input.Keyboard.KeyCodes.TWO,
         );
         keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.ONE);
@@ -582,7 +582,7 @@ export class Play extends Phaser.Scene {
       return;
     }
     this.spawnRangeWeaponDrop(this.rangeSpreadKey, 'spread');
-    this.spawnRangeWeaponDrop(this.rangeRapidKey, 'rapid');
+    this.spawnRangeWeaponDrop(this.rangeMachinegunKey, 'machinegun');
     this.grenades.step(Math.min(delta, 50));
 
     const input = this.controls.sample(this.soldier.rolling);
@@ -1087,7 +1087,7 @@ export class Play extends Phaser.Scene {
   /** Полигон: временный ствол падает у прицела. */
   private spawnRangeWeaponDrop(
     key: Phaser.Input.Keyboard.Key | undefined,
-    kind: 'rapid' | 'spread',
+    kind: 'machinegun' | 'spread',
   ): void {
     if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
     const field = this.view.field;

@@ -3,8 +3,8 @@ import {
   cssColor,
   enemyBar,
   hud,
+  machinegunDrop,
   palette,
-  rapidDrop,
   spreadDrop,
 } from '../../constants';
 import { type WeaponId } from '../../guns';
@@ -157,7 +157,7 @@ export class Hud {
       .setVisible(false);
     this.barGfx = scene.add.graphics();
     this.weaponIcon = scene.add
-      .image(0, 0, rapidDrop.key)
+      .image(0, 0, machinegunDrop.key)
       .setOrigin(1, 0.5)
       .setVisible(false);
     this.pauseVeil = scene.add.graphics().setVisible(false);
@@ -598,7 +598,8 @@ export class Hud {
       band !== null && this.weapon !== 'rifle' && this.frameWidth > 0;
     this.weaponIcon.setVisible(show);
     if (!band || !show) return;
-    const key = this.weapon === 'rapid' ? rapidDrop.key : spreadDrop.key;
+    const key =
+      this.weapon === 'machinegun' ? machinegunDrop.key : spreadDrop.key;
     if (this.weaponIcon.texture.key !== key) this.weaponIcon.setTexture(key);
     const mid = band.y + Math.round(band.height / 2);
     this.weaponIcon.setPosition(this.frameWidth - 16, mid);

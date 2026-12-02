@@ -46,7 +46,7 @@ const drops: readonly DropKind[] = [
 ];
 
 const enemyDrops: readonly DropKind[] = [
-  'rapid',
+  'machinegun',
   'spread',
   'grenades',
   'ton',

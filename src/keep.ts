@@ -139,7 +139,7 @@ export function readKeep(): Keep | null {
       slain: count(data.slain, 10_000),
       quota: count(data.quota, 10_000),
       weapon:
-        data.weapon === 'rapid' || data.weapon === 'spread'
+        data.weapon === 'machinegun' || data.weapon === 'spread'
           ? data.weapon
           : 'rifle',
       holdLeft: count(data.holdLeft, 20_000),
