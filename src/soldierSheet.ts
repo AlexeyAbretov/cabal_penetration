@@ -62,7 +62,9 @@ export function registerSoldierAnims(scene: Phaser.Scene): void {
   for (const name of Object.keys(soldierClips) as SoldierClipName[]) {
     const clip = soldierClips[name];
     const key = soldierAnimKey(name);
-    if (scene.anims.exists(key)) continue;
+    if (scene.anims.exists(key)) {
+      continue;
+    }
     const start = clip.row * soldierSheet.columns;
     scene.anims.create({
       key,
@@ -80,7 +82,9 @@ export function registerSoldierAnims(scene: Phaser.Scene): void {
  * Лист целиком: 8×8 кадров. Обрезанный или другой размер подмену не включает.
  */
 export function soldierSheetReady(scene: Phaser.Scene): boolean {
-  if (!scene.textures.exists(soldierSheet.key)) return false;
+  if (!scene.textures.exists(soldierSheet.key)) {
+    return false;
+  }
   const source = scene.textures.get(soldierSheet.key).getSourceImage();
   return (
     source.width === soldierSheet.frameWidth * soldierSheet.columns &&

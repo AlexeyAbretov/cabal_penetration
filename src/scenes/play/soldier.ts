@@ -137,7 +137,9 @@ export class Soldier {
    */
   get deathSettled(): boolean {
     const fall = this.fallState;
-    if (!fall) return false;
+    if (!fall) {
+      return false;
+    }
     return (
       fall.elapsed >= deathFall.frameMs * soldierDeath.frames + deathFall.lieMs
     );
@@ -149,8 +151,12 @@ export class Soldier {
    * север, в поле.
    */
   lookDir(): -1 | 0 | 1 {
-    if (this.firing) return this.aimSide();
-    if (this.roll || this.gait !== 'stand') return this.face;
+    if (this.firing) {
+      return this.aimSide();
+    }
+    if (this.roll || this.gait !== 'stand') {
+      return this.face;
+    }
     return 0;
   }
 
@@ -161,7 +167,9 @@ export class Soldier {
    * false — клеток нет, сцена оставляет мигание.
    */
   fall(look: -1 | 0 | 1): boolean {
-    if (!this.deathSprite || this.fallState) return false;
+    if (!this.deathSprite || this.fallState) {
+      return false;
+    }
     this.fallState = { elapsed: 0, angle: deathAngle(look), corpse: false };
     this.firing = false;
     this.kneeling = false;
@@ -174,10 +182,13 @@ export class Soldier {
 
   advanceDeath(delta: number): void {
     const fall = this.fallState;
-    if (!fall) return;
+    if (!fall) {
+      return;
+    }
     fall.elapsed += delta;
-    if (fall.elapsed >= deathFall.frameMs * soldierDeath.frames)
+    if (fall.elapsed >= deathFall.frameMs * soldierDeath.frames) {
       fall.corpse = true;
+    }
   }
 
   /** Жизни ещё есть: снова стойка. Мигание включает сцена. */
@@ -191,7 +202,9 @@ export class Soldier {
 
   /** Лист уже проверен по размеру. Анимации регистрирует сцена. */
   useSheet(): void {
-    if (this.sprite) return;
+    if (this.sprite) {
+      return;
+    }
     this.sprite = this.scene.add
       .sprite(this.cx, this.feetY, soldierSheet.key, 0)
       .setOrigin(0.5, 1)
@@ -232,7 +245,9 @@ export class Soldier {
    * заново.
    */
   lie(angle: number): void {
-    if (!this.deathSprite || this.fallState) return;
+    if (!this.deathSprite || this.fallState) {
+      return;
+    }
     const elapsed = deathFall.frameMs * soldierDeath.frames + deathFall.lieMs;
     this.fallState = { elapsed, angle, corpse: true };
     this.firing = false;
@@ -245,7 +260,9 @@ export class Soldier {
 
   /** Поставить ступни в точку на дорожке. Ресайз держит ту же долю. */
   standAt(x: number): void {
-    if (!this.view) return;
+    if (!this.view) {
+      return;
+    }
     const { min, max } = this.walkSpan(this.view);
     const at = Math.min(max, Math.max(min, x));
     this.soldierX = at;
@@ -256,18 +273,25 @@ export class Soldier {
    * true — кувырок начался в этом кадре. Очередь после этого обрывает сцена.
    */
   tryRoll(input: MoveInput): boolean {
-    if (this.roll) return false;
-    if (input.left === input.right) return false;
+    if (this.roll) {
+      return false;
+    }
+    if (input.left === input.right) {
+      return false;
+    }
     const dir: -1 | 1 = input.right ? 1 : -1;
-    if (input.ctrlPressed || (input.dirPressed && input.ctrl))
+    if (input.ctrlPressed || (input.dirPressed && input.ctrl)) {
       return this.startRoll(dir);
+    }
     return false;
   }
 
   advanceRoll(delta: number): void {
     const roll = this.roll;
     const view = this.view;
-    if (!roll || !view) return;
+    if (!roll || !view) {
+      return;
+    }
     roll.elapsed += delta;
     const t = Math.min(1, roll.elapsed / roll.duration);
     const eased = 1 - (1 - t) * (1 - t);
@@ -277,7 +301,9 @@ export class Soldier {
       Math.max(min, roll.originX + roll.dir * roll.distance * eased),
     );
     this.soldierRatio = max > min ? (this.soldierX - min) / (max - min) : 0.5;
-    if (t >= 1) this.roll = null;
+    if (t >= 1) {
+      this.roll = null;
+    }
     this.place();
   }
 
@@ -286,7 +312,9 @@ export class Soldier {
    * true — ступни на горизонте, картинку можно сменить.
    */
   depart(delta: number, roadX: (y: number) => number): boolean {
-    if (!this.view) return false;
+    if (!this.view) {
+      return false;
+    }
     if (!this.departing) {
       this.departing = true;
       this.departT = 0;
@@ -310,7 +338,9 @@ export class Soldier {
    */
   private poseDepart(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     this.applyPose();
     const t = this.departT;
     const startY = soldierFeetY(view.track);
@@ -339,7 +369,9 @@ export class Soldier {
     aimY: number,
   ): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
 
     if (input.firing) {
       this.runLatched = false;
@@ -347,7 +379,9 @@ export class Soldier {
       this.gait = 'stand';
       this.kneeling = input.kneel;
       this.place();
-      if (showFire) this.look(aimX, aimY);
+      if (showFire) {
+        this.look(aimX, aimY);
+      }
       return;
     }
 
@@ -386,7 +420,9 @@ export class Soldier {
 
   place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     if (this.departing) {
       this.poseDepart();
       return;
@@ -461,7 +497,9 @@ export class Soldier {
   private drawDeath(): void {
     const fall = this.fallState;
     const sprite = this.deathSprite;
-    if (!fall || !sprite) return;
+    if (!fall || !sprite) {
+      return;
+    }
     this.sprite?.setVisible(false);
     this.gfx.clear();
     this.gfx.setVisible(false);
@@ -470,12 +508,14 @@ export class Soldier {
       Math.floor(fall.elapsed / deathFall.frameMs),
     );
     if (fall.corpse) {
-      if (sprite.texture.key !== soldierDead.key)
+      if (sprite.texture.key !== soldierDead.key) {
         sprite.setTexture(soldierDead.key);
+      }
       sprite.setOrigin(soldierDead.originX, soldierDead.originY);
     } else {
-      if (sprite.texture.key !== soldierDeath.key)
+      if (sprite.texture.key !== soldierDeath.key) {
         sprite.setTexture(soldierDeath.key);
+      }
       sprite.setFrame(frame);
       sprite.setOrigin(soldierDeath.footX, soldierDeath.footY);
     }
@@ -494,7 +534,9 @@ export class Soldier {
   private paintBlood(show: boolean, angle: number): void {
     const gfx = this.blood;
     gfx.clear();
-    if (!show) return;
+    if (!show) {
+      return;
+    }
     const scale = soldierDeath.scale;
     const torso = turn(deathTorso.x * scale, deathTorso.y * scale, angle);
     const cx = Math.round(this.cx + torso.x);
@@ -532,7 +574,9 @@ export class Soldier {
     gfx.fillStyle(color, 1);
     for (let dy = -ry; dy <= ry; dy += 1) {
       const span = 1 - (dy * dy) / (ry * ry);
-      if (span <= 0) continue;
+      if (span <= 0) {
+        continue;
+      }
       const half = Math.round(rx * Math.sqrt(span));
       gfx.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
     }
@@ -556,26 +600,38 @@ export class Soldier {
       );
     }
     const ink = this.frameInk(sprite);
-    if (!ink) return false;
+    if (!ink) {
+      return false;
+    }
     const { frameWidth, frameHeight } = soldierSheet;
     let lx = Math.round(x) - (this.cx - frameWidth / 2);
     const ly = Math.round(y) - (this.feetY - frameHeight);
-    if (sprite.flipX) lx = frameWidth - 1 - lx;
-    if (lx < 0 || ly < 0 || lx >= frameWidth || ly >= frameHeight) return false;
+    if (sprite.flipX) {
+      lx = frameWidth - 1 - lx;
+    }
+    if (lx < 0 || ly < 0 || lx >= frameWidth || ly >= frameHeight) {
+      return false;
+    }
     return ink[ly * frameWidth + lx] === 1;
   }
 
   private frameInk(sprite: Phaser.GameObjects.Sprite): Uint8Array | null {
     const name = sprite.frame.name;
-    if (this.ink && this.inkName === name) return this.ink;
+    if (this.ink && this.inkName === name) {
+      return this.ink;
+    }
     const image = sprite.frame.source.image;
-    if (!image) return null;
+    if (!image) {
+      return null;
+    }
     const { frameWidth, frameHeight } = soldierSheet;
     const canvas = document.createElement('canvas');
     canvas.width = frameWidth;
     canvas.height = frameHeight;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return null;
+    if (!ctx) {
+      return null;
+    }
     ctx.drawImage(
       image,
       sprite.frame.cutX,
@@ -589,8 +645,9 @@ export class Soldier {
     );
     const data = ctx.getImageData(0, 0, frameWidth, frameHeight).data;
     const ink = new Uint8Array(frameWidth * frameHeight);
-    for (let i = 0; i < ink.length; i += 1)
+    for (let i = 0; i < ink.length; i += 1) {
       ink[i] = (data[i * 4 + 3] ?? 0) >= 128 ? 1 : 0;
+    }
     this.ink = ink;
     this.inkName = name;
     return ink;
@@ -621,7 +678,9 @@ export class Soldier {
 
   /** Плечо или грудь. Отсюда чёрное дуло идёт к вспышке. */
   gripPoint(): { x: number; y: number } {
-    if (!this.sprite) return this.muzzlePoint();
+    if (!this.sprite) {
+      return this.muzzlePoint();
+    }
     const side = this.aimSide();
     const { frameHeight } = soldierSheet;
     const grip = this.kneeling
@@ -641,7 +700,9 @@ export class Soldier {
    * Точка ещё сдвигается к кресту, чтобы язык не лежал на теле.
    */
   barrelPoint(): { x: number; y: number } {
-    if (!this.sprite) return this.muzzlePoint();
+    if (!this.sprite) {
+      return this.muzzlePoint();
+    }
     const side = this.aimSide();
     const { frameHeight } = soldierSheet;
     const front =
@@ -666,7 +727,9 @@ export class Soldier {
 
   private startRoll(dir: -1 | 1): boolean {
     const view = this.view;
-    if (!view) return false;
+    if (!view) {
+      return false;
+    }
     this.roll = {
       dir,
       duration: rollMove.short.durationMs,
@@ -685,14 +748,19 @@ export class Soldier {
   }
 
   private faceInput(input: MoveInput): void {
-    if (input.right) this.face = 1;
-    else if (input.left) this.face = -1;
+    if (input.right) {
+      this.face = 1;
+    } else if (input.left) {
+      this.face = -1;
+    }
   }
 
   /** Три клетки от ног, две по высоте поля. Вбок корпус зеркалится, как шаг. */
   private look(aimX: number, aimY: number): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     this.aimX = aimX;
     this.aimY = aimY;
     const field = view.field;
@@ -706,8 +774,12 @@ export class Soldier {
   /** -1 влево, 1 вправо, 0 прямо в поле. */
   private aimSide(): -1 | 0 | 1 {
     const across = this.aimColumn % 3;
-    if (across === 0) return -1;
-    if (across === 2) return 1;
+    if (across === 0) {
+      return -1;
+    }
+    if (across === 2) {
+      return 1;
+    }
     return 0;
   }
 
@@ -730,7 +802,9 @@ export class Soldier {
     }
     sprite.setFlipX(side < 0);
     const key = 'aim-side';
-    if (this.clip === key) return;
+    if (this.clip === key) {
+      return;
+    }
     this.clip = key;
     sprite.anims.stop();
     sprite.setFrame(aimSideFrame);
@@ -770,10 +844,18 @@ export class Soldier {
   }
 
   private clipName(): SoldierClipName {
-    if (this.roll) return 'rollShort';
-    if (this.kneeling) return 'kneel';
-    if (this.gait === 'run') return 'run';
-    if (this.gait === 'walk') return 'walk';
+    if (this.roll) {
+      return 'rollShort';
+    }
+    if (this.kneeling) {
+      return 'kneel';
+    }
+    if (this.gait === 'run') {
+      return 'run';
+    }
+    if (this.gait === 'walk') {
+      return 'walk';
+    }
     return 'stand';
   }
 

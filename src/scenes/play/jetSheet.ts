@@ -44,7 +44,9 @@ export function jetArt(
   if (kind === 'transport') {
     return { whole: transportJet, wreck: transportWreck };
   }
-  if (face === 'left') return { whole: jetLeft, wreck: jetLeftWreck };
+  if (face === 'left') {
+    return { whole: jetLeft, wreck: jetLeftWreck };
+  }
   return { whole: jetRight, wreck: jetRightWreck };
 }
 

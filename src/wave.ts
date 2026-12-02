@@ -65,7 +65,9 @@ export function waveQuota(
   riders: number = truck.riders,
 ): number {
   return wave.reduce((sum, group) => {
-    if (isInfantry(group)) return sum + group.count;
+    if (isInfantry(group)) {
+      return sum + group.count;
+    }
     return (
       sum +
       group.composition.reduce(

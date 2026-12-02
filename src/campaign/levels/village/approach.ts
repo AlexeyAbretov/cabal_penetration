@@ -51,8 +51,12 @@ function paintBackdrop(
     paintMountains(sky, skyH);
     stamp(pix, sky, 0, 0);
   }
-  if (fieldH > 0) stamp(pix, paintField(houses, stairs, w, fieldH), 0, skyH);
-  if (skyH > 0) paintAirport(pix, skyH);
+  if (fieldH > 0) {
+    stamp(pix, paintField(houses, stairs, w, fieldH), 0, skyH);
+  }
+  if (skyH > 0) {
+    paintAirport(pix, skyH);
+  }
   return pix;
 }
 
@@ -62,9 +66,11 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
     const gy = fieldH + y;
     const edges = approachEdges(gy, w, fieldH, true);
     for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right)
+      if (x >= edges.left && x <= edges.right) {
         pix.px(x, y, dirtTone(x, gy, edges));
-      else pix.px(x, y, approachOffRoadTone(x, gy, fieldH));
+      } else {
+        pix.px(x, y, approachOffRoadTone(x, gy, fieldH));
+      }
     }
   }
   return pix;
@@ -103,8 +109,12 @@ function paintField(
     grassFrom,
   );
   doorYards = houseYards(houses, field);
-  for (const spec of doorYards) yard(pix, spec);
-  if (stairs.length === 0) paintGroundStairs(pix, w, h, field, fit);
+  for (const spec of doorYards) {
+    yard(pix, spec);
+  }
+  if (stairs.length === 0) {
+    paintGroundStairs(pix, w, h, field, fit);
+  }
   farRocks(pix, w, h);
   return pix;
 }
@@ -115,7 +125,9 @@ let doorYards: YardSpec[] = [];
 function wornTone(x: number, y: number): number | null {
   for (const spec of doorYards) {
     const tone = yardTone(x, y, spec);
-    if (tone !== null) return tone;
+    if (tone !== null) {
+      return tone;
+    }
   }
   return null;
 }
@@ -130,7 +142,9 @@ function groundAt(
   const yi = Math.floor(y);
   if (yi < track.y) {
     const worn = wornTone(xi - field.x, yi - field.y);
-    if (worn !== null) return { tone: worn, dirt: true };
+    if (worn !== null) {
+      return { tone: worn, dirt: true };
+    }
   }
   if (yi >= track.y) {
     const gy = field.height + (yi - track.y);
@@ -145,7 +159,9 @@ function groundAt(
   }
   const gy = yi - field.y;
   const tx = xi - field.x;
-  if (gy < 0) return { tone: palette.grass, dirt: false };
+  if (gy < 0) {
+    return { tone: palette.grass, dirt: false };
+  }
   const edges = approachEdges(gy, field.width, field.height);
   const dirt = tx >= edges.left && tx <= edges.right;
   const off = approachOffRoadTone(tx, gy, field.height);
@@ -159,8 +175,12 @@ function groundAt(
 function approachOffRoadTone(x: number, y: number, h: number): number {
   const sandyEnd = h * 0;
   const grassStart = h * 0.1;
-  if (y <= sandyEnd) return sandyGrassTone(x, y);
-  if (y >= grassStart) return grassTone(x, y);
+  if (y <= sandyEnd) {
+    return sandyGrassTone(x, y);
+  }
+  if (y >= grassStart) {
+    return grassTone(x, y);
+  }
   const t = (y - sandyEnd) / (grassStart - sandyEnd);
   return lerpColor(sandyGrassTone(x, y), grassTone(x, y), t);
 }
@@ -197,7 +217,9 @@ function paintAirport(pix: Pix, skyH: number): void {
   const x0 = Math.round(w * 0.2);
   const x1 = Math.round(w * 0.8);
   for (let x = x0; x < x1; x += 1) {
-    if (Math.abs(x - mid) < gap) continue;
+    if (Math.abs(x - mid) < gap) {
+      continue;
+    }
     const post = (x - x0) % (16 * s) < s;
     const height = wallH + (post ? 4 * s : 0);
     for (let i = 0; i < height; i += 1) {
@@ -227,7 +249,9 @@ function distantKeepOutGate(
   const left = mid - gap + 1;
   // Цикл забора пропускает mid−gap+1 … mid+gap−1 — столько пикселей и заливаем.
   const spanW = 2 * gap - 1;
-  if (spanW < 1) return;
+  if (spanW < 1) {
+    return;
+  }
   const top = ground - wallH;
   const post = Math.max(1, s);
   pix.fill(left, top, spanW, wallH, palette.ironLite);
@@ -271,7 +295,9 @@ function distantKeepOutGate(
     const letters = 'KEEP OUT';
     const start = mid - Math.floor((letters.length * s) / 2);
     for (let i = 0; i < letters.length; i += 1) {
-      if (letters[i] === ' ') continue;
+      if (letters[i] === ' ') {
+        continue;
+      }
       pix.fill(
         start + i * s,
         top - signH + 1,
@@ -299,11 +325,15 @@ function paintGroundStairs(
   const count = 6;
   const far = Math.round(belowHorizon(0.16, field));
   const near = Math.round(belowHorizon(0.5, field));
-  if (near <= far) return;
+  if (near <= far) {
+    return;
+  }
   for (let i = 0; i < count; i += 1) {
     const t = i / (count - 1);
     const y = Math.round(far + (near - far) * t);
-    if (y < 2 || y >= h) continue;
+    if (y < 2 || y >= h) {
+      continue;
+    }
     const edges = approachEdges(y, w, h);
     const stepW = Math.max(8, Math.round((12 + t * 18) * fit));
     const stepH = Math.max(3, Math.round((3 + t * 2) * fit));
@@ -326,7 +356,9 @@ function farRocks(pix: Pix, w: number, h: number): void {
     const y = Math.max(2, Math.round(h * 0.05));
     const edges = approachEdges(y, w, h);
     const x = Math.round(fx * w);
-    if (x > edges.left - 4 && x < edges.right + 4) continue;
+    if (x > edges.left - 4 && x < edges.right + 4) {
+      continue;
+    }
     disc(pix, x, y, 4, 3, palette.pebble);
     pix.px(x - 1, y - 2, palette.creamLite);
   }

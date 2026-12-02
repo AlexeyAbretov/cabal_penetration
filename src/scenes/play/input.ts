@@ -67,7 +67,9 @@ export class Controls {
     scene.input.setDefaultCursor('none');
 
     scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.wasTouch || this.touch.blocksMouse()) return;
+      if (pointer.wasTouch || this.touch.blocksMouse()) {
+        return;
+      }
       this.touch.placeAim(pointer.worldX, pointer.worldY);
     });
     scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -80,7 +82,9 @@ export class Controls {
         return;
       }
       this.touch.placeAim(pointer.worldX, pointer.worldY);
-      if (pointer.button !== 2) return;
+      if (pointer.button !== 2) {
+        return;
+      }
       onRightClick();
     });
   }
@@ -92,7 +96,9 @@ export class Controls {
     this.touch.setChrome(mode);
     const showArrow = mode === 'down' || mode === 'pause';
     const cursor = showArrow ? 'default' : 'none';
-    if (cursor === this.cursor) return;
+    if (cursor === this.cursor) {
+      return;
+    }
     this.cursor = cursor;
     this.scene.input.setDefaultCursor(cursor);
   }

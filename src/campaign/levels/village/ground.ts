@@ -42,8 +42,12 @@ function paintBackdrop(
   fieldH: number,
 ): Pix {
   const pix = new Pix(w, Math.max(1, skyH + fieldH));
-  if (skyH > 0) stamp(pix, paintSky(w, skyH), 0, 0);
-  if (fieldH > 0) stamp(pix, paintField(houses, w, fieldH), 0, skyH);
+  if (skyH > 0) {
+    stamp(pix, paintSky(w, skyH), 0, 0);
+  }
+  if (fieldH > 0) {
+    stamp(pix, paintField(houses, w, fieldH), 0, skyH);
+  }
   return pix;
 }
 
@@ -64,9 +68,11 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
     const gy = fieldH + y;
     const edges = roadEdges(gy, w, groundH, true);
     for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right)
+      if (x >= edges.left && x <= edges.right) {
         pix.px(x, y, dirtTone(x, gy, edges));
-      else pix.px(x, y, grassTone(x, gy));
+      } else {
+        pix.px(x, y, grassTone(x, gy));
+      }
     }
   }
   return pix;
@@ -91,7 +97,9 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
   const fit = fitScale(field);
   sow(pix, dirt, w, h, fit);
   doorYards = houseYards(houses, field);
-  for (const spec of doorYards) yard(pix, spec);
+  for (const spec of doorYards) {
+    yard(pix, spec);
+  }
   crops(pix, Math.round(w * 0.03), Math.round(h * 0.58), fit);
   return pix;
 }
@@ -102,7 +110,9 @@ let doorYards: YardSpec[] = [];
 function wornTone(x: number, y: number): number | null {
   for (const spec of doorYards) {
     const tone = yardTone(x, y, spec);
-    if (tone !== null) return tone;
+    if (tone !== null) {
+      return tone;
+    }
   }
   return null;
 }
@@ -122,7 +132,9 @@ function groundAt(
   const yi = Math.floor(y);
   if (yi < track.y) {
     const worn = wornTone(xi - field.x, yi - field.y);
-    if (worn !== null) return { tone: worn, dirt: true };
+    if (worn !== null) {
+      return { tone: worn, dirt: true };
+    }
   }
   if (yi >= track.y) {
     const gy = field.height + (yi - track.y);
@@ -133,7 +145,9 @@ function groundAt(
   }
   const gy = yi - field.y;
   const tx = xi - field.x;
-  if (gy < 0) return { tone: palette.grass, dirt: false };
+  if (gy < 0) {
+    return { tone: palette.grass, dirt: false };
+  }
   const edges = roadEdges(gy, field.width, field.height);
   const dirt = tx >= edges.left && tx <= edges.right;
   return { tone: dirt ? dirtTone(tx, gy, edges) : grassTone(tx, gy), dirt };
@@ -166,8 +180,9 @@ function crops(pix: Pix, x: number, ground: number, fit: number): void {
   for (let i = 0; i < n; i += 1) {
     const px0 = x + i * gap;
     const h = 4 + (hash(px0, ground) % 3);
-    for (let k = 0; k < h; k += 1)
+    for (let k = 0; k < h; k += 1) {
       pix.px(px0, ground - k, k < 2 ? palette.leafDark : palette.leaf);
+    }
     pix.px(px0 - 1, ground - h, palette.leafLite);
     pix.px(px0 + 1, ground - h, palette.leafLite);
     pix.px(px0, ground - h - 1, palette.leafLite);

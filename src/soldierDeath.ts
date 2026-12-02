@@ -41,6 +41,8 @@ export const deathTorso = { x: -3.31, y: -9.51 } as const;
  * Север падает на запад, тем же углом, что взгляд на восток.
  */
 export function deathAngle(look: -1 | 0 | 1): number {
-  if (look < 0) return 5;
+  if (look < 0) {
+    return 5;
+  }
   return -5;
 }

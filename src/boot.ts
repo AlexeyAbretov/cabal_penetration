@@ -31,7 +31,9 @@ export function bootGame(): Phaser.Game {
     scene: [Boot, Preloader, MainMenu, Play],
   });
 
-  if (pixel > 1) fitDenseScreen(game);
+  if (pixel > 1) {
+    fitDenseScreen(game);
+  }
   return game;
 }
 
@@ -46,13 +48,16 @@ function fitDenseScreen(game: Phaser.Game): void {
     const viewport = cssViewportSize();
     const cssW = parent.width || viewport.width;
     const cssH = parent.height || viewport.height;
-    if (cssW < 2 || cssH < 2) return;
+    if (cssW < 2 || cssH < 2) {
+      return;
+    }
     const zoom = screenPixel();
     const width = Math.max(1, Math.floor(cssW / zoom));
     const height = Math.max(1, Math.floor(cssH / zoom));
     const size = game.scale.gameSize;
-    if (size.width !== width || size.height !== height)
+    if (size.width !== width || size.height !== height) {
       game.scale.resize(width, height);
+    }
     const canvas = game.canvas;
     canvas.style.width = '100%';
     canvas.style.height = '100%';
@@ -62,8 +67,11 @@ function fitDenseScreen(game: Phaser.Game): void {
     fit();
     requestAnimationFrame(fit);
   };
-  if (game.isBooted) kick();
-  else game.events.once(Phaser.Core.Events.READY, kick);
+  if (game.isBooted) {
+    kick();
+  } else {
+    game.events.once(Phaser.Core.Events.READY, kick);
+  }
   window.addEventListener('resize', fit);
   window.visualViewport?.addEventListener('resize', fit);
 }

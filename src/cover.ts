@@ -25,12 +25,19 @@ export function pointHidden(
   covers: readonly Cover[],
 ): boolean {
   for (const cover of covers) {
-    if (cover.sole <= foot + 2) continue;
-    const box = cover.box;
-    if (x < box.left || x > box.right || y < box.top || y > box.bottom)
+    if (cover.sole <= foot + 2) {
       continue;
-    if (cover.soleAt && cover.soleAt(x, y) <= foot + 2) continue;
-    if (cover.opaque && !cover.opaque(x, y)) continue;
+    }
+    const box = cover.box;
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
+      continue;
+    }
+    if (cover.soleAt && cover.soleAt(x, y) <= foot + 2) {
+      continue;
+    }
+    if (cover.opaque && !cover.opaque(x, y)) {
+      continue;
+    }
     return true;
   }
   return false;
@@ -62,7 +69,9 @@ export function paintRank(obj: Ranked): { depth: number; path: number[] } {
     node = node.parentContainer;
   }
   const top = chain[chain.length - 1];
-  if (!top) return { depth: 0, path: [0] };
+  if (!top) {
+    return { depth: 0, path: [0] };
+  }
   const sceneList = top.scene?.children.list ?? [];
   const path = [Math.max(0, sceneList.indexOf(top))];
   for (let i = chain.length - 1; i > 0; i -= 1) {
@@ -101,11 +110,15 @@ export function strikeFront(cross: HitBox, faces: readonly ShotFace[]): void {
   const live = faces.filter((face) => rectsOverlap(cross, face.box));
   const struck: ShotFace[] = [];
   for (const face of live) {
-    if (exposed(cross, face, live)) struck.push(face);
+    if (exposed(cross, face, live)) {
+      struck.push(face);
+    }
   }
   const x = (cross.left + cross.right) / 2;
   const y = (cross.top + cross.bottom) / 2;
-  for (const face of struck) face.wound(x, y);
+  for (const face of struck) {
+    face.wound(x, y);
+  }
 }
 
 function exposed(
@@ -114,7 +127,9 @@ function exposed(
   faces: readonly ShotFace[],
 ): boolean {
   const overlap = overlapRect(cross, face.box);
-  if (!overlap) return false;
+  if (!overlap) {
+    return false;
+  }
   const x0 = Math.ceil(overlap.left);
   const y0 = Math.ceil(overlap.top);
   const x1 = Math.floor(overlap.right);
@@ -129,7 +144,9 @@ function exposed(
   }
   for (let y = y0; y <= y1; y += 1) {
     for (let x = x0; x <= x1; x += 1) {
-      if (open(x, y, face, faces)) return true;
+      if (open(x, y, face, faces)) {
+        return true;
+      }
     }
   }
   return false;
@@ -141,25 +158,36 @@ function open(
   face: ShotFace,
   faces: readonly ShotFace[],
 ): boolean {
-  if (!face.solid(x, y)) return false;
+  if (!face.solid(x, y)) {
+    return false;
+  }
   for (const other of faces) {
-    if (other === face || !inFront(other, face)) continue;
-    const box = other.box;
-    if (x < box.left || x > box.right || y < box.top || y > box.bottom)
+    if (other === face || !inFront(other, face)) {
       continue;
-    if (other.solid(x, y)) return false;
+    }
+    const box = other.box;
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
+      continue;
+    }
+    if (other.solid(x, y)) {
+      return false;
+    }
   }
   return true;
 }
 
 /** other нарисован ближе, чем face. */
 function inFront(other: ShotFace, face: ShotFace): boolean {
-  if (other.depth !== face.depth) return other.depth > face.depth;
+  if (other.depth !== face.depth) {
+    return other.depth > face.depth;
+  }
   const span = Math.max(other.path.length, face.path.length);
   for (let i = 0; i < span; i += 1) {
     const ahead = other.path[i] ?? -1;
     const back = face.path[i] ?? -1;
-    if (ahead !== back) return ahead > back;
+    if (ahead !== back) {
+      return ahead > back;
+    }
   }
   return other.sort > face.sort;
 }

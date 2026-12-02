@@ -146,11 +146,15 @@ export class Kilns {
 
   /** Фаза и жизни. Начатое обрушение встаёт кучей: бонус уже взят. */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const oven = this.ovens[index];
       const row = readRecord(item);
-      if (!oven || !row) return;
+      if (!oven || !row) {
+        return;
+      }
       const phase = row.phase;
       if (phase === 'down') {
         oven.phase = 'down';
@@ -163,9 +167,13 @@ export class Kilns {
         oven.stage = kilnStats.blasts - 1;
         return;
       }
-      if (phase !== 'up') return;
+      if (phase !== 'up') {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp === null) return;
+      if (hp === null) {
+        return;
+      }
       oven.phase = 'up';
       oven.hp = Math.min(oven.maxHp, Math.max(0, hp));
       oven.stage = woundStage(oven.hp, oven.maxHp);
@@ -176,7 +184,9 @@ export class Kilns {
     this.view = view;
     const field = view.field;
     for (const oven of this.ovens) {
-      if (oven.phase === 'down') continue;
+      if (oven.phase === 'down') {
+        continue;
+      }
       const r = Math.max(8, Math.round(kilnStats.radius * fitScale(field)));
       const w = r * 2 + 1;
       const h = r + 3;
@@ -190,12 +200,18 @@ export class Kilns {
         oven.w = w;
         oven.h = h;
       }
-      if (oven.phase === 'up' && (resized || !oven.image.visible))
+      if (oven.phase === 'up' && (resized || !oven.image.visible)) {
         this.paintStanding(oven);
-      if (oven.phase === 'collapse' && resized) this.paintStanding(oven);
-      if ((oven.phase === 'collapse' || oven.phase === 'scrap') && resized)
+      }
+      if (oven.phase === 'collapse' && resized) {
+        this.paintStanding(oven);
+      }
+      if ((oven.phase === 'collapse' || oven.phase === 'scrap') && resized) {
         this.paintScrap(oven);
-      if (oven.phase === 'collapse' && oven.art) this.sink(oven);
+      }
+      if (oven.phase === 'collapse' && oven.art) {
+        this.sink(oven);
+      }
       if (oven.phase === 'scrap') {
         oven.image.setVisible(false);
         oven.scrap.setVisible(true);
@@ -213,10 +229,15 @@ export class Kilns {
     for (const oven of this.ovens) {
       oven.flash = Math.max(0, oven.flash - delta);
       if (oven.phase === 'up' || oven.phase === 'collapse') {
-        if (oven.flash > 0) oven.image.setTint(palette.ink);
-        else oven.image.clearTint();
+        if (oven.flash > 0) {
+          oven.image.setTint(palette.ink);
+        } else {
+          oven.image.clearTint();
+        }
       }
-      if (oven.phase === 'collapse') this.advance(oven, delta);
+      if (oven.phase === 'collapse') {
+        this.advance(oven, delta);
+      }
     }
     this.tickDust(delta);
     this.fire.step(delta);
@@ -226,7 +247,9 @@ export class Kilns {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const oven of this.ovens) {
-      if (oven.phase !== 'up' || oven.r < 1) continue;
+      if (oven.phase !== 'up' || oven.r < 1) {
+        continue;
+      }
       out.push(
         shotFace(
           oven.root,
@@ -245,7 +268,9 @@ export class Kilns {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const oven of this.ovens) {
-      if (oven.phase !== 'up' || oven.r < 1) continue;
+      if (oven.phase !== 'up' || oven.r < 1) {
+        continue;
+      }
       const box = bounds(oven);
       out.push({ box, sole: box.bottom });
     }
@@ -258,8 +283,9 @@ export class Kilns {
    */
   blast(x: number, y: number): void {
     for (const oven of this.ovens) {
-      if (oven.phase !== 'up' || oven.r < 1 || !blastHitsDome(x, y, oven))
+      if (oven.phase !== 'up' || oven.r < 1 || !blastHitsDome(x, y, oven)) {
         continue;
+      }
       this.wound(oven, grenade.propHits, x, y, true);
     }
   }
@@ -275,7 +301,9 @@ export class Kilns {
           : age > 0.55
             ? ((1 - age) / 0.45) * 0.94
             : 0.94;
-      if (alpha <= 0) continue;
+      if (alpha <= 0) {
+        continue;
+      }
       drawCloud(
         gfx,
         puff.x,
@@ -297,9 +325,13 @@ export class Kilns {
   private paintSeats(view: FrameLayout): void {
     this.seatGfx.clear();
     for (const oven of this.ovens) {
-      if (oven.phase === 'down' || oven.phase === 'collapse') continue;
+      if (oven.phase === 'down' || oven.phase === 'collapse') {
+        continue;
+      }
       const image = oven.phase === 'scrap' ? oven.scrap : oven.image;
-      if (!image.visible) continue;
+      if (!image.visible) {
+        continue;
+      }
       paintSeat(
         this.seatGfx,
         this.scene,
@@ -322,7 +354,9 @@ export class Kilns {
 
   fall(): void {
     this.ovens.forEach((oven, index) => {
-      if (oven.phase !== 'up') return;
+      if (oven.phase !== 'up') {
+        return;
+      }
       oven.phase = 'down';
       this.scene.tweens.add({
         targets: oven.root,
@@ -343,7 +377,9 @@ export class Kilns {
     y: number,
     heavy: boolean,
   ): void {
-    if (oven.phase !== 'up' || amount <= 0) return;
+    if (oven.phase !== 'up' || amount <= 0) {
+      return;
+    }
     oven.hp -= amount;
     oven.flash = 80;
     const killing = oven.hp <= 0;
@@ -353,7 +389,9 @@ export class Kilns {
       return;
     }
     const stage = woundStage(oven.hp, oven.maxHp);
-    if (stage === oven.stage) return;
+    if (stage === oven.stage) {
+      return;
+    }
     oven.stage = stage;
     this.paintStanding(oven);
   }
@@ -372,10 +410,14 @@ export class Kilns {
     const face = bounds(oven);
     const spot = onFace(face, x, y);
     this.debris.burst(spot.x, spot.y, 'brick', heavy || collapse, 'field');
-    if (!collapse) return;
+    if (!collapse) {
+      return;
+    }
     for (const along of [0.18, 0.5, 0.88]) {
       const py = face.top + (face.bottom - face.top) * along;
-      if (Math.abs(py - spot.y) < 8) continue;
+      if (Math.abs(py - spot.y) < 8) {
+        continue;
+      }
       this.debris.burst(oven.root.x, py, 'brick', false, 'field');
     }
   }
@@ -417,7 +459,9 @@ export class Kilns {
       oven.dust -= 100;
       this.spawnDust(oven);
     }
-    if (oven.collapse < 1) return;
+    if (oven.collapse < 1) {
+      return;
+    }
     oven.phase = 'scrap';
     oven.image.clearTint();
     oven.image.setVisible(false);
@@ -440,7 +484,9 @@ export class Kilns {
   }
 
   private sink(oven: Oven): void {
-    if (!oven.art) return;
+    if (!oven.art) {
+      return;
+    }
     const drop = Math.round(easeIn(Math.min(1, oven.collapse)) * oven.h);
     blit(this.scene, oven.key, sinkArt(oven.art, drop));
     oven.image.setTexture(oven.key);
@@ -448,7 +494,9 @@ export class Kilns {
   }
 
   private paintStanding(oven: Oven): void {
-    if (oven.w < 1 || oven.h < 1) return;
+    if (oven.w < 1 || oven.h < 1) {
+      return;
+    }
     const art = paintDome(oven.r, oven.stage);
     oven.art = art;
     blit(this.scene, oven.key, art);
@@ -496,7 +544,9 @@ export class Kilns {
     const next: Puff[] = [];
     for (const puff of this.puffs) {
       puff.life -= delta;
-      if (puff.life <= 0) continue;
+      if (puff.life <= 0) {
+        continue;
+      }
       puff.spin += dt * 5;
       puff.x = clamp(puff.ox + Math.sin(puff.spin) * 2, puff.left, puff.right);
       puff.y = puff.oy + Math.cos(puff.spin * 0.7) * 2;
@@ -506,7 +556,9 @@ export class Kilns {
   }
 
   private refreshSeats(): void {
-    if (this.view) this.paintSeats(this.view);
+    if (this.view) {
+      this.paintSeats(this.view);
+    }
   }
 }
 
@@ -519,7 +571,9 @@ function domeSolid(oven: Oven, x: number, y: number): boolean {
   const half = oven.r * 0.92;
   const dx = x - cx;
   const dy = y - oven.ground;
-  if (dy <= 0 && dx * dx + dy * dy <= oven.r * oven.r) return true;
+  if (dy <= 0 && dx * dx + dy * dy <= oven.r * oven.r) {
+    return true;
+  }
   return (
     x >= cx - half && x <= cx + half && y >= oven.ground && y <= oven.ground + 2
   );
@@ -529,7 +583,9 @@ function blastHitsDome(x: number, y: number, oven: Oven): boolean {
   const cx = oven.root.x;
   const dx = x - cx;
   const dy = y - oven.ground;
-  if (dy <= 0) return Math.hypot(dx, dy) <= oven.r + grenade.blastRadius;
+  if (dy <= 0) {
+    return Math.hypot(dx, dy) <= oven.r + grenade.blastRadius;
+  }
   const half = oven.r * 0.92;
   const nearest = {
     left: cx - half,
@@ -584,7 +640,9 @@ function sinkArt(src: Pix, dy: number): Pix {
 }
 
 function clamp(v: number, min: number, max: number): number {
-  if (max < min) return (min + max) / 2;
+  if (max < min) {
+    return (min + max) / 2;
+  }
   return Math.min(max, Math.max(min, v));
 }
 
@@ -604,8 +662,12 @@ function paintDome(r: number, stage: number): Pix {
       const edge = Math.abs(x) >= span - 1.2;
       const gap = (x + row * 3) % 6 === 0;
       let color: number = row % 2 === 0 ? palette.brick : palette.brickLite;
-      if (edge || gap || y >= 0) color = palette.brickDark;
-      if (y === -r + row * 4) color = palette.mortar;
+      if (edge || gap || y >= 0) {
+        color = palette.brickDark;
+      }
+      if (y === -r + row * 4) {
+        color = palette.mortar;
+      }
       pix.px(cx + x, y + r, color);
     }
   }
@@ -622,7 +684,9 @@ function paintDome(r: number, stage: number): Pix {
       );
     }
   }
-  if (stage > 0) scar(pix, stage);
+  if (stage > 0) {
+    scar(pix, stage);
+  }
   return pix;
 }
 
@@ -671,7 +735,9 @@ function scar(pix: Pix, stage: number): void {
     Math.round(w * 0.42),
     Math.round(h * 0.55),
   );
-  if (stage < 2) return;
+  if (stage < 2) {
+    return;
+  }
   crack(
     pix,
     Math.round(w * 0.74),
@@ -680,26 +746,35 @@ function scar(pix: Pix, stage: number): void {
     Math.round(h * 0.52),
   );
   gouge(pix, w * 0.3, h * 0.4, Math.max(2, w * 0.06), Math.max(2, h * 0.05));
-  if (stage < 3) return;
+  if (stage < 3) {
+    return;
+  }
   gouge(pix, w * 0.66, h * 0.34, Math.max(3, w * 0.08), Math.max(2, h * 0.06));
 }
 
 function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
   const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  if (steps < 1) return;
+  if (steps < 1) {
+    return;
+  }
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     const x = Math.round(x0 + (x1 - x0) * t + ((hash(i, x0) % 3) - 1));
     const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, i) % 3) - 1));
-    if (!brickAt(pix, x, y)) continue;
+    if (!brickAt(pix, x, y)) {
+      continue;
+    }
     pix.px(x, y, palette.line);
-    if (brickAt(pix, x + 1, y) && hash(x, y) % 2 === 0)
+    if (brickAt(pix, x + 1, y) && hash(x, y) % 2 === 0) {
       pix.px(x + 1, y, palette.brickDark);
+    }
   }
 }
 
 function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
-  if (!brickAt(pix, Math.round(cx), Math.round(cy))) return;
+  if (!brickAt(pix, Math.round(cx), Math.round(cy))) {
+    return;
+  }
   const rx2 = rx * rx;
   const ry2 = ry * ry;
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) {
@@ -707,8 +782,12 @@ function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
       const e = (dx * dx) / rx2 + (dy * dy) / ry2;
-      if (e > 1 || !brickAt(pix, x, y)) continue;
-      if (e > 0.72 && hash(x, y) % 3 === 0) continue;
+      if (e > 1 || !brickAt(pix, x, y)) {
+        continue;
+      }
+      if (e > 0.72 && hash(x, y) % 3 === 0) {
+        continue;
+      }
       pix.erase(x, y);
     }
   }
@@ -719,10 +798,13 @@ function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
  * на землю.
  */
 function brickAt(pix: Pix, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h || y >= pix.h - 4)
+  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h || y >= pix.h - 4) {
     return false;
+  }
   const i = (y * pix.w + x) * 4;
-  if (pix.data[i + 3]! < 16) return false;
+  if (pix.data[i + 3]! < 16) {
+    return false;
+  }
   const color =
     (pix.data[i]! << 16) | (pix.data[i + 1]! << 8) | pix.data[i + 2]!;
   return color !== palette.line;
@@ -744,8 +826,9 @@ function drawCloud(
     [0, -r * 0.48, 0.52, palette.wallLite],
     [-r * 0.16, -r * 0.52, 0.3, palette.creamLite],
   ];
-  for (const [dx, dy, scale, color] of lobes)
+  for (const [dx, dy, scale, color] of lobes) {
     fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  }
 }
 
 function fillDisc(
@@ -756,7 +839,9 @@ function fillDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5) return;
+  if (r < 1.5) {
+    return;
+  }
   const rad = r;
   const r2 = rad * rad;
   const y0 = Math.floor(cy - rad);
@@ -765,10 +850,14 @@ function fillDisc(
   for (let y = y0; y <= y1; y += 1) {
     const dy = y + 0.5 - cy;
     const span = r2 - dy * dy;
-    if (span <= 0) continue;
+    if (span <= 0) {
+      continue;
+    }
     const half = Math.sqrt(span);
     const x0 = Math.ceil(cx - half);
     const x1 = Math.floor(cx + half);
-    if (x1 >= x0) gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    if (x1 >= x0) {
+      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    }
   }
 }

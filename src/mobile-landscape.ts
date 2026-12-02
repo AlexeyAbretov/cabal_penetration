@@ -16,12 +16,16 @@ function rawViewport(): { width: number; height: number } {
 /** Портрет на пальцевом экране: кадр считаем по длинной и короткой стороне. */
 export function cssViewportSize(): { width: number; height: number } {
   const { width, height } = rawViewport();
-  if (!coarsePointer() || width >= height) return { width, height };
+  if (!coarsePointer() || width >= height) {
+    return { width, height };
+  }
   return { width: Math.max(width, height), height: Math.min(width, height) };
 }
 
 function portraitOnCoarse(): boolean {
-  if (!coarsePointer()) return false;
+  if (!coarsePointer()) {
+    return false;
+  }
   const { width, height } = rawViewport();
   return width < height;
 }
@@ -34,16 +38,22 @@ function syncDom(): void {
 }
 
 function tryLandscapeLock(): void {
-  if (!coarsePointer()) return;
+  if (!coarsePointer()) {
+    return;
+  }
   const orientation = screen.orientation as ScreenOrientation & {
     lock?: (mode: string) => Promise<void>;
   };
-  if (!orientation?.lock) return;
+  if (!orientation?.lock) {
+    return;
+  }
   orientation.lock('landscape').catch(() => {});
 }
 
 export function initMobileLandscape(): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') {
+    return;
+  }
 
   syncDom();
   window.addEventListener('resize', syncDom);

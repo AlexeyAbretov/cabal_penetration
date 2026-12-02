@@ -12,7 +12,9 @@ export function steelHangar(
   width: number,
   height: number,
 ): void {
-  if (width < 6 || height < 5) return;
+  if (width < 6 || height < 5) {
+    return;
+  }
   const left = cx - Math.floor(width / 2);
   const roofH = Math.max(2, Math.round(height * 0.3));
   const top = ground - height;

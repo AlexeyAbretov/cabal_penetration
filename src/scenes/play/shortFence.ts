@@ -85,11 +85,15 @@ export class ShortFences {
 
   /** Сломанный забор сразу куча. Ролик слома после обновления не крутится. */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const run = this.runs[index];
       const row = readRecord(item);
-      if (!run || !row) return;
+      if (!run || !row) {
+        return;
+      }
       if (row.gone === true) {
         run.alive = false;
         run.gone = true;
@@ -98,7 +102,9 @@ export class ShortFences {
         return;
       }
       const hp = readNum(row.hp);
-      if (hp !== null) run.hp = Math.min(shortFence.hp, Math.max(0, hp));
+      if (hp !== null) {
+        run.hp = Math.min(shortFence.hp, Math.max(0, hp));
+      }
     });
   }
 
@@ -108,7 +114,9 @@ export class ShortFences {
   }
 
   step(delta: number): void {
-    for (const run of this.runs) run.flash = Math.max(0, run.flash - delta);
+    for (const run of this.runs) {
+      run.flash = Math.max(0, run.flash - delta);
+    }
     this.place();
   }
 
@@ -118,7 +126,9 @@ export class ShortFences {
     for (const run of this.runs) {
       const hit = run.hit;
       const sprite = run.sprites[0];
-      if (!run.alive || !hit || !sprite) continue;
+      if (!run.alive || !hit || !sprite) {
+        continue;
+      }
       out.push(
         shotFace(
           sprite,
@@ -137,7 +147,9 @@ export class ShortFences {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const run of this.runs) {
-      if (!run.alive || !run.hit) continue;
+      if (!run.alive || !run.hit) {
+        continue;
+      }
       out.push({ box: run.hit, sole: run.hit.bottom });
     }
     return out;
@@ -147,15 +159,22 @@ export class ShortFences {
   blast(x: number, y: number): void {
     for (const run of this.runs) {
       const hit = run.hit;
-      if (!run.alive || !hit || !circleHitsRect(x, y, grenade.blastRadius, hit))
+      if (
+        !run.alive ||
+        !hit ||
+        !circleHitsRect(x, y, grenade.blastRadius, hit)
+      ) {
         continue;
+      }
       this.wound(run, run.hp, { x, y });
     }
   }
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     const fit = fitScale(field);
     for (const run of this.runs) {
@@ -186,10 +205,15 @@ export class ShortFences {
         sprite.setVisible(true);
         if (run.gone) {
           const ruin = shortFenceRuinKey(i % ruinVariants);
-          if (sprite.texture.key !== ruin) sprite.setTexture(ruin);
+          if (sprite.texture.key !== ruin) {
+            sprite.setTexture(ruin);
+          }
         }
-        if (run.flash > 0 && run.alive) sprite.setTint(palette.ink);
-        else sprite.clearTint();
+        if (run.flash > 0 && run.alive) {
+          sprite.setTint(palette.ink);
+        } else {
+          sprite.clearTint();
+        }
         const box = inkRect(x, ground, displayW, displayH);
         left = Math.min(left, box.left);
         edge = Math.max(edge, box.right);
@@ -207,10 +231,14 @@ export class ShortFences {
    */
   private paintSeats(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const sig = this.runs
       .map((run) => {
-        if (run.breaking && !run.gone) return '0';
+        if (run.breaking && !run.gone) {
+          return '0';
+        }
         return run.sprites
           .map((sprite) =>
             [
@@ -223,12 +251,16 @@ export class ShortFences {
           .join(',');
       })
       .join('|');
-    if (sig === this.seatSig) return;
+    if (sig === this.seatSig) {
+      return;
+    }
     this.seatGfx.clear();
     let depth = 2.5;
     let ready = true;
     for (const run of this.runs) {
-      if (run.breaking && !run.gone) continue;
+      if (run.breaking && !run.gone) {
+        continue;
+      }
       depth = Math.max(depth, run.sprites[0]?.depth ?? depth);
       run.sprites.forEach((sprite, index) => {
         ready =
@@ -249,11 +281,15 @@ export class ShortFences {
       });
     }
     this.seatGfx.setDepth(depth + 0.002);
-    if (ready) this.seatSig = sig;
+    if (ready) {
+      this.seatSig = sig;
+    }
   }
 
   private wound(run: Run, amount: number, at: { x: number; y: number }): void {
-    if (!run.alive || amount <= 0) return;
+    if (!run.alive || amount <= 0) {
+      return;
+    }
     run.hp -= amount;
     run.flash = 70;
     const spot = onFace(run.hit, at.x, at.y);
@@ -268,7 +304,9 @@ export class ShortFences {
     for (const sprite of run.sprites) {
       const px = sprite.x;
       const py = sprite.y - sprite.displayHeight * 0.35;
-      if (Math.hypot(px - spot.x, py - spot.y) < 10) continue;
+      if (Math.hypot(px - spot.x, py - spot.y) < 10) {
+        continue;
+      }
       this.debris.burst(px, py, 'brick', false, 'field');
     }
     const view = this.view;
@@ -279,7 +317,9 @@ export class ShortFences {
     const ry = field ? (spot.y - field.y) / Math.max(1, field.height) : 0.7;
     this.onBreak(shortFence.score, rx, ry);
     const key = shortFenceBreakKey();
-    for (const sprite of run.sprites) sprite.play(key);
+    for (const sprite of run.sprites) {
+      sprite.play(key);
+    }
     run.sprites[0]?.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       run.gone = true;
       run.sprites.forEach((sprite, index) => {

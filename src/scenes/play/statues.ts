@@ -150,11 +150,15 @@ export class Statues {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const flight = this.flights[index];
       const row = readRecord(item);
-      if (!flight || !row) return;
+      if (!flight || !row) {
+        return;
+      }
       const phase = row.phase;
       if (phase === 'down') {
         flight.phase = 'down';
@@ -167,9 +171,13 @@ export class Statues {
         flight.stage = statueStats.blasts - 1;
         return;
       }
-      if (phase !== 'up') return;
+      if (phase !== 'up') {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp === null) return;
+      if (hp === null) {
+        return;
+      }
       flight.phase = 'up';
       flight.hp = Math.min(flight.maxHp, Math.max(0, hp));
       flight.stage = woundStage(flight.hp, flight.maxHp);
@@ -180,7 +188,9 @@ export class Statues {
     this.view = view;
     const field = view.field;
     for (const flight of this.flights) {
-      if (flight.phase === 'down') continue;
+      if (flight.phase === 'down') {
+        continue;
+      }
       const box = buildingBox(
         flight.mark.w,
         flight.mark.h,
@@ -196,12 +206,21 @@ export class Statues {
         flight.w = box.w;
         flight.h = box.h;
       }
-      if (flight.phase === 'up' && (resized || !flight.image.visible))
+      if (flight.phase === 'up' && (resized || !flight.image.visible)) {
         this.paintStanding(flight);
-      if (flight.phase === 'collapse' && resized) this.paintStanding(flight);
-      if ((flight.phase === 'collapse' || flight.phase === 'scrap') && resized)
+      }
+      if (flight.phase === 'collapse' && resized) {
+        this.paintStanding(flight);
+      }
+      if (
+        (flight.phase === 'collapse' || flight.phase === 'scrap') &&
+        resized
+      ) {
         this.paintScrap(flight);
-      if (flight.phase === 'collapse' && flight.art) this.sink(flight);
+      }
+      if (flight.phase === 'collapse' && flight.art) {
+        this.sink(flight);
+      }
       if (flight.phase === 'scrap') {
         flight.image.setVisible(false);
         flight.scrap.setVisible(flight.art !== null);
@@ -218,10 +237,15 @@ export class Statues {
     for (const flight of this.flights) {
       flight.flash = Math.max(0, flight.flash - delta);
       if (flight.phase === 'up' || flight.phase === 'collapse') {
-        if (flight.flash > 0) flight.image.setTint(palette.ink);
-        else flight.image.clearTint();
+        if (flight.flash > 0) {
+          flight.image.setTint(palette.ink);
+        } else {
+          flight.image.clearTint();
+        }
       }
-      if (flight.phase === 'collapse') this.advance(flight, delta);
+      if (flight.phase === 'collapse') {
+        this.advance(flight, delta);
+      }
     }
     this.tickDust(delta);
   }
@@ -230,7 +254,9 @@ export class Statues {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const flight of this.flights) {
-      if (flight.phase !== 'up' || flight.w < 1) continue;
+      if (flight.phase !== 'up' || flight.w < 1) {
+        continue;
+      }
       const face = facade(flight);
       const solid = flight.mask
         ? (x: number, y: number) => opaque(flight, x, y)
@@ -247,7 +273,9 @@ export class Statues {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const flight of this.flights) {
-      if (flight.phase !== 'up' || flight.w < 1 || !flight.mask) continue;
+      if (flight.phase !== 'up' || flight.w < 1 || !flight.mask) {
+        continue;
+      }
       const box = facade(flight);
       out.push({
         box,
@@ -264,8 +292,9 @@ export class Statues {
         flight.phase !== 'up' ||
         flight.w < 1 ||
         !circleHitsRect(x, y, grenade.blastRadius, facade(flight))
-      )
+      ) {
         continue;
+      }
       this.wound(flight, grenade.propHits, x, y, true);
     }
   }
@@ -281,7 +310,9 @@ export class Statues {
           : age > 0.55
             ? ((1 - age) / 0.45) * 0.94
             : 0.94;
-      if (alpha <= 0) continue;
+      if (alpha <= 0) {
+        continue;
+      }
       drawCloud(
         gfx,
         puff.x,
@@ -296,9 +327,13 @@ export class Statues {
   private paintSeats(view: FrameLayout): void {
     this.seatGfx.clear();
     for (const flight of this.flights) {
-      if (flight.phase === 'down' || flight.phase === 'collapse') continue;
+      if (flight.phase === 'down' || flight.phase === 'collapse') {
+        continue;
+      }
       const image = flight.phase === 'scrap' ? flight.scrap : flight.image;
-      if (!image.visible) continue;
+      if (!image.visible) {
+        continue;
+      }
       paintSeat(
         this.seatGfx,
         this.scene,
@@ -325,7 +360,9 @@ export class Statues {
     y: number,
     heavy: boolean,
   ): void {
-    if (flight.phase !== 'up' || amount <= 0) return;
+    if (flight.phase !== 'up' || amount <= 0) {
+      return;
+    }
     flight.hp -= amount;
     flight.flash = 80;
     const killing = flight.hp <= 0;
@@ -335,7 +372,9 @@ export class Statues {
       return;
     }
     const stage = woundStage(flight.hp, flight.maxHp);
-    if (stage === flight.stage) return;
+    if (stage === flight.stage) {
+      return;
+    }
     flight.stage = stage;
     this.paintStanding(flight);
   }
@@ -350,11 +389,15 @@ export class Statues {
     const face = facade(flight);
     const spot = onFace(face, x, y);
     this.debris.burst(spot.x, spot.y, 'stone', heavy || collapse, 'field');
-    if (!collapse) return;
+    if (!collapse) {
+      return;
+    }
     const mid = (face.left + face.right) / 2;
     for (const along of [0.2, 0.55, 0.85]) {
       const py = face.top + flight.h * along;
-      if (Math.abs(py - spot.y) < 8) continue;
+      if (Math.abs(py - spot.y) < 8) {
+        continue;
+      }
       this.debris.burst(mid, py, 'stone', false, 'field');
     }
   }
@@ -398,7 +441,9 @@ export class Statues {
       flight.dust -= 100;
       this.spawnDust(flight);
     }
-    if (flight.collapse < 1) return;
+    if (flight.collapse < 1) {
+      return;
+    }
     flight.phase = 'scrap';
     flight.image.clearTint();
     flight.image.setVisible(false);
@@ -410,7 +455,9 @@ export class Statues {
   }
 
   private sink(flight: Flight): void {
-    if (!flight.art) return;
+    if (!flight.art) {
+      return;
+    }
     const maxDrop = Math.round(flight.h * (1 - statue.remains));
     const drop = Math.round(easeIn(Math.min(1, flight.collapse)) * maxDrop);
     blit(this.scene, flight.key, sinkArt(flight.art, drop));
@@ -419,7 +466,9 @@ export class Statues {
   }
 
   private paintStanding(flight: Flight): void {
-    if (flight.w < 1 || flight.h < 1) return;
+    if (flight.w < 1 || flight.h < 1) {
+      return;
+    }
     const art = paintStatueFrame(
       flight.w,
       flight.h,
@@ -486,7 +535,9 @@ export class Statues {
     const next: Puff[] = [];
     for (const puff of this.puffs) {
       puff.life -= delta;
-      if (puff.life <= 0) continue;
+      if (puff.life <= 0) {
+        continue;
+      }
       puff.spin += dt * 5;
       puff.x = clamp(puff.ox + Math.sin(puff.spin) * 2, puff.left, puff.right);
       puff.y = puff.oy + Math.cos(puff.spin * 0.7) * 2;
@@ -496,16 +547,22 @@ export class Statues {
   }
 
   private refreshSeats(): void {
-    if (this.view) this.paintSeats(this.view);
+    if (this.view) {
+      this.paintSeats(this.view);
+    }
   }
 }
 
 function opaque(flight: Flight, x: number, y: number): boolean {
   const mask = flight.mask;
-  if (!mask) return false;
+  if (!mask) {
+    return false;
+  }
   const lx = Math.floor(x - (flight.root.x - flight.w / 2));
   const ly = Math.floor(y - (flight.root.y - flight.h));
-  if (lx < 0 || ly < 0 || lx >= flight.w || ly >= flight.h) return false;
+  if (lx < 0 || ly < 0 || lx >= flight.w || ly >= flight.h) {
+    return false;
+  }
   return mask[ly * flight.w + lx] === 1;
 }
 
@@ -517,17 +574,25 @@ function shade(pix: Pix): Uint8Array {
       let solid = false;
       for (let dy = -1; dy <= 1 && !solid; dy += 1) {
         const yy = y + dy;
-        if (yy < 0 || yy >= pix.h) continue;
+        if (yy < 0 || yy >= pix.h) {
+          continue;
+        }
         const row = yy * pix.w;
         for (let dx = -1; dx <= 1; dx += 1) {
           const xx = x + dx;
-          if (xx < 0 || xx >= pix.w) continue;
-          if (src[(row + xx) * 4 + 3]! < 128) continue;
+          if (xx < 0 || xx >= pix.w) {
+            continue;
+          }
+          if (src[(row + xx) * 4 + 3]! < 128) {
+            continue;
+          }
           solid = true;
           break;
         }
       }
-      if (solid) mask[y * pix.w + x] = 1;
+      if (solid) {
+        mask[y * pix.w + x] = 1;
+      }
     }
   }
   return mask;
@@ -576,7 +641,9 @@ function sinkArt(src: Pix, dy: number): Pix {
 }
 
 function clamp(v: number, min: number, max: number): number {
-  if (max < min) return (min + max) / 2;
+  if (max < min) {
+    return (min + max) / 2;
+  }
   return Math.min(max, Math.max(min, v));
 }
 
@@ -596,8 +663,9 @@ function drawCloud(
     [0, -r * 0.48, 0.52, palette.wallLite],
     [-r * 0.16, -r * 0.52, 0.3, palette.creamLite],
   ];
-  for (const [dx, dy, scale, color] of lobes)
+  for (const [dx, dy, scale, color] of lobes) {
     fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  }
 }
 
 function fillDisc(
@@ -608,7 +676,9 @@ function fillDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5) return;
+  if (r < 1.5) {
+    return;
+  }
   const rad = r;
   const r2 = rad * rad;
   const y0 = Math.floor(cy - rad);
@@ -617,10 +687,14 @@ function fillDisc(
   for (let y = y0; y <= y1; y += 1) {
     const dy = y + 0.5 - cy;
     const span = r2 - dy * dy;
-    if (span <= 0) continue;
+    if (span <= 0) {
+      continue;
+    }
     const half = Math.sqrt(span);
     const x0 = Math.ceil(cx - half);
     const x1 = Math.floor(cx + half);
-    if (x1 >= x0) gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    if (x1 >= x0) {
+      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    }
   }
 }

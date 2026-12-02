@@ -129,7 +129,9 @@ export class MuzzleFlash {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 1) return;
+    if (dist < 1) {
+      return;
+    }
     const steps = Math.max(1, Math.round(dist));
     gfx.fillStyle(palette.black, 1);
     for (let i = 0; i <= steps; i += 1) {
@@ -141,8 +143,9 @@ export class MuzzleFlash {
         covered(x + 1, y) ||
         covered(x, y + 1) ||
         covered(x + 1, y + 1)
-      )
+      ) {
         continue;
+      }
       gfx.fillRect(x, y, 2, 2);
     }
   }
@@ -211,7 +214,9 @@ export class MuzzleFlash {
       sheet.rows.forEach((row, y) => {
         for (let x = 0; x < row.length; x += 1) {
           const color = ink[row[x]];
-          if (color === undefined) continue;
+          if (color === undefined) {
+            continue;
+          }
           pixels.push({
             x: x - sheet.anchorX,
             y: y - sheet.anchorY,

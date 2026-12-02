@@ -36,10 +36,14 @@ let broken: Broken | null = null;
  * нет.
  */
 export function captureTreeWood(scene: Phaser.Scene): void {
-  if (!wood) wood = readSheet(scene, treeWoodAsset.key);
+  if (!wood) {
+    wood = readSheet(scene, treeWoodAsset.key);
+  }
   if (!broken) {
     const sheet = readSheet(scene, treeBrokenAsset.key);
-    if (sheet) broken = { ...sheet, stump: stumpCenter(sheet) };
+    if (sheet) {
+      broken = { ...sheet, stump: stumpCenter(sheet) };
+    }
   }
 }
 
@@ -57,7 +61,9 @@ export type TreeWoodGrid = {
  * height — высота непрозрачной части.
  */
 export function treeWoodGrid(height: number): TreeWoodGrid | null {
-  if (!wood || height < 8) return null;
+  if (!wood || height < 8) {
+    return null;
+  }
   const dh = Math.max(1, Math.round(height));
   const dw = Math.max(1, Math.round((wood.w * dh) / wood.h));
   const bark = new Uint8Array(dw * dh);
@@ -70,7 +76,9 @@ export function treeWoodGrid(height: number): TreeWoodGrid | null {
       const sx =
         wood.x + Math.min(wood.w - 1, Math.floor(((x0 + 0.5) * wood.w) / dw));
       const si = (sy * src.w + sx) * 4;
-      if (src.data[si + 3]! < 128) continue;
+      if (src.data[si + 3]! < 128) {
+        continue;
+      }
       const i = y * dw + x0;
       bark[i] = 1;
       color[i] =
@@ -95,7 +103,9 @@ export function treeBrokenGrid(
   height: number,
   mirror: boolean,
 ): TreeBrokenGrid | null {
-  if (!broken || !wood || height < 8) return null;
+  if (!broken || !wood || height < 8) {
+    return null;
+  }
   const dh = Math.max(1, Math.round((broken.h * height) / wood.h));
   const dw = Math.max(1, Math.round((broken.w * dh) / broken.h));
   const bark = new Uint8Array(dw * dh);
@@ -112,7 +122,9 @@ export function treeBrokenGrid(
       );
       const sx = broken.x + (mirror ? broken.w - 1 - u : u);
       const si = (sy * src.w + sx) * 4;
-      if (src.data[si + 3]! < 128) continue;
+      if (src.data[si + 3]! < 128) {
+        continue;
+      }
       const i = y * dw + x0;
       bark[i] = 1;
       color[i] =
@@ -135,36 +147,47 @@ export function stampTreeWood(
   for (let y = 0; y < grid.dh; y += 1) {
     for (let x0 = 0; x0 < grid.dw; x0 += 1) {
       const i = y * grid.dw + x0;
-      if (!grid.bark[i]) continue;
+      if (!grid.bark[i]) {
+        continue;
+      }
       dst.px(left + x0, top + y, grid.color[i]!);
     }
   }
 }
 
 function readSheet(scene: Phaser.Scene, key: string): Wood | null {
-  if (!scene.textures.exists(key)) return null;
+  if (!scene.textures.exists(key)) {
+    return null;
+  }
   const source = scene.textures.get(key).getSourceImage();
   if (
     !(source instanceof HTMLImageElement) &&
     !(source instanceof HTMLCanvasElement)
-  )
+  ) {
     return null;
+  }
   const w =
     source instanceof HTMLImageElement ? source.naturalWidth : source.width;
   const h =
     source instanceof HTMLImageElement ? source.naturalHeight : source.height;
-  if (w < 1 || h < 1) return null;
+  if (w < 1 || h < 1) {
+    return null;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
+  if (!ctx) {
+    return null;
+  }
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(source, 0, 0);
   const pix = new Pix(w, h);
   pix.data.set(ctx.getImageData(0, 0, w, h).data);
   const box = opaqueBox(pix);
-  if (!box) return null;
+  if (!box) {
+    return null;
+  }
   return { pix, ...box };
 }
 
@@ -185,8 +208,12 @@ function stumpCenter(sheet: Wood): number {
     let bot = -1;
     let n = 0;
     for (let y = y0; y <= y1; y += 1) {
-      if (pix.data[(y * pix.w + x) * 4 + 3]! < 128) continue;
-      if (top < 0) top = y;
+      if (pix.data[(y * pix.w + x) * 4 + 3]! < 128) {
+        continue;
+      }
+      if (top < 0) {
+        top = y;
+      }
       bot = y;
       n += 1;
     }
@@ -195,7 +222,9 @@ function stumpCenter(sheet: Wood): number {
   }
   const bridge = Math.max(2, Math.round(sheet.w * 0.08));
   const start = solid.indexOf(true);
-  if (start < 0) return sheet.x + sheet.w / 2;
+  if (start < 0) {
+    return sheet.x + sheet.w / 2;
+  }
   let end = start;
   let gap = 0;
   for (let i = start + 1; i < solid.length; i += 1) {
@@ -205,7 +234,9 @@ function stumpCenter(sheet: Wood): number {
       continue;
     }
     gap += 1;
-    if (gap > bridge) break;
+    if (gap > bridge) {
+      break;
+    }
   }
   return sheet.x + (start + end + 1) / 2;
 }
@@ -219,13 +250,25 @@ function opaqueBox(
   let maxY = -1;
   for (let y = 0; y < pix.h; y += 1) {
     for (let x = 0; x < pix.w; x += 1) {
-      if (pix.data[(y * pix.w + x) * 4 + 3]! < 128) continue;
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
+      if (pix.data[(y * pix.w + x) * 4 + 3]! < 128) {
+        continue;
+      }
+      if (x < minX) {
+        minX = x;
+      }
+      if (y < minY) {
+        minY = y;
+      }
+      if (x > maxX) {
+        maxX = x;
+      }
+      if (y > maxY) {
+        maxY = y;
+      }
     }
   }
-  if (maxX < minX || maxY < minY) return null;
+  if (maxX < minX || maxY < minY) {
+    return null;
+  }
   return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }

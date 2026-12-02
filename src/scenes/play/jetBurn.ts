@@ -55,7 +55,9 @@ export class JetBurn {
     if (found) {
       spots.forEach((spot, index) => {
         const seat = found.seats[index];
-        if (!seat) return;
+        if (!seat) {
+          return;
+        }
         seat.x = spot.x;
         seat.y = spot.y;
       });
@@ -68,7 +70,9 @@ export class JetBurn {
       salt: index * 2 + 1,
     }));
     this.burns.push({ id, seats });
-    for (const seat of seats) this.puff(seat, 0.35);
+    for (const seat of seats) {
+      this.puff(seat, 0.35);
+    }
   }
 
   step(delta: number): void {
@@ -85,7 +89,9 @@ export class JetBurn {
     const next: Wisp[] = [];
     for (const wisp of this.wisps) {
       wisp.life -= delta;
-      if (wisp.life <= 0) continue;
+      if (wisp.life <= 0) {
+        continue;
+      }
       wisp.x += wisp.vx * dt;
       wisp.y += wisp.vy * dt;
       next.push(wisp);
@@ -101,7 +107,9 @@ export class JetBurn {
       const fadeIn = age < 0.12 ? age / 0.12 : 1;
       const fadeOut = age > 0.55 ? (1 - age) / 0.45 : 1;
       const alpha = 0.5 * fadeIn * fadeOut;
-      if (alpha <= 0) continue;
+      if (alpha <= 0) {
+        continue;
+      }
       const r = wisp.r + wisp.grow * age;
       fillDisc(gfx, wisp.x, wisp.y, r, wisp.tone, alpha);
       fillDisc(
@@ -115,7 +123,9 @@ export class JetBurn {
     }
     const tick = Math.floor(this.scene.time.now / 80);
     for (const burn of this.burns) {
-      for (const seat of burn.seats) this.lick(gfx, seat, tick);
+      for (const seat of burn.seats) {
+        this.lick(gfx, seat, tick);
+      }
     }
   }
 
@@ -142,7 +152,9 @@ export class JetBurn {
   private puff(seat: Spot, age: number): void {
     const life = 1400 + Math.random() * 600;
     const spent = age * life;
-    if (spent >= life - 40) return;
+    if (spent >= life - 40) {
+      return;
+    }
     const wisp: Wisp = {
       x: seat.x + (Math.random() - 0.5) * 4,
       y: seat.y - 2,
@@ -171,7 +183,9 @@ function fillDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5) return;
+  if (r < 1.5) {
+    return;
+  }
   const r2 = r * r;
   const y0 = Math.floor(cy - r);
   const y1 = Math.ceil(cy + r);
@@ -179,10 +193,14 @@ function fillDisc(
   for (let y = y0; y <= y1; y += 1) {
     const dy = y + 0.5 - cy;
     const span = r2 - dy * dy;
-    if (span <= 0) continue;
+    if (span <= 0) {
+      continue;
+    }
     const half = Math.sqrt(span);
     const x0 = Math.ceil(cx - half);
     const x1 = Math.floor(cx + half);
-    if (x1 >= x0) gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    if (x1 >= x0) {
+      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    }
   }
 }

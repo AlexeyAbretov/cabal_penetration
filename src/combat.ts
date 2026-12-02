@@ -61,13 +61,17 @@ export function overlapRect(a: HitBox, b: HitBox): HitBox | null {
   const right = Math.min(a.right, b.right);
   const top = Math.max(a.top, b.top);
   const bottom = Math.min(a.bottom, b.bottom);
-  if (left > right || top > bottom) return null;
+  if (left > right || top > bottom) {
+    return null;
+  }
   return { left, right, top, bottom };
 }
 
 function overlapSpanStep(w: number, h: number): number {
   const span = Math.min(w, h);
-  if (span <= 14) return 1;
+  if (span <= 14) {
+    return 1;
+  }
   return Math.max(2, Math.min(6, Math.floor(span / 4)));
 }
 
@@ -77,15 +81,21 @@ export function crossHitsSolid(
   body: HitBox,
   solid: (x: number, y: number) => boolean,
 ): boolean {
-  if (!rectsOverlap(cross, body)) return false;
+  if (!rectsOverlap(cross, body)) {
+    return false;
+  }
   const overlap = overlapRect(cross, body);
-  if (!overlap) return false;
+  if (!overlap) {
+    return false;
+  }
   const w = overlap.right - overlap.left;
   const h = overlap.bottom - overlap.top;
   const step = overlapSpanStep(w, h);
   for (let y = overlap.top; y <= overlap.bottom; y += step) {
     for (let x = overlap.left; x <= overlap.right; x += step) {
-      if (solid(x, y)) return true;
+      if (solid(x, y)) {
+        return true;
+      }
     }
   }
   if (step > 1) {
@@ -97,7 +107,9 @@ export function crossHitsSolid(
       [(overlap.left + overlap.right) / 2, (overlap.top + overlap.bottom) / 2],
     ];
     for (const [x, y] of probes) {
-      if (solid(x, y)) return true;
+      if (solid(x, y)) {
+        return true;
+      }
     }
   }
   return false;
@@ -111,23 +123,33 @@ export function crossHitsMask(
   sizeH: number,
   mask: Uint8Array,
 ): boolean {
-  if (!rectsOverlap(cross, face)) return false;
+  if (!rectsOverlap(cross, face)) {
+    return false;
+  }
   const x0 = Math.max(Math.ceil(cross.left), Math.ceil(face.left));
   const y0 = Math.max(Math.ceil(cross.top), Math.ceil(face.top));
   const x1 = Math.min(Math.floor(cross.right), Math.floor(face.right));
   const y1 = Math.min(Math.floor(cross.bottom), Math.floor(face.bottom));
-  if (x0 > x1 || y0 > y1) return false;
+  if (x0 > x1 || y0 > y1) {
+    return false;
+  }
   const w = x1 - x0 + 1;
   const h = y1 - y0 + 1;
   const step = overlapSpanStep(w, h);
   for (let y = y0; y <= y1; y += step) {
     const ly = Math.floor(y - face.top);
-    if (ly < 0 || ly >= sizeH) continue;
+    if (ly < 0 || ly >= sizeH) {
+      continue;
+    }
     const row = ly * sizeW;
     for (let x = x0; x <= x1; x += step) {
       const lx = Math.floor(x - face.left);
-      if (lx < 0 || lx >= sizeW) continue;
-      if (mask[row + lx] === 1) return true;
+      if (lx < 0 || lx >= sizeW) {
+        continue;
+      }
+      if (mask[row + lx] === 1) {
+        return true;
+      }
     }
   }
   if (step > 1) {
@@ -141,8 +163,12 @@ export function crossHitsMask(
     for (const [x, y] of probes) {
       const ly = Math.floor(y - face.top);
       const lx = Math.floor(x - face.left);
-      if (lx < 0 || lx >= sizeW || ly < 0 || ly >= sizeH) continue;
-      if (mask[ly * sizeW + lx] === 1) return true;
+      if (lx < 0 || lx >= sizeW || ly < 0 || ly >= sizeH) {
+        continue;
+      }
+      if (mask[ly * sizeW + lx] === 1) {
+        return true;
+      }
     }
   }
   return false;
@@ -220,7 +246,9 @@ function firstBlock(
   let best: { t: number; x: number; y: number; id: number } | null = null;
   for (const block of blocks) {
     const t = segmentEnter(x0, y0, x1, y1, block);
-    if (t === null || (best && t >= best.t)) continue;
+    if (t === null || (best && t >= best.t)) {
+      continue;
+    }
     best = {
       t,
       id: block.id,
@@ -249,19 +277,31 @@ function segmentEnter(
     const pi = p[i] ?? 0;
     const qi = q[i] ?? 0;
     if (pi === 0) {
-      if (qi < 0) return null;
+      if (qi < 0) {
+        return null;
+      }
       continue;
     }
     const t = qi / pi;
     if (pi < 0) {
-      if (t > t1) return null;
-      if (t > t0) t0 = t;
+      if (t > t1) {
+        return null;
+      }
+      if (t > t0) {
+        t0 = t;
+      }
     } else {
-      if (t < t0) return null;
-      if (t < t1) t1 = t;
+      if (t < t0) {
+        return null;
+      }
+      if (t < t1) {
+        t1 = t;
+      }
     }
   }
-  if (t0 > t1 || t1 < 0 || t0 > 1) return null;
+  if (t0 > t1 || t1 < 0 || t0 > 1) {
+    return null;
+  }
   return Math.max(0, t0);
 }
 

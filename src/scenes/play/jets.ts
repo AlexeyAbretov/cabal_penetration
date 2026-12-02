@@ -117,7 +117,9 @@ export class Jets {
       };
     });
     const order = [...this.planes].sort((a, b) => a.ry - b.ry);
-    for (const plane of order) field.add(plane.image);
+    for (const plane of order) {
+      field.add(plane.image);
+    }
   }
 
   note(): JetRow[] {
@@ -130,11 +132,15 @@ export class Jets {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const plane = this.planes[index];
       const row = readRecord(item);
-      if (!plane || !row) return;
+      if (!plane || !row) {
+        return;
+      }
       const hp = readNum(row.hp);
       if (row.up === false || (hp !== null && hp <= 0)) {
         plane.up = false;
@@ -160,16 +166,23 @@ export class Jets {
       plane.sole = sole;
       plane.image.setPosition(Math.round(plane.x), Math.round(plane.sole));
       this.fit(plane);
-      if (!plane.up) this.light(plane);
+      if (!plane.up) {
+        this.light(plane);
+      }
     }
   }
 
   step(delta: number): void {
     for (const plane of this.planes) {
       plane.flash = Math.max(0, plane.flash - delta);
-      if (!plane.up) continue;
-      if (plane.flash > 0) plane.image.setTint(palette.sparkLite);
-      else plane.image.clearTint();
+      if (!plane.up) {
+        continue;
+      }
+      if (plane.flash > 0) {
+        plane.image.setTint(palette.sparkLite);
+      } else {
+        plane.image.clearTint();
+      }
     }
     this.fire.step(delta);
   }
@@ -182,7 +195,9 @@ export class Jets {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const plane of this.planes) {
-      if (!plane.up || plane.w < 1) continue;
+      if (!plane.up || plane.w < 1) {
+        continue;
+      }
       out.push(
         shotFace(
           plane.image,
@@ -200,7 +215,9 @@ export class Jets {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const plane of this.planes) {
-      if (!plane.up || plane.w < 1) continue;
+      if (!plane.up || plane.w < 1) {
+        continue;
+      }
       const box = body(plane);
       out.push({
         box,
@@ -214,8 +231,12 @@ export class Jets {
   /** Разрыв снимает долю жизней, если металл входит в круг. */
   blast(x: number, y: number): void {
     for (const plane of this.planes) {
-      if (!plane.up || plane.w < 1) continue;
-      if (!metalInCircle(plane, x, y, grenade.blastRadius)) continue;
+      if (!plane.up || plane.w < 1) {
+        continue;
+      }
+      if (!metalInCircle(plane, x, y, grenade.blastRadius)) {
+        continue;
+      }
       this.wound(plane, jetSpec.blast, x, y);
     }
   }
@@ -247,7 +268,9 @@ export class Jets {
   }
 
   private wound(plane: Plane, amount: number, x: number, y: number): void {
-    if (!plane.up || amount <= 0) return;
+    if (!plane.up || amount <= 0) {
+      return;
+    }
     plane.hp -= amount;
     plane.flash = 70;
     if (plane.hp > 0) {
@@ -265,7 +288,9 @@ export class Jets {
 
   private scar(plane: Plane, x: number, y: number, heavy: boolean): void {
     const uv = this.texel(plane, x, y);
-    if (!uv) return;
+    if (!uv) {
+      return;
+    }
     if (!heavy) {
       plane.shots += 1;
       if (plane.shots % jetSpec.holeEvery !== 0) {
@@ -283,8 +308,12 @@ export class Jets {
         clamp01(uv.u + spot.du),
         clamp01(uv.v + spot.dv),
       );
-      if (!seat) continue;
-      if (plane.hits.length >= 240) break;
+      if (!seat) {
+        continue;
+      }
+      if (plane.hits.length >= 240) {
+        break;
+      }
       plane.hits.push({ u: seat.u, v: seat.v, hole: spot.hole });
       stampJet(
         this.scene,
@@ -305,7 +334,9 @@ export class Jets {
   /** Искра в металл рядом с точкой удара. Следа на листе нет. */
   private spark(plane: Plane, u: number, v: number, heavy: boolean): void {
     const seat = jetSeat(plane.skin.mask, plane.skin.w, plane.skin.h, u, v);
-    if (!seat) return;
+    if (!seat) {
+      return;
+    }
     const at = worldOf(plane, seat.u, seat.v);
     this.debris.burst(at.x, at.y, 'spark', heavy, 'field');
   }
@@ -315,7 +346,9 @@ export class Jets {
     x: number,
     y: number,
   ): { u: number; v: number } | null {
-    if (plane.w < 1 || plane.h < 1) return null;
+    if (plane.w < 1 || plane.h < 1) {
+      return null;
+    }
     const left = plane.x - plane.w / 2;
     const top = plane.sole - plane.h;
     return {
@@ -359,22 +392,34 @@ function hearthSpots(plane: Plane): { x: number; y: number }[] {
 
 function readShots(value: unknown): number {
   const n = readNum(value);
-  if (n === null || n < 0) return 0;
+  if (n === null || n < 0) {
+    return 0;
+  }
   return Math.floor(n);
 }
 
 function readHits(value: unknown): JetHit[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   const out: JetHit[] = [];
   for (const item of value) {
     const row = readRecord(item);
-    if (!row) continue;
+    if (!row) {
+      continue;
+    }
     const u = readNum(row.u);
     const v = readNum(row.v);
-    if (u === null || v === null) continue;
-    if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+    if (u === null || v === null) {
+      continue;
+    }
+    if (u < 0 || u > 1 || v < 0 || v > 1) {
+      continue;
+    }
     out.push({ u, v, hole: row.hole === true });
-    if (out.length >= 240) break;
+    if (out.length >= 240) {
+      break;
+    }
   }
   return out;
 }
@@ -390,7 +435,9 @@ function body(plane: Plane): HitBox {
 
 function solid(plane: Plane, x: number, y: number): boolean {
   const mask = plane.skin.mask;
-  if (plane.w < 1 || plane.h < 1) return false;
+  if (plane.w < 1 || plane.h < 1) {
+    return false;
+  }
   const left = plane.x - plane.w / 2;
   const top = plane.sole - plane.h;
   const tx = Math.floor(((x - left) / plane.w) * plane.skin.w);
@@ -407,7 +454,9 @@ function metalInCircle(
   y: number,
   radius: number,
 ): boolean {
-  if (!circleHitsRect(x, y, radius, body(plane))) return false;
+  if (!circleHitsRect(x, y, radius, body(plane))) {
+    return false;
+  }
   const box = body(plane);
   const r2 = radius * radius;
   const x0 = Math.max(box.left, x - radius);
@@ -418,8 +467,12 @@ function metalInCircle(
     for (let px = Math.floor(x0); px <= x1; px += 2) {
       const dx = px - x;
       const dy = py - y;
-      if (dx * dx + dy * dy > r2) continue;
-      if (solid(plane, px, py)) return true;
+      if (dx * dx + dy * dy > r2) {
+        continue;
+      }
+      if (solid(plane, px, py)) {
+        return true;
+      }
     }
   }
   return false;
@@ -442,11 +495,15 @@ function sheetKey(
   kind: JetKind | undefined,
   key: string,
 ): string {
-  if (kind !== 'transport') return key;
+  if (kind !== 'transport') {
+    return key;
+  }
   return fitJetSheet(scene, key);
 }
 
 function planeSpec(kind: JetKind | undefined): { hp: number; score: number } {
-  if (kind === 'transport') return transport;
+  if (kind === 'transport') {
+    return transport;
+  }
   return jetSpec;
 }

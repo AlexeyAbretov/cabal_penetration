@@ -35,7 +35,9 @@ export function cabalPwa(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler() {
-        if (!config.publicDir) return;
+        if (!config.publicDir) {
+          return;
+        }
         const tags: HtmlTagDescriptor[] = [
           {
             tag: 'link',
@@ -98,7 +100,9 @@ export function cabalPwa(): Plugin {
       },
     },
     closeBundle() {
-      if (!config.publicDir) return;
+      if (!config.publicDir) {
+        return;
+      }
       writePwa(config, emitted);
     },
   };

@@ -35,7 +35,9 @@ function fenceKindsOnRoute(): FenceKind[] {
   const kinds = new Set<FenceKind>();
   for (const level of route) {
     for (const pic of level.pictures) {
-      for (const mark of pic.fences) kinds.add(mark.kind);
+      for (const mark of pic.fences) {
+        kinds.add(mark.kind);
+      }
     }
   }
   return [...kinds];
@@ -53,33 +55,47 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   }
   scene.load.image(treeWoodAsset.key, treeWoodAsset.url);
   scene.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
-  if (routePictures((pic) => pic.stairs.length > 0))
+  if (routePictures((pic) => pic.stairs.length > 0)) {
     scene.load.image(stairIntactAsset.key, stairIntactAsset.url);
-  if (routePictures((pic) => pic.arches.length > 0))
+  }
+  if (routePictures((pic) => pic.arches.length > 0)) {
     scene.load.image(archIntactAsset.key, archIntactAsset.url);
+  }
   if (routePictures((pic) => pic.statues.length > 0)) {
-    for (const asset of Object.values(statueAssets))
+    for (const asset of Object.values(statueAssets)) {
       scene.load.image(asset.key, asset.url);
+    }
   }
   if (
     routePictures((pic) =>
       pic.houses.some((house) => house.kind === 'hangarCorner'),
     )
-  )
+  ) {
     scene.load.image(hangarCornerIntactAsset.key, hangarCornerIntactAsset.url);
+  }
   if (
     routePictures((pic) =>
       pic.houses.some((house) => house.kind === 'hangarFront'),
     )
-  )
+  ) {
     scene.load.image(hangarFrontIntactAsset.key, hangarFrontIntactAsset.url);
-  if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'crate')))
+  }
+  if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'crate'))) {
     loadCrateLook(scene, 'military');
-  if (routePictures((pic) => pic.props.some((mark) => mark.kind === 'supply')))
+  }
+  if (
+    routePictures((pic) => pic.props.some((mark) => mark.kind === 'supply'))
+  ) {
     loadCrateLook(scene, 'supply');
-  if (routePictures((pic) => pic.jets.length > 0)) loadJets(scene);
-  if (routePictures((pic) => pic.barrels.some((mark) => mark.kind === 'fuel')))
+  }
+  if (routePictures((pic) => pic.jets.length > 0)) {
+    loadJets(scene);
+  }
+  if (
+    routePictures((pic) => pic.barrels.some((mark) => mark.kind === 'fuel'))
+  ) {
     loadFuelBarrel(scene);
+  }
   scene.load.image(hudIcons.heart, hudIcons.heartUrl);
   scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
   scene.load.image(touchGrenade.key, touchGrenade.url);
@@ -97,8 +113,12 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   Aim.loadHitFlash(scene);
   loadExplosion(scene);
   loadFenceSheets(scene, fenceKindsOnRoute());
-  if (routePictures((pic) => pic.shorts.length > 0)) loadShortFence(scene);
-  if (routePictures((pic) => pic.sandbags.length > 0)) loadSandbag(scene);
+  if (routePictures((pic) => pic.shorts.length > 0)) {
+    loadShortFence(scene);
+  }
+  if (routePictures((pic) => pic.sandbags.length > 0)) {
+    loadSandbag(scene);
+  }
   for (const gun of Object.values(guns)) {
     scene.load.audio(gun.clipKey, gun.clipUrl);
   }

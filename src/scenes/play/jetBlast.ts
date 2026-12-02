@@ -18,7 +18,9 @@ export function jetDeathBlast(
 ): void {
   puff(scene, nose.x, nose.y, scale);
   scene.time.delayedCall(secondPuffMs, () => {
-    if (!scene.sys.isActive()) return;
+    if (!scene.sys.isActive()) {
+      return;
+    }
     puff(scene, body.x, body.y, scale);
   });
 }
@@ -83,12 +85,16 @@ function puff(scene: Phaser.Scene, x: number, y: number, scale: number): void {
 }
 
 function ensureDot(scene: Phaser.Scene): string {
-  if (scene.textures.exists(dotKey)) return dotKey;
+  if (scene.textures.exists(dotKey)) {
+    return dotKey;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = 8;
   canvas.height = 8;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return dotKey;
+  if (!ctx) {
+    return dotKey;
+  }
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(4, 4, 3.5, 0, Math.PI * 2);

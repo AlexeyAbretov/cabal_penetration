@@ -12,7 +12,9 @@ export function slotByPictureId(id: string): LevelSlot | null {
   const key = id.trim();
   for (let level = 0; level < route.length; level += 1) {
     const row = route[level];
-    if (!row) continue;
+    if (!row) {
+      continue;
+    }
     for (let picture = 0; picture < row.pictures.length; picture += 1) {
       if (row.pictures[picture]!.id === key) {
         return { level, picture };
@@ -29,12 +31,16 @@ export function slotByPictureId(id: string): LevelSlot | null {
 export function readLevelSearch(): LevelSlot | null {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('picture');
-  if (raw === null) return null;
+  if (raw === null) {
+    return null;
+  }
   if (/^\d+-\d+$/.test(raw.trim())) {
     return slotByPictureId(raw);
   }
   const levelRaw = params.get('level');
-  if (levelRaw === null) return null;
+  if (levelRaw === null) {
+    return null;
+  }
   const level = Number(levelRaw);
   const picture = Number(raw);
   if (
@@ -46,7 +52,9 @@ export function readLevelSearch(): LevelSlot | null {
     return null;
   }
   const pics = route[level]?.pictures.length ?? 0;
-  if (picture < 0 || picture >= pics) return null;
+  if (picture < 0 || picture >= pics) {
+    return null;
+  }
   return { level, picture };
 }
 
@@ -58,6 +66,8 @@ export function writeLevelSearch(level: number, picture: number): void {
   const here =
     `${window.location.pathname}${window.location.search}` +
     `${window.location.hash}`;
-  if (target === here) return;
+  if (target === here) {
+    return;
+  }
   history.replaceState(history.state, '', target);
 }

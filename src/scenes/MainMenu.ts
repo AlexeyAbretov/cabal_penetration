@@ -119,7 +119,9 @@ export class MainMenu extends Phaser.Scene {
       button.addEventListener('click', (event) => {
         event.preventDefault();
         button.blur();
-        if (!difficultyById(row.id)) return;
+        if (!difficultyById(row.id)) {
+          return;
+        }
         this.scene.start('Game', openMarch(row.id));
       });
       menu.append(button);
@@ -156,7 +158,9 @@ export class MainMenu extends Phaser.Scene {
       this.openPanel('home');
     });
     dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) this.openPanel('home');
+      if (event.target === dialog) {
+        this.openPanel('home');
+      }
     });
     card.append(title, note, list, close);
     dialog.append(card);
@@ -169,12 +173,16 @@ export class MainMenu extends Phaser.Scene {
     this.homeMenu.classList.toggle('is-open', panel === 'home');
     this.difficultyMenu.classList.toggle('is-open', panel === 'difficulty');
     this.helpDialog.classList.toggle('is-open', panel === 'help');
-    if (panel === 'help') fillHelpRows(this.helpList, keyHints);
+    if (panel === 'help') {
+      fillHelpRows(this.helpList, keyHints);
+    }
     this.layout();
   }
 
   private onEsc(): void {
-    if (this.panel === 'home') return;
+    if (this.panel === 'home') {
+      return;
+    }
     this.openPanel('home');
   }
 
@@ -236,13 +244,17 @@ export class MainMenu extends Phaser.Scene {
       version.style.fontSize = `${Math.max(10, Math.round(12 * scaleY))}px`;
       version.style.color = cssColor(palette.ink);
     }
-    if (this.helpDialog.classList.contains('is-open')) this.placeHelp();
+    if (this.helpDialog.classList.contains('is-open')) {
+      this.placeHelp();
+    }
   }
 
   /** Карточка по центру холста, как в паузе боя. */
   private placeHelp(): void {
     const canvas = this.game.canvas;
-    if (canvas.width === 0 || canvas.height === 0) return;
+    if (canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
     const scaleX = canvas.clientWidth / canvas.width;
     const scaleY = canvas.clientHeight / canvas.height;
     const short = canvas.clientHeight < 520;

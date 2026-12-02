@@ -55,9 +55,11 @@ function paintTrack(w: number, h: number, fieldH: number): Pix {
     const gy = fieldH + y;
     const edges = gateEdges(gy, w, fieldH, true);
     for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right)
+      if (x >= edges.left && x <= edges.right) {
         pix.px(x, y, asphaltTone(x, y, edges));
-      else pix.px(x, y, sandyGrassTone(x, gy));
+      } else {
+        pix.px(x, y, sandyGrassTone(x, gy));
+      }
     }
   }
   return pix;
@@ -81,7 +83,9 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
   const fit = fitScale(field);
   scatterGrass(pix, road, w, h, fit);
   doorYards = houseYards(houses, field);
-  for (const spec of doorYards) yard(pix, spec);
+  for (const spec of doorYards) {
+    yard(pix, spec);
+  }
   paintAirbaseApron(pix, w, h);
   return pix;
 }
@@ -106,9 +110,15 @@ function gateEdges(
 /** Бетон площадки за сеткой, до кромки забора. */
 function concreteTone(x: number, y: number): number {
   const n = hash(x, y);
-  if (n % 29 === 0) return palette.pebble;
-  if (n % 19 === 0) return palette.wallLite;
-  if (n % 13 === 0) return palette.mortar;
+  if (n % 29 === 0) {
+    return palette.pebble;
+  }
+  if (n % 19 === 0) {
+    return palette.wallLite;
+  }
+  if (n % 13 === 0) {
+    return palette.mortar;
+  }
   return n % 7 === 0 ? palette.cream : palette.creamLite;
 }
 
@@ -127,8 +137,12 @@ function asphaltTone(
       : n % 17 === 0
         ? palette.wallLite
         : palette.ironLite;
-  if (stripe && hash(x, y + 3) % 4 !== 0) return palette.ink;
-  if (x <= edges.left + 1 || x >= edges.right - 1) return palette.iron;
+  if (stripe && hash(x, y + 3) % 4 !== 0) {
+    return palette.ink;
+  }
+  if (x <= edges.left + 1 || x >= edges.right - 1) {
+    return palette.iron;
+  }
   return base;
 }
 
@@ -144,11 +158,19 @@ function scatterGrass(
     for (let x = 4; x < w; x += step) {
       const jx = x + (hash(x, y) % 7) - 3;
       const jy = y + (hash(y, x) % 5) - 2;
-      if (jx < 1 || jy < 1 || jx >= w - 1 || jy >= h) continue;
-      if (road[jy * w + jx]) continue;
-      if (hash(jx, jy) % 3 !== 0) continue;
+      if (jx < 1 || jy < 1 || jx >= w - 1 || jy >= h) {
+        continue;
+      }
+      if (road[jy * w + jx]) {
+        continue;
+      }
+      if (hash(jx, jy) % 3 !== 0) {
+        continue;
+      }
       pix.px(jx, jy, palette.grassLite);
-      if (hash(jx + 1, jy) % 2 === 0) pix.px(jx + 1, jy, palette.grass);
+      if (hash(jx + 1, jy) % 2 === 0) {
+        pix.px(jx + 1, jy, palette.grass);
+      }
     }
   }
 }
@@ -194,7 +216,9 @@ function airbaseBehindFence(
 }
 
 function toneOffRoad(tx: number, gy: number, w: number, h: number): number {
-  if (airbaseBehindFence(tx, gy, w, h)) return concreteTone(tx, gy);
+  if (airbaseBehindFence(tx, gy, w, h)) {
+    return concreteTone(tx, gy);
+  }
   return sandyGrassTone(tx, gy);
 }
 
@@ -203,7 +227,9 @@ let doorYards: YardSpec[] = [];
 function wornTone(x: number, y: number): number | null {
   for (const spec of doorYards) {
     const tone = yardTone(x, y, spec);
-    if (tone !== null) return tone;
+    if (tone !== null) {
+      return tone;
+    }
   }
   return null;
 }
@@ -218,7 +244,9 @@ function groundAt(
   const yi = Math.floor(y);
   if (yi < track.y) {
     const worn = wornTone(xi - field.x, yi - field.y);
-    if (worn !== null) return { tone: worn, dirt: true };
+    if (worn !== null) {
+      return { tone: worn, dirt: true };
+    }
   }
   if (yi >= track.y) {
     const gy = field.height + (yi - track.y);
@@ -235,7 +263,9 @@ function groundAt(
   }
   const gy = yi - field.y;
   const tx = xi - field.x;
-  if (gy < 0) return { tone: palette.dirtLite, dirt: false };
+  if (gy < 0) {
+    return { tone: palette.dirtLite, dirt: false };
+  }
   const edges = gateEdges(gy, field.width, field.height);
   const onRoad = tx >= edges.left && tx <= edges.right;
   const apron = airbaseBehindFence(tx, gy, field.width, field.height);
@@ -279,13 +309,15 @@ function paintAirbaseSkyline(pix: Pix, skyH: number, fieldH: number): void {
   const smallCx = Math.floor(smallW / 2 + 80);
   let midCx = gateLeft - pad - Math.floor(midW / 2);
   const smallRight = smallCx + Math.floor(smallW / 2);
-  if (midCx - Math.floor(midW / 2) < smallRight + pad)
+  if (midCx - Math.floor(midW / 2) < smallRight + pad) {
     midCx = smallRight + pad + Math.floor(midW / 2);
+  }
   const towerCx = gateRight + pad + Math.floor(cabinW / 2);
   let largeCx = pix.w - Math.floor(largeW / 2 + 110);
   const towerRight = towerCx + Math.floor(cabinW / 2);
-  if (largeCx - Math.floor(largeW / 2) < towerRight + pad)
+  if (largeCx - Math.floor(largeW / 2) < towerRight + pad) {
     largeCx = towerRight + pad + Math.floor(largeW / 2);
+  }
   steelHangar(pix, smallCx, ground, smallW, 9 * s);
   steelHangar(pix, midCx, ground, midW, 12 * s);
   steelHangar(pix, largeCx, ground, largeW, largeH);
@@ -334,7 +366,9 @@ function chainFence(
       for (let y = top + 2; y < sole - 2; y += 3) {
         const diag = (x + y) % 6 < 3 ? palette.pebble : palette.iron;
         pix.px(x, y, diag);
-        if (y + 1 < sole - 1) pix.px(x, y + 1, palette.ironLite);
+        if (y + 1 < sole - 1) {
+          pix.px(x, y + 1, palette.ironLite);
+        }
       }
     }
   }
@@ -371,7 +405,9 @@ function keepOutGate(
   const letters = 'KEEP OUT';
   const start = mid - Math.floor((letters.length * 2) / 2);
   for (let i = 0; i < letters.length; i += 1) {
-    if (letters[i] === ' ') continue;
+    if (letters[i] === ' ') {
+      continue;
+    }
     pix.fill(start + i * 2, top - signH + 1, 1, signH - 2, palette.steel);
   }
   pix.fill(mid - Math.floor(gapW / 2), sole - 1, gapW, 1, palette.dirtDark);

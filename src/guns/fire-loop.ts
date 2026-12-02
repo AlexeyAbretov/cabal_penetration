@@ -39,7 +39,9 @@ export class FireLoop {
       gain.gain.linearRampToValueAtTime(0, now + release);
       source.stop(now + release);
     }
-    if (this.fallback?.isPlaying) this.fallback.stop();
+    if (this.fallback?.isPlaying) {
+      this.fallback.stop();
+    }
     this.fallbackKey = null;
   }
 
@@ -48,7 +50,9 @@ export class FireLoop {
    * сэмпле.
    */
   roar(): void {
-    if (this.stream || this.fallback?.isPlaying) return;
+    if (this.stream || this.fallback?.isPlaying) {
+      return;
+    }
     const key = this.clipKey;
     const rate = this.rate;
     const cached = this.scene.cache.audio.get(key);
@@ -70,7 +74,9 @@ export class FireLoop {
       this.streamGain = gain;
       return;
     }
-    if (!this.scene.cache.audio.exists(key)) return;
+    if (!this.scene.cache.audio.exists(key)) {
+      return;
+    }
     if (this.fallback && this.fallbackKey !== key) {
       this.fallback.destroy();
       this.fallback = null;

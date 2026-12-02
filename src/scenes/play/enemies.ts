@@ -198,26 +198,38 @@ export class Enemies {
   /** Живые и очередь выхода. Пули в воздухе не возвращаются. */
   recall(data: unknown): void {
     const row = readRecord(data);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const clock = readNum(row.clock);
-    if (clock !== null) this.clock = Math.max(0, clock);
+    if (clock !== null) {
+      this.clock = Math.max(0, clock);
+    }
     if (Array.isArray(row.sent)) {
       row.sent.forEach((item, index) => {
         const pocket = this.pockets[index];
         const sent = readNum(item);
-        if (!pocket || sent === null) return;
+        if (!pocket || sent === null) {
+          return;
+        }
         pocket.sent = Math.min(
           pocket.spec.composition.length,
           Math.max(0, Math.floor(sent)),
         );
       });
     }
-    if (!Array.isArray(row.units)) return;
+    if (!Array.isArray(row.units)) {
+      return;
+    }
     const units: Actor[] = [];
     for (const item of row.units) {
-      if (units.length >= 32) break;
+      if (units.length >= 32) {
+        break;
+      }
       const saved = readRecord(item);
-      if (!saved || !isKind(saved.kind)) continue;
+      if (!saved || !isKind(saved.kind)) {
+        continue;
+      }
       const hp = readNum(saved.hp);
       const sx = readNum(saved.sx);
       const sy = readNum(saved.sy);
@@ -230,21 +242,32 @@ export class Enemies {
         sy === null ||
         tx === null ||
         ty === null
-      )
+      ) {
         continue;
+      }
       const body = this.unit(saved.kind, sx, sy, tx, ty);
       body.hp = hp;
       const maxHp = readNum(saved.maxHp);
-      if (maxHp !== null && maxHp > 0) body.maxHp = maxHp;
+      if (maxHp !== null && maxHp > 0) {
+        body.maxHp = maxHp;
+      }
       const score = readNum(saved.score);
-      if (score !== null) body.score = Math.max(0, score);
+      if (score !== null) {
+        body.score = Math.max(0, score);
+      }
       const moveT = readNum(saved.moveT);
-      if (moveT !== null) body.moveT = Math.min(1, Math.max(0, moveT));
+      if (moveT !== null) {
+        body.moveT = Math.min(1, Math.max(0, moveT));
+      }
       body.phase = phaseOf(saved.phase);
       const wait = readNum(saved.wait);
-      if (wait !== null) body.wait = Math.max(0, wait);
+      if (wait !== null) {
+        body.wait = Math.max(0, wait);
+      }
       const shots = readNum(saved.shotsLeft);
-      if (shots !== null) body.shotsLeft = Math.max(0, Math.floor(shots));
+      if (shots !== null) {
+        body.shotsLeft = Math.max(0, Math.floor(shots));
+      }
       copyNum(saved.runMs, (n) => {
         body.runMs = Math.max(1, n);
       });
@@ -265,7 +288,9 @@ export class Enemies {
       });
       body.heading = saved.heading === -1 ? -1 : 1;
       const riders = readNum(saved.ridersLeft);
-      if (riders !== null) body.ridersLeft = Math.max(0, Math.floor(riders));
+      if (riders !== null) {
+        body.ridersLeft = Math.max(0, Math.floor(riders));
+      }
       const baseW = readNum(saved.baseW);
       const baseH = readNum(saved.baseH);
       if (baseW !== null && baseW > 0) {
@@ -292,7 +317,9 @@ export class Enemies {
     if (!this.frozen) {
       this.clock += delta;
       this.spawn();
-      for (const enemy of this.units) this.advance(enemy, delta);
+      for (const enemy of this.units) {
+        this.advance(enemy, delta);
+      }
       if (this.dropped.length > 0) {
         this.units.push(...this.dropped);
         this.dropped.length = 0;
@@ -311,7 +338,9 @@ export class Enemies {
     view: FrameLayout,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
-    if (this.frozen) return [];
+    if (this.frozen) {
+      return [];
+    }
     const landed: FlightArrival[] = [];
     const pending: Incoming[] = [];
     for (const shot of this.incoming) {
@@ -326,8 +355,11 @@ export class Enemies {
         shot.travelMs,
         blocks,
       );
-      if (!pose.arrived) pending.push(shot);
-      else landed.push(pose);
+      if (!pose.arrived) {
+        pending.push(shot);
+      } else {
+        landed.push(pose);
+      }
     }
     this.incoming = pending;
     return landed;
@@ -340,7 +372,9 @@ export class Enemies {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const enemy of this.units) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive) {
+        continue;
+      }
       const body = centerBox(enemy.x, enemy.y, enemy.w, enemy.h);
       out.push(
         shotFace(
@@ -360,8 +394,12 @@ export class Enemies {
 
   blast(x: number, y: number): void {
     for (const enemy of [...this.units]) {
-      if (!enemy.alive) continue;
-      if (Math.hypot(enemy.x - x, enemy.y - y) > grenade.blastRadius) continue;
+      if (!enemy.alive) {
+        continue;
+      }
+      if (Math.hypot(enemy.x - x, enemy.y - y) > grenade.blastRadius) {
+        continue;
+      }
       this.wound(enemy, enemy.hp);
     }
     this.bury();
@@ -405,7 +443,9 @@ export class Enemies {
       const count = pocket.spec.composition.length;
       while (pocket.sent < count) {
         const due = pocket.spec.delayMs + pocket.sent * green.gapMs;
-        if (this.clock < due) break;
+        if (this.clock < due) {
+          break;
+        }
         const kind = pocket.spec.composition[pocket.sent];
         this.birth(pocket.spec, pocket.sent, count, kind);
         pocket.sent += 1;
@@ -586,7 +626,9 @@ export class Enemies {
       return;
     }
     enemy.wait -= delta;
-    if (enemy.wait > 0) return;
+    if (enemy.wait > 0) {
+      return;
+    }
     if (enemy.phase === 'hold' || enemy.phase === 'recover') {
       enemy.phase = 'aim';
       enemy.wait = enemy.leadMs;
@@ -599,7 +641,9 @@ export class Enemies {
       return;
     }
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     this.launch(enemy, false, volley.speed, view);
     enemy.shotsLeft -= 1;
     if (enemy.shotsLeft > 0) {
@@ -617,7 +661,9 @@ export class Enemies {
   private advanceTruck(enemy: Actor, delta: number): void {
     if (enemy.phase === 'run' || enemy.phase === 'leave') {
       enemy.moveT = Math.min(1, enemy.moveT + delta / enemy.runMs);
-      if (enemy.moveT < 1) return;
+      if (enemy.moveT < 1) {
+        return;
+      }
       if (enemy.phase === 'leave') {
         this.dismiss(enemy);
         return;
@@ -627,7 +673,9 @@ export class Enemies {
       return;
     }
     enemy.wait -= delta;
-    if (enemy.wait > 0) return;
+    if (enemy.wait > 0) {
+      return;
+    }
     if (enemy.ridersLeft > 0) {
       this.dropRider(enemy);
       enemy.ridersLeft -= 1;
@@ -641,7 +689,9 @@ export class Enemies {
   private advanceArmor(enemy: Actor, delta: number): void {
     if (enemy.phase === 'run' || enemy.phase === 'leave') {
       enemy.moveT = Math.min(1, enemy.moveT + delta / enemy.runMs);
-      if (enemy.moveT < 1) return;
+      if (enemy.moveT < 1) {
+        return;
+      }
       if (enemy.phase === 'leave') {
         this.dismiss(enemy);
         return;
@@ -651,7 +701,9 @@ export class Enemies {
       return;
     }
     enemy.wait -= delta;
-    if (enemy.wait > 0) return;
+    if (enemy.wait > 0) {
+      return;
+    }
     if (enemy.phase === 'hold') {
       enemy.phase = 'aim';
       enemy.wait = enemy.leadMs;
@@ -664,7 +716,9 @@ export class Enemies {
       return;
     }
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     this.launch(enemy, true, tankVolley.speed, view);
     enemy.shotsLeft -= 1;
     if (enemy.shotsLeft > 0) {
@@ -736,7 +790,9 @@ export class Enemies {
 
   /** Уехал. Очков нет, полоска отпускает его и тех, кто так и не вышел. */
   private dismiss(enemy: Actor): void {
-    if (!enemy.alive) return;
+    if (!enemy.alive) {
+      return;
+    }
     enemy.alive = false;
     const left = 1 + enemy.ridersLeft;
     enemy.ridersLeft = 0;
@@ -773,7 +829,9 @@ export class Enemies {
   }
 
   private wound(enemy: Actor, amount: number): void {
-    if (!enemy.alive || amount <= 0) return;
+    if (!enemy.alive || amount <= 0) {
+      return;
+    }
     enemy.hp -= amount;
     if (enemy.hp > 0) {
       enemy.flash = 70;
@@ -810,10 +868,15 @@ export class Enemies {
     gfx.clear();
     const ordered = [...this.units].sort((a, b) => a.y - b.y);
     for (const enemy of ordered) {
-      if (enemy.kind === 'tank') this.drawTank(gfx, enemy);
-      else if (enemy.kind === 'wheel') this.drawWheel(gfx, enemy);
-      else if (enemy.kind === 'truck') this.drawTruck(gfx, enemy);
-      else this.drawGreen(gfx, enemy);
+      if (enemy.kind === 'tank') {
+        this.drawTank(gfx, enemy);
+      } else if (enemy.kind === 'wheel') {
+        this.drawWheel(gfx, enemy);
+      } else if (enemy.kind === 'truck') {
+        this.drawTruck(gfx, enemy);
+      } else {
+        this.drawGreen(gfx, enemy);
+      }
     }
   }
 
@@ -1023,5 +1086,7 @@ function isKind(value: unknown): value is EnemyKind {
 
 function copyNum(value: unknown, write: (n: number) => void): void {
   const n = readNum(value);
-  if (n !== null) write(n);
+  if (n !== null) {
+    write(n);
+  }
 }

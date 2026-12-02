@@ -19,26 +19,44 @@ export function fillSky(w: number, h: number): Pix {
   }
   const scale = h >= 70 ? 2 : 1;
   cloud(pix, Math.round(w * 0.16), Math.round(h * 0.14), scale);
-  if (w > 180) cloud(pix, Math.round(w * 0.68), Math.round(h * 0.3), scale);
+  if (w > 180) {
+    cloud(pix, Math.round(w * 0.68), Math.round(h * 0.3), scale);
+  }
   return pix;
 }
 
 export function grassTone(x: number, y: number): number {
   const n = hash(x, y);
-  if (n % 37 === 0) return palette.grassDark;
-  if (n % 41 === 0) return palette.grassDeep;
-  if (n % 29 === 0) return palette.grassLite;
+  if (n % 37 === 0) {
+    return palette.grassDark;
+  }
+  if (n % 41 === 0) {
+    return palette.grassDeep;
+  }
+  if (n % 29 === 0) {
+    return palette.grassLite;
+  }
   return palette.grass;
 }
 
 /** Песок с редкой травой, как у оригинала у ворот авиабазы. */
 export function sandyGrassTone(x: number, y: number): number {
   const n = hash(x, y);
-  if (n % 83 === 0) return palette.grassLite;
-  if (n % 97 === 0) return palette.grass;
-  if (n % 31 === 0) return palette.pebble;
-  if (n % 23 === 0) return palette.dirtDark;
-  if (n % 17 === 0) return palette.dirtLite;
+  if (n % 83 === 0) {
+    return palette.grassLite;
+  }
+  if (n % 97 === 0) {
+    return palette.grass;
+  }
+  if (n % 31 === 0) {
+    return palette.pebble;
+  }
+  if (n % 23 === 0) {
+    return palette.dirtDark;
+  }
+  if (n % 17 === 0) {
+    return palette.dirtLite;
+  }
   return n % 9 === 0 ? palette.dirt : palette.dirtLite;
 }
 
@@ -50,9 +68,15 @@ export function dirtTone(
   const width = Math.max(1, edges.right - edges.left);
   const u = (x - edges.left) / width;
   const n = hash(x, y);
-  if (u < 0.035 || u > 0.965) return palette.dirtDark;
-  if (n % 29 === 0) return palette.dirtLite;
-  if (n % 43 === 0) return palette.pebble;
+  if (u < 0.035 || u > 0.965) {
+    return palette.dirtDark;
+  }
+  if (n % 29 === 0) {
+    return palette.dirtLite;
+  }
+  if (n % 43 === 0) {
+    return palette.pebble;
+  }
   return palette.dirt;
 }
 
@@ -100,17 +124,27 @@ export function sow(
     for (let x = 3; x < w; x += step) {
       const jx = x + (hash(x, y) % 5) - 2;
       const jy = y + (hash(y, x) % 5) - 2;
-      if (jy < minY) continue;
-      if (jx < 1 || jy < 1 || jx >= w - 1 || jy >= h) continue;
-      if (dirt[jy * w + jx]) continue;
+      if (jy < minY) {
+        continue;
+      }
+      if (jx < 1 || jy < 1 || jx >= w - 1 || jy >= h) {
+        continue;
+      }
+      if (dirt[jy * w + jx]) {
+        continue;
+      }
       dots(pix, dirt, w, jx, jy);
-      if (hash(jx, jy) % 6 === 0) flower(pix, jx + 2, jy);
+      if (hash(jx, jy) % 6 === 0) {
+        flower(pix, jx + 2, jy);
+      }
     }
   }
   for (let i = 0; i < Math.round(w / 28); i += 1) {
     const y = Math.round(h * (0.48 + (hash(i, 6) % 40) / 100));
     const edges = edgesAt(y, w, h);
-    if (!edges) continue;
+    if (!edges) {
+      continue;
+    }
     stone(
       pix,
       Math.round(edges.left - 3 - (hash(i, 1) % 4)),
@@ -142,8 +176,12 @@ export function paintMountains(pix: Pix, skyH: number, scale = 1): void {
   for (let x = 0; x < pix.w; x += 1) {
     const h = front[x] ?? 0;
     const bh = back[x] ?? 0;
-    if (bh > h) paintFar(pix, x, skyH, h, bh);
-    if (h > 0) paintNear(pix, x, skyH, h);
+    if (bh > h) {
+      paintFar(pix, x, skyH, h, bh);
+    }
+    if (h > 0) {
+      paintNear(pix, x, skyH, h);
+    }
   }
 }
 
@@ -163,8 +201,12 @@ function dots(
   for (let i = 0; i < 4; i += 1) {
     const px = x + (hash(x + i, y) % 5) - 2;
     const py = y + (hash(y, x + i) % 3) - 1;
-    if (px < 0 || py < 0 || px >= w || py >= pix.h) continue;
-    if (dirt[py * w + px]) continue;
+    if (px < 0 || py < 0 || px >= w || py >= pix.h) {
+      continue;
+    }
+    if (dirt[py * w + px]) {
+      continue;
+    }
     pix.px(px, py, grassDots[hash(px, py) % grassDots.length]!);
   }
 }
@@ -243,8 +285,11 @@ function silhouette(w: number, peaks: readonly Peak[], salt: number): number[] {
         const lag = Math.abs(delta);
         const mag = lag > 12 ? 3 + (n % 3) : lag > 5 ? 1 + (n % 3) : 1;
         step = Math.sign(delta) * Math.min(lag, mag);
-        if (n % 8 === 0) step = 0;
-        else if (n % 15 === 0) step = -Math.sign(delta);
+        if (n % 8 === 0) {
+          step = 0;
+        } else if (n % 15 === 0) {
+          step = -Math.sign(delta);
+        }
       } else if (n % 10 === 0) {
         step = n % 2 === 0 ? 1 : -1;
       }
@@ -262,11 +307,17 @@ function peakHeight(x: number, peaks: readonly Peak[]): number {
   for (const peak of peaks) {
     const dx = x - peak.x;
     const span = dx < 0 ? peak.left : peak.right;
-    if (span <= 0) continue;
+    if (span <= 0) {
+      continue;
+    }
     const dist = Math.abs(dx);
-    if (dist >= span) continue;
+    if (dist >= span) {
+      continue;
+    }
     const rise = peak.h * (1 - dist / span);
-    if (rise > h) h = rise;
+    if (rise > h) {
+      h = rise;
+    }
   }
   return h;
 }
@@ -339,7 +390,9 @@ export function houseYards(
       specs.push({ cx: path.cx, cy: path.cy, rx: path.rx, ry: path.ry, seed });
       continue;
     }
-    if (house.kind !== 'gate' && house.kind !== 'ruin') continue;
+    if (house.kind !== 'gate' && house.kind !== 'ruin') {
+      continue;
+    }
     const pad = house.kind === 'gate' ? 6 : 14;
     specs.push({
       cx: house.x * field.width,
@@ -366,7 +419,9 @@ const biteCache = new Map<string, Bite[]>();
 function yardBites(seed: number, rx: number, ry: number): Bite[] {
   const key = `${seed}:${rx}:${ry}`;
   const cached = biteCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const biteCount = 2 + (hash(seed, 9) % 3);
   const bites: Bite[] = [];
   const span = Math.min(rx, ry);
@@ -388,17 +443,23 @@ function yardBites(seed: number, rx: number, ry: number): Bite[] {
 /** Цвет пятна в пикселе поля. null — здесь остаётся газон или дорога. */
 export function yardTone(x: number, y: number, spec: YardSpec): number | null {
   const { cx, cy, rx, ry, seed } = spec;
-  if (rx < 2 || ry < 1) return null;
+  if (rx < 2 || ry < 1) {
+    return null;
+  }
   const dx = x + 0.5 - cx;
   const dy = y + 0.5 - cy;
   const dist = Math.hypot(dx / rx, dy / ry);
-  if (dist > 1.6) return null;
+  if (dist > 1.6) {
+    return null;
+  }
   const ang = Math.atan2(dy / ry, dx / rx);
   const sectors = 9;
   let sector = Math.floor(
     (((ang + Math.PI) / (Math.PI * 2)) * sectors) % sectors,
   );
-  if (sector < 0) sector += sectors;
+  if (sector < 0) {
+    sector += sectors;
+  }
   const edge = 0.48 + (hash(seed, sector + 1) % 80) / 100;
   const step = Math.round(ang * 16);
   const tear = ((hash(seed, 200 + step) % 11) - 5) * 0.08;
@@ -406,23 +467,35 @@ export function yardTone(x: number, y: number, spec: YardSpec): number | null {
     dist > edge + tear &&
     dist < edge + 0.42 &&
     hash(seed, 300 + step) % 5 === 0;
-  if (dist > edge + tear && !speck) return null;
+  if (dist > edge + tear && !speck) {
+    return null;
+  }
   for (const bite of yardBites(seed, rx, ry)) {
     const bx = dx - bite.x;
     const by = dy - bite.y;
-    if (bx * bx + by * by < bite.r2) return null;
+    if (bx * bx + by * by < bite.r2) {
+      return null;
+    }
   }
   const qx = Math.round((dx / rx) * 8);
   const qy = Math.round((dy / ry) * 8);
-  if (dist > 0.4 && hash(seed + qx * 5, qy + 11) % 19 === 0) return null;
+  if (dist > 0.4 && hash(seed + qx * 5, qy + 11) % 19 === 0) {
+    return null;
+  }
   const n = hash(seed + qx, qy + 4);
-  if (n % 5 === 0) return palette.dirtLite;
-  if (n % 4 === 0) return palette.dirtDark;
+  if (n % 5 === 0) {
+    return palette.dirtLite;
+  }
+  if (n % 4 === 0) {
+    return palette.dirtDark;
+  }
   return palette.dirt;
 }
 
 export function yard(pix: Pix, spec: YardSpec): void {
-  if (spec.rx < 2 || spec.ry < 1) return;
+  if (spec.rx < 2 || spec.ry < 1) {
+    return;
+  }
   const pad = Math.ceil(Math.max(spec.rx, spec.ry) * 0.7);
   for (
     let y = Math.floor(spec.cy - spec.ry - pad);
@@ -435,15 +508,23 @@ export function yard(pix: Pix, spec: YardSpec): void {
       x += 1
     ) {
       const tone = yardTone(x, y, spec);
-      if (tone !== null) pix.px(x, y, tone);
+      if (tone !== null) {
+        pix.px(x, y, tone);
+      }
     }
   }
 }
 
 function greenSpeck(n: number): number {
   const k = n % 5;
-  if (k === 0) return palette.grassDark;
-  if (k === 1) return palette.field;
-  if (k === 2) return palette.grassLite;
+  if (k === 0) {
+    return palette.grassDark;
+  }
+  if (k === 1) {
+    return palette.field;
+  }
+  if (k === 2) {
+    return palette.grassLite;
+  }
   return palette.grass;
 }

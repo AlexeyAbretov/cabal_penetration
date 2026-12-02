@@ -146,14 +146,20 @@ export class Props {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const prop = this.props[index];
       const row = readRecord(item);
-      if (!prop || !row) return;
+      if (!prop || !row) {
+        return;
+      }
       const spec = scenery[prop.kind];
       const hp = readNum(row.hp);
-      if (hp !== null) prop.hp = Math.min(spec.hp, Math.max(0, hp));
+      if (hp !== null) {
+        prop.hp = Math.min(spec.hp, Math.max(0, hp));
+      }
       if (row.alive === false) {
         prop.alive = false;
         prop.hp = 0;
@@ -167,7 +173,9 @@ export class Props {
   }
 
   step(delta: number): void {
-    for (const prop of this.props) prop.flash = Math.max(0, prop.flash - delta);
+    for (const prop of this.props) {
+      prop.flash = Math.max(0, prop.flash - delta);
+    }
     this.place();
   }
 
@@ -176,7 +184,9 @@ export class Props {
     const out: ShotFace[] = [];
     for (const prop of this.props) {
       const sprite = prop.sprite;
-      if (!prop.alive || !sprite) continue;
+      if (!prop.alive || !sprite) {
+        continue;
+      }
       const bush = prop.kind === 'bush';
       const face = bush
         ? bushBox(prop)
@@ -201,9 +211,13 @@ export class Props {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
-      if (!prop.alive) continue;
+      if (!prop.alive) {
+        continue;
+      }
       if (prop.kind === 'bush') {
-        if (!prop.mask || prop.paintedW < 1) continue;
+        if (!prop.mask || prop.paintedW < 1) {
+          continue;
+        }
         const box = bushBox(prop);
         out.push({
           box,
@@ -223,13 +237,17 @@ export class Props {
    */
   blast(x: number, y: number): void {
     for (const prop of this.props) {
-      if (!prop.alive) continue;
+      if (!prop.alive) {
+        continue;
+      }
       const foliage = centerBox(prop.x, prop.y, prop.w, prop.h);
       const hit =
         prop.kind === 'bush'
           ? circleHitsRect(x, y, grenade.blastRadius, foliage)
           : Math.hypot(prop.x - x, prop.y - y) <= grenade.blastRadius;
-      if (!hit) continue;
+      if (!hit) {
+        continue;
+      }
       const amount = prop.kind === 'bush' ? prop.hp : grenade.propHits;
       this.wound(prop, amount, x, y);
     }
@@ -245,23 +263,34 @@ export class Props {
       .sort((a, b) => a.y - b.y);
     this.seatGfx.clear();
     for (const prop of ordered) {
-      if (prop.kind === 'bush') this.drawBush(prop);
-      else this.drawCrate(prop);
+      if (prop.kind === 'bush') {
+        this.drawBush(prop);
+      } else {
+        this.drawCrate(prop);
+      }
     }
-    if (view) this.paintCrateSeats(view);
+    if (view) {
+      this.paintCrateSeats(view);
+    }
   }
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     const ceiling = wallTopY(view.track);
     for (const prop of this.props) {
-      if (!prop.alive && prop.kind !== 'bush' && !isCrate(prop.kind)) continue;
+      if (!prop.alive && prop.kind !== 'bush' && !isCrate(prop.kind)) {
+        continue;
+      }
       if (isCrate(prop.kind)) {
         let sole = Math.round(field.y + belowHorizon(prop.ry, field));
         const maxSole = ceiling - 4;
-        if (sole > maxSole) sole = maxSole;
+        if (sole > maxSole) {
+          sole = maxSole;
+        }
         const sheet = crateSheetSize(lookOf(prop.kind));
         const w = prop.fixedW ? prop.baseW : (sheet?.w ?? prop.baseW);
         const h = prop.fixedH ? prop.baseH : (sheet?.h ?? prop.baseH);
@@ -290,9 +319,13 @@ export class Props {
   }
 
   private wound(prop: Prop, amount: number, x: number, y: number): void {
-    if (!prop.alive) return;
+    if (!prop.alive) {
+      return;
+    }
     prop.hp -= amount;
-    if (prop.kind === 'bush') prop.flash = 70;
+    if (prop.kind === 'bush') {
+      prop.flash = 70;
+    }
     const killing = prop.hp <= 0;
     if (isCrate(prop.kind)) {
       const face = centerBox(prop.x, prop.y, prop.w, prop.h);
@@ -337,7 +370,9 @@ export class Props {
 
   private drawBush(prop: Prop): void {
     const sprite = prop.sprite;
-    if (!sprite) return;
+    if (!sprite) {
+      return;
+    }
     const w = Math.max(8, Math.round(prop.w));
     const h = Math.max(8, Math.round(prop.h));
     const stage = prop.alive ? stageOf(prop.kind, prop.hp) : 3;
@@ -365,7 +400,9 @@ export class Props {
 
   private drawCrate(prop: Prop): void {
     const sprite = prop.sprite;
-    if (!sprite) return;
+    if (!sprite) {
+      return;
+    }
     const look = lookOf(prop.kind);
     if (prop.breaking && crateReady(this.scene, look)) {
       sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
@@ -411,10 +448,16 @@ export class Props {
   /** Прямую подошву закрывает газон картинки. */
   private paintCrateSeats(view: FrameLayout): void {
     for (const prop of this.props) {
-      if (!isCrate(prop.kind)) continue;
-      if (prop.breaking) continue;
+      if (!isCrate(prop.kind)) {
+        continue;
+      }
+      if (prop.breaking) {
+        continue;
+      }
       const sprite = prop.sprite;
-      if (!sprite?.visible) continue;
+      if (!sprite?.visible) {
+        continue;
+      }
       paintSeat(
         this.seatGfx,
         this.scene,
@@ -449,11 +492,14 @@ function bushBox(prop: Prop): HitBox {
 
 function bushOpaque(prop: Prop, x: number, y: number): boolean {
   const mask = prop.mask;
-  if (!mask || prop.paintedW < 1) return false;
+  if (!mask || prop.paintedW < 1) {
+    return false;
+  }
   const lx = Math.floor(x - (Math.round(prop.x) - prop.paintedW / 2));
   const ly = Math.floor(y - (Math.round(prop.y) - prop.paintedH / 2));
-  if (lx < 0 || ly < 0 || lx >= prop.paintedW || ly >= prop.paintedH)
+  if (lx < 0 || ly < 0 || lx >= prop.paintedW || ly >= prop.paintedH) {
     return false;
+  }
   return mask[ly * prop.paintedW + lx] === 1;
 }
 
@@ -469,17 +515,25 @@ function shade(pix: Pix): Uint8Array {
       let solid = false;
       for (let dy = -1; dy <= 1 && !solid; dy += 1) {
         const yy = y + dy;
-        if (yy < 0 || yy >= pix.h) continue;
+        if (yy < 0 || yy >= pix.h) {
+          continue;
+        }
         const row = yy * pix.w;
         for (let dx = -1; dx <= 1; dx += 1) {
           const xx = x + dx;
-          if (xx < 0 || xx >= pix.w) continue;
-          if (src[(row + xx) * 4 + 3]! < 128) continue;
+          if (xx < 0 || xx >= pix.w) {
+            continue;
+          }
+          if (src[(row + xx) * 4 + 3]! < 128) {
+            continue;
+          }
           solid = true;
           break;
         }
       }
-      if (solid) mask[y * pix.w + x] = 1;
+      if (solid) {
+        mask[y * pix.w + x] = 1;
+      }
     }
   }
   return mask;
@@ -491,8 +545,11 @@ function fitCrate(
   prop: Prop,
 ): void {
   const box = crateBox(prop, prop.w, prop.h);
-  if (prop.fixedW || prop.fixedH) sprite.setDisplaySize(box.w, box.h);
-  else sprite.setScale(1);
+  if (prop.fixedW || prop.fixedH) {
+    sprite.setDisplaySize(box.w, box.h);
+  } else {
+    sprite.setScale(1);
+  }
 }
 
 function crateBox(
@@ -517,6 +574,8 @@ function lookOf(kind: PropKind): CrateLook {
 function stageOf(kind: PropKind, hp: number): number {
   const spec = scenery[kind];
   const lost = spec.hp - hp;
-  if (lost <= 0) return 0;
+  if (lost <= 0) {
+    return 0;
+  }
   return Math.min(spec.stages - 1, Math.ceil(lost / (spec.hp / spec.stages)));
 }

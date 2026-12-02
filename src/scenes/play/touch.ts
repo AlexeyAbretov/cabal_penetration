@@ -97,7 +97,9 @@ export class TouchLayer {
         .setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
     const chrome: Phaser.GameObjects.GameObject[] = [this.gfx];
-    if (this.grenadeIcon) chrome.push(this.grenadeIcon);
+    if (this.grenadeIcon) {
+      chrome.push(this.grenadeIcon);
+    }
     this.root = scene.add.container(0, 0, chrome).setDepth(8);
     this.coarse = window.matchMedia?.('(pointer: coarse)') ?? null;
     this.shown = !!this.coarse?.matches;
@@ -124,9 +126,13 @@ export class TouchLayer {
    * под палец.
    */
   mouseLive(): boolean {
-    if (performance.now() - this.touchAt < 350) return false;
+    if (performance.now() - this.touchAt < 350) {
+      return false;
+    }
     for (const pointer of this.input.manager.pointers) {
-      if (pointer?.wasTouch && pointer.isDown) return false;
+      if (pointer?.wasTouch && pointer.isDown) {
+        return false;
+      }
     }
     return true;
   }
@@ -136,15 +142,21 @@ export class TouchLayer {
   }
 
   placeAim(x: number, y: number): void {
-    if (!this.mouseLive()) return;
+    if (!this.mouseLive()) {
+      return;
+    }
     this.aim = this.aimRect ? clampAim(x, y, this.aimRect) : { x, y };
   }
 
   setChrome(mode: TouchChrome): void {
-    if (mode === this.chrome) return;
+    if (mode === this.chrome) {
+      return;
+    }
     const leftPlay = this.chrome === 'play' && mode !== 'play';
     this.chrome = mode;
-    if (leftPlay) this.releasePlay();
+    if (leftPlay) {
+      this.releasePlay();
+    }
     this.paint();
   }
 
@@ -235,8 +247,11 @@ export class TouchLayer {
         kneel = true;
       } else if (Math.abs(this.nx) >= touch.dead) {
         locomoting = true;
-        if (this.nx > 0) right = true;
-        else left = true;
+        if (this.nx > 0) {
+          right = true;
+        } else {
+          left = true;
+        }
         shift = mag >= touch.run;
       }
     }
@@ -289,7 +304,9 @@ export class TouchLayer {
 
   private readonly onCoarse = (): void => {
     this.shown = this.touched || !!this.coarse?.matches;
-    if (this.width > 0) this.layout();
+    if (this.width > 0) {
+      this.layout();
+    }
   };
 
   private noteTouch(): void {
@@ -304,15 +321,21 @@ export class TouchLayer {
     if (!pointer.wasTouch) {
       if (this.hitPause(x, y)) {
         this.mousePause = true;
-        if (pointer.button === 0) this.pauseEdge = true;
+        if (pointer.button === 0) {
+          this.pauseEdge = true;
+        }
       } else if (this.hitHelp(x, y)) {
         this.mouseHelp = true;
-        if (pointer.button === 0) this.helpEdge = true;
+        if (pointer.button === 0) {
+          this.helpEdge = true;
+        }
       }
       return;
     }
     this.noteTouch();
-    if (this.chrome === 'down') return;
+    if (this.chrome === 'down') {
+      return;
+    }
     if (this.hitPause(x, y)) {
       this.pauseEdge = true;
       this.owns.set(pointer.id, 'pause');
@@ -323,7 +346,9 @@ export class TouchLayer {
       this.owns.set(pointer.id, 'help');
       return;
     }
-    if (this.chrome !== 'play') return;
+    if (this.chrome !== 'play') {
+      return;
+    }
     if (this.hit(this.grenadeBtn, x, y, 1.2)) {
       this.grenadeEdge = true;
       this.owns.set(pointer.id, 'grenade');
@@ -342,17 +367,27 @@ export class TouchLayer {
   };
 
   private readonly onMove = (pointer: Phaser.Input.Pointer): void => {
-    if (!pointer.wasTouch) return;
+    if (!pointer.wasTouch) {
+      return;
+    }
     this.noteTouch();
     const kind = this.owns.get(pointer.id);
-    if (kind === 'stick') this.placeStick(pointer.worldX, pointer.worldY);
-    if (kind !== 'aim' || this.chrome !== 'play') return;
+    if (kind === 'stick') {
+      this.placeStick(pointer.worldX, pointer.worldY);
+    }
+    if (kind !== 'aim' || this.chrome !== 'play') {
+      return;
+    }
     const last = this.aimLast.get(pointer.id);
-    if (!last) return;
+    if (!last) {
+      return;
+    }
     const dx = pointer.worldX - last.x;
     const dy = pointer.worldY - last.y;
     this.aimLast.set(pointer.id, { x: pointer.worldX, y: pointer.worldY });
-    if (!this.aim || !this.aimRect) return;
+    if (!this.aim || !this.aimRect) {
+      return;
+    }
     this.aim = clampAim(
       this.aim.x + dx * touch.aimGain,
       this.aim.y + dy * touch.aimGain,
@@ -406,14 +441,20 @@ export class TouchLayer {
   }
 
   private sideDir(): -1 | 1 | 0 {
-    if (Math.abs(this.nx) < touch.dead || Math.abs(this.nx) < Math.abs(this.ny))
+    if (
+      Math.abs(this.nx) < touch.dead ||
+      Math.abs(this.nx) < Math.abs(this.ny)
+    ) {
       return 0;
+    }
     return this.nx > 0 ? 1 : -1;
   }
 
   private releasePlay(): void {
     for (const [id, kind] of this.owns) {
-      if (kind === 'pause' || kind === 'help') continue;
+      if (kind === 'pause' || kind === 'help') {
+        continue;
+      }
       this.owns.delete(id);
       this.aimLast.delete(id);
     }
@@ -427,7 +468,9 @@ export class TouchLayer {
 
   private held(kind: Hold): boolean {
     for (const value of this.owns.values()) {
-      if (value === kind) return true;
+      if (value === kind) {
+        return true;
+      }
     }
     return false;
   }
@@ -457,11 +500,14 @@ export class TouchLayer {
   private paint(): void {
     this.gfx.clear();
     this.grenadeIcon?.setVisible(false);
-    if (this.chrome === 'off' || this.chrome === 'down' || this.width <= 0)
+    if (this.chrome === 'off' || this.chrome === 'down' || this.width <= 0) {
       return;
+    }
     this.paintPause();
     this.paintHelp();
-    if (!this.shown || this.chrome !== 'play') return;
+    if (!this.shown || this.chrome !== 'play') {
+      return;
+    }
     this.paintStick();
     this.paintGrenade();
     this.paintAimRest();
@@ -545,7 +591,9 @@ export class TouchLayer {
     for (let row = 0; row < glyph.length; row += 1) {
       const line = glyph[row] ?? '';
       for (let col = 0; col < line.length; col += 1) {
-        if (line[col] !== '#') continue;
+        if (line[col] !== '#') {
+          continue;
+        }
         this.gfx.fillRect(left + col * cell, top + row * cell, cell, cell);
       }
     }

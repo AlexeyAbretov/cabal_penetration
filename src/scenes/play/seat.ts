@@ -31,7 +31,9 @@ const soles = new Map<string, Sole>();
 const OUTLINE = 0x1a140e;
 
 function readSole(scene: Phaser.Scene, key: string): Sole | null {
-  if (!scene.textures.exists(key)) return null;
+  if (!scene.textures.exists(key)) {
+    return null;
+  }
   const image = scene.textures
     .get(key)
     .getSourceImage() as CanvasImageSource & {
@@ -40,17 +42,23 @@ function readSole(scene: Phaser.Scene, key: string): Sole | null {
   };
   const w = image.width ?? 0;
   const h = image.height ?? 0;
-  if (w < 1 || h < 1) return null;
+  if (w < 1 || h < 1) {
+    return null;
+  }
   // Дом перерисовывает ту же канву при новом размере окна. Ключ без размера
   // отдал бы старую подошву.
   const cacheKey = `${key}:${w}x${h}`;
   const cached = soles.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
+  if (!ctx) {
+    return null;
+  }
   ctx.drawImage(image, 0, 0);
   const data = ctx.getImageData(0, 0, w, h).data;
   const y = new Int16Array(w);
@@ -67,20 +75,30 @@ function readSole(scene: Phaser.Scene, key: string): Sole | null {
       }
     }
     y[x] = yb;
-    if (yb < 0) continue;
+    if (yb < 0) {
+      continue;
+    }
     opaque = true;
     for (let up = 1; up <= 4; up += 1) {
       const row = yb - up;
-      if (row < 0) break;
+      if (row < 0) {
+        break;
+      }
       const i = (row * w + x) * 4;
-      if (data[i + 3] < 200) continue;
+      if (data[i + 3] < 200) {
+        continue;
+      }
       const color = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-      if (color === OUTLINE) continue;
+      if (color === OUTLINE) {
+        continue;
+      }
       lip[x] = color;
       break;
     }
   }
-  if (!opaque) return null;
+  if (!opaque) {
+    return null;
+  }
   const sole: Sole = { w, h, y, lip };
   soles.set(cacheKey, sole);
   return sole;
@@ -120,8 +138,9 @@ export function paintSeat(
   lift?: number,
 ): boolean {
   const sole = readSole(scene, sprite.texture.key);
-  if (!sole || sprite.displayWidth < 1 || sprite.displayHeight < 1)
+  if (!sole || sprite.displayWidth < 1 || sprite.displayHeight < 1) {
     return false;
+  }
   const scaleX = sprite.displayWidth / sole.w;
   const scaleY = sprite.displayHeight / sole.h;
   const left = sprite.x - sprite.displayWidth / 2;
@@ -136,13 +155,17 @@ export function paintSeat(
     let best = -1;
     let lip = -1;
     for (let sx = sx0; sx <= sx1; sx += 1) {
-      if (sx < 0 || sx >= sole.w) continue;
+      if (sx < 0 || sx >= sole.w) {
+        continue;
+      }
       if (sole.y[sx] > best) {
         best = sole.y[sx];
         lip = sole.lip[sx];
       }
     }
-    if (best < 0 || sole.h - 1 - best > maxLift) continue;
+    if (best < 0 || sole.h - 1 - best > maxLift) {
+      continue;
+    }
     const edge = top + (best + 1) * scaleY;
     cols.push({ x, cut: Math.floor(edge - 1e-4), lip });
   }
@@ -152,8 +175,12 @@ export function paintSeat(
     cover(gfx, col, field, track, buryCap, ends.tuft, end, at);
   });
   const last = cols[cols.length - 1];
-  if (ends.left && cols[0]) spill(gfx, cols[0], -1, field, track, at);
-  if (ends.right && last) spill(gfx, last, 1, field, track, at);
+  if (ends.left && cols[0]) {
+    spill(gfx, cols[0], -1, field, track, at);
+  }
+  if (ends.right && last) {
+    spill(gfx, last, 1, field, track, at);
+  }
   return true;
 }
 
@@ -169,8 +196,12 @@ function cover(
 ): void {
   const n = hash(col.x, col.cut);
   let bury = 1 + (n % Math.max(1, buryCap));
-  if (tuft && hash(col.x, col.cut + 17) % 7 === 0) bury += 2;
-  if (end) bury += 1;
+  if (tuft && hash(col.x, col.cut + 17) % 7 === 0) {
+    bury += 2;
+  }
+  if (end) {
+    bury += 1;
+  }
   for (let k = 0; k < bury; k += 1) {
     const py = col.cut - k;
     gfx.fillStyle(at(col.x, py, field, track).tone, 1);
@@ -194,7 +225,9 @@ function spill(
 ): void {
   for (let i = 1; i <= 2; i += 1) {
     const x = col.x + dir * i;
-    if (hash(x, col.cut) % 3 === 0) continue;
+    if (hash(x, col.cut) % 3 === 0) {
+      continue;
+    }
     shade(gfx, x, col.cut, i === 1 ? 2 : 1, field, track, at);
   }
 }
@@ -215,9 +248,15 @@ function shade(
   for (let dy = 0; dy < reach; dy += 1) {
     const py = cut + 1 + dy;
     const roll = hash(x, py) % 5;
-    if (dy === 0 && roll > 2) continue;
-    if (dy === 1 && roll > 1) continue;
-    if (dy >= 2 && roll !== 0) continue;
+    if (dy === 0 && roll > 2) {
+      continue;
+    }
+    if (dy === 1 && roll > 1) {
+      continue;
+    }
+    if (dy >= 2 && roll !== 0) {
+      continue;
+    }
     const sample = at(x, py, field, track);
     const deep = sample.dirt
       ? palette.dirtDark

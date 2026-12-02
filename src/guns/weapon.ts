@@ -40,7 +40,9 @@ export abstract class Weapon {
    */
   interrupt(triggerHeld: boolean): void {
     this.fireCooldown = 0;
-    if (triggerHeld) this.blockFire = true;
+    if (triggerHeld) {
+      this.blockFire = true;
+    }
   }
 
   /**
@@ -64,9 +66,13 @@ export abstract class Weapon {
 
   /** true — десять секунд вышли в этом кадре. */
   tick(delta: number): boolean {
-    if (this.numbers.holdMs <= 0) return false;
+    if (this.numbers.holdMs <= 0) {
+      return false;
+    }
     this.holdLeft -= delta;
-    if (this.holdLeft > 0) return false;
+    if (this.holdLeft > 0) {
+      return false;
+    }
     this.holdLeft = 0;
     this.fireCooldown = 0;
     this.hush();
@@ -106,7 +112,9 @@ export abstract class Weapon {
   private stepFire(delta: number, frame: ShotFrame): void {
     const down = frame.triggerDown;
     if (frame.rolling) {
-      if (down) this.blockFire = true;
+      if (down) {
+        this.blockFire = true;
+      }
       this.quiet();
       return;
     }
@@ -125,7 +133,9 @@ export abstract class Weapon {
     }
     this.roar();
     this.fireCooldown -= delta;
-    if (this.fireCooldown > 0) return;
+    if (this.fireCooldown > 0) {
+      return;
+    }
     this.shoot(frame);
     this.fireCooldown = this.numbers.intervalMs;
   }
@@ -166,11 +176,15 @@ export abstract class Weapon {
   private stepMuzzle(delta: number, frame: ShotFrame): void {
     this.muzzleLife = Math.max(0, this.muzzleLife - delta);
     this.muzzle.clear();
-    if (frame.rolling || !frame.triggerDown || this.blockFire) return;
+    if (frame.rolling || !frame.triggerDown || this.blockFire) {
+      return;
+    }
     const muzzle = frame.muzzlePoint();
     this.muzzle.paintLine(frame.gripPoint(), muzzle, frame.bodyCovers);
     const hot = this.muzzleLife > 0;
-    if (this.tongueOnShot && !hot) return;
+    if (this.tongueOnShot && !hot) {
+      return;
+    }
     this.muzzle.paintTongue(
       muzzle,
       frame.aimX,

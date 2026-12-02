@@ -221,32 +221,49 @@ export class Infantry {
    */
   recall(data: unknown): void {
     const row = readRecord(data);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const clock = readNum(row.clock);
-    if (clock !== null) this.clock = Math.max(0, clock);
+    if (clock !== null) {
+      this.clock = Math.max(0, clock);
+    }
     if (Array.isArray(row.lanes) && row.lanes.length === this.lanes.length) {
       row.lanes.forEach((item, index) => {
         const lane = this.lanes[index];
         const saved = readRecord(item);
-        if (!lane || !saved) return;
+        if (!lane || !saved) {
+          return;
+        }
         const at = readNum(saved.index);
         const sent = readNum(saved.sent);
         const nextAt = readNum(saved.nextAt);
-        if (at !== null)
+        if (at !== null) {
           lane.index = Math.min(
             lane.groups.length,
             Math.max(0, Math.floor(at)),
           );
-        if (sent !== null) lane.sent = Math.max(0, Math.floor(sent));
-        if (nextAt !== null) lane.nextAt = Math.max(0, nextAt);
+        }
+        if (sent !== null) {
+          lane.sent = Math.max(0, Math.floor(sent));
+        }
+        if (nextAt !== null) {
+          lane.nextAt = Math.max(0, nextAt);
+        }
       });
     }
-    if (!Array.isArray(row.units)) return;
+    if (!Array.isArray(row.units)) {
+      return;
+    }
     const units: Soldier[] = [];
     for (const item of row.units) {
-      if (units.length >= infantry.cap) break;
+      if (units.length >= infantry.cap) {
+        break;
+      }
       const saved = readRecord(item);
-      if (!saved) continue;
+      if (!saved) {
+        continue;
+      }
       const hp = readNum(saved.hp);
       const lane = readNum(saved.lane);
       const sx = readNum(saved.sx);
@@ -302,7 +319,9 @@ export class Infantry {
     this.playerX = playerX;
     if (!this.frozen) {
       this.clock += delta;
-      for (const soldier of this.units) this.advance(soldier, delta);
+      for (const soldier of this.units) {
+        this.advance(soldier, delta);
+      }
       this.units = this.units.filter((soldier) => soldier.alive);
       this.corpses = this.corpses.filter(
         (corpse) => this.clock - corpse.born < infantry.corpseMs,
@@ -322,7 +341,9 @@ export class Infantry {
     view: FrameLayout,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
-    if (this.frozen) return [];
+    if (this.frozen) {
+      return [];
+    }
     const landed: FlightArrival[] = [];
     const pending: Shot[] = [];
     for (const shot of this.incoming) {
@@ -337,8 +358,11 @@ export class Infantry {
         shot.travelMs,
         blocks,
       );
-      if (!pose.arrived) pending.push(shot);
-      else landed.push(pose);
+      if (!pose.arrived) {
+        pending.push(shot);
+      } else {
+        landed.push(pose);
+      }
     }
     this.incoming = pending;
     return landed;
@@ -351,7 +375,9 @@ export class Infantry {
   faces(amount: number, covers: readonly Cover[]): ShotFace[] {
     const out: ShotFace[] = [];
     for (const soldier of this.units) {
-      if (!soldier.alive) continue;
+      if (!soldier.alive) {
+        continue;
+      }
       const body = this.bodyBox(soldier);
       const foot = this.foot(soldier);
       out.push(
@@ -373,12 +399,18 @@ export class Infantry {
   blast(x: number, y: number, covers: readonly Cover[]): void {
     const radius = grenade.blastRadius;
     for (const soldier of this.units) {
-      if (!soldier.alive) continue;
+      if (!soldier.alive) {
+        continue;
+      }
       const body = this.bodyBox(soldier);
-      if (!circleHitsRect(x, y, radius, body)) continue;
+      if (!circleHitsRect(x, y, radius, body)) {
+        continue;
+      }
       const cx = (body.left + body.right) / 2;
       const cy = (body.top + body.bottom) / 2;
-      if (pointHidden(cx, cy, this.foot(soldier), covers)) continue;
+      if (pointHidden(cx, cy, this.foot(soldier), covers)) {
+        continue;
+      }
       this.wound(soldier, soldier.hp, { x, y });
     }
     this.units = this.units.filter((soldier) => soldier.alive);
@@ -402,14 +434,22 @@ export class Infantry {
         this.paintLimb(gfx, mark.limb, covers);
       } else if ('corpse' in mark) {
         this.puddle(gfx, mark.corpse, covers);
-        if (mark.corpse.torn) continue;
+        if (mark.corpse.torn) {
+          continue;
+        }
         const sheet = this.sheet(mark.corpse.look);
-        if (sheet) this.stampCorpse(gfx, sheet, mark.corpse, covers);
-        else this.fallbackCorpse(gfx, mark.corpse, covers);
+        if (sheet) {
+          this.stampCorpse(gfx, sheet, mark.corpse, covers);
+        } else {
+          this.fallbackCorpse(gfx, mark.corpse, covers);
+        }
       } else {
         const sheet = this.sheet(mark.soldier.look);
-        if (sheet) this.stamp(gfx, sheet, mark.soldier, covers);
-        else this.fallback(gfx, mark.soldier, covers);
+        if (sheet) {
+          this.stamp(gfx, sheet, mark.soldier, covers);
+        } else {
+          this.fallback(gfx, mark.soldier, covers);
+        }
       }
     }
   }
@@ -453,14 +493,18 @@ export class Infantry {
       )
       .sort((a, b) => a.nextAt - b.nextAt);
     for (const lane of due) {
-      if (this.units.length >= infantry.cap) return;
+      if (this.units.length >= infantry.cap) {
+        return;
+      }
       this.release(lane);
     }
   }
 
   private release(lane: SideLane): void {
     const group = lane.groups[lane.index];
-    if (!group) return;
+    if (!group) {
+      return;
+    }
     this.units.push(this.birth(group));
     lane.sent += 1;
     if (lane.sent < group.count) {
@@ -470,7 +514,9 @@ export class Infantry {
     lane.index += 1;
     lane.sent = 0;
     const next = lane.groups[lane.index];
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     lane.nextAt = this.clock + waitMs(next.gap);
   }
 
@@ -514,7 +560,9 @@ export class Infantry {
       return;
     }
     soldier.wait -= delta;
-    if (soldier.wait > 0) return;
+    if (soldier.wait > 0) {
+      return;
+    }
     if (soldier.phase === 'hold') {
       soldier.phase = 'aim';
       soldier.wait = volley.leadMs;
@@ -522,7 +570,9 @@ export class Infantry {
     }
     if (soldier.phase === 'aim') {
       const view = this.view;
-      if (!view) return;
+      if (!view) {
+        return;
+      }
       this.launch(soldier, view);
       soldier.phase = 'burst';
       soldier.wait = infantry.muzzleMs;
@@ -600,7 +650,9 @@ export class Infantry {
     amount: number,
     blast?: { x: number; y: number },
   ): void {
-    if (!soldier.alive || amount <= 0) return;
+    if (!soldier.alive || amount <= 0) {
+      return;
+    }
     const mark = this.bodyBox(soldier);
     const x = (mark.left + mark.right) / 2;
     const y = (mark.top + mark.bottom) / 2;
@@ -612,8 +664,11 @@ export class Infantry {
     }
     soldier.alive = false;
     this.corpses.push(this.remains(soldier, blast !== undefined));
-    if (blast) this.tear(soldier, blast);
-    else this.sparks.add(x, y, 160, 'land');
+    if (blast) {
+      this.tear(soldier, blast);
+    } else {
+      this.sparks.add(x, y, 160, 'land');
+    }
     this.fell(soldier.score, x, y);
   }
 
@@ -686,7 +741,9 @@ export class Infantry {
       for (let dx = 0; dx < fw; dx += 1) {
         const srcX = flip ? fw - 1 - dx : dx;
         const i = (dy * sheet.width + frame * fw + srcX) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) continue;
+        if ((sheet.data[i + 3] ?? 0) < 16) {
+          continue;
+        }
         const color =
           ((sheet.data[i] ?? 0) << 16) |
           ((sheet.data[i + 1] ?? 0) << 8) |
@@ -720,7 +777,9 @@ export class Infantry {
           : band > 0.66
             ? palette.enemyShade
             : palette.enemy;
-      for (let x = bodyLeft; x < bodyRight; x += 1) dots.push({ x, y, color });
+      for (let x = bodyLeft; x < bodyRight; x += 1) {
+        dots.push({ x, y, color });
+      }
     }
     return dots;
   }
@@ -733,7 +792,9 @@ export class Infantry {
       const thick = Math.random() < 0.35;
       const color = Math.random() < 0.45 ? palette.bloodDeep : palette.blood;
       const pixels: Dot[] = [{ dx: 0, dy: 0, color }];
-      if (thick) pixels.push({ dx: 1, dy: 0, color });
+      if (thick) {
+        pixels.push({ dx: 1, dy: 0, color });
+      }
       this.limbs.push({
         x: x + (Math.random() - 0.5) * 6,
         y: y + (Math.random() - 0.5) * 4,
@@ -759,7 +820,9 @@ export class Infantry {
     const next: Limb[] = [];
     for (const limb of this.limbs) {
       limb.life -= delta;
-      if (limb.life <= 0) continue;
+      if (limb.life <= 0) {
+        continue;
+      }
       if (!limb.rest) {
         limb.vy += 920 * dt;
         limb.x += limb.vx * dt;
@@ -801,17 +864,24 @@ export class Infantry {
       : limb.life < 400
         ? Math.max(0, limb.life / 400)
         : 1;
-    if (alpha <= 0) return;
+    if (alpha <= 0) {
+      return;
+    }
     const rows = new Map<number, { x: number; color: number }[]>();
     for (const p of limb.pixels) {
       const spun = turn(p.dx, p.dy, limb.quarter);
       const x = Math.round(limb.x + spun.x);
       const y = Math.round(limb.y + spun.y);
-      if (pointHidden(x + 0.5, y + 0.5, limb.foot, covers)) continue;
+      if (pointHidden(x + 0.5, y + 0.5, limb.foot, covers)) {
+        continue;
+      }
       const row = rows.get(y);
       const dot = { x, color: p.color };
-      if (row) row.push(dot);
-      else rows.set(y, [dot]);
+      if (row) {
+        row.push(dot);
+      } else {
+        rows.set(y, [dot]);
+      }
     }
     for (const [y, row] of rows) {
       row.sort((a, b) => a.x - b.x);
@@ -819,15 +889,17 @@ export class Infantry {
       let runW = 0;
       let runColor = 0;
       const flush = (): void => {
-        if (runW <= 0) return;
+        if (runW <= 0) {
+          return;
+        }
         gfx.fillStyle(runColor, alpha);
         gfx.fillRect(runX, y, runW, 1);
         runW = 0;
       };
       for (const px of row) {
-        if (runW > 0 && px.color === runColor && px.x === runX + runW)
+        if (runW > 0 && px.color === runColor && px.x === runX + runW) {
           runW += 1;
-        else {
+        } else {
           flush();
           runX = px.x;
           runW = 1;
@@ -859,7 +931,9 @@ export class Infantry {
       soldier.w = infantry.width * scale;
       soldier.h = infantry.height * scale;
     }
-    for (const corpse of this.corpses) this.placeCorpse(corpse, field, ceiling);
+    for (const corpse of this.corpses) {
+      this.placeCorpse(corpse, field, ceiling);
+    }
   }
 
   private placeCorpse(
@@ -898,7 +972,9 @@ export class Infantry {
     const left = soldier.x - dw / 2;
     const top = foot - dh;
     const ink = sheet ? this.frameInk(sheet, soldier.look, pose.frame) : null;
-    if (!ink) return centerBox(soldier.x, soldier.y, soldier.w, soldier.h);
+    if (!ink) {
+      return centerBox(soldier.x, soldier.y, soldier.w, soldier.h);
+    }
     const fw = look.frameWidth;
     const x0 = pose.flip ? fw - 1 - ink.x1 : ink.x0;
     const x1 = pose.flip ? fw - 1 - ink.x0 : ink.x1;
@@ -917,7 +993,9 @@ export class Infantry {
   ): { x0: number; y0: number; x1: number; y1: number } | null {
     const key = `${look}:${frame}`;
     const cached = this.ink.get(key);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     const spec = this.look(look);
     const fw = spec.frameWidth;
     const fh = spec.frameHeight;
@@ -929,14 +1007,26 @@ export class Infantry {
     for (let y = 0; y < fh; y += 1) {
       for (let x = 0; x < fw; x += 1) {
         const i = (y * sheet.width + origin + x) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) continue;
-        if (x < x0) x0 = x;
-        if (y < y0) y0 = y;
-        if (x > x1) x1 = x;
-        if (y > y1) y1 = y;
+        if ((sheet.data[i + 3] ?? 0) < 16) {
+          continue;
+        }
+        if (x < x0) {
+          x0 = x;
+        }
+        if (y < y0) {
+          y0 = y;
+        }
+        if (x > x1) {
+          x1 = x;
+        }
+        if (y > y1) {
+          y1 = y;
+        }
       }
     }
-    if (x1 < 0) return null;
+    if (x1 < 0) {
+      return null;
+    }
     const box = { x0, y0, x1, y1 };
     this.ink.set(key, box);
     return box;
@@ -962,9 +1052,13 @@ export class Infantry {
 
   private sheet(index: number): ImageData | null {
     const cached = this.pixels.get(index);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     const spec = this.look(index);
-    if (!this.scene.textures.exists(spec.key)) return null;
+    if (!this.scene.textures.exists(spec.key)) {
+      return null;
+    }
     const source = this.scene.textures
       .get(spec.key)
       .getSourceImage() as CanvasImageSource;
@@ -974,7 +1068,9 @@ export class Infantry {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return null;
+    if (!ctx) {
+      return null;
+    }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(source, 0, 0);
     const data = ctx.getImageData(0, 0, width, height);
@@ -1030,7 +1126,9 @@ export class Infantry {
       let runW = 0;
       let runColor = 0;
       const flush = (): void => {
-        if (runW <= 0) return;
+        if (runW <= 0) {
+          return;
+        }
         gfx.fillStyle(runColor, 1);
         gfx.fillRect(runX, destY, runW, 1);
         runW = 0;
@@ -1052,8 +1150,9 @@ export class Infantry {
             ((sheet.data[i + 1] ?? 0) << 8) |
             (sheet.data[i + 2] ?? 0);
         const px = left + dx;
-        if (runW > 0 && color === runColor && px === runX + runW) runW += 1;
-        else {
+        if (runW > 0 && color === runColor && px === runX + runW) {
+          runW += 1;
+        } else {
           flush();
           runX = px;
           runW = 1;
@@ -1070,7 +1169,9 @@ export class Infantry {
     covers: readonly Cover[],
   ): void {
     const body = centerBox(soldier.x, soldier.y, soldier.w, soldier.h);
-    if (pointHidden(soldier.x, soldier.y, this.foot(soldier), covers)) return;
+    if (pointHidden(soldier.x, soldier.y, this.foot(soldier), covers)) {
+      return;
+    }
     gfx.fillStyle(soldier.flash > 0 ? palette.ink : palette.enemy, 1);
     gfx.fillRect(body.left, body.top, soldier.w, soldier.h);
   }
@@ -1105,7 +1206,9 @@ export class Infantry {
     const dw = Math.max(4, Math.round(corpse.w * 0.9));
     const left = Math.round(corpse.x - dw / 2);
     const top = foot - dh;
-    if (pointHidden(corpse.x, top + dh / 2, foot, covers)) return;
+    if (pointHidden(corpse.x, top + dh / 2, foot, covers)) {
+      return;
+    }
     gfx.fillStyle(palette.enemyShade, 1);
     gfx.fillRect(left, top, dw, dh);
   }
@@ -1143,7 +1246,9 @@ export class Infantry {
       foot,
       covers,
     );
-    if (!corpse.torn) return;
+    if (!corpse.torn) {
+      return;
+    }
     this.ellipse(
       gfx,
       cx - Math.round(dw * 0.28),
@@ -1179,13 +1284,17 @@ export class Infantry {
     gfx.fillStyle(color, 1);
     for (let dy = -ry; dy <= ry; dy += 1) {
       const span = 1 - (dy * dy) / (ry * ry);
-      if (span <= 0) continue;
+      if (span <= 0) {
+        continue;
+      }
       const half = Math.round(rx * Math.sqrt(span));
       const y = cy + dy;
       let runX = 0;
       let runW = 0;
       const flush = (): void => {
-        if (runW <= 0) return;
+        if (runW <= 0) {
+          return;
+        }
         gfx.fillRect(runX, y, runW, 1);
         runW = 0;
       };
@@ -1195,8 +1304,9 @@ export class Infantry {
           flush();
           continue;
         }
-        if (runW > 0) runW += 1;
-        else {
+        if (runW > 0) {
+          runW += 1;
+        } else {
           runX = x;
           runW = 1;
         }
@@ -1218,16 +1328,26 @@ type Part = { kind: LimbKind; dots: Pix[] };
  */
 function carve(dots: Pix[]): Part[] {
   const first = dots[0];
-  if (!first) return [];
+  if (!first) {
+    return [];
+  }
   let minX = first.x;
   let maxX = first.x;
   let minY = first.y;
   let maxY = first.y;
   for (const dot of dots) {
-    if (dot.x < minX) minX = dot.x;
-    if (dot.x > maxX) maxX = dot.x;
-    if (dot.y < minY) minY = dot.y;
-    if (dot.y > maxY) maxY = dot.y;
+    if (dot.x < minX) {
+      minX = dot.x;
+    }
+    if (dot.x > maxX) {
+      maxX = dot.x;
+    }
+    if (dot.y < minY) {
+      minY = dot.y;
+    }
+    if (dot.y > maxY) {
+      maxY = dot.y;
+    }
   }
   const width = maxX - minX + 1;
   const height = maxY - minY + 1;
@@ -1245,20 +1365,34 @@ function carve(dots: Pix[]): Part[] {
   };
   for (const dot of dots) {
     if (dot.y < headY) {
-      if (dot.x < mid - arm) bins.armL.push(dot);
-      else if (dot.x > mid + arm) bins.armR.push(dot);
-      else bins.head.push(dot);
+      if (dot.x < mid - arm) {
+        bins.armL.push(dot);
+      } else if (dot.x > mid + arm) {
+        bins.armR.push(dot);
+      } else {
+        bins.head.push(dot);
+      }
     } else if (dot.y >= legY) {
-      if (dot.x < mid) bins.legL.push(dot);
-      else bins.legR.push(dot);
-    } else if (dot.x < mid - arm) bins.armL.push(dot);
-    else if (dot.x > mid + arm) bins.armR.push(dot);
-    else bins.torso.push(dot);
+      if (dot.x < mid) {
+        bins.legL.push(dot);
+      } else {
+        bins.legR.push(dot);
+      }
+    } else if (dot.x < mid - arm) {
+      bins.armL.push(dot);
+    } else if (dot.x > mid + arm) {
+      bins.armR.push(dot);
+    } else {
+      bins.torso.push(dot);
+    }
   }
   absorb(bins.armL, bins.torso, 3);
   absorb(bins.armR, bins.torso, 3);
-  if (bins.legL.length < 3) absorb(bins.legL, bins.legR, 3);
-  else if (bins.legR.length < 3) absorb(bins.legR, bins.legL, 3);
+  if (bins.legL.length < 3) {
+    absorb(bins.legL, bins.legR, 3);
+  } else if (bins.legR.length < 3) {
+    absorb(bins.legR, bins.legL, 3);
+  }
   absorb(bins.legL, bins.torso, 3);
   absorb(bins.legR, bins.torso, 3);
   absorb(bins.head, bins.torso, 3);
@@ -1275,14 +1409,18 @@ function carve(dots: Pix[]): Part[] {
 }
 
 function absorb(small: Pix[], into: Pix[], min: number): void {
-  if (small.length >= min) return;
+  if (small.length >= min) {
+    return;
+  }
   into.push(...small);
   small.length = 0;
 }
 
 function seam(dots: Pix[], edge: (dot: Pix) => boolean): void {
   for (const dot of dots) {
-    if (edge(dot)) dot.color = palette.blood;
+    if (edge(dot)) {
+      dot.color = palette.blood;
+    }
   }
 }
 
@@ -1369,7 +1507,9 @@ function lowest(pixels: readonly Dot[], quarter: number): number {
   let max = 0;
   for (const pixel of pixels) {
     const y = turn(pixel.dx, pixel.dy, quarter).y;
-    if (y > max) max = y;
+    if (y > max) {
+      max = y;
+    }
   }
   return max;
 }
@@ -1380,9 +1520,15 @@ function turn(
   quarter: number,
 ): { x: number; y: number } {
   const q = quarter & 3;
-  if (q === 1) return { x: -dy, y: dx };
-  if (q === 2) return { x: -dx, y: -dy };
-  if (q === 3) return { x: dy, y: -dx };
+  if (q === 1) {
+    return { x: -dy, y: dx };
+  }
+  if (q === 2) {
+    return { x: -dx, y: -dy };
+  }
+  if (q === 3) {
+    return { x: dy, y: -dx };
+  }
   return { x: dx, y: dy };
 }
 
@@ -1396,7 +1542,9 @@ function sideLanes(groups: readonly InfantryGroup[]): SideLane[] {
   return (['left', 'right'] as const).flatMap((from) => {
     const side = groups.filter((group) => group.from === from);
     const first = side[0];
-    if (!first) return [];
+    if (!first) {
+      return [];
+    }
     return [{ groups: side, index: 0, sent: 0, nextAt: waitMs(first.gap) }];
   });
 }

@@ -22,7 +22,9 @@ function wrapBlockStarLine(indent, body) {
       current = next;
       continue;
     }
-    if (current) lines.push(`${prefix}${current}`);
+    if (current) {
+      lines.push(`${prefix}${current}`);
+    }
     if (word.length > maxBody) {
       for (let i = 0; i < word.length; i += maxBody) {
         lines.push(`${prefix}${word.slice(i, i + maxBody)}`);
@@ -32,7 +34,9 @@ function wrapBlockStarLine(indent, body) {
       current = word;
     }
   }
-  if (current) lines.push(`${prefix}${current}`);
+  if (current) {
+    lines.push(`${prefix}${current}`);
+  }
   return lines.length ? lines : [`${prefix}${body}`];
 }
 
@@ -49,7 +53,9 @@ function wrapSlashLine(indent, body) {
       current = next;
       continue;
     }
-    if (current) lines.push(`${prefix}${current}`);
+    if (current) {
+      lines.push(`${prefix}${current}`);
+    }
     if (word.length > maxBody) {
       for (let i = 0; i < word.length; i += maxBody) {
         lines.push(`${prefix}${word.slice(i, i + maxBody)}`);
@@ -59,7 +65,9 @@ function wrapSlashLine(indent, body) {
       current = word;
     }
   }
-  if (current) lines.push(`${prefix}${current}`);
+  if (current) {
+    lines.push(`${prefix}${current}`);
+  }
   return lines.length ? lines : [`${prefix}${body}`];
 }
 
@@ -129,7 +137,9 @@ try {
     maxBuffer: 50 * 1024 * 1024,
   });
 } catch (err) {
-  if (!err.stdout) throw err;
+  if (!err.stdout) {
+    throw err;
+  }
   json = err.stdout;
 }
 
@@ -137,15 +147,20 @@ function walkSources(dir, found = []) {
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
     const rel = path.relative(root, full);
-    if (name === 'node_modules' || name === 'dist' || name === 'release')
+    if (name === 'node_modules' || name === 'dist' || name === 'release') {
       continue;
+    }
     const st = fs.statSync(full);
     if (st.isDirectory()) {
-      if (rel === 'public') continue;
+      if (rel === 'public') {
+        continue;
+      }
       walkSources(full, found);
       continue;
     }
-    if (/\.(ts|js|mjs|cjs)$/.test(name)) found.push(full);
+    if (/\.(ts|js|mjs|cjs)$/.test(name)) {
+      found.push(full);
+    }
   }
   return found;
 }
@@ -164,10 +179,14 @@ let fixed = 0;
 for (let pass = 0; pass < 8; pass += 1) {
   let passFixed = 0;
   for (const file of files) {
-    if (processFile(file)) passFixed += 1;
+    if (processFile(file)) {
+      passFixed += 1;
+    }
   }
   fixed += passFixed;
-  if (!passFixed) break;
+  if (!passFixed) {
+    break;
+  }
 }
 
 console.log(

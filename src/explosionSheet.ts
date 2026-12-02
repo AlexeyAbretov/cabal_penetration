@@ -49,7 +49,9 @@ export function blastSheet(): BlastSheet {
 
 export function loadExplosion(scene: Phaser.Scene): void {
   for (const sheet of [explosionSheet, groundBlastSheet]) {
-    if (scene.textures.exists(sheet.key)) continue;
+    if (scene.textures.exists(sheet.key)) {
+      continue;
+    }
     scene.load.spritesheet(sheet.key, sheet.url, {
       frameWidth: sheet.frameWidth,
       frameHeight: sheet.frameHeight,

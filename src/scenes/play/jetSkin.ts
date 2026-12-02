@@ -28,12 +28,18 @@ export function copyJetSheet(
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('холст самолёта не создан');
+  if (!ctx) {
+    throw new Error('холст самолёта не создан');
+  }
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, 0, 0);
-  if (scene.textures.exists(destKey)) scene.textures.remove(destKey);
+  if (scene.textures.exists(destKey)) {
+    scene.textures.remove(destKey);
+  }
   const added = scene.textures.addCanvas(destKey, canvas);
-  if (!added) throw new Error('холст самолёта не создан');
+  if (!added) {
+    throw new Error('холст самолёта не создан');
+  }
   added.setFilter(Phaser.Textures.FilterMode.NEAREST);
   const data = ctx.getImageData(0, 0, w, h).data;
   const mask = new Uint8Array(w * h);
@@ -50,7 +56,9 @@ export function copyJetSheet(
  */
 export function fitJetSheet(scene: Phaser.Scene, srcKey: string): string {
   const destKey = `${srcKey}-fit`;
-  if (scene.textures.exists(destKey)) return destKey;
+  if (scene.textures.exists(destKey)) {
+    return destKey;
+  }
   const source = scene.textures.get(srcKey).getSourceImage();
   const image = source as CanvasImageSource & {
     width: number;
@@ -62,7 +70,9 @@ export function fitJetSheet(scene: Phaser.Scene, srcKey: string): string {
   full.width = w;
   full.height = h;
   const ctx = full.getContext('2d');
-  if (!ctx) throw new Error('холст самолёта не создан');
+  if (!ctx) {
+    throw new Error('холст самолёта не создан');
+  }
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, 0, 0);
   const data = ctx.getImageData(0, 0, w, h).data;
@@ -72,25 +82,41 @@ export function fitJetSheet(scene: Phaser.Scene, srcKey: string): string {
   let maxY = -1;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      if (data[(y * w + x) * 4 + 3]! <= 20) continue;
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
+      if (data[(y * w + x) * 4 + 3]! <= 20) {
+        continue;
+      }
+      if (x < minX) {
+        minX = x;
+      }
+      if (y < minY) {
+        minY = y;
+      }
+      if (x > maxX) {
+        maxX = x;
+      }
+      if (y > maxY) {
+        maxY = y;
+      }
     }
   }
-  if (maxX < 0) return srcKey;
+  if (maxX < 0) {
+    return srcKey;
+  }
   const cw = maxX - minX + 1;
   const ch = maxY - minY + 1;
   const canvas = document.createElement('canvas');
   canvas.width = cw;
   canvas.height = ch;
   const out = canvas.getContext('2d');
-  if (!out) throw new Error('холст самолёта не создан');
+  if (!out) {
+    throw new Error('холст самолёта не создан');
+  }
   out.imageSmoothingEnabled = false;
   out.drawImage(full, minX, minY, cw, ch, 0, 0, cw, ch);
   const added = scene.textures.addCanvas(destKey, canvas);
-  if (!added) throw new Error('холст самолёта не создан');
+  if (!added) {
+    throw new Error('холст самолёта не создан');
+  }
   added.setFilter(Phaser.Textures.FilterMode.NEAREST);
   return destKey;
 }
@@ -109,7 +135,9 @@ export function jetSeat(
   const cx = Math.round(u * w);
   const cy = Math.round(v * h);
   const found = nearest(mask, w, h, cx, cy, 8);
-  if (!found) return null;
+  if (!found) {
+    return null;
+  }
   return { u: (found.x + 0.5) / w, v: (found.y + 0.5) / h };
 }
 
@@ -130,8 +158,11 @@ export function stampJet(
   const data = image.data;
   const cx = u * w;
   const cy = v * h;
-  if (hole) punch(data, mask, w, h, cx, cy);
-  else dent(data, w, h, cx, cy);
+  if (hole) {
+    punch(data, mask, w, h, cx, cy);
+  } else {
+    dent(data, w, h, cx, cy);
+  }
   ctx.putImageData(image, 0, 0);
   tex.refresh();
   tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -146,14 +177,20 @@ function dent(
 ): void {
   oval(w, h, cx, cy, 5.4, 3.6, (x, y) => {
     const i = (y * w + x) * 4;
-    if (data[i + 3]! < 20) return;
+    if (data[i + 3]! < 20) {
+      return;
+    }
     mix(data, i, palette.line, 0.46);
   });
   const hx = Math.round(cx - 2.2);
   const hy = Math.round(cy - 1.4);
-  if (hx < 0 || hy < 0 || hx >= w || hy >= h) return;
+  if (hx < 0 || hy < 0 || hx >= w || hy >= h) {
+    return;
+  }
   const i = (hy * w + hx) * 4;
-  if (data[i + 3]! < 20) return;
+  if (data[i + 3]! < 20) {
+    return;
+  }
   mix(data, i, palette.ironLite, 0.7);
 }
 
@@ -167,18 +204,24 @@ function punch(
 ): void {
   oval(w, h, cx, cy, 4.2, 3.1, (x, y) => {
     const i = (y * w + x) * 4;
-    if (data[i + 3]! < 20) return;
+    if (data[i + 3]! < 20) {
+      return;
+    }
     mix(data, i, palette.line, 0.72);
   });
   const bx = Math.round(cx - 2.4);
   const by = Math.round(cy - 1.6);
   if (bx >= 0 && by >= 0 && bx < w && by < h) {
     const i = (by * w + bx) * 4;
-    if (data[i + 3]! >= 20) mix(data, i, palette.ironLite, 0.85);
+    if (data[i + 3]! >= 20) {
+      mix(data, i, palette.ironLite, 0.85);
+    }
   }
   oval(w, h, cx, cy, 2.1, 1.7, (x, y) => {
     const i = (y * w + x) * 4;
-    if (data[i + 3]! < 20) return;
+    if (data[i + 3]! < 20) {
+      return;
+    }
     data[i + 3] = 0;
     mask[y * w + x] = 0;
   });
@@ -192,7 +235,9 @@ function nearest(
   cy: number,
   radius: number,
 ): { x: number; y: number } | null {
-  if (solidAt(mask, w, h, cx, cy)) return { x: cx, y: cy };
+  if (solidAt(mask, w, h, cx, cy)) {
+    return { x: cx, y: cy };
+  }
   let bestX = 0;
   let bestY = 0;
   let best = Infinity;
@@ -200,15 +245,21 @@ function nearest(
     for (let dx = -radius; dx <= radius; dx += 1) {
       const x = cx + dx;
       const y = cy + dy;
-      if (!solidAt(mask, w, h, x, y)) continue;
+      if (!solidAt(mask, w, h, x, y)) {
+        continue;
+      }
       const dist = dx * dx + dy * dy;
-      if (dist >= best) continue;
+      if (dist >= best) {
+        continue;
+      }
       best = dist;
       bestX = x;
       bestY = y;
     }
   }
-  if (best === Infinity) return null;
+  if (best === Infinity) {
+    return null;
+  }
   return { x: bestX, y: bestY };
 }
 
@@ -219,7 +270,9 @@ function solidAt(
   x: number,
   y: number,
 ): boolean {
-  if (x < 0 || y < 0 || x >= w || y >= h) return false;
+  if (x < 0 || y < 0 || x >= w || y >= h) {
+    return false;
+  }
   return mask[y * w + x] === 1;
 }
 
@@ -246,7 +299,9 @@ function oval(
   ry: number,
   plot: (x: number, y: number) => void,
 ): void {
-  if (rx <= 0 || ry <= 0) return;
+  if (rx <= 0 || ry <= 0) {
+    return;
+  }
   const rx2 = rx * rx;
   const ry2 = ry * ry;
   const x0 = Math.max(0, Math.floor(cx - rx));
@@ -257,7 +312,9 @@ function oval(
     for (let x = x0; x <= x1; x += 1) {
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
-      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) plot(x, y);
+      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) {
+        plot(x, y);
+      }
     }
   }
 }

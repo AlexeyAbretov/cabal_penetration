@@ -101,7 +101,9 @@ export class WeaponFactory {
   }
 
   quiet(): void {
-    for (const weapon of this.made.values()) weapon.quiet();
+    for (const weapon of this.made.values()) {
+      weapon.quiet();
+    }
     this.painted = null;
   }
 
@@ -115,15 +117,21 @@ export class WeaponFactory {
 
   private make(id: WeaponId): Weapon {
     const found = this.made.get(id);
-    if (found) return found;
+    if (found) {
+      return found;
+    }
     const weapon = this.build(id);
     this.made.set(id, weapon);
     return weapon;
   }
 
   private build(id: WeaponId): Weapon {
-    if (id === 'machinegun') return new Machinegun(this.scene);
-    if (id === 'shotgun') return new Shotgun(this.scene);
+    if (id === 'machinegun') {
+      return new Machinegun(this.scene);
+    }
+    if (id === 'shotgun') {
+      return new Shotgun(this.scene);
+    }
     return new Rifle(this.scene);
   }
 }

@@ -160,18 +160,26 @@ export class Barrels {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const keg = this.kegs[index];
       const row = readRecord(item);
-      if (!keg || !row) return;
+      if (!keg || !row) {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp !== null) keg.hp = Math.min(keg.maxHp, Math.max(0, hp));
+      if (hp !== null) {
+        keg.hp = Math.min(keg.maxHp, Math.max(0, hp));
+      }
       if (row.whole === false) {
         keg.whole = false;
         keg.hp = 0;
       }
-      if (keg.kind !== 'fuel') return;
+      if (keg.kind !== 'fuel') {
+        return;
+      }
       keg.hits = readHits(row.hits);
       keg.shots = readShots(row.shots);
       this.replayFuel(keg);
@@ -189,7 +197,9 @@ export class Barrels {
       if (keg.flash > 0) {
         const tint = keg.kind === 'fuel' ? palette.sparkLite : palette.ink;
         keg.image.setTint(tint);
-      } else keg.image.clearTint();
+      } else {
+        keg.image.clearTint();
+      }
     }
     this.tickChips(delta);
     this.tickBooms(delta);
@@ -203,7 +213,9 @@ export class Barrels {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const keg of this.kegs) {
-      if (!keg.whole || keg.w < 1) continue;
+      if (!keg.whole || keg.w < 1) {
+        continue;
+      }
       const face = body(keg);
       const solid = keg.mask
         ? (x: number, y: number) => kegOpaque(keg, x, y)
@@ -224,7 +236,9 @@ export class Barrels {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const keg of this.kegs) {
-      if (!keg.mask || keg.w < 1) continue;
+      if (!keg.mask || keg.w < 1) {
+        continue;
+      }
       const box = body(keg);
       out.push({
         box,
@@ -238,7 +252,9 @@ export class Barrels {
   /** Разрыв снимает бочку, чьё дерево входит в круг. */
   blast(x: number, y: number): void {
     for (const keg of this.kegs) {
-      if (!keg.whole || !kegInCircle(keg, x, y, grenade.blastRadius)) continue;
+      if (!keg.whole || !kegInCircle(keg, x, y, grenade.blastRadius)) {
+        continue;
+      }
       this.wound(keg, keg.hp, x, y);
     }
   }
@@ -248,7 +264,9 @@ export class Barrels {
     gfx.clear();
     for (const chip of this.chips) {
       const k = chip.life / chip.max;
-      if (k <= 0) continue;
+      if (k <= 0) {
+        continue;
+      }
       const alpha = k > 0.4 ? 1 : k / 0.4;
       const spun =
         chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
@@ -268,7 +286,9 @@ export class Barrels {
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     for (const keg of this.kegs) {
       if (keg.kind === 'fuel') {
@@ -314,11 +334,15 @@ export class Barrels {
     keg.image.setDisplaySize(keg.w, keg.h);
     keg.image.setPosition(Math.round(keg.x), Math.round(keg.y));
     keg.image.setVisible(true);
-    if (!keg.whole) this.light(keg);
+    if (!keg.whole) {
+      this.light(keg);
+    }
   }
 
   private wound(keg: Keg, amount: number, x: number, y: number): void {
-    if (!keg.whole || amount <= 0) return;
+    if (!keg.whole || amount <= 0) {
+      return;
+    }
     if (keg.kind === 'fuel') {
       this.woundFuel(keg, amount, x, y);
       return;
@@ -345,7 +369,9 @@ export class Barrels {
     if (keg.hp > 0) {
       keg.shots += 1;
       this.debris.burst(x, y, 'spark', false, 'field');
-      if (keg.shots % fuelBarrel.holeEvery === 0) this.bore(keg, x, y);
+      if (keg.shots % fuelBarrel.holeEvery === 0) {
+        this.bore(keg, x, y);
+      }
       return;
     }
     keg.hp = 0;
@@ -364,12 +390,20 @@ export class Barrels {
 
   private bore(keg: Keg, x: number, y: number): void {
     const skin = keg.skin;
-    if (!skin) return;
+    if (!skin) {
+      return;
+    }
     const uv = texelOf(keg, x, y);
-    if (!uv) return;
+    if (!uv) {
+      return;
+    }
     const seat = jetSeat(skin.mask, skin.w, skin.h, uv.u, uv.v);
-    if (!seat) return;
-    if (keg.hits.length >= 48) return;
+    if (!seat) {
+      return;
+    }
+    if (keg.hits.length >= 48) {
+      return;
+    }
     keg.hits.push(seat);
     punchHole(this.scene, skin.key, skin.mask, seat.u, seat.v);
   }
@@ -377,7 +411,9 @@ export class Barrels {
   /** Язык на обрезе оставшейся трети. Повтор сдвигает очаг, не плодит новый. */
   private light(keg: Keg): void {
     const skin = keg.skin;
-    if (!skin || keg.w < 1) return;
+    if (!skin || keg.w < 1) {
+      return;
+    }
     const lip = stubLip(skin.mask, skin.w, skin.h);
     const face = body(keg);
     this.fire.light(keg.index, [
@@ -390,9 +426,13 @@ export class Barrels {
 
   /** Нижние 30% листа. Верх стирается, подошва остаётся на месте. */
   private stub(keg: Keg): void {
-    if (keg.stub) return;
+    if (keg.stub) {
+      return;
+    }
     const skin = keg.skin;
-    if (!skin) return;
+    if (!skin) {
+      return;
+    }
     keg.stub = true;
     cutStub(this.scene, skin.key, skin.mask, fuelBarrel.remains);
   }
@@ -406,7 +446,9 @@ export class Barrels {
     for (const hit of keg.hits) {
       punchHole(this.scene, skin.key, skin.mask, hit.u, hit.v);
     }
-    if (!keg.whole) this.stub(keg);
+    if (!keg.whole) {
+      this.stub(keg);
+    }
   }
 
   private boom(keg: Keg): void {
@@ -416,7 +458,9 @@ export class Barrels {
       .setScale(explosionSheet.scale)
       .setDepth(4.4);
     this.booms.push({ sprite, life: 0 });
-    if (!this.scene.cache.audio.exists(grenadeBoom.key)) return;
+    if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
+      return;
+    }
     this.scene.sound.play(grenadeBoom.key);
   }
 
@@ -440,7 +484,9 @@ export class Barrels {
     const next: Chip[] = [];
     for (const chip of this.chips) {
       chip.life -= delta;
-      if (chip.life <= 0) continue;
+      if (chip.life <= 0) {
+        continue;
+      }
       chip.vy += 920 * dt;
       chip.x += chip.vx * dt;
       chip.y += chip.vy * dt;
@@ -526,11 +572,17 @@ function stubLip(
     let right = -1;
     const row = y * w;
     for (let x = x0; x < x1; x += 1) {
-      if (mask[row + x] !== 1) continue;
-      if (left < 0) left = x;
+      if (mask[row + x] !== 1) {
+        continue;
+      }
+      if (left < 0) {
+        left = x;
+      }
       right = x;
     }
-    if (left < 0) continue;
+    if (left < 0) {
+      continue;
+    }
     return { x: (left + right) / 2, y };
   }
   return { x: (w - 1) / 2, y: Math.floor(h * (1 - fuelBarrel.remains)) };
@@ -541,7 +593,9 @@ function inkFoot(mask: Uint8Array, w: number, h: number): number {
   for (let y = h - 1; y >= 0; y -= 1) {
     const row = y * w;
     for (let x = 0; x < w; x += 1) {
-      if (mask[row + x] === 1) return y;
+      if (mask[row + x] === 1) {
+        return y;
+      }
     }
   }
   return h - 1;
@@ -560,33 +614,47 @@ function body(keg: Keg): HitBox {
 
 function kegOpaque(keg: Keg, x: number, y: number): boolean {
   const mask = keg.mask;
-  if (!mask || keg.w < 1) return false;
+  if (!mask || keg.w < 1) {
+    return false;
+  }
   const face = body(keg);
   const lx = Math.floor(x - face.left);
   const ly = Math.floor(y - face.top);
-  if (lx < 0 || ly < 0 || lx >= keg.w || ly >= keg.h) return false;
+  if (lx < 0 || ly < 0 || lx >= keg.w || ly >= keg.h) {
+    return false;
+  }
   return mask[ly * keg.w + lx] === 1;
 }
 
 function kegInCircle(keg: Keg, x: number, y: number, radius: number): boolean {
   const face = body(keg);
-  if (!circleHitsRect(x, y, radius, face)) return false;
+  if (!circleHitsRect(x, y, radius, face)) {
+    return false;
+  }
   const mask = keg.mask;
-  if (!mask) return true;
+  if (!mask) {
+    return true;
+  }
   const r2 = radius * radius;
   for (let ly = 0; ly < keg.h; ly += 1) {
     for (let lx = 0; lx < keg.w; lx += 1) {
-      if (mask[ly * keg.w + lx] !== 1) continue;
+      if (mask[ly * keg.w + lx] !== 1) {
+        continue;
+      }
       const dx = face.left + lx + 0.5 - x;
       const dy = face.top + ly + 0.5 - y;
-      if (dx * dx + dy * dy <= r2) return true;
+      if (dx * dx + dy * dy <= r2) {
+        return true;
+      }
     }
   }
   return false;
 }
 
 function texelOf(keg: Keg, x: number, y: number): BarrelHit | null {
-  if (keg.w < 1 || keg.h < 1) return null;
+  if (keg.w < 1 || keg.h < 1) {
+    return null;
+  }
   const face = body(keg);
   return {
     u: clamp01((x - face.left) / keg.w),
@@ -596,22 +664,34 @@ function texelOf(keg: Keg, x: number, y: number): BarrelHit | null {
 
 function readShots(value: unknown): number {
   const n = readNum(value);
-  if (n === null || n < 0) return 0;
+  if (n === null || n < 0) {
+    return 0;
+  }
   return Math.floor(n);
 }
 
 function readHits(value: unknown): BarrelHit[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   const out: BarrelHit[] = [];
   for (const item of value) {
     const row = readRecord(item);
-    if (!row) continue;
+    if (!row) {
+      continue;
+    }
     const u = readNum(row.u);
     const v = readNum(row.v);
-    if (u === null || v === null) continue;
-    if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+    if (u === null || v === null) {
+      continue;
+    }
+    if (u < 0 || u > 1 || v < 0 || v > 1) {
+      continue;
+    }
     out.push({ u, v });
-    if (out.length >= 48) break;
+    if (out.length >= 48) {
+      break;
+    }
   }
   return out;
 }
@@ -634,12 +714,16 @@ function punchHole(
   const cy = v * h;
   oval(w, h, cx, cy, 2.6, 2, (x, y) => {
     const i = (y * w + x) * 4;
-    if (data[i + 3]! < 20) return;
+    if (data[i + 3]! < 20) {
+      return;
+    }
     mix(data, i, palette.line, 0.72);
   });
   oval(w, h, cx, cy, 1.25, 1.05, (x, y) => {
     const i = (y * w + x) * 4;
-    if (data[i + 3]! < 20) return;
+    if (data[i + 3]! < 20) {
+      return;
+    }
     data[i + 3] = 0;
     mask[y * w + x] = 0;
   });
@@ -677,7 +761,9 @@ function cutStub(
         mask[y * w + x] = 0;
         continue;
       }
-      if (y <= lip) mix(data, i, palette.line, 0.55);
+      if (y <= lip) {
+        mix(data, i, palette.line, 0.55);
+      }
       mask[y * w + x] = 1;
     }
   }
@@ -709,7 +795,9 @@ function oval(
   ry: number,
   plot: (x: number, y: number) => void,
 ): void {
-  if (rx <= 0 || ry <= 0) return;
+  if (rx <= 0 || ry <= 0) {
+    return;
+  }
   const rx2 = rx * rx;
   const ry2 = ry * ry;
   const x0 = Math.max(0, Math.floor(cx - rx));
@@ -720,7 +808,9 @@ function oval(
     for (let x = x0; x <= x1; x += 1) {
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
-      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) plot(x, y);
+      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) {
+        plot(x, y);
+      }
     }
   }
 }
@@ -738,17 +828,25 @@ function shade(pix: Pix): Uint8Array {
       let solid = false;
       for (let dy = -1; dy <= 1 && !solid; dy += 1) {
         const yy = y + dy;
-        if (yy < 0 || yy >= pix.h) continue;
+        if (yy < 0 || yy >= pix.h) {
+          continue;
+        }
         const row = yy * pix.w;
         for (let dx = -1; dx <= 1; dx += 1) {
           const xx = x + dx;
-          if (xx < 0 || xx >= pix.w) continue;
-          if (src[(row + xx) * 4 + 3]! < 128) continue;
+          if (xx < 0 || xx >= pix.w) {
+            continue;
+          }
+          if (src[(row + xx) * 4 + 3]! < 128) {
+            continue;
+          }
           solid = true;
           break;
         }
       }
-      if (solid) mask[y * pix.w + x] = 1;
+      if (solid) {
+        mask[y * pix.w + x] = 1;
+      }
     }
   }
   return mask;
@@ -795,18 +893,29 @@ function paintBarrel(w: number, h: number, broken: boolean): Pix {
     for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
-      if ((dx * dx) / rx2 + (dy * dy) / ry2 > 1) continue;
+      if ((dx * dx) / rx2 + (dy * dy) / ry2 > 1) {
+        continue;
+      }
       const edge = lipY(x, cy);
-      if (broken && y < edge) continue;
-      if (broken && y < edge + 2 && hash(x, y) % 4 === 0) continue;
+      if (broken && y < edge) {
+        continue;
+      }
+      if (broken && y < edge + 2 && hash(x, y) % 4 === 0) {
+        continue;
+      }
       const stave = Math.floor((x - (cx - rx)) / 3) % 2 === 0;
       let color: number = stave ? palette.wood : palette.woodDark;
       const lowerHoop = Math.abs(dy - ry * 0.15) < 1.2;
       const upperHoop = Math.abs(dy + ry * 0.35) < 1.2;
-      if (lowerHoop || (!broken && upperHoop)) color = palette.iron;
-      if (dx < -rx * 0.6) color = palette.woodLite;
-      if (broken && y <= edge + 1)
+      if (lowerHoop || (!broken && upperHoop)) {
+        color = palette.iron;
+      }
+      if (dx < -rx * 0.6) {
+        color = palette.woodLite;
+      }
+      if (broken && y <= edge + 1) {
         color = hash(x, y) % 2 === 0 ? palette.woodLite : palette.woodDark;
+      }
       pix.px(x, y, color);
     }
   }
@@ -821,11 +930,14 @@ function paintBarrel(w: number, h: number, broken: boolean): Pix {
     return pix;
   }
   for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
-    if (hash(x, 4) % 3 !== 0) continue;
+    if (hash(x, 4) % 3 !== 0) {
+      continue;
+    }
     const top = lipY(x, cy);
     const n = 1 + (hash(x, 6) % 3);
-    for (let k = 1; k <= n; k += 1)
+    for (let k = 1; k <= n; k += 1) {
       pix.px(x, Math.round(top) - k, k === n ? palette.woodLite : palette.wood);
+    }
   }
   return pix;
 }
@@ -834,6 +946,8 @@ function paintBarrel(w: number, h: number, broken: boolean): Pix {
 function lipY(x: number, cy: number): number {
   const n = hash(Math.round(x), 9);
   let y = cy + ((n % 5) - 2);
-  if (n % 5 === 0) y += 2 + (n % 3);
+  if (n % 5 === 0) {
+    y += 2 + (n % 3);
+  }
   return y;
 }

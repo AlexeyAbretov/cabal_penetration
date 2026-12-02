@@ -65,14 +65,19 @@ export class Stage {
 
   paint(view: FrameLayout, ground: Ground | null): void {
     this.ground = ground;
-    if (ground) this.paintGround(view, ground);
-    else this.paintFlat(view);
+    if (ground) {
+      this.paintGround(view, ground);
+    } else {
+      this.paintFlat(view);
+    }
     paint(this.hudFill, view.hud, palette.hud);
   }
 
   /** Столбы жердей этой земли. Без своей земли столбов нет. */
   railLayout(width: number, height: number): RailLayout {
-    if (this.ground) return this.ground.rails(width, height);
+    if (this.ground) {
+      return this.ground.rails(width, height);
+    }
     return { left: [], right: [], fit: 1 };
   }
 
@@ -150,7 +155,9 @@ function put(
   pix: Pix,
   rect: Rect,
 ): void {
-  if (pix.w < 1 || pix.h < 1) return;
+  if (pix.w < 1 || pix.h < 1) {
+    return;
+  }
   blit(scene, key, pix);
   image.setTexture(key);
   image.setDisplaySize(pix.w, pix.h);

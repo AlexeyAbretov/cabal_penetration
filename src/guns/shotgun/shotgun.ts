@@ -34,7 +34,9 @@ export class Shotgun extends Weapon {
   protected tongueOnShot = true;
 
   protected shotSound(): void {
-    if (!this.scene.cache.audio.exists(Shotgun.clipKey)) return;
+    if (!this.scene.cache.audio.exists(Shotgun.clipKey)) {
+      return;
+    }
     this.scene.sound.play(Shotgun.clipKey);
   }
 }

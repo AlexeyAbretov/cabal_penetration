@@ -9,9 +9,15 @@ export function paintCrate(
   look: CrateLook = 'military',
 ): Pix | null {
   const pix = copyCrateSheet(look);
-  if (!pix) return null;
-  if (stage > 0) applyCrateScar(pix, stage);
-  if (flash) inkFlash(pix);
+  if (!pix) {
+    return null;
+  }
+  if (stage > 0) {
+    applyCrateScar(pix, stage);
+  }
+  if (flash) {
+    inkFlash(pix);
+  }
   return pix;
 }
 
@@ -26,13 +32,17 @@ const crateLip = {
  */
 export function paintCrateScrap(look: CrateLook = 'military'): Pix | null {
   const pix = copyCrateSheet(look);
-  if (!pix) return null;
+  if (!pix) {
+    return null;
+  }
   const width = pix.w;
   const height = pix.h;
   const cy = (height - 1) * crateLip[look];
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      if (!solid(pix, x, y)) continue;
+      if (!solid(pix, x, y)) {
+        continue;
+      }
       const edge = crateLipY(x, cy);
       if (y < edge) {
         pix.erase(x, y);
@@ -42,26 +52,36 @@ export function paintCrateScrap(look: CrateLook = 'military'): Pix | null {
         pix.erase(x, y);
         continue;
       }
-      if (y <= edge + 1)
+      if (y <= edge + 1) {
         pix.px(
           x,
           y,
           hash(x, y) % 2 === 0 ? palette.wheelShade : palette.shutterDark,
         );
+      }
     }
   }
   for (let x = 0; x < width; x += 1) {
-    if (hash(x, 4) % 3 !== 0) continue;
+    if (hash(x, 4) % 3 !== 0) {
+      continue;
+    }
     const top = crateLipY(x, cy);
     const lip = Math.round(top);
-    if (!solid(pix, x, Math.min(height - 1, lip))) continue;
+    if (!solid(pix, x, Math.min(height - 1, lip))) {
+      continue;
+    }
     const n = 1 + (hash(x, 6) % 3);
     for (let k = 1; k <= n; k += 1) {
       const yy = lip - k;
-      if (yy < 0) continue;
+      if (yy < 0) {
+        continue;
+      }
       let tone: number = palette.tankTurret;
-      if (k === n) tone = palette.glassLite;
-      else if (hash(x, k) % 2 === 0) tone = palette.shutter;
+      if (k === n) {
+        tone = palette.glassLite;
+      } else if (hash(x, k) % 2 === 0) {
+        tone = palette.shutter;
+      }
       pix.px(x, yy, tone);
     }
   }
@@ -72,7 +92,9 @@ export function paintCrateScrap(look: CrateLook = 'military'): Pix | null {
 function crateLipY(x: number, cy: number): number {
   const n = hash(Math.round(x), 9);
   let y = cy + ((n % 5) - 2);
-  if (n % 5 === 0) y += 2 + (n % 3);
+  if (n % 5 === 0) {
+    y += 2 + (n % 3);
+  }
   return y;
 }
 
@@ -100,7 +122,9 @@ export function applyCrateScar(pix: Pix, stage: number): void {
   );
   scratch(pix, Math.round(w * 0.33), Math.round(h * 0.46), 2, 2);
   scratch(pix, Math.round(w * 0.67), Math.round(h * 0.5), 2, 2);
-  if (stage < 2) return;
+  if (stage < 2) {
+    return;
+  }
   crack(
     pix,
     Math.round(w * 0.24),
@@ -126,7 +150,9 @@ function inkFlash(pix: Pix): void {
   const g = (palette.ink >> 8) & 255;
   const b = palette.ink & 255;
   for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3]! < 128) continue;
+    if (d[i + 3]! < 128) {
+      continue;
+    }
     d[i] = r;
     d[i + 1] = g;
     d[i + 2] = b;
@@ -139,12 +165,16 @@ function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
     const t = s / steps;
     const x = Math.round(x0 + (x1 - x0) * t + ((hash(s, x0) % 3) - 1));
     const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, s) % 3) - 1));
-    if (!solid(pix, x, y)) continue;
+    if (!solid(pix, x, y)) {
+      continue;
+    }
     pix.px(x, y, palette.line);
-    if (solid(pix, x + 1, y) && hash(x, y) % 2 === 0)
+    if (solid(pix, x + 1, y) && hash(x, y) % 2 === 0) {
       pix.px(x + 1, y, palette.joint);
-    if (solid(pix, x, y + 1) && hash(y, x) % 3 === 0)
+    }
+    if (solid(pix, x, y + 1) && hash(y, x) % 3 === 0) {
       pix.px(x, y + 1, palette.crateCrit);
+    }
   }
 }
 
@@ -159,9 +189,13 @@ function scratch(
     for (let dx = -rw; dx <= rw; dx += 1) {
       const x = cx + dx;
       const y = cy + dy;
-      if (!solid(pix, x, y)) continue;
+      if (!solid(pix, x, y)) {
+        continue;
+      }
       const e = (dx * dx) / (rw * rw) + (dy * dy) / (rh * rh);
-      if (e > 1) continue;
+      if (e > 1) {
+        continue;
+      }
       pix.px(
         x,
         y,
@@ -172,6 +206,8 @@ function scratch(
 }
 
 function solid(pix: Pix, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) return false;
+  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) {
+    return false;
+  }
   return pix.data[(y * pix.w + x) * 4 + 3]! > 16;
 }

@@ -161,11 +161,15 @@ export class Houses {
    * уже взят.
    */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const house = this.houses[index];
       const row = readRecord(item);
-      if (!house || !row) return;
+      if (!house || !row) {
+        return;
+      }
       const phase = row.phase;
       if (phase === 'down') {
         house.phase = 'down';
@@ -178,9 +182,13 @@ export class Houses {
         house.stage = houseStats.blasts - 1;
         return;
       }
-      if (phase !== 'up') return;
+      if (phase !== 'up') {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp === null) return;
+      if (hp === null) {
+        return;
+      }
       house.phase = 'up';
       house.hp = Math.min(house.maxHp, Math.max(0, hp));
       house.stage = woundStage(house.hp, house.maxHp);
@@ -191,7 +199,9 @@ export class Houses {
     this.view = view;
     const field = view.field;
     for (const house of this.houses) {
-      if (house.phase === 'down') continue;
+      if (house.phase === 'down') {
+        continue;
+      }
       if (house.mark.kind === 'hangarCorner') {
         captureHangarCornerSheet(this.scene);
       } else if (house.mark.kind === 'hangarFront') {
@@ -213,16 +223,24 @@ export class Houses {
         house.w = box.w;
         house.h = box.h;
       }
-      if (house.phase === 'up' && (resized || !house.image.visible))
+      if (house.phase === 'up' && (resized || !house.image.visible)) {
         this.paintStanding(house);
-      if (house.phase === 'collapse' && resized) this.paintStanding(house);
-      if ((house.phase === 'collapse' || house.phase === 'scrap') && resized)
+      }
+      if (house.phase === 'collapse' && resized) {
+        this.paintStanding(house);
+      }
+      if ((house.phase === 'collapse' || house.phase === 'scrap') && resized) {
         this.paintScrap(house);
-      if (house.phase === 'collapse' && house.art) this.sink(house);
+      }
+      if (house.phase === 'collapse' && house.art) {
+        this.sink(house);
+      }
       if (house.phase === 'scrap') {
         house.image.setVisible(false);
         house.scrap.setVisible(house.art !== null);
-        if (house.art) this.ignite(house);
+        if (house.art) {
+          this.ignite(house);
+        }
       }
       if (house.phase === 'up') {
         house.image.x = 0;
@@ -236,10 +254,15 @@ export class Houses {
     for (const house of this.houses) {
       house.flash = Math.max(0, house.flash - delta);
       if (house.phase === 'up' || house.phase === 'collapse') {
-        if (house.flash > 0) house.image.setTint(palette.ink);
-        else house.image.clearTint();
+        if (house.flash > 0) {
+          house.image.setTint(palette.ink);
+        } else {
+          house.image.clearTint();
+        }
       }
-      if (house.phase === 'collapse') this.advance(house, delta);
+      if (house.phase === 'collapse') {
+        this.advance(house, delta);
+      }
     }
     this.tickDust(delta);
     this.fire.step(delta);
@@ -251,7 +274,9 @@ export class Houses {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const house of this.houses) {
-      if (house.phase !== 'up' || house.w < 1) continue;
+      if (house.phase !== 'up' || house.w < 1) {
+        continue;
+      }
       const face = facade(house);
       const solid = house.mask
         ? (x: number, y: number) => houseOpaque(house, x, y)
@@ -272,7 +297,9 @@ export class Houses {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const house of this.houses) {
-      if (house.phase !== 'up' || house.w < 1 || !house.mask) continue;
+      if (house.phase !== 'up' || house.w < 1 || !house.mask) {
+        continue;
+      }
       const box = facade(house);
       out.push({
         box,
@@ -293,8 +320,9 @@ export class Houses {
         house.phase !== 'up' ||
         house.w < 1 ||
         !circleHitsRect(x, y, grenade.blastRadius, facade(house))
-      )
+      ) {
         continue;
+      }
       this.wound(house, grenade.propHits, x, y, true);
     }
   }
@@ -310,7 +338,9 @@ export class Houses {
           : age > 0.55
             ? ((1 - age) / 0.45) * 0.94
             : 0.94;
-      if (alpha <= 0) continue;
+      if (alpha <= 0) {
+        continue;
+      }
       drawCloud(
         gfx,
         puff.x,
@@ -331,9 +361,13 @@ export class Houses {
   private paintSeats(view: FrameLayout): void {
     this.seatGfx.clear();
     for (const house of this.houses) {
-      if (house.phase === 'down' || house.phase === 'collapse') continue;
+      if (house.phase === 'down' || house.phase === 'collapse') {
+        continue;
+      }
       const image = house.phase === 'scrap' ? house.scrap : house.image;
-      if (!image.visible) continue;
+      if (!image.visible) {
+        continue;
+      }
       paintSeat(
         this.seatGfx,
         this.scene,
@@ -355,7 +389,9 @@ export class Houses {
 
   fall(): void {
     this.houses.forEach((house, index) => {
-      if (house.phase !== 'up') return;
+      if (house.phase !== 'up') {
+        return;
+      }
       house.phase = 'down';
       this.scene.tweens.add({
         targets: house.root,
@@ -376,7 +412,9 @@ export class Houses {
     y: number,
     heavy: boolean,
   ): void {
-    if (house.phase !== 'up' || amount <= 0) return;
+    if (house.phase !== 'up' || amount <= 0) {
+      return;
+    }
     house.hp -= amount;
     house.flash = 80;
     const killing = house.hp <= 0;
@@ -386,7 +424,9 @@ export class Houses {
       return;
     }
     const stage = woundStage(house.hp, house.maxHp);
-    if (stage === house.stage) return;
+    if (stage === house.stage) {
+      return;
+    }
     house.stage = stage;
     this.paintStanding(house);
   }
@@ -411,11 +451,15 @@ export class Houses {
       heavy || collapse,
       'field',
     );
-    if (!collapse) return;
+    if (!collapse) {
+      return;
+    }
     const mid = (face.left + face.right) / 2;
     for (const along of [0.18, 0.5, 0.88]) {
       const py = face.top + house.h * along;
-      if (Math.abs(py - spot.y) < 8) continue;
+      if (Math.abs(py - spot.y) < 8) {
+        continue;
+      }
       this.debris.burst(mid, py, chipOf(house, py), false, 'field');
     }
   }
@@ -457,13 +501,17 @@ export class Houses {
       house.dust -= 100;
       this.spawnDust(house);
     }
-    if (house.collapse < 1) return;
+    if (house.collapse < 1) {
+      return;
+    }
     house.phase = 'scrap';
     house.image.clearTint();
     house.image.setVisible(false);
     house.image.x = 0;
     house.image.y = 0;
-    if (isHangarKind(house.mark.kind)) this.paintScrap(house);
+    if (isHangarKind(house.mark.kind)) {
+      this.paintScrap(house);
+    }
     house.scrap.setVisible(true);
     this.ignite(house);
     this.refreshSeats();
@@ -480,7 +528,9 @@ export class Houses {
   }
 
   private sink(house: House): void {
-    if (!house.art) return;
+    if (!house.art) {
+      return;
+    }
     const t = easeIn(Math.min(1, house.collapse));
     const maxDrop = isHangarKind(house.mark.kind)
       ? Math.round(house.h * (1 - hangar.remains))
@@ -492,7 +542,9 @@ export class Houses {
   }
 
   private paintStanding(house: House): void {
-    if (house.w < 1 || house.h < 1) return;
+    if (house.w < 1 || house.h < 1) {
+      return;
+    }
     if (house.mark.kind === 'hangarCorner') {
       captureHangarCornerSheet(this.scene);
     } else if (house.mark.kind === 'hangarFront') {
@@ -565,7 +617,9 @@ export class Houses {
     const next: Puff[] = [];
     for (const puff of this.puffs) {
       puff.life -= delta;
-      if (puff.life <= 0) continue;
+      if (puff.life <= 0) {
+        continue;
+      }
       puff.spin += dt * 5;
       puff.x = clamp(puff.ox + Math.sin(puff.spin) * 2, puff.left, puff.right);
       puff.y = puff.oy + Math.cos(puff.spin * 0.7) * 2;
@@ -575,7 +629,9 @@ export class Houses {
   }
 
   private refreshSeats(): void {
-    if (this.view) this.paintSeats(this.view);
+    if (this.view) {
+      this.paintSeats(this.view);
+    }
   }
 }
 
@@ -585,26 +641,37 @@ export class Houses {
  */
 function chipOf(house: House, y: number): DebrisKind {
   const kind = house.mark.kind;
-  if (kind === 'gate') return 'spark';
-  if (kind === 'ruin') return 'brick';
+  if (kind === 'gate') {
+    return 'spark';
+  }
+  if (kind === 'ruin') {
+    return 'brick';
+  }
   const bands = facadeBands(kind);
   const along = (y - (house.root.y - house.h)) / Math.max(1, house.h);
-  if (!bands || along > bands.found) return 'brick';
-  if (along < bands.roof)
+  if (!bands || along > bands.found) {
+    return 'brick';
+  }
+  if (along < bands.roof) {
     return kind === 'hangar' ||
       kind === 'hangarFront' ||
       kind === 'hangarCorner'
       ? 'spark'
       : 'tile';
+  }
   return kind === 'manor' ? 'stucco' : 'plaster';
 }
 
 function houseOpaque(house: House, x: number, y: number): boolean {
   const mask = house.mask;
-  if (!mask) return false;
+  if (!mask) {
+    return false;
+  }
   const lx = Math.floor(x - (house.root.x - house.w / 2));
   const ly = Math.floor(y - (house.root.y - house.h));
-  if (lx < 0 || ly < 0 || lx >= house.w || ly >= house.h) return false;
+  if (lx < 0 || ly < 0 || lx >= house.w || ly >= house.h) {
+    return false;
+  }
   return mask[ly * house.w + lx] === 1;
 }
 
@@ -620,17 +687,25 @@ function shade(pix: Pix): Uint8Array {
       let solid = false;
       for (let dy = -1; dy <= 1 && !solid; dy += 1) {
         const yy = y + dy;
-        if (yy < 0 || yy >= pix.h) continue;
+        if (yy < 0 || yy >= pix.h) {
+          continue;
+        }
         const row = yy * pix.w;
         for (let dx = -1; dx <= 1; dx += 1) {
           const xx = x + dx;
-          if (xx < 0 || xx >= pix.w) continue;
-          if (src[(row + xx) * 4 + 3]! < 128) continue;
+          if (xx < 0 || xx >= pix.w) {
+            continue;
+          }
+          if (src[(row + xx) * 4 + 3]! < 128) {
+            continue;
+          }
           solid = true;
           break;
         }
       }
-      if (solid) mask[y * pix.w + x] = 1;
+      if (solid) {
+        mask[y * pix.w + x] = 1;
+      }
     }
   }
   return mask;
@@ -682,7 +757,9 @@ function sinkArt(src: Pix, dy: number): Pix {
 }
 
 function clamp(v: number, min: number, max: number): number {
-  if (max < min) return (min + max) / 2;
+  if (max < min) {
+    return (min + max) / 2;
+  }
   return Math.min(max, Math.max(min, v));
 }
 
@@ -703,8 +780,9 @@ function drawCloud(
     [0, -r * 0.48, 0.52, palette.wallLite],
     [-r * 0.16, -r * 0.52, 0.3, palette.creamLite],
   ];
-  for (const [dx, dy, scale, color] of lobes)
+  for (const [dx, dy, scale, color] of lobes) {
     fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  }
 }
 
 function fillDisc(
@@ -715,7 +793,9 @@ function fillDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5) return;
+  if (r < 1.5) {
+    return;
+  }
   const rad = r;
   const r2 = rad * rad;
   const y0 = Math.floor(cy - rad);
@@ -724,10 +804,14 @@ function fillDisc(
   for (let y = y0; y <= y1; y += 1) {
     const dy = y + 0.5 - cy;
     const span = r2 - dy * dy;
-    if (span <= 0) continue;
+    if (span <= 0) {
+      continue;
+    }
     const half = Math.sqrt(span);
     const x0 = Math.ceil(cx - half);
     const x1 = Math.floor(cx + half);
-    if (x1 >= x0) gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    if (x1 >= x0) {
+      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    }
   }
 }

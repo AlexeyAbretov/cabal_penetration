@@ -12,12 +12,21 @@ import { stampHangarFrontSheet } from './hangarFrontSheet';
 export function facadeBands(
   kind: BuildingKind,
 ): { roof: number; found: number } | null {
-  if (kind === 'ruin' || kind === 'gate') return null;
-  if (kind === 'manor') return { roof: 0.3, found: 0.84 };
-  if (kind === 'hut') return { roof: 0.4, found: 0.82 };
-  if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner')
+  if (kind === 'ruin' || kind === 'gate') {
+    return null;
+  }
+  if (kind === 'manor') {
+    return { roof: 0.3, found: 0.84 };
+  }
+  if (kind === 'hut') {
+    return { roof: 0.4, found: 0.82 };
+  }
+  if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner') {
     return { roof: 0.3, found: 0.9 };
-  if (kind === 'shed') return { roof: 0.38, found: 0.8 };
+  }
+  if (kind === 'shed') {
+    return { roof: 0.38, found: 0.8 };
+  }
   return { roof: 0.4, found: 0.78 };
 }
 
@@ -55,21 +64,36 @@ export function drawBuilding(
       kind === 'hangarFront'
         ? stampHangarFrontSheet(w, h)
         : stampHangarCornerSheet(w, h);
-    if (!fromSheet) return null;
-    if (stage > 0) hangarScar(fromSheet, stage);
+    if (!fromSheet) {
+      return null;
+    }
+    if (stage > 0) {
+      hangarScar(fromSheet, stage);
+    }
     return fromSheet;
   }
   const pix = new Pix(w, h);
-  if (kind === 'cottage') cottage(pix);
-  else if (kind === 'manor') manor(pix);
-  else if (kind === 'hut') hut(pix);
-  else if (kind === 'hangar') hangarBuilding(pix);
-  else if (kind === 'ruin') ruin(pix);
-  else if (kind === 'gate') gate(pix);
-  else shed(pix);
+  if (kind === 'cottage') {
+    cottage(pix);
+  } else if (kind === 'manor') {
+    manor(pix);
+  } else if (kind === 'hut') {
+    hut(pix);
+  } else if (kind === 'hangar') {
+    hangarBuilding(pix);
+  } else if (kind === 'ruin') {
+    ruin(pix);
+  } else if (kind === 'gate') {
+    gate(pix);
+  } else {
+    shed(pix);
+  }
   if (stage > 0) {
-    if (kind === 'hangar') hangarScar(pix, stage);
-    else scar(pix, stage);
+    if (kind === 'hangar') {
+      hangarScar(pix, stage);
+    } else {
+      scar(pix, stage);
+    }
   }
   inkOutline(pix, palette.line);
   return pix;
@@ -92,7 +116,9 @@ export function drawScrap(w: number, h: number): Pix {
         : 0;
     const jag = (hash(x, 4) % 6) * Math.max(1, Math.round(h * 0.035));
     let top = plinthTop - jag + mound;
-    if (hash(x, 2) % 7 === 0) top -= Math.round(h * 0.14);
+    if (hash(x, 2) % 7 === 0) {
+      top -= Math.round(h * 0.14);
+    }
     top = Math.max(1, Math.min(h - 2, top));
     for (let y = top; y < h - 1; y += 1) {
       const row = Math.floor((y - top) / course);
@@ -156,7 +182,9 @@ export function drawFacadeRemains(src: Pix, share: number, char = false): Pix {
     out.data.set(src.data.subarray(from, from + row), y * row);
   }
   raggedHangarTop(out);
-  if (char) charHangarRemains(out);
+  if (char) {
+    charHangarRemains(out);
+  }
   inkOutline(out, palette.line);
   return out;
 }
@@ -176,11 +204,15 @@ function raggedHangarTop(pix: Pix): void {
   for (let x = 0; x < w; x += 1) {
     const bite = hash(x, 17) % depth;
     for (let y = 0; y < bite; y += 1) {
-      if (opaque(pix, x, y)) pix.erase(x, y);
+      if (opaque(pix, x, y)) {
+        pix.erase(x, y);
+      }
     }
     if (hash(x, 11) % 5 === 0 && bite < depth - 1) {
       const y = bite;
-      if (opaque(pix, x, y)) pix.px(x, y, palette.brickDark);
+      if (opaque(pix, x, y)) {
+        pix.px(x, y, palette.brickDark);
+      }
     }
   }
   const mid = Math.round(w * 0.5);
@@ -195,7 +227,9 @@ function charHangarRemains(pix: Pix): void {
   for (let i = 0; i < spots; i += 1) {
     const x = 2 + (hash(i, w) % Math.max(1, w - 4));
     const y = (hash(w, i) % Math.max(1, h - 2)) + 1;
-    if (!opaque(pix, x, y)) continue;
+    if (!opaque(pix, x, y)) {
+      continue;
+    }
     const tone =
       hash(x, y + i) % 4 === 0
         ? palette.sparkAmber
@@ -203,7 +237,9 @@ function charHangarRemains(pix: Pix): void {
           ? palette.ink
           : palette.brickDark;
     pix.px(x, y, tone);
-    if (opaque(pix, x + 1, y) && hash(i, x) % 2 === 0) pix.px(x + 1, y, tone);
+    if (opaque(pix, x + 1, y) && hash(i, x) % 2 === 0) {
+      pix.px(x + 1, y, tone);
+    }
   }
 }
 
@@ -235,7 +271,9 @@ function hangarScar(pix: Pix, stage: number): void {
     Math.round(w * 0.44),
     Math.round(h * 0.52),
   );
-  if (stage < 2) return;
+  if (stage < 2) {
+    return;
+  }
   crack(
     pix,
     Math.round(w * 0.26),
@@ -268,7 +306,9 @@ function hangarScar(pix: Pix, stage: number): void {
   crack(pix, mid, roofY, mid - 2, Math.round(h * 0.35));
   hangarScratch(pix, leftX + 2, Math.round(h * 0.44), 4, 5);
   hangarScratch(pix, rightX - 2, Math.round(h * 0.48), 4, 5);
-  if (stage < 3) return;
+  if (stage < 3) {
+    return;
+  }
   crack(
     pix,
     Math.round(w * 0.08),
@@ -346,7 +386,9 @@ function scar(pix: Pix, stage: number): void {
     Math.round(w * 0.52),
     Math.round(h * 0.74),
   );
-  if (stage < 2) return;
+  if (stage < 2) {
+    return;
+  }
   crack(
     pix,
     Math.round(w * 0.72),
@@ -355,22 +397,29 @@ function scar(pix: Pix, stage: number): void {
     Math.round(h * 0.68),
   );
   gouge(pix, w * 0.36, h * 0.58, Math.max(3, w * 0.1), Math.max(3, h * 0.08));
-  if (stage < 3) return;
+  if (stage < 3) {
+    return;
+  }
   gouge(pix, w * 0.68, h * 0.5, Math.max(4, w * 0.15), Math.max(4, h * 0.12));
   gouge(pix, w * 0.5, h * 0.22, Math.max(3, w * 0.12), Math.max(3, h * 0.07));
 }
 
 function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
   const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  if (steps < 1) return;
+  if (steps < 1) {
+    return;
+  }
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     const x = Math.round(x0 + (x1 - x0) * t + ((hash(i, x0) % 3) - 1));
     const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, i) % 3) - 1));
-    if (!opaque(pix, x, y)) continue;
+    if (!opaque(pix, x, y)) {
+      continue;
+    }
     pix.px(x, y, palette.line);
-    if (opaque(pix, x + 1, y) && hash(x, y) % 2 === 0)
+    if (opaque(pix, x + 1, y) && hash(x, y) % 2 === 0) {
       pix.px(x + 1, y, palette.brickDark);
+    }
   }
 }
 
@@ -386,16 +435,22 @@ function hangarScratch(
     for (let dx = -rw; dx <= rw; dx += 1) {
       const x = cx + dx;
       const y = cy + dy;
-      if (!opaque(pix, x, y)) continue;
+      if (!opaque(pix, x, y)) {
+        continue;
+      }
       const e = (dx * dx) / (rw * rw) + (dy * dy) / (rh * rh);
-      if (e > 1) continue;
+      if (e > 1) {
+        continue;
+      }
       pix.px(x, y, hash(x, y) % 2 === 0 ? palette.brickDark : palette.ink);
     }
   }
 }
 
 function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
-  if (!opaque(pix, Math.round(cx), Math.round(cy))) return;
+  if (!opaque(pix, Math.round(cx), Math.round(cy))) {
+    return;
+  }
   const rx2 = rx * rx;
   const ry2 = ry * ry;
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) {
@@ -403,15 +458,21 @@ function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
       const e = (dx * dx) / rx2 + (dy * dy) / ry2;
-      if (e > 1) continue;
-      if (e > 0.72 && hash(x, y) % 3 === 0) continue;
+      if (e > 1) {
+        continue;
+      }
+      if (e > 0.72 && hash(x, y) % 3 === 0) {
+        continue;
+      }
       pix.erase(x, y);
     }
   }
 }
 
 function opaque(pix: Pix, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) return false;
+  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) {
+    return false;
+  }
   return pix.data[(y * pix.w + x) * 4 + 3]! > 16;
 }
 
@@ -458,7 +519,9 @@ function cottage(pix: Pix): void {
     winW + 4,
   );
   const laid = planDoor('cottage', w, h);
-  if (laid) entrance(pix, laid);
+  if (laid) {
+    entrance(pix, laid);
+  }
 }
 
 function manor(pix: Pix): void {
@@ -500,7 +563,9 @@ function manor(pix: Pix): void {
   const lowerY = floorY + Math.round((found - floorY) * 0.16);
   windowFrame(pix, wallX + Math.round(wallW * 0.12), lowerY, winW, lowerH);
   const laid = planDoor('manor', w, h);
-  if (laid) entrance(pix, laid);
+  if (laid) {
+    entrance(pix, laid);
+  }
 }
 
 function shed(pix: Pix): void {
@@ -526,7 +591,9 @@ function shed(pix: Pix): void {
   const winH = Math.max(6, Math.round(h * 0.16));
   windowFrame(pix, wallX + Math.round(wallW * 0.12), roofBot + 3, winW, winH);
   const laid = planDoor('shed', w, h);
-  if (laid) entrance(pix, laid);
+  if (laid) {
+    entrance(pix, laid);
+  }
 }
 
 function gable(pix: Pix, top: number, bot: number, worn: boolean): void {
@@ -546,12 +613,18 @@ function gable(pix: Pix, top: number, bot: number, worn: boolean): void {
       const colEdge = (x - left) % tileW === 0;
       let color: number =
         (col + row) % 2 === 0 ? palette.roof : palette.roofDark;
-      if (hash(x, y) % 9 === 0) color = palette.roofLite;
-      if (x < mid && (y - top) % tileH === 1) color = palette.roofLite;
-      if (rowEdge || colEdge || x === left || x === right)
+      if (hash(x, y) % 9 === 0) {
+        color = palette.roofLite;
+      }
+      if (x < mid && (y - top) % tileH === 1) {
+        color = palette.roofLite;
+      }
+      if (rowEdge || colEdge || x === left || x === right) {
         color = palette.roofDark;
-      if (worn && x < left + tileW + 1 && y > bot - tileH * 2)
+      }
+      if (worn && x < left + tileW + 1 && y > bot - tileH * 2) {
         color = palette.roofWood;
+      }
       pix.px(x, y, color);
     }
   }
@@ -570,8 +643,12 @@ function shedRoof(pix: Pix, topL: number, topR: number, bot: number): void {
         (Math.floor(x / 5) + Math.floor((y - top) / tileH)) % 2 === 0
           ? palette.roof
           : palette.roofDark;
-      if (hash(x, y) % 8 === 0) color = palette.roofLite;
-      if (rowEdge || colEdge || y === top) color = palette.roofDark;
+      if (hash(x, y) % 8 === 0) {
+        color = palette.roofLite;
+      }
+      if (rowEdge || colEdge || y === top) {
+        color = palette.roofDark;
+      }
       pix.px(x, y, color);
     }
   }
@@ -593,8 +670,11 @@ function plaster(
   for (let yy = y; yy < y1; yy += 1) {
     for (let xx = x; xx < x1; xx += 1) {
       const n = hash(xx, yy);
-      if (n % 19 === 0) pix.px(xx, yy, dark);
-      else if (n % 29 === 0) pix.px(xx, yy, lite);
+      if (n % 19 === 0) {
+        pix.px(xx, yy, dark);
+      } else if (n % 29 === 0) {
+        pix.px(xx, yy, lite);
+      }
     }
   }
   pix.fill(x, y, 1, h, lite);
@@ -609,7 +689,9 @@ function brickCourses(
   w: number,
   h: number,
 ): void {
-  if (w < 4 || h < 3) return;
+  if (w < 4 || h < 3) {
+    return;
+  }
   const course = Math.max(3, Math.round(h / 3));
   const brickW = Math.max(5, Math.round(w / 5));
   let row = 0;
@@ -619,7 +701,9 @@ function brickCourses(
     for (let xx = x - shift; xx < x + w; xx += brickW) {
       const bx = Math.max(x, xx + 1);
       const ex = Math.min(x + w, xx + brickW);
-      if (ex - bx < 2) continue;
+      if (ex - bx < 2) {
+        continue;
+      }
       const n = hash(bx, yy);
       const color =
         n % 6 === 0
@@ -648,7 +732,9 @@ function windowFrame(
   w: number,
   h: number,
 ): void {
-  if (w < 6 || h < 5) return;
+  if (w < 6 || h < 5) {
+    return;
+  }
   const shutter = Math.max(2, Math.round(w * 0.22));
   pix.fill(x, y, shutter, h, palette.shutter);
   pix.fill(x + w - shutter, y, shutter, h, palette.shutter);
@@ -674,11 +760,18 @@ type DoorPlan = { x: number; y: number; w: number; h: number; foot: number };
 
 /** Верх кирпичного цоколя. Порог двери садится сюда, не над ним. */
 function foundation(kind: BuildingKind, h: number): number {
-  if (kind === 'manor') return Math.round(h * 0.84);
-  if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner')
+  if (kind === 'manor') {
+    return Math.round(h * 0.84);
+  }
+  if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner') {
     return Math.round(h * 0.9);
-  if (kind === 'hut') return Math.round(h * 0.82);
-  if (kind === 'shed') return Math.round(h * 0.8);
+  }
+  if (kind === 'hut') {
+    return Math.round(h * 0.82);
+  }
+  if (kind === 'shed') {
+    return Math.round(h * 0.8);
+  }
   return Math.round(h * 0.78);
 }
 
@@ -689,11 +782,15 @@ function foundation(kind: BuildingKind, h: number): number {
  */
 function planDoor(kind: BuildingKind, w: number, h: number): DoorPlan | null {
   const spec = doorSpec(kind, w, h);
-  if (!spec) return null;
+  if (!spec) {
+    return null;
+  }
   const foot = h - 2;
   const porchTop = Math.min(spec.found, foot - 4);
   const avail = porchTop - spec.top;
-  if (avail < 4 || spec.wallW < 6) return null;
+  if (avail < 4 || spec.wallW < 6) {
+    return null;
+  }
   const ratio = 1.8;
   let doorW = Math.max(4, Math.min(spec.wantW, spec.wallW - 2));
   let doorH = Math.min(avail, Math.round(doorW * ratio));
@@ -701,7 +798,9 @@ function planDoor(kind: BuildingKind, w: number, h: number): DoorPlan | null {
     doorW = Math.max(4, Math.floor(avail / ratio));
     doorH = Math.min(avail, Math.round(doorW * ratio));
   }
-  if (doorH <= doorW) doorW = Math.max(3, Math.floor(doorH / 1.6));
+  if (doorH <= doorW) {
+    doorW = Math.max(3, Math.floor(doorH / 1.6));
+  }
   const maxX = spec.wallX + spec.wallW - doorW;
   const x = Math.max(
     spec.wallX,
@@ -803,10 +902,14 @@ export function doorPath(
   feet: number,
   field: Rect,
 ): { cx: number; cy: number; rx: number; ry: number } | null {
-  if (kind === 'hangarFront' || kind === 'hangarCorner') return null;
+  if (kind === 'hangarFront' || kind === 'hangarCorner') {
+    return null;
+  }
   const box = buildingBox(markW, markH, feet, field, kind);
   const laid = planDoor(kind, box.w, box.h);
-  if (!laid) return null;
+  if (!laid) {
+    return null;
+  }
   const cx = markX * field.width + (laid.x + laid.w / 2 - box.w / 2);
   const foot = belowHorizon(feet, field);
   const rx = Math.max(4, Math.round(laid.w * 0.9));
@@ -819,7 +922,9 @@ function entrance(pix: Pix, plan: DoorPlan): void {
   const { x, y, w, h, foot } = plan;
   pix.fill(x, y, w, h, palette.door);
   pix.fill(x, y, 1, h, palette.doorLite);
-  if (w > 2) pix.fill(x + w - 1, y, 1, h, palette.woodDark);
+  if (w > 2) {
+    pix.fill(x + w - 1, y, 1, h, palette.woodDark);
+  }
   if (w >= 8 && h >= 14) {
     const panelW = w - 4;
     const upper = Math.max(2, Math.round(h * 0.34));
@@ -844,8 +949,9 @@ function entrance(pix: Pix, plan: DoorPlan): void {
       );
     }
   }
-  if (w >= 5 && h >= 6)
+  if (w >= 5 && h >= 6) {
     pix.px(x + w - 2, y + Math.round(h * 0.55), palette.brass);
+  }
   if (w >= 8 && h >= 16) {
     const postW = Math.max(1, Math.round(w * 0.12));
     const postH = Math.max(4, Math.round(h * 0.22));
@@ -869,7 +975,9 @@ function stoop(
   foot: number,
 ): void {
   const span = foot - top;
-  if (span < 2 || doorW < 3) return;
+  if (span < 2 || doorW < 3) {
+    return;
+  }
   const count = span >= 10 ? 3 : 2;
   const unit = doorW >= 8 ? 2 : 1;
   for (let i = 0; i < count; i += 1) {
@@ -881,7 +989,9 @@ function stoop(
       i === count - 1 ? foot : top + Math.floor((span * (i + 1)) / count);
     const sh = ey - sy;
     const sw = ex - sx;
-    if (sw < 2 || sh < 1) continue;
+    if (sw < 2 || sh < 1) {
+      continue;
+    }
     const wood = i === 0;
     pix.fill(
       sx,
@@ -891,7 +1001,7 @@ function stoop(
       wood ? palette.wood : i === 1 ? palette.pebble : palette.wallLite,
     );
     pix.fill(sx, sy, sw, 1, wood ? palette.woodLite : palette.creamLite);
-    if (sh > 2)
+    if (sh > 2) {
       pix.fill(
         sx,
         sy + sh - 1,
@@ -899,6 +1009,7 @@ function stoop(
         1,
         wood ? palette.woodDark : palette.brickDark,
       );
+    }
   }
 }
 
@@ -980,8 +1091,12 @@ function hangarRoof(pix: Pix, bot: number, green: boolean): void {
     for (let y = top; y < bot; y += 1) {
       const stripe = Math.floor((y - top) / band);
       let color: number = stripe % 2 === 0 ? base : dark;
-      if (hash(x, y) % 9 === 0) color = lite;
-      if ((y - top) % band === 0 || y === top) color = dark;
+      if (hash(x, y) % 9 === 0) {
+        color = lite;
+      }
+      if ((y - top) % band === 0 || y === top) {
+        color = dark;
+      }
       pix.px(x, y, color);
     }
   }
@@ -1009,7 +1124,9 @@ function hut(pix: Pix): void {
   );
   brickCourses(pix, wallX - 1, found, wallW + 2, h - found - 2);
   const laid = planDoor('hut', w, h);
-  if (laid) entrance(pix, laid);
+  if (laid) {
+    entrance(pix, laid);
+  }
 }
 
 /** Руина 1-2: рваный верх, два зелёных проёма, крыши нет. */
@@ -1098,16 +1215,21 @@ function hip(pix: Pix, top: number, bot: number): void {
       const colEdge = (x - left) % tileW === 0;
       let color: number =
         (col + row) % 2 === 0 ? palette.roof : palette.roofDark;
-      if (hash(x, y) % 9 === 0) color = palette.roofLite;
-      if (y === top || rowEdge || colEdge || x === left || x === right)
+      if (hash(x, y) % 9 === 0) {
+        color = palette.roofLite;
+      }
+      if (y === top || rowEdge || colEdge || x === left || x === right) {
         color = palette.roofDark;
+      }
       pix.px(x, y, color);
     }
   }
 }
 
 function opening(pix: Pix, x: number, y: number, w: number, h: number): void {
-  if (w < 6 || h < 5) return;
+  if (w < 6 || h < 5) {
+    return;
+  }
   pix.fill(x, y, w, h, palette.line);
   pix.fill(x + 2, y + 2, w - 4, h - 4, palette.leaf);
   pix.fill(

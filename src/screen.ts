@@ -21,12 +21,18 @@ export function setScreenPixel(value: number): void {
  * Планшет и окно компьютера, куда картина уже влезает, остаются на 1.
  */
 export function readScreenPixel(): number {
-  if (typeof window === 'undefined') return 1;
+  if (typeof window === 'undefined') {
+    return 1;
+  }
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const dpr = window.devicePixelRatio || 1;
-  if (!coarse || dpr < 2) return 1;
+  if (!coarse || dpr < 2) {
+    return 1;
+  }
   const { width: cssW, height: cssH } = cssViewportSize();
-  if (cssW < 2 || cssH < 2) return 1;
+  if (cssW < 2 || cssH < 2) {
+    return 1;
+  }
   const fit = Math.min(cssW / frame.width, cssH / frame.height);
   return fit < 1 ? densePixel : 1;
 }

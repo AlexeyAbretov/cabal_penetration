@@ -75,7 +75,11 @@ export class Grenades {
    */
   flying(): number {
     let n = 0;
-    for (const item of this.grenades) if (item.alive) n += 1;
+    for (const item of this.grenades) {
+      if (item.alive) {
+        n += 1;
+      }
+    }
     return n;
   }
 
@@ -89,7 +93,9 @@ export class Grenades {
 
   /** Пачка с дороги прибавляется к запасу. Потолка нет. */
   add(count: number): void {
-    if (count <= 0) return;
+    if (count <= 0) {
+      return;
+    }
     this.stock += count;
   }
 
@@ -117,7 +123,9 @@ export class Grenades {
 
   throw(args: Throw): void {
     const view = this.view;
-    if (args.paused || args.rolling || this.stock <= 0 || !view) return;
+    if (args.paused || args.rolling || this.stock <= 0 || !view) {
+      return;
+    }
     this.stock -= 1;
     this.playThrow();
 
@@ -151,16 +159,21 @@ export class Grenades {
   sweep(box: HitBox): boolean {
     let hit = false;
     for (const item of [...this.grenades]) {
-      if (!item.alive) continue;
-      if (item.t < grenade.armT || item.t > grenade.lateT) continue;
+      if (!item.alive) {
+        continue;
+      }
+      if (item.t < grenade.armT || item.t > grenade.lateT) {
+        continue;
+      }
       const point = this.point(item);
       if (
         !rectsOverlap(
           box,
           centerBox(point.x, point.y, grenade.body, grenade.body),
         )
-      )
+      ) {
         continue;
+      }
       this.pop(item);
       hit = true;
     }
@@ -176,8 +189,12 @@ export class Grenades {
     let hit: Grenade | null = null;
     let nearest = Infinity;
     for (const item of this.grenades) {
-      if (!item.alive) continue;
-      if (item.t < grenade.armT || item.t > grenade.lateT) continue;
+      if (!item.alive) {
+        continue;
+      }
+      if (item.t < grenade.armT || item.t > grenade.lateT) {
+        continue;
+      }
       const point = this.point(item);
       const aimed =
         Math.hypot(aimX - point.x, aimY - point.y) <= grenade.aimRadius;
@@ -189,19 +206,27 @@ export class Grenades {
         aimX,
         aimY,
       );
-      if ((!aimed && along.distance > grenade.hitRadius) || along.t >= nearest)
+      if (
+        (!aimed && along.distance > grenade.hitRadius) ||
+        along.t >= nearest
+      ) {
         continue;
+      }
       nearest = along.t;
       hit = item;
     }
-    if (!hit) return false;
+    if (!hit) {
+      return false;
+    }
     this.pop(hit);
     return true;
   }
 
   draw(gfx: Phaser.GameObjects.Graphics): void {
     for (const item of this.grenades) {
-      if (!item.alive) continue;
+      if (!item.alive) {
+        continue;
+      }
       const body = this.point(item);
       if (item.sprite) {
         this.spin(item, body);
@@ -221,7 +246,9 @@ export class Grenades {
   }
 
   private land(item: Grenade): void {
-    if (!item.alive) return;
+    if (!item.alive) {
+      return;
+    }
     item.alive = false;
     this.drop(item);
     this.blast(item.toX, item.toY);
@@ -245,18 +272,24 @@ export class Grenades {
 
   /** Один бросок — одна запись. Две гранаты подряд звучат вместе. */
   private playThrow(): void {
-    if (!this.scene.cache.audio.exists(grenadeThrow.key)) return;
+    if (!this.scene.cache.audio.exists(grenadeThrow.key)) {
+      return;
+    }
     this.scene.sound.play(grenadeThrow.key);
   }
 
   /** Один разрыв — одна запись. Две гранаты рядом звучат вместе. */
   private playBoom(): void {
-    if (!this.scene.cache.audio.exists(grenadeBoom.key)) return;
+    if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
+      return;
+    }
     this.scene.sound.play(grenadeBoom.key);
   }
 
   private pop(item: Grenade): void {
-    if (!item.alive) return;
+    if (!item.alive) {
+      return;
+    }
     const point = this.point(item);
     item.alive = false;
     item.tween?.stop();
@@ -272,7 +305,9 @@ export class Grenades {
 
   /** Картинка вместо квадрата. Нет файла — остаётся прямоугольник в draw. */
   private flySprite(x: number, y: number): Phaser.GameObjects.Image | null {
-    if (!this.scene.textures.exists(grenadeFly.key)) return null;
+    if (!this.scene.textures.exists(grenadeFly.key)) {
+      return null;
+    }
     return this.scene.add
       .image(x, y, grenadeFly.key)
       .setOrigin(0.5, 0.5)
@@ -283,7 +318,9 @@ export class Grenades {
   /** Крутится в сторону броска. У горизонта мельче, у дорожки крупнее. */
   private spin(item: Grenade, body: { x: number; y: number }): void {
     const sprite = item.sprite;
-    if (!sprite) return;
+    if (!sprite) {
+      return;
+    }
     const dir = item.toX >= item.fromX ? 1 : -1;
     sprite
       .setPosition(body.x, body.y)

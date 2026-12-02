@@ -25,7 +25,9 @@ export class Aim {
 
   static loadHitFlash(scene: Phaser.Scene): void {
     const sheet = Aim.hitFlash;
-    if (scene.textures.exists(sheet.key)) return;
+    if (scene.textures.exists(sheet.key)) {
+      return;
+    }
     scene.load.spritesheet(sheet.key, sheet.url, {
       frameWidth: sheet.frameWidth,
       frameHeight: sheet.frameHeight,
@@ -61,7 +63,9 @@ export class Aim {
 
   /** Попадание в дырке креста. Ролик облака, пока предыдущий не догорел. */
   flash(): void {
-    if (this.burst || !this.scene.textures.exists(Aim.hitFlash.key)) return;
+    if (this.burst || !this.scene.textures.exists(Aim.hitFlash.key)) {
+      return;
+    }
     this.burst = this.scene.add
       .sprite(this.x, this.y, Aim.hitFlash.key, 0)
       .setOrigin(0.5, 0.5)
@@ -72,7 +76,9 @@ export class Aim {
 
   step(delta: number): void {
     const burst = this.burst;
-    if (!burst) return;
+    if (!burst) {
+      return;
+    }
     this.burstLife += delta;
     const frame = Math.floor(this.burstLife / Aim.hitFlash.frameMs);
     if (frame >= Aim.hitFlash.frames) {
@@ -87,7 +93,9 @@ export class Aim {
   /** Кадр ролика вписан в прямоугольник креста. */
   private placeBurst(): void {
     const burst = this.burst;
-    if (!burst) return;
+    if (!burst) {
+      return;
+    }
     const { reach, reachY } = this.style;
     const { frameWidth, frameHeight } = Aim.hitFlash;
     const scale = Math.min(
@@ -125,7 +133,9 @@ export class Aim {
     const hole = Math.max(thick * 2, gap * 2);
     const dashX = Math.floor((width - Math.min(width - thick * 4, hole)) / 2);
     const dashY = Math.floor((height - Math.min(height - thick * 4, hole)) / 2);
-    if (dashX <= 0 || dashY <= 0) return;
+    if (dashX <= 0 || dashY <= 0) {
+      return;
+    }
     const left = x - reachX;
     const top = y - reachY;
     const right = left + width;
@@ -173,8 +183,11 @@ export class Aim {
     for (let i = 0; i < rows; i += 1) {
       const span = (rows - i) * 2 - 1;
       const half = Math.floor(span / 2);
-      if (dy !== 0) this.gfx.fillRect(x - half, y + dy * i, span, 1);
-      else this.gfx.fillRect(x + dx * i, y - half, 1, span);
+      if (dy !== 0) {
+        this.gfx.fillRect(x - half, y + dy * i, span, 1);
+      } else {
+        this.gfx.fillRect(x + dx * i, y - half, 1, span);
+      }
     }
   }
 }

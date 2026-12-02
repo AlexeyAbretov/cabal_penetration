@@ -105,19 +105,27 @@ export class Rocks {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const stone = this.stones[index];
       const row = readRecord(item);
-      if (!stone || !row) return;
+      if (!stone || !row) {
+        return;
+      }
       if (row.phase === 'scrap') {
         stone.phase = 'scrap';
         stone.hp = 0;
         return;
       }
-      if (row.phase !== 'up') return;
+      if (row.phase !== 'up') {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp === null) return;
+      if (hp === null) {
+        return;
+      }
       stone.phase = 'up';
       stone.hp = Math.min(stone.maxHp, Math.max(0, hp));
       stone.stage = woundStage(stone.hp, stone.maxHp);
@@ -141,20 +149,27 @@ export class Rocks {
         stone.w = w;
         stone.h = h;
       }
-      if (stone.phase === 'up' && (resized || !stone.image.visible))
+      if (stone.phase === 'up' && (resized || !stone.image.visible)) {
         this.paintStanding(stone);
-      if (stone.phase === 'scrap' && (resized || !stone.scrap.visible))
+      }
+      if (stone.phase === 'scrap' && (resized || !stone.scrap.visible)) {
         this.paintRuin(stone);
+      }
     }
     this.paintSeats(view);
   }
 
   step(delta: number): void {
     for (const stone of this.stones) {
-      if (stone.phase !== 'up') continue;
+      if (stone.phase !== 'up') {
+        continue;
+      }
       stone.flash = Math.max(0, stone.flash - delta);
-      if (stone.flash > 0) stone.image.setTint(palette.ink);
-      else stone.image.clearTint();
+      if (stone.flash > 0) {
+        stone.image.setTint(palette.ink);
+      } else {
+        stone.image.clearTint();
+      }
     }
   }
 
@@ -162,7 +177,9 @@ export class Rocks {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const stone of this.stones) {
-      if (stone.phase !== 'up') continue;
+      if (stone.phase !== 'up') {
+        continue;
+      }
       out.push(
         shotFace(
           stone.root,
@@ -181,7 +198,9 @@ export class Rocks {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const stone of this.stones) {
-      if (stone.phase !== 'up') continue;
+      if (stone.phase !== 'up') {
+        continue;
+      }
       const box = bounds(stone);
       out.push({ box, sole: box.bottom });
     }
@@ -194,8 +213,9 @@ export class Rocks {
       if (
         stone.phase !== 'up' ||
         !circleHitsRect(x, y, grenade.blastRadius, bounds(stone))
-      )
+      ) {
         continue;
+      }
       this.wound(stone, stone.hp, x, y, true);
     }
   }
@@ -208,7 +228,9 @@ export class Rocks {
     this.seatGfx.clear();
     for (const stone of this.stones) {
       const image = stone.phase === 'scrap' ? stone.scrap : stone.image;
-      if (!image.visible) continue;
+      if (!image.visible) {
+        continue;
+      }
       paintSeat(
         this.seatGfx,
         this.scene,
@@ -236,7 +258,9 @@ export class Rocks {
     y: number,
     heavy: boolean,
   ): void {
-    if (stone.phase !== 'up' || amount <= 0) return;
+    if (stone.phase !== 'up' || amount <= 0) {
+      return;
+    }
     stone.hp -= amount;
     stone.flash = 80;
     const killing = stone.hp <= 0;
@@ -246,7 +270,9 @@ export class Rocks {
       return;
     }
     const stage = woundStage(stone.hp, stone.maxHp);
-    if (stage === stone.stage) return;
+    if (stage === stone.stage) {
+      return;
+    }
     stone.stage = stage;
     this.paintStanding(stone);
   }
@@ -258,10 +284,14 @@ export class Rocks {
     const face = bounds(stone);
     const spot = onFace(face, x, y);
     this.debris.burst(spot.x, spot.y, 'stone', heavy, 'field');
-    if (!heavy) return;
+    if (!heavy) {
+      return;
+    }
     for (const along of [0.22, 0.55, 0.82]) {
       const py = face.top + (face.bottom - face.top) * along;
-      if (Math.abs(py - spot.y) < 6) continue;
+      if (Math.abs(py - spot.y) < 6) {
+        continue;
+      }
       this.debris.burst(stone.root.x, py, 'stone', false, 'field');
     }
   }
@@ -281,7 +311,9 @@ export class Rocks {
   }
 
   private paintStanding(stone: Stone): void {
-    if (stone.w < 1 || stone.h < 1) return;
+    if (stone.w < 1 || stone.h < 1) {
+      return;
+    }
     blit(this.scene, stone.key, paintRock(stone.w, stone.h, stone.stage));
     stone.image.setTexture(stone.key);
     stone.image.setDisplaySize(stone.w, stone.h);
@@ -298,14 +330,18 @@ export class Rocks {
   }
 
   private refreshSeats(): void {
-    if (this.view) this.paintSeats(this.view);
+    if (this.view) {
+      this.paintSeats(this.view);
+    }
   }
 }
 
 function stoneSolid(stone: Stone, x: number, y: number): boolean {
   const rx = stone.w * 0.48;
   const ry = stone.h * 0.46;
-  if (rx <= 0 || ry <= 0) return false;
+  if (rx <= 0 || ry <= 0) {
+    return false;
+  }
   const dx = (x - stone.root.x) / rx;
   const dy = (y - (stone.sole - stone.h * 0.46)) / ry;
   return dx * dx + dy * dy <= 1;
@@ -322,7 +358,11 @@ function bounds(stone: Stone): HitBox {
 
 function woundStage(hp: number, maxHp: number): number {
   const lost = maxHp - Math.max(0, hp);
-  if (lost >= 6) return 2;
-  if (lost >= 3) return 1;
+  if (lost >= 6) {
+    return 2;
+  }
+  if (lost >= 3) {
+    return 1;
+  }
   return 0;
 }

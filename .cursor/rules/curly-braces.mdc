@@ -1,0 +1,25 @@
+---
+description: Тело if, else, for, while и do всегда в фигурных скобках
+globs: "**/*.{ts,js,mjs,cjs}"
+alwaysApply: false
+---
+
+# Фигурные скобки у веток
+
+В TypeScript и JavaScript тело `if`, `else`, `for`, `while` и `do` всегда в `{}`. Одна короткая строка скобки не отменяет.
+
+В ESLint это `curly: ['error', 'all']` в `eslint.config.js`.
+
+```typescript
+if (triggerHeld) {
+  this.blockFire = true;
+}
+
+if (frame.rolling) {
+  if (down) {
+    this.blockFire = true;
+  }
+} else {
+  this.release();
+}
+```

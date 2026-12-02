@@ -175,7 +175,9 @@ export function breakableCount(
  */
 export function bonusList(picture: Picture, field: Rect): readonly DropKind[] {
   const extra = picketTotal(picture.pickets, field);
-  if (extra === 0) return picture.drops;
+  if (extra === 0) {
+    return picture.drops;
+  }
   return [
     ...picture.drops,
     ...Array.from({ length: extra }, (): DropKind => 'grenades'),

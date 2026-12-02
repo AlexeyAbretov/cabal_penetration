@@ -91,12 +91,16 @@ export type Keep = {
 };
 
 export function readNum(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return null;
+  }
   return value;
 }
 
 export function readRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
   return value as Record<string, unknown>;
 }
 
@@ -117,11 +121,17 @@ export function storeKeep(keep: Keep): void {
 export function readKeep(): Keep | null {
   try {
     const raw = sessionStorage.getItem(keepKey());
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
     const data = JSON.parse(raw) as Partial<Keep>;
-    if (data.v !== 1) return null;
+    if (data.v !== 1) {
+      return null;
+    }
     const march = sanitizeMarch(data.march);
-    if (!march) return null;
+    if (!march) {
+      return null;
+    }
     return {
       v: 1,
       fresh: data.fresh === true,
@@ -228,16 +238,26 @@ function blank(march: March, fresh: boolean): Keep {
 function sanitizeMarch(data: unknown): March | null {
   const march = marchFrom(data);
   const row = readRecord(data);
-  if (!row || typeof row.level !== 'number' || typeof row.picture !== 'number')
+  if (
+    !row ||
+    typeof row.level !== 'number' ||
+    typeof row.picture !== 'number'
+  ) {
     return null;
-  if (!Number.isInteger(march.level) || !Number.isInteger(march.picture))
+  }
+  if (!Number.isInteger(march.level) || !Number.isInteger(march.picture)) {
     return null;
-  if (march.level < 0 || march.level >= route.length) return null;
+  }
+  if (march.level < 0 || march.level >= route.length) {
+    return null;
+  }
   const level = route[march.level];
-  if (!level || march.picture < 0 || march.picture >= level.pictures.length)
+  if (!level || march.picture < 0 || march.picture >= level.pictures.length) {
     return null;
-  if (march.difficulty !== null && !difficultyById(march.difficulty))
+  }
+  if (march.difficulty !== null && !difficultyById(march.difficulty)) {
     return null;
+  }
   return {
     ...march,
     score: count(march.score, 99_999_999),
@@ -249,22 +269,30 @@ function sanitizeMarch(data: unknown): March | null {
 
 function count(value: unknown, max: number): number {
   const n = readNum(value);
-  if (n === null || n < 0) return 0;
+  if (n === null || n < 0) {
+    return 0;
+  }
   return Math.min(max, Math.floor(n));
 }
 
 function ratioOf(value: unknown): number {
   const n = readNum(value);
-  if (n === null) return 0.5;
+  if (n === null) {
+    return 0.5;
+  }
   return Math.min(1, Math.max(0, n));
 }
 
 function numberList(value: unknown): number[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   const out: number[] = [];
   for (const item of value) {
     const n = readNum(item);
-    if (n !== null) out.push(n);
+    if (n !== null) {
+      out.push(n);
+    }
   }
   return out;
 }
@@ -286,11 +314,14 @@ export function clearKeep(): void {
  */
 export function shouldResumeBattle(): boolean {
   const kept = readKeep();
-  if (!kept || kept.fresh) return false;
+  if (!kept || kept.fresh) {
+    return false;
+  }
   if (
     !gameRuntime().skipDifficultyMenu &&
     !difficultyById(kept.march.difficulty)
-  )
+  ) {
     return false;
+  }
   return true;
 }

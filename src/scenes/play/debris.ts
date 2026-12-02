@@ -98,7 +98,9 @@ export class Debris {
     const next: Chip[] = [];
     for (const chip of this.chips) {
       chip.life -= delta;
-      if (chip.life <= 0) continue;
+      if (chip.life <= 0) {
+        continue;
+      }
       chip.vy += 920 * dt;
       chip.x += chip.vx * dt;
       chip.y += chip.vy * dt;
@@ -112,7 +114,9 @@ export class Debris {
     this.wallGfx.clear();
     for (const chip of this.chips) {
       const k = chip.life / chip.max;
-      if (k <= 0) continue;
+      if (k <= 0) {
+        continue;
+      }
       const alpha = k > 0.4 ? 1 : k / 0.4;
       const spun =
         chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
@@ -125,8 +129,11 @@ export class Debris {
       gfx.fillRect(x, y, w, h);
       if (chip.rim) {
         gfx.fillStyle(chip.rim, alpha);
-        if (w >= 5 && h >= 2) gfx.fillRect(x, y, w, 1);
-        else gfx.fillRect(x, y, 1, 1);
+        if (w >= 5 && h >= 2) {
+          gfx.fillRect(x, y, w, 1);
+        } else {
+          gfx.fillRect(x, y, 1, 1);
+        }
       }
     }
   }
@@ -318,7 +325,9 @@ export function onFace(
   x: number,
   y: number,
 ): { x: number; y: number } {
-  if (!face) return { x, y };
+  if (!face) {
+    return { x, y };
+  }
   return {
     x: Math.min(face.right, Math.max(face.left, x)),
     y: Math.min(face.bottom, Math.max(face.top, y)),
@@ -330,14 +339,18 @@ function chunkLook(kind: ChunkKind): {
   body: number;
   rim: number;
 } {
-  if (kind === 'brick')
+  if (kind === 'brick') {
     return { colors: bricks, body: palette.brick, rim: palette.brickLite };
-  if (kind === 'plaster')
+  }
+  if (kind === 'plaster') {
     return { colors: plasters, body: palette.cream, rim: palette.creamLite };
-  if (kind === 'stucco')
+  }
+  if (kind === 'stucco') {
     return { colors: stuccos, body: palette.manor, rim: palette.manorLite };
-  if (kind === 'tile')
+  }
+  if (kind === 'tile') {
     return { colors: tiles, body: palette.roof, rim: palette.roofLite };
+  }
   return { colors: stones, body: palette.wall, rim: palette.wallLite };
 }
 

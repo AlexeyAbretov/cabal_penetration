@@ -123,16 +123,24 @@ export class Pickets {
    * доски.
    */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     this.broken = data.map((row) =>
       Array.isArray(row) ? row.map((cell) => cell !== false) : [],
     );
-    if (!this.view) return;
+    if (!this.view) {
+      return;
+    }
     this.runs.forEach((run, index) => {
       const flags = this.broken?.[index];
-      if (!flags || !run.ready) return;
+      if (!flags || !run.ready) {
+        return;
+      }
       run.bays.forEach((bay, i) => {
-        if (flags[i] !== false) return;
+        if (flags[i] !== false) {
+          return;
+        }
         bay.alive = false;
         bay.hp = 0;
       });
@@ -150,10 +158,15 @@ export class Pickets {
       let hot = false;
       for (const bay of run.bays) {
         bay.flash = Math.max(0, bay.flash - delta);
-        if (bay.flash > 0) hot = true;
+        if (bay.flash > 0) {
+          hot = true;
+        }
       }
-      if (hot) run.image.setTint(palette.ink);
-      else run.image.clearTint();
+      if (hot) {
+        run.image.setTint(palette.ink);
+      } else {
+        run.image.clearTint();
+      }
     }
     this.tickChips(delta);
   }
@@ -164,7 +177,9 @@ export class Pickets {
     const out: ShotFace[] = [];
     for (const run of this.runs) {
       for (const bay of run.bays) {
-        if (!bay.alive) continue;
+        if (!bay.alive) {
+          continue;
+        }
         out.push(
           shotFace(
             run.image,
@@ -185,7 +200,9 @@ export class Pickets {
     const out: Cover[] = [];
     for (const run of this.runs) {
       for (const bay of run.bays) {
-        if (!bay.alive || bay.right <= bay.left) continue;
+        if (!bay.alive || bay.right <= bay.left) {
+          continue;
+        }
         const box = {
           left: bay.left,
           right: bay.right,
@@ -202,8 +219,9 @@ export class Pickets {
   blast(x: number, y: number): void {
     for (const run of this.runs) {
       for (const bay of run.bays) {
-        if (!bay.alive || !circleHitsRect(x, y, grenade.blastRadius, bay))
+        if (!bay.alive || !circleHitsRect(x, y, grenade.blastRadius, bay)) {
           continue;
+        }
         this.wound(run, bay, bay.hp, x, y);
       }
     }
@@ -214,7 +232,9 @@ export class Pickets {
     gfx.clear();
     for (const chip of this.chips) {
       const k = chip.life / chip.max;
-      if (k <= 0) continue;
+      if (k <= 0) {
+        continue;
+      }
       const alpha = k > 0.4 ? 1 : k / 0.4;
       const spun =
         chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
@@ -233,11 +253,15 @@ export class Pickets {
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     for (let index = 0; index < this.runs.length; index += 1) {
       const run = this.runs[index];
-      if (run) this.layout(run, field, index);
+      if (run) {
+        this.layout(run, field, index);
+      }
     }
   }
 
@@ -301,7 +325,9 @@ export class Pickets {
     x: number,
     y: number,
   ): void {
-    if (!bay.alive || amount <= 0) return;
+    if (!bay.alive || amount <= 0) {
+      return;
+    }
     bay.hp -= amount;
     bay.flash = 80;
     if (bay.hp > 0) {
@@ -332,7 +358,9 @@ export class Pickets {
     const mid = (x0 + x1) / 2;
     this.spawn(mid, run.feet - run.height * 0.68, 1, 1, 2);
     this.spawn(mid, run.feet - run.height * 0.36, 1, 1, 1);
-    if (slats === 0) this.spawn(mid, run.feet - run.height * 0.5, 1, 2, 4);
+    if (slats === 0) {
+      this.spawn(mid, run.feet - run.height * 0.5, 1, 2, 4);
+    }
   }
 
   private tickChips(delta: number): void {
@@ -340,7 +368,9 @@ export class Pickets {
     const next: Chip[] = [];
     for (const chip of this.chips) {
       chip.life -= delta;
-      if (chip.life <= 0) continue;
+      if (chip.life <= 0) {
+        continue;
+      }
       chip.vy += 920 * dt;
       chip.x += chip.vx * dt;
       chip.y += chip.vy * dt;
@@ -450,13 +480,15 @@ function drawFence(run: Run): { pix: Pix; ox: number; oy: number } {
   const hashY = run.feet - run.fieldY;
   for (let along = 0; along < run.span; along += gap) {
     const bay = bayAt(run, along);
-    if (!bay) continue;
+    if (!bay) {
+      continue;
+    }
     const localX = pad + along;
     const hashX = run.x0 + along - run.fieldX;
     const thick = along < bay.start + gap;
-    if (bay.alive)
+    if (bay.alive) {
       paintSlat(pix, localX, ground, slat, run.height, hashX, hashY, thick);
-    else
+    } else {
       paintBrokenSlat(
         pix,
         localX,
@@ -467,6 +499,7 @@ function drawFence(run: Run): { pix: Pix; ox: number; oy: number } {
         hashY,
         thick,
       );
+    }
   }
   for (const bay of run.bays) {
     const y1 = ground - Math.round(run.height * 0.68);
@@ -487,7 +520,9 @@ function drawFence(run: Run): { pix: Pix; ox: number; oy: number } {
 
 function bayAt(run: Run, along: number): Bay | null {
   for (const bay of run.bays) {
-    if (along >= bay.start && along < bay.end) return bay;
+    if (along >= bay.start && along < bay.end) {
+      return bay;
+    }
   }
   return run.bays[run.bays.length - 1] ?? null;
 }
@@ -508,7 +543,9 @@ function paintSlat(
   pix.fill(x, ground - tall, 1, tall, palette.woodLite);
   pix.px(x, ground - tall - 1, palette.woodLite);
   pix.px(x + slat - 1, ground - tall - 1, palette.wood);
-  if (!thick) return;
+  if (!thick) {
+    return;
+  }
   pix.fill(x - 1, ground - tall - 3, slat + 2, tall + 4, palette.woodDark);
   pix.fill(x, ground - tall - 2, 1, tall + 2, palette.woodLite);
 }
@@ -538,19 +575,24 @@ function paintBrokenSlat(
   const tip = Math.round(lean);
   pix.px(left + tip, ground - tall - 1, palette.woodLite);
   pix.px(left + tip + lean, ground - tall - 2, palette.wood);
-  if (n % 4 === 0)
+  if (n % 4 === 0) {
     pix.fill(left, ground - 2, Math.max(3, width), 1, palette.woodDark);
+  }
 }
 
 function paintBoard(pix: Pix, x: number, y: number, width: number): void {
-  if (width <= 0) return;
+  if (width <= 0) {
+    return;
+  }
   pix.fill(x, y, width, 2, palette.woodDark);
   pix.fill(x, y, width, 1, palette.woodLite);
 }
 
 function paintBrokenBoard(pix: Pix, x0: number, x1: number, y: number): void {
   const span = x1 - x0;
-  if (span <= 2) return;
+  if (span <= 2) {
+    return;
+  }
   const n = hash(x0, y);
   const cut = 0.28 + (n % 14) / 100;
   const back = 0.62 + ((n >> 4) % 16) / 100;

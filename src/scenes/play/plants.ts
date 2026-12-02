@@ -15,8 +15,9 @@ export function paintBush(
 ): Pix {
   const pix = new Pix(w, h);
   if (stage < 3) {
-    if (stage >= 2) branches(pix, w, h, flash);
-    else if (stage === 1) {
+    if (stage >= 2) {
+      branches(pix, w, h, flash);
+    } else if (stage === 1) {
       branches(pix, w, h, flash);
       leaves(pix, w, h, flash, true);
     } else {
@@ -31,7 +32,9 @@ export function paintBush(
       leaves(pix, w, h, flash, false);
     }
   }
-  if (stage >= 1) fallen(pix, w, h, flash);
+  if (stage >= 1) {
+    fallen(pix, w, h, flash);
+  }
   return pix;
 }
 
@@ -63,7 +66,9 @@ function leaves(
   for (const [fx, fy, rx, ry, color] of puffs) {
     puff(pix, w * fx, h * fy, w * rx, h * ry, color, lite, dark);
   }
-  if (flash) return;
+  if (flash) {
+    return;
+  }
   if (half) {
     pix.px(Math.round(w * 0.28), Math.round(h * 0.52), palette.bloom);
     return;
@@ -94,8 +99,9 @@ function branches(pix: Pix, w: number, h: number, flash: boolean): void {
     [0.82, 0.46, 0.9, 0.36],
     [0.74, 0.34, 0.84, 0.24],
   ];
-  for (const [x0, y0, x1, y1] of limbs)
+  for (const [x0, y0, x1, y1] of limbs) {
     twig(pix, w * x0, h * y0, w * x1, h * y1, wood, shade);
+  }
 }
 
 function puff(
@@ -108,7 +114,9 @@ function puff(
   lite: number,
   dark: number,
 ): void {
-  if (rx < 1 || ry < 1) return;
+  if (rx < 1 || ry < 1) {
+    return;
+  }
   const rx2 = rx * rx;
   const ry2 = ry * ry;
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) {
@@ -116,12 +124,19 @@ function puff(
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
       const e = (dx * dx) / rx2 + (dy * dy) / ry2;
-      if (e > 1) continue;
-      if (hash(x, y) % 13 === 0) continue;
+      if (e > 1) {
+        continue;
+      }
+      if (hash(x, y) % 13 === 0) {
+        continue;
+      }
       let tint = color;
-      if (dx < -rx * 0.15 && dy < 0 && hash(x, y) % 3 !== 0) tint = lite;
-      if (e > 0.78 || dy > ry * 0.35)
+      if (dx < -rx * 0.15 && dy < 0 && hash(x, y) % 3 !== 0) {
+        tint = lite;
+      }
+      if (e > 0.78 || dy > ry * 0.35) {
         tint = hash(x, y) % 2 === 0 ? dark : color;
+      }
       pix.px(x, y, tint);
     }
   }

@@ -108,9 +108,13 @@ export class Hud {
     const pause = mountPauseMenu(
       this.figures.root,
       (kind) => {
-        if (kind === 'resume') this.pauseActions?.resume();
-        else if (kind === 'restart') this.pauseActions?.restart();
-        else this.pauseActions?.menu();
+        if (kind === 'resume') {
+          this.pauseActions?.resume();
+        } else if (kind === 'restart') {
+          this.pauseActions?.restart();
+        } else {
+          this.pauseActions?.menu();
+        }
       },
       false,
     );
@@ -218,7 +222,9 @@ export class Hud {
     const menuButton = this.pauseButtons.find(
       (row) => row.textContent === 'В главное меню',
     );
-    if (menuButton) menuButton.style.display = mainMenu ? '' : 'none';
+    if (menuButton) {
+      menuButton.style.display = mainMenu ? '' : 'none';
+    }
   }
 
   /** Кнопки сложности. Подписи берутся из списка уровней. */
@@ -244,7 +250,9 @@ export class Hud {
     this.pauseMenu.style.visibility = open ? 'hidden' : '';
     this.difficultyMenu.style.visibility = open ? 'hidden' : '';
     this.helpGuard = open ? performance.now() + 400 : 0;
-    if (open) this.placeHelp();
+    if (open) {
+      this.placeHelp();
+    }
   }
 
   /** Заход или континуэ. Полоска сцены при этом не трогается. */
@@ -263,7 +271,9 @@ export class Hud {
   hurtSoldier(amount = 1, blink = true): boolean {
     const loss = Math.max(0, Math.round(amount));
     this.lives = Math.max(0, this.lives - loss);
-    if (loss > 0 && blink) this.hurtTimer = hud.hurtMs;
+    if (loss > 0 && blink) {
+      this.hurtTimer = hud.hurtMs;
+    }
     this.livesText.setText(String(this.lives));
     this.syncFigures();
     return this.lives === 0;
@@ -287,7 +297,9 @@ export class Hud {
    * Полоска и мигание после ранения. Счёт и жизни сцена уже принесла заходом.
    */
   recall(slain: number, quota: number, hurt: number): void {
-    if (quota >= 0) this.quota = Math.floor(quota);
+    if (quota >= 0) {
+      this.quota = Math.floor(quota);
+    }
     this.slain = Math.max(0, Math.min(this.quota, Math.floor(slain)));
     this.hurtTimer = Math.max(0, hurt);
     this.paintBar();
@@ -302,7 +314,9 @@ export class Hud {
   /** Запас в нижней рамке, сразу после счёта. */
   setGrenades(count: number): void {
     this.grenades = Math.max(0, Math.floor(count));
-    if (!this.band) return;
+    if (!this.band) {
+      return;
+    }
     this.paintGrenades();
     this.paintBar();
     this.syncFigures();
@@ -319,8 +333,9 @@ export class Hud {
 
   /** Сегмент снят. true — полоска пуста, кадр кончается. */
   eat(): boolean {
-    if (this.quota <= 0 || this.slain >= this.quota)
+    if (this.quota <= 0 || this.slain >= this.quota) {
       return this.slain >= this.quota && this.quota > 0;
+    }
     this.slain += 1;
     this.paintBar();
     return this.slain >= this.quota;
@@ -330,7 +345,9 @@ export class Hud {
    * Уехали, не убиты. Сегменты сходят без очков. true — полоска от этого пуста.
    */
   release(count: number): boolean {
-    if (count <= 0 || this.quota <= 0) return false;
+    if (count <= 0 || this.quota <= 0) {
+      return false;
+    }
     this.quota = Math.max(this.slain, this.quota - count);
     this.paintBar();
     return this.slain >= this.quota && this.quota > 0;
@@ -356,17 +373,22 @@ export class Hud {
     this.pauseMenu.classList.toggle('is-open', hold === 'pause');
     this.difficultyMenu.classList.toggle('is-open', hold === 'difficulty');
     this.continueButton.classList.toggle('is-open', dead);
-    if (dead) this.pauseLabel.setText(`ОСТАЛОСЬ ПОПЫТОК  ${continuesLeft}`);
-    if (this.frameWidth > 0)
+    if (dead) {
+      this.pauseLabel.setText(`ОСТАЛОСЬ ПОПЫТОК  ${continuesLeft}`);
+    }
+    if (this.frameWidth > 0) {
       this.placeDeathCopy(this.frameWidth, this.frameHeight);
-    if (hold === 'pause')
+    }
+    if (hold === 'pause') {
       this.placeOverlay(this.pauseMenu, this.pauseTitle, this.pauseButtons);
-    if (hold === 'difficulty')
+    }
+    if (hold === 'difficulty') {
       this.placeOverlay(
         this.difficultyMenu,
         this.difficultyTitle,
         this.difficultyButtons,
       );
+    }
   }
 
   draw(view: FrameLayout, width: number, height: number): void {
@@ -404,9 +426,13 @@ export class Hud {
    * но в пикселях окна: увеличение кадра их не режет.
    */
   private syncFigures(): void {
-    if (!this.band) return;
+    if (!this.band) {
+      return;
+    }
     const canvas = this.scene.game.canvas;
-    if (canvas.width === 0 || canvas.height === 0) return;
+    if (canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
     const scaleX = canvas.clientWidth / canvas.width;
     const scaleY = canvas.clientHeight / canvas.height;
     const fontPx = figurePx * scaleY;
@@ -441,8 +467,12 @@ export class Hud {
         this.difficultyButtons,
       );
     }
-    if (this.continueButton.classList.contains('is-open')) this.placeContinue();
-    if (this.helpDialog.classList.contains('is-open')) this.placeHelp();
+    if (this.continueButton.classList.contains('is-open')) {
+      this.placeContinue();
+    }
+    if (this.helpDialog.classList.contains('is-open')) {
+      this.placeHelp();
+    }
   }
 
   /**
@@ -462,13 +492,17 @@ export class Hud {
       width / 2,
       height / 2 - this.pauseLabel.height / 2 - 16,
     );
-    if (this.continueButton.classList.contains('is-open')) this.placeContinue();
+    if (this.continueButton.classList.contains('is-open')) {
+      this.placeContinue();
+    }
   }
 
   /** Кнопка под строкой попыток. Середина кадра — её середина. */
   private placeContinue(): void {
     const canvas = this.scene.game.canvas;
-    if (canvas.width === 0 || canvas.height === 0) return;
+    if (canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
     const scaleX = canvas.clientWidth / canvas.width;
     const scaleY = canvas.clientHeight / canvas.height;
     const button = this.continueButton;
@@ -489,7 +523,9 @@ export class Hud {
     buttons: readonly HTMLButtonElement[],
   ): void {
     const canvas = this.scene.game.canvas;
-    if (canvas.width === 0 || canvas.height === 0) return;
+    if (canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
     const scaleX = canvas.clientWidth / canvas.width;
     const scaleY = canvas.clientHeight / canvas.height;
     const fontPx = 26 * scaleY;
@@ -507,7 +543,9 @@ export class Hud {
   /** Карточка по центру кадра. На низком окне строки встают в две колонки. */
   private placeHelp(): void {
     const canvas = this.scene.game.canvas;
-    if (canvas.width === 0 || canvas.height === 0) return;
+    if (canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
     const scaleX = canvas.clientWidth / canvas.width;
     const scaleY = canvas.clientHeight / canvas.height;
     const card = this.helpCard;
@@ -555,12 +593,16 @@ export class Hud {
   private paintBar(): void {
     const band = this.band;
     this.enemyLabel.setVisible(this.quota > 0);
-    if (!band || this.frameWidth <= 0 || this.quota <= 0) return;
+    if (!band || this.frameWidth <= 0 || this.quota <= 0) {
+      return;
+    }
     const labelW = this.enemyLabel.width;
     const groupW = labelW + 8 + enemyBar.width;
     let x = Math.round((this.frameWidth - groupW) / 2);
     const grenadeRight = this.grenadeText.x + this.grenadeText.width + 16;
-    if (x < grenadeRight) x = Math.round(grenadeRight);
+    if (x < grenadeRight) {
+      x = Math.round(grenadeRight);
+    }
     const mid = band.y + Math.round(band.height / 2);
     this.enemyLabel.setPosition(x, mid);
     const barX = x + labelW + 8;
@@ -597,17 +639,23 @@ export class Hud {
     const show =
       band !== null && this.weapon !== 'rifle' && this.frameWidth > 0;
     this.weaponIcon.setVisible(show);
-    if (!band || !show) return;
+    if (!band || !show) {
+      return;
+    }
     const key =
       this.weapon === 'machinegun' ? machinegunDrop.key : shotgunDrop.key;
-    if (this.weaponIcon.texture.key !== key) this.weaponIcon.setTexture(key);
+    if (this.weaponIcon.texture.key !== key) {
+      this.weaponIcon.setTexture(key);
+    }
     const mid = band.y + Math.round(band.height / 2);
     this.weaponIcon.setPosition(this.frameWidth - 16, mid);
   }
 
   private paintGrenades(): void {
     const band = this.band;
-    if (!band) return;
+    if (!band) {
+      return;
+    }
     const mid = band.y + Math.round(band.height / 2);
     const left = Math.round(this.scoreText.x + this.scoreText.width + 12);
     const grenadeRight = this.placeIcon(
@@ -692,7 +740,9 @@ function mountPauseMenu(
     button.type = 'button';
     button.className = 'pause-action';
     button.textContent = row.label;
-    if (row.kind === 'menu' && !showMainMenu) button.style.display = 'none';
+    if (row.kind === 'menu' && !showMainMenu) {
+      button.style.display = 'none';
+    }
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', (event) => {
       event.preventDefault();
@@ -716,7 +766,9 @@ function mountContinueButton(
   button.textContent = 'ДАЛЬШЕ';
   button.addEventListener('mousedown', (event) => event.preventDefault());
   button.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+    }
   });
   button.addEventListener('click', (event) => {
     event.preventDefault();
@@ -789,7 +841,9 @@ function mountHelpDialog(
   button.setAttribute('aria-label', 'Закрыть');
   button.addEventListener('mousedown', (event) => event.preventDefault());
   button.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+    }
   });
   button.addEventListener('click', (event) => {
     event.preventDefault();
@@ -801,7 +855,9 @@ function mountHelpDialog(
   dialog.append(card);
   dialog.addEventListener('mousedown', (event) => event.preventDefault());
   dialog.addEventListener('click', (event) => {
-    if (event.target !== dialog || !scrimReady()) return;
+    if (event.target !== dialog || !scrimReady()) {
+      return;
+    }
     close();
   });
   root.append(dialog);

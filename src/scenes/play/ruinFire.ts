@@ -108,7 +108,9 @@ export class RuinFire {
     const next: Wisp[] = [];
     for (const wisp of this.wisps) {
       wisp.life -= delta;
-      if (wisp.life <= 0) continue;
+      if (wisp.life <= 0) {
+        continue;
+      }
       wisp.x += wisp.vx * dt;
       wisp.y += wisp.vy * dt;
       wisp.spin += dt * 2.2;
@@ -125,7 +127,9 @@ export class RuinFire {
       const fadeIn = age < 0.1 ? age / 0.1 : 1;
       const fadeOut = age > 0.5 ? (1 - age) / 0.5 : 1;
       const alpha = 0.78 * fadeIn * fadeOut;
-      if (alpha <= 0) continue;
+      if (alpha <= 0) {
+        continue;
+      }
       drawSmoke(
         gfx,
         wisp.x + Math.sin(wisp.spin) * 3,
@@ -210,18 +214,24 @@ export class RuinFire {
   }
 
   private clearJets(hearth: Hearth): void {
-    for (const jet of hearth.jets) jet.emitter.destroy();
+    for (const jet of hearth.jets) {
+      jet.emitter.destroy();
+    }
     hearth.jets = [];
   }
 
   private seed(hearth: Hearth): void {
-    for (const age of [0.18, 0.38, 0.58, 0.78]) this.puff(hearth, age);
+    for (const age of [0.18, 0.38, 0.58, 0.78]) {
+      this.puff(hearth, age);
+    }
   }
 
   private puff(hearth: Hearth, age: number): void {
     const life = 1500 + Math.random() * 700;
     const spent = age * life;
-    if (spent >= life - 40) return;
+    if (spent >= life - 40) {
+      return;
+    }
     const big = Math.random() < 0.4;
     const wisp: Wisp = {
       x: hearth.x + (Math.random() - 0.5) * hearth.span * 0.55,
@@ -240,7 +250,9 @@ export class RuinFire {
   }
 
   private rewind(wisp: Wisp, ms: number): void {
-    if (ms <= 0) return;
+    if (ms <= 0) {
+      return;
+    }
     const dt = ms / 1000;
     wisp.x += wisp.vx * dt;
     wisp.y += wisp.vy * dt;
@@ -250,7 +262,9 @@ export class RuinFire {
 /** Белое мягкое пятно. Цвет пламени задаёт tint частиц, как у танка. */
 function flameKey(scene: Phaser.Scene): string {
   const key = 'ruin-flame';
-  if (scene.textures.exists(key)) return key;
+  if (scene.textures.exists(key)) {
+    return key;
+  }
   const g = scene.add.graphics();
   g.fillStyle(0xffffff, 0.12);
   g.fillCircle(16, 16, 15);
@@ -281,8 +295,9 @@ function drawSmoke(
     [0, -r * 0.36, 0.62, palette.mount],
     [r * 0.08, -r * 0.58, 0.36, palette.cloudShade],
   ];
-  for (const [dx, dy, scale, color] of lobes)
+  for (const [dx, dy, scale, color] of lobes) {
     fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
+  }
 }
 
 function fillDisc(
@@ -293,7 +308,9 @@ function fillDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5) return;
+  if (r < 1.5) {
+    return;
+  }
   const r2 = r * r;
   const y0 = Math.floor(cy - r);
   const y1 = Math.ceil(cy + r);
@@ -301,10 +318,14 @@ function fillDisc(
   for (let y = y0; y <= y1; y += 1) {
     const dy = y + 0.5 - cy;
     const span = r2 - dy * dy;
-    if (span <= 0) continue;
+    if (span <= 0) {
+      continue;
+    }
     const half = Math.sqrt(span);
     const x0 = Math.ceil(cx - half);
     const x1 = Math.floor(cx + half);
-    if (x1 >= x0) gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    if (x1 >= x0) {
+      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
+    }
   }
 }

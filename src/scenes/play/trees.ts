@@ -122,18 +122,26 @@ export class Trees {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const tree = this.trees[index];
       const row = readRecord(item);
-      if (!tree || !row) return;
+      if (!tree || !row) {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp !== null) tree.hp = Math.min(treeStats.hp, Math.max(0, hp));
+      if (hp !== null) {
+        tree.hp = Math.min(treeStats.hp, Math.max(0, hp));
+      }
       if (row.whole === false) {
         tree.whole = false;
         tree.hp = 0;
       }
-      if (row.pile === true) tree.pile = true;
+      if (row.pile === true) {
+        tree.pile = true;
+      }
     });
   }
 
@@ -145,8 +153,11 @@ export class Trees {
   step(delta: number): void {
     for (const tree of this.trees) {
       tree.flash = Math.max(0, tree.flash - delta);
-      if (tree.flash > 0) tree.image.setTint(palette.ink);
-      else tree.image.clearTint();
+      if (tree.flash > 0) {
+        tree.image.setTint(palette.ink);
+      } else {
+        tree.image.clearTint();
+      }
     }
     this.tickBits(delta);
   }
@@ -155,7 +166,9 @@ export class Trees {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const tree of this.trees) {
-      if (!tree.whole || tree.pixH < 2) continue;
+      if (!tree.whole || tree.pixH < 2) {
+        continue;
+      }
       const face = tree.mask ? spriteBox(tree) : body(tree);
       const solid = tree.mask
         ? (x: number, y: number) => treeOpaque(tree, x, y)
@@ -179,7 +192,9 @@ export class Trees {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const tree of this.trees) {
-      if (tree.pixH < 2 || !tree.mask) continue;
+      if (tree.pixH < 2 || !tree.mask) {
+        continue;
+      }
       const box = spriteBox(tree);
       out.push({
         box,
@@ -197,8 +212,9 @@ export class Trees {
         !tree.whole ||
         tree.pixH < 2 ||
         !circleHitsRect(x, y, grenade.blastRadius, body(tree))
-      )
+      ) {
         continue;
+      }
       const face = body(tree);
       this.wound(
         tree,
@@ -214,7 +230,9 @@ export class Trees {
     gfx.clear();
     for (const bit of this.bits) {
       const k = bit.life / bit.max;
-      if (k <= 0) continue;
+      if (k <= 0) {
+        continue;
+      }
       const alpha = k > 0.4 ? 1 : k / 0.4;
       const spun = bit.spin && Math.floor((bit.max - bit.life) / 80) % 2 === 1;
       const w = spun ? bit.h : bit.w;
@@ -235,7 +253,9 @@ export class Trees {
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     const fit = fitScale(field);
     for (const tree of this.trees) {
@@ -247,15 +267,23 @@ export class Trees {
   }
 
   private wound(tree: Tree, amount: number, x: number, y: number): void {
-    if (!tree.whole || amount <= 0) return;
+    if (!tree.whole || amount <= 0) {
+      return;
+    }
     tree.hp -= amount;
     tree.flash = 80;
     const shed = tree.live && !tree.pile;
-    if (tree.live) tree.pile = true;
+    if (tree.live) {
+      tree.pile = true;
+    }
     if (tree.hp > 0) {
       this.spawn(x, y, 0.55, false);
-      if (tree.live) this.spawn(x, y, 0.7, true);
-      if (shed) this.paint(tree);
+      if (tree.live) {
+        this.spawn(x, y, 0.7, true);
+      }
+      if (shed) {
+        this.paint(tree);
+      }
       return;
     }
     tree.whole = false;
@@ -267,7 +295,9 @@ export class Trees {
     this.onBreak(treeStats.score, rx, ry);
     this.spawn(x, y, 1, false);
     this.spawn(tree.x, tree.sole - tree.height * 0.35, 0.85, false);
-    if (tree.live) this.shedCrown(tree);
+    if (tree.live) {
+      this.shedCrown(tree);
+    }
     this.paint(tree);
   }
 
@@ -288,7 +318,9 @@ export class Trees {
     const next: Bit[] = [];
     for (const bit of this.bits) {
       bit.life -= delta;
-      if (bit.life <= 0) continue;
+      if (bit.life <= 0) {
+        continue;
+      }
       bit.vy += 920 * dt;
       bit.x += bit.vx * dt;
       bit.y += bit.vy * dt;
@@ -321,7 +353,9 @@ export class Trees {
         ),
       );
     }
-    if (leaf || power < 0.8) return;
+    if (leaf || power < 0.8) {
+      return;
+    }
     for (let i = 0; i < 2; i += 1) {
       const dir = Math.random() < 0.5 ? -1 : 1;
       this.bits.push(
@@ -386,10 +420,14 @@ function spriteBox(tree: Tree): HitBox {
 
 function treeOpaque(tree: Tree, x: number, y: number): boolean {
   const mask = tree.mask;
-  if (!mask) return false;
+  if (!mask) {
+    return false;
+  }
   const lx = Math.floor(x - tree.x + tree.ox * tree.pixW);
   const ly = Math.floor(y - tree.sole + tree.pixH);
-  if (lx < 0 || ly < 0 || lx >= tree.pixW || ly >= tree.pixH) return false;
+  if (lx < 0 || ly < 0 || lx >= tree.pixW || ly >= tree.pixH) {
+    return false;
+  }
   return mask[ly * tree.pixW + lx] === 1;
 }
 
@@ -404,17 +442,25 @@ function shade(pix: Pix): Uint8Array {
       let solid = false;
       for (let dy = -1; dy <= 1 && !solid; dy += 1) {
         const yy = y + dy;
-        if (yy < 0 || yy >= pix.h) continue;
+        if (yy < 0 || yy >= pix.h) {
+          continue;
+        }
         const row = yy * pix.w;
         for (let dx = -1; dx <= 1; dx += 1) {
           const xx = x + dx;
-          if (xx < 0 || xx >= pix.w) continue;
-          if (src[(row + xx) * 4 + 3]! < 128) continue;
+          if (xx < 0 || xx >= pix.w) {
+            continue;
+          }
+          if (src[(row + xx) * 4 + 3]! < 128) {
+            continue;
+          }
           solid = true;
           break;
         }
       }
-      if (solid) mask[y * pix.w + x] = 1;
+      if (solid) {
+        mask[y * pix.w + x] = 1;
+      }
     }
   }
   return mask;

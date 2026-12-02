@@ -38,9 +38,13 @@ export function paintTree(
   dir: 1 | -1,
 ): TreeSprite | null {
   const grid = treeWoodGrid(height);
-  if (!grid) return null;
+  if (!grid) {
+    return null;
+  }
   const trunk = trunkTop(grid.bark, grid.dw, grid.dh);
-  if (broken) return paintBroken(grid, trunk, height, live, pile, dir);
+  if (broken) {
+    return paintBroken(grid, trunk, height, live, pile, dir);
+  }
   const axis = trunkAxis(grid, trunk);
   const tip = Math.ceil(height * 0.1);
   const half = Math.ceil(grid.dw / 2 + height + tip);
@@ -58,9 +62,13 @@ export function paintTree(
     top: top + crown.high,
     sole,
   };
-  if (live && pile) leafPile(pix, crownPix.left, crownPix.right, sole);
+  if (live && pile) {
+    leafPile(pix, crownPix.left, crownPix.right, sole);
+  }
   stampTreeWood(pix, grid, left + grid.dw / 2, top + grid.dh);
-  if (live) crownLeaves(pix, grid, left, top, trunk);
+  if (live) {
+    crownLeaves(pix, grid, left, top, trunk);
+  }
   return {
     pix,
     ox: half / w,
@@ -79,7 +87,9 @@ function paintBroken(
   dir: 1 | -1,
 ): TreeSprite | null {
   const sheet = treeBrokenGrid(height, dir < 0);
-  if (!sheet) return null;
+  if (!sheet) {
+    return null;
+  }
   const crown = crownBox(grid, trunk);
   const crownW = Math.max(1, crown.right - crown.left);
   const stump = sheet.stump;
@@ -94,11 +104,15 @@ function paintBroken(
   const pix = new Pix(w, h);
   const sole = h;
   const at = stump - minX;
-  if (live && pile) leafPile(pix, at - crownW / 2, at + crownW / 2, sole);
+  if (live && pile) {
+    leafPile(pix, at - crownW / 2, at + crownW / 2, sole);
+  }
   for (let y = 0; y < sheet.dh; y += 1) {
     for (let x = 0; x < sheet.dw; x += 1) {
       const i = y * sheet.dw + x;
-      if (!sheet.bark[i]) continue;
+      if (!sheet.bark[i]) {
+        continue;
+      }
       pix.px(x - minX, y, sheet.color[i]!);
     }
   }
@@ -125,16 +139,27 @@ function bodyHit(
   for (let y = 0; y < dh; y += 1) {
     const row = y * dw;
     for (let x = 0; x < dw; x += 1) {
-      if (!bark[row + x]) continue;
+      if (!bark[row + x]) {
+        continue;
+      }
       const r = live && y < trunk ? clumpRadius(bark, dw, dh, x, y) : 0;
-      if (x - r < minX) minX = x - r;
-      if (x + r > maxX) maxX = x + r;
-      if (y - r < minY) minY = y - r;
-      if (y + r > maxY) maxY = y + r;
+      if (x - r < minX) {
+        minX = x - r;
+      }
+      if (x + r > maxX) {
+        maxX = x + r;
+      }
+      if (y - r < minY) {
+        minY = y - r;
+      }
+      if (y + r > maxY) {
+        maxY = y + r;
+      }
     }
   }
-  if (maxX < minX)
+  if (maxX < minX) {
     return { left, right: left + 1, top: top + dh - 1, bottom: top + dh };
+  }
   return {
     left: left + minX,
     right: left + maxX + 1,
@@ -154,14 +179,24 @@ function crownBox(
   for (let y = 0; y < trunk; y += 1) {
     const row = y * dw;
     for (let x = 0; x < dw; x += 1) {
-      if (!bark[row + x]) continue;
+      if (!bark[row + x]) {
+        continue;
+      }
       const r = clumpRadius(bark, dw, dh, x, y);
-      if (x - r < left) left = x - r;
-      if (x + r > right) right = x + r;
-      if (y - r < high) high = y - r;
+      if (x - r < left) {
+        left = x - r;
+      }
+      if (x + r > right) {
+        right = x + r;
+      }
+      if (y - r < high) {
+        high = y - r;
+      }
     }
   }
-  if (right < left) return { left: 0, right: dw - 1, high: 0 };
+  if (right < left) {
+    return { left: 0, right: dw - 1, high: 0 };
+  }
   return { left, right, high };
 }
 
@@ -182,17 +217,23 @@ function crownLeaves(
   for (let y = 0; y < trunk; y += 1) {
     const row = y * dw;
     for (let x = 0; x < dw; x += 1) {
-      if (!bark[row + x]) continue;
+      if (!bark[row + x]) {
+        continue;
+      }
       leafClump(pix, left + x, top + y, clumpRadius(bark, dw, grid.dh, x, y));
     }
   }
   for (let y = 0; y < trunk; y += 1) {
     const row = y * dw;
     for (let x = 0; x < dw; x += 1) {
-      if (!bark[row + x]) continue;
+      if (!bark[row + x]) {
+        continue;
+      }
       const px = left + x;
       const py = top + y;
-      if (hash(px >> 1, py) % 3 !== 0) continue;
+      if (hash(px >> 1, py) % 3 !== 0) {
+        continue;
+      }
       pix.px(px, py, color[row + x]!);
     }
   }
@@ -232,11 +273,15 @@ function trunkTop(bark: Uint8Array, dw: number, dh: number): number {
           run += 1;
         }
       } else if (on) {
-        if (run > width) width = run;
+        if (run > width) {
+          width = run;
+        }
         on = false;
       }
     }
-    if (width > maxSpan) maxSpan = width;
+    if (width > maxSpan) {
+      maxSpan = width;
+    }
     span.push(width);
     runs.push(count);
   }
@@ -246,9 +291,13 @@ function trunkTop(bark: Uint8Array, dw: number, dh: number): number {
   for (let y = Math.floor(dh * 0.45); y < dh; y += 1) {
     const narrow = runs[y] === 1 && span[y]! > 0 && span[y]! <= limit;
     if (narrow) {
-      if (streak === 0) start = y;
+      if (streak === 0) {
+        start = y;
+      }
       streak += 1;
-      if (streak >= 4) return start;
+      if (streak >= 4) {
+        return start;
+      }
     } else {
       streak = 0;
     }
@@ -267,12 +316,20 @@ function trunkAxis(
   for (let y = trunk; y <= y1; y += 1) {
     const row = y * dw;
     for (let x = 0; x < dw; x += 1) {
-      if (!bark[row + x]) continue;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
+      if (!bark[row + x]) {
+        continue;
+      }
+      if (x < x0) {
+        x0 = x;
+      }
+      if (x > x1) {
+        x1 = x;
+      }
     }
   }
-  if (x1 < x0) return { cx: dw / 2, half: 2 };
+  if (x1 < x0) {
+    return { cx: dw / 2, half: 2 };
+  }
   return { cx: (x0 + x1) / 2, half: Math.max(1, (x1 - x0 + 1) / 2) };
 }
 
@@ -286,11 +343,17 @@ function woodNeighbors(
   let n = 0;
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
-      if (dx === 0 && dy === 0) continue;
+      if (dx === 0 && dy === 0) {
+        continue;
+      }
       const xx = x + dx;
       const yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= dw || yy >= dh) continue;
-      if (bark[yy * dw + xx]) n += 1;
+      if (xx < 0 || yy < 0 || xx >= dw || yy >= dh) {
+        continue;
+      }
+      if (bark[yy * dw + xx]) {
+        n += 1;
+      }
     }
   }
   return n;
@@ -301,16 +364,21 @@ function leafClump(pix: Pix, cx: number, cy: number, r: number): void {
   const r2 = r * r;
   for (let dy = -r; dy <= r; dy += 1) {
     for (let dx = -r; dx <= r; dx += 1) {
-      if (dx * dx + dy * dy > r2) continue;
+      if (dx * dx + dy * dy > r2) {
+        continue;
+      }
       const x = cx + dx;
       const y = cy + dy;
-      if (hash(x, y) % 11 === 0) continue;
+      if (hash(x, y) % 11 === 0) {
+        continue;
+      }
       const e = (dx * dx + dy * dy) / r2;
       let color: number = palette.leaf;
-      if (dx < -r * 0.2 && dy < 0 && hash(x, y) % 3 !== 0)
+      if (dx < -r * 0.2 && dy < 0 && hash(x, y) % 3 !== 0) {
         color = palette.leafLite;
-      else if (e > 0.7 || dy > r * 0.3)
+      } else if (e > 0.7 || dy > r * 0.3) {
         color = hash(x, y) % 2 === 0 ? palette.leafDark : palette.leaf;
+      }
       pix.px(x, y, color);
     }
   }
@@ -319,7 +387,9 @@ function leafClump(pix: Pix, cx: number, cy: number, r: number): void {
 /** Куча у подошвы на всю ширину кроны. Середина выше краёв. */
 function leafPile(pix: Pix, x0: number, x1: number, sole: number): void {
   const width = x1 - x0;
-  if (width < 4) return;
+  if (width < 4) {
+    return;
+  }
   const mid = (x0 + x1) / 2;
   const hump = Math.max(4, Math.round(width * 0.08));
   const half = width / 2;
@@ -328,10 +398,15 @@ function leafPile(pix: Pix, x0: number, x1: number, sole: number): void {
     const lift = Math.max(0, Math.round(hump * (1 - u * u)));
     for (let k = 0; k <= lift; k += 1) {
       const y = sole - 1 - k;
-      if (hash(x, y) % 5 === 0) continue;
+      if (hash(x, y) % 5 === 0) {
+        continue;
+      }
       let color: number = palette.leaf;
-      if (k === lift || hash(x, k) % 6 === 0) color = palette.leafLite;
-      else if (k < 2 || hash(x, k) % 4 === 0) color = palette.leafDark;
+      if (k === lift || hash(x, k) % 6 === 0) {
+        color = palette.leafLite;
+      } else if (k < 2 || hash(x, k) % 4 === 0) {
+        color = palette.leafDark;
+      }
       pix.px(x, y, color);
     }
   }

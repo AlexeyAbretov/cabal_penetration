@@ -209,21 +209,31 @@ export class Play extends Phaser.Scene {
           level: urlSlot.level,
           picture: urlSlot.picture,
         };
-        if (!handoff) kept = null;
+        if (!handoff) {
+          kept = null;
+        }
       }
     }
-    if (handoff) writeLevelSearch(this.march.level, this.march.picture);
+    if (handoff) {
+      writeLevelSearch(this.march.level, this.march.picture);
+    }
     this.kept = kept && !kept.fresh ? kept : null;
     const runtime = gameRuntime();
     if (runtime.skipDifficultyMenu && !difficultyById(this.march.difficulty)) {
       this.march = { ...this.march, difficulty: runtime.defaultDifficulty };
     }
-    if (handoff) storeFresh(this.march);
+    if (handoff) {
+      storeFresh(this.march);
+    }
     this.picture = marchPicture(this.march);
     const dead = deadHold(this.kept);
-    if (dead) this.choosing = null;
-    else if (this.kept?.choosing === 'restart') this.choosing = 'restart';
-    else this.choosing = null;
+    if (dead) {
+      this.choosing = null;
+    } else if (this.kept?.choosing === 'restart') {
+      this.choosing = 'restart';
+    } else {
+      this.choosing = null;
+    }
     this.paused = this.kept !== null && dead === null && this.kept.paused;
     this.helpOpen = false;
     this.wantHelp =
@@ -269,7 +279,9 @@ export class Play extends Phaser.Scene {
     this.hud.setPauseMenu(
       {
         resume: () => {
-          if (this.paused) this.setPaused(false);
+          if (this.paused) {
+            this.setPaused(false);
+          }
         },
         restart: () => this.startOver(),
         menu: () => this.quitToMainMenu(),
@@ -278,10 +290,14 @@ export class Play extends Phaser.Scene {
     );
     this.hud.setDifficultyMenu((id) => this.pickDifficulty(id));
     this.hud.setContinue(() => {
-      if (this.down) this.acceptRestart();
+      if (this.down) {
+        this.acceptRestart();
+      }
     });
     this.hud.setHelpMenu(() => {
-      if (this.helpOpen) this.setHelp(false);
+      if (this.helpOpen) {
+        this.setHelp(false);
+      }
     });
     this.grenades = new Grenades(this, this.sparks);
     this.grenades.setStock(this.march.grenades);
@@ -300,10 +316,12 @@ export class Play extends Phaser.Scene {
       this.spillAt(this.bag.take(), rx, ry);
     };
     const earth = this.picture.ground?.at ?? plainAt;
-    if (this.picture.props.some((mark) => mark.kind === 'crate'))
+    if (this.picture.props.some((mark) => mark.kind === 'crate')) {
       registerCrateAnim(this, 'military');
-    if (this.picture.props.some((mark) => mark.kind === 'supply'))
+    }
+    if (this.picture.props.some((mark) => mark.kind === 'supply')) {
       registerCrateAnim(this, 'supply');
+    }
     this.props = new Props(
       this,
       this.picture.props,
@@ -312,7 +330,9 @@ export class Play extends Phaser.Scene {
       this.debris,
       scatter,
     );
-    if (this.picture.shorts.length > 0) registerShortFenceAnim(this);
+    if (this.picture.shorts.length > 0) {
+      registerShortFenceAnim(this);
+    }
     this.shorts = new ShortFences(
       this,
       this.picture.shorts,
@@ -320,7 +340,9 @@ export class Play extends Phaser.Scene {
       scatter,
       earth,
     );
-    if (this.picture.sandbags.length > 0) registerSandbagAnim(this);
+    if (this.picture.sandbags.length > 0) {
+      registerSandbagAnim(this);
+    }
     this.bags = new Sandbags(
       this,
       this.picture.sandbags,
@@ -431,7 +453,9 @@ export class Play extends Phaser.Scene {
     registerFenceAnims(this, fenceKinds(this.picture.fences));
     this.fences = new Fences(this, this.picture.fences, this.debris, earth);
     this.grenades.onLand((x, y) => {
-      if (this.cleared) return;
+      if (this.cleared) {
+        return;
+      }
       this.hostiles.blast(x, y, this.covers());
       this.props.blast(x, y);
       this.shorts.blast(x, y);
@@ -467,14 +491,18 @@ export class Play extends Phaser.Scene {
     }
     this.hud.setQuota(this.hostiles.quota());
     this.hud.carry(this.march.score, this.march.lives);
-    if (this.kept) this.applyKept(this.kept);
+    if (this.kept) {
+      this.applyKept(this.kept);
+    }
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.layout();
     if (!this.kept) {
       // Центр секции, не стык. Дыра рядом читается как пролом.
       const start = this.fences.opening();
-      if (start !== null) this.soldier.standAt(start);
+      if (start !== null) {
+        this.soldier.standAt(start);
+      }
       this.placeSoldier();
     }
     this.openHold();
@@ -498,9 +526,13 @@ export class Play extends Phaser.Scene {
     } catch {
       return;
     }
-    if (!response.ok) return;
+    if (!response.ok) {
+      return;
+    }
     const type = response.headers.get('content-type') ?? '';
-    if (type.includes('text/html')) return;
+    if (type.includes('text/html')) {
+      return;
+    }
     if (this.textures.exists(soldierSheet.key)) {
       this.mountSoldierSheet();
       return;
@@ -517,7 +549,9 @@ export class Play extends Phaser.Scene {
 
   private mountSoldierSheet(): void {
     if (!soldierSheetReady(this)) {
-      if (!this.textures.exists(soldierSheet.key)) return;
+      if (!this.textures.exists(soldierSheet.key)) {
+        return;
+      }
       const source = this.textures.get(soldierSheet.key).getSourceImage();
       const width = soldierSheet.frameWidth * soldierSheet.columns;
       const height = soldierSheet.frameHeight * soldierSheet.rows;
@@ -553,8 +587,9 @@ export class Play extends Phaser.Scene {
     if (this.choosing) {
       this.guns.quiet();
       this.controls.sample();
-      if (this.helpOpen && this.controls.escPressed()) this.setHelp(false);
-      else if (this.choosing === 'restart' && this.controls.escPressed()) {
+      if (this.helpOpen && this.controls.escPressed()) {
+        this.setHelp(false);
+      } else if (this.choosing === 'restart' && this.controls.escPressed()) {
         this.choosing = null;
         this.hud.setHold('pause');
       }
@@ -562,9 +597,13 @@ export class Play extends Phaser.Scene {
     }
     if (this.cleared) {
       this.guns.quiet();
-      if (this.paused && this.controls.escPressed()) this.setPaused(false);
+      if (this.paused && this.controls.escPressed()) {
+        this.setPaused(false);
+      }
       this.victoryText.setVisible(!this.paused);
-      if (!this.paused) this.stepClear(Math.min(delta, 50));
+      if (!this.paused) {
+        this.stepClear(Math.min(delta, 50));
+      }
       this.drawBattle();
       return;
     }
@@ -573,8 +612,11 @@ export class Play extends Phaser.Scene {
       !this.down &&
       (this.paused || this.clearWait <= 0)
     ) {
-      if (this.helpOpen) this.setHelp(false);
-      else this.setPaused(!this.paused);
+      if (this.helpOpen) {
+        this.setHelp(false);
+      } else {
+        this.setPaused(!this.paused);
+      }
     }
     if (this.paused || this.down || this.helpOpen) {
       this.guns.quiet();
@@ -593,11 +635,18 @@ export class Play extends Phaser.Scene {
       this.guns.quiet();
       this.soldier.advanceDeath(step);
     } else {
-      if (pointer) this.moveAim(pointer.x, pointer.y);
-      if (input.grenadePressed) this.throwGrenade();
-      if (this.soldier.tryRoll(input)) this.guns.interrupt(input.firing);
-      if (this.soldier.rolling) this.soldier.advanceRoll(step);
-      else
+      if (pointer) {
+        this.moveAim(pointer.x, pointer.y);
+      }
+      if (input.grenadePressed) {
+        this.throwGrenade();
+      }
+      if (this.soldier.tryRoll(input)) {
+        this.guns.interrupt(input.firing);
+      }
+      if (this.soldier.rolling) {
+        this.soldier.advanceRoll(step);
+      } else {
         this.soldier.step(
           step,
           input,
@@ -605,6 +654,7 @@ export class Play extends Phaser.Scene {
           this.aim.x,
           this.aim.y,
         );
+      }
     }
 
     this.hostiles.step(step, this.view, this.soldier.body().x);
@@ -629,7 +679,9 @@ export class Play extends Phaser.Scene {
           this.resolvePlayerShot(from, at, mark);
         },
       });
-    if (weaponSpent) this.restoreRifle();
+    if (weaponSpent) {
+      this.restoreRifle();
+    }
     if (this.cleared) {
       this.guns.quiet();
       this.stepClear(step);
@@ -638,7 +690,9 @@ export class Play extends Phaser.Scene {
     }
     const blocks = this.fences.blocks();
     for (const shot of this.hostiles.arrive(step, this.view, blocks)) {
-      if (this.down || this.handoff) break;
+      if (this.down || this.handoff) {
+        break;
+      }
       if (shot.section !== null) {
         this.stopOnFence(shot.section, shot.x, shot.y);
         continue;
@@ -673,7 +727,9 @@ export class Play extends Phaser.Scene {
   /** ?picture= в адресе. Счёт, жизни и гранаты остаются, ствол сгорает. */
   private applyLevelSearch(): void {
     const slot = readLevelSearch();
-    if (!slot) return;
+    if (!slot) {
+      return;
+    }
     this.jumpToSlot(slot);
   }
 
@@ -718,10 +774,13 @@ export class Play extends Phaser.Scene {
       this.choosing ||
       this.cleared ||
       this.down
-    )
+    ) {
       return;
+    }
     const pointer = this.controls.pointer;
-    if (!pointer) return;
+    if (!pointer) {
+      return;
+    }
     this.moveAim(pointer.x, pointer.y);
     this.throwGrenade();
   }
@@ -779,7 +838,9 @@ export class Play extends Phaser.Scene {
   }
 
   private moveAim(x: number, y: number): void {
-    if (!this.view) return;
+    if (!this.view) {
+      return;
+    }
     this.aim.aimAt(x, y, aimBounds(this.view));
     this.syncAimStyle();
   }
@@ -800,8 +861,9 @@ export class Play extends Phaser.Scene {
    * рядом стену не берёт.
    */
   private blastFrontWall(x: number, y: number): void {
-    for (const id of this.fences.blastIds(x, y, grenade.blastRadius))
+    for (const id of this.fences.blastIds(x, y, grenade.blastRadius)) {
       this.breakCover(id, x, y);
+    }
   }
 
   private throwGrenade(): void {
@@ -825,11 +887,15 @@ export class Play extends Phaser.Scene {
     at: { x: number; y: number },
     shot: ShotMark,
   ): void {
-    if (this.cleared || !this.view) return;
+    if (this.cleared || !this.view) {
+      return;
+    }
     const box = hitBox(at.x, at.y, shot.reach, shot.reachY);
     const along = this.grenades.intercept(from.x, from.y, at.x, at.y);
     const inCross = this.grenades.sweep(box);
-    if (shot.reach <= guns.rifle.reach && (along || inCross)) return;
+    if (shot.reach <= guns.rifle.reach && (along || inCross)) {
+      return;
+    }
     const covers = this.covers();
     strikeFront(box, [
       ...this.hostiles.faces(shot.damage, covers),
@@ -866,12 +932,16 @@ export class Play extends Phaser.Scene {
   /** Лист сыплет свою крошку. */
   private strikeCover(id: number, x: number, y: number, amount: number): void {
     const verdict = this.fences.chip(id, amount);
-    if (verdict !== 'miss') this.fences.spray(id, x, y, verdict === 'down');
+    if (verdict !== 'miss') {
+      this.fences.spray(id, x, y, verdict === 'down');
+    }
   }
 
   /** Граната снимает секцию. Вместо вспышки — осколки по лицу. */
   private breakCover(id: number, x: number, y: number): void {
-    if (this.fences.ruin(id)) this.fences.spray(id, x, y, true);
+    if (this.fences.ruin(id)) {
+      this.fences.spray(id, x, y, true);
+    }
   }
 
   /**
@@ -881,7 +951,9 @@ export class Play extends Phaser.Scene {
   private stopOnFence(id: number, x: number, y: number): void {
     const standing = this.fences.standing(id);
     this.strikeCover(id, x, y, 1);
-    if (!standing) this.sparks.add(x, y, 120, 'puff');
+    if (!standing) {
+      this.sparks.add(x, y, 120, 'puff');
+    }
   }
 
   /**
@@ -896,9 +968,15 @@ export class Play extends Phaser.Scene {
       atY >= body.top &&
       atY <= body.bottom;
     this.sparks.add(atX, atY, 120, 'puff');
-    if (!reached) return;
-    if (this.soldier.rolling || this.soldier.dying || this.hud.hurt) return;
-    if (this.enemyStrike > 0) this.onLifeLost(this.enemyStrike);
+    if (!reached) {
+      return;
+    }
+    if (this.soldier.rolling || this.soldier.dying || this.hud.hurt) {
+      return;
+    }
+    if (this.enemyStrike > 0) {
+      this.onLifeLost(this.enemyStrike);
+    }
   }
 
   /**
@@ -906,23 +984,30 @@ export class Play extends Phaser.Scene {
    * Нуль — падение, затем «ДАЛЬШЕ». Волна остаётся до надписи.
    */
   private onLifeLost(lives: number): void {
-    if (this.down || this.handoff || this.clearWait > 0 || this.soldier.dying)
+    if (this.down || this.handoff || this.clearWait > 0 || this.soldier.dying) {
       return;
+    }
     const spent = this.hud.hurtSoldier(lives, true);
     this.march.lives = this.hud.livesLeft;
     this.march.score = this.hud.points;
     this.march.grenades = this.grenades.count();
-    if (!spent) return;
+    if (!spent) {
+      return;
+    }
     this.guns.quiet();
     this.guns.interrupt(true);
     this.deathSpent = true;
-    if (this.soldier.fall(this.soldier.lookDir())) return;
+    if (this.soldier.fall(this.soldier.lookDir())) {
+      return;
+    }
     this.openDeathScreen();
   }
 
   /** Труп полежал на нуле сердец. Надпись, тело остаётся. */
   private settleDeath(): void {
-    if (!this.soldier.deathSettled || this.down) return;
+    if (!this.soldier.deathSettled || this.down) {
+      return;
+    }
     if (!this.deathSpent) {
       this.soldier.rise();
       this.hud.startBlink();
@@ -947,7 +1032,9 @@ export class Play extends Phaser.Scene {
    * «Новая игра» на паузе открывает выбор сложности. Esc возвращает к паузе.
    */
   private startOver(): void {
-    if (!this.paused || this.handoff || this.choosing) return;
+    if (!this.paused || this.handoff || this.choosing) {
+      return;
+    }
     this.choosing = 'restart';
     this.hud.setHold('difficulty');
     this.guns.quiet();
@@ -955,7 +1042,9 @@ export class Play extends Phaser.Scene {
 
   /** Выйти в заставку. Текущий бой из вкладки пропадает. */
   private quitToMainMenu(): void {
-    if (!this.paused || this.handoff || this.choosing || this.down) return;
+    if (!this.paused || this.handoff || this.choosing || this.down) {
+      return;
+    }
     this.guns.quiet();
     clearKeep();
     this.scene.start('MainMenu');
@@ -963,7 +1052,9 @@ export class Play extends Phaser.Scene {
 
   /** Из «Новой игры» на паузе. Заход с первой картинки. */
   private pickDifficulty(id: string): void {
-    if (!this.choosing || this.handoff || !difficultyById(id)) return;
+    if (!this.choosing || this.handoff || !difficultyById(id)) {
+      return;
+    }
     this.handoff = openMarch(id);
     this.guns.quiet();
   }
@@ -982,8 +1073,12 @@ export class Play extends Phaser.Scene {
    * ступни доходят до горизонта.
    */
   private stepClear(delta: number): void {
-    if (this.settled) return;
-    if (!this.soldier.depart(delta, (y) => this.roadCenter(y))) return;
+    if (this.settled) {
+      return;
+    }
+    if (!this.soldier.depart(delta, (y) => this.roadCenter(y))) {
+      return;
+    }
     this.march.lives = this.hud.livesLeft;
     this.march.score = this.hud.points;
     this.march.grenades = this.grenades.count();
@@ -1000,8 +1095,12 @@ export class Play extends Phaser.Scene {
   private onKill(points: number, rx: number, ry: number): void {
     this.hud.addScore(points);
     this.spill(rx, ry);
-    if (this.cleared) return;
-    if (this.hud.eat()) this.armVictory();
+    if (this.cleared) {
+      return;
+    }
+    if (this.hud.eat()) {
+      this.armVictory();
+    }
   }
 
   /** Доля этого убийства. */
@@ -1022,8 +1121,12 @@ export class Play extends Phaser.Scene {
 
   /** Грузовик уехал или кузов не высадился. Очков нет. */
   private onGone(count: number): void {
-    if (this.cleared) return;
-    if (this.hud.release(count)) this.armVictory();
+    if (this.cleared) {
+      return;
+    }
+    if (this.hud.release(count)) {
+      this.armVictory();
+    }
   }
 
   /**
@@ -1032,11 +1135,15 @@ export class Play extends Phaser.Scene {
    */
   private roadCenter(y: number): number {
     const view = this.view;
-    if (!view) return 0;
+    if (!view) {
+      return 0;
+    }
     const field = view.field;
     const mid = field.x + field.width / 2;
     const ground = this.picture.ground;
-    if (!ground) return mid;
+    if (!ground) {
+      return mid;
+    }
     const limit = view.track.y + view.track.height - 1;
     const row = Math.round(Math.min(limit, Math.max(field.y, y)));
     let bestL = 0;
@@ -1048,8 +1155,12 @@ export class Play extends Phaser.Scene {
       const center = (left + right) / 2;
       const hit = left <= mid && mid <= right;
       const dist = Math.abs(center - mid);
-      if (hit === bestHit && dist >= bestDist) return;
-      if (!hit && bestHit) return;
+      if (hit === bestHit && dist >= bestDist) {
+        return;
+      }
+      if (!hit && bestHit) {
+        return;
+      }
       bestL = left;
       bestR = right;
       bestDist = dist;
@@ -1058,28 +1169,42 @@ export class Play extends Phaser.Scene {
     for (let x = 0; x < view.width; x += 1) {
       const onRoad = ground.at(x, row, field, view.track).dirt;
       if (onRoad) {
-        if (runL < 0) runL = x;
+        if (runL < 0) {
+          runL = x;
+        }
         continue;
       }
-      if (runL < 0) continue;
+      if (runL < 0) {
+        continue;
+      }
       consider(runL, x - 1);
       runL = -1;
     }
-    if (runL >= 0) consider(runL, view.width - 1);
-    if (bestR < bestL) return mid;
+    if (runL >= 0) {
+      consider(runL, view.width - 1);
+    }
+    if (bestR < bestL) {
+      return mid;
+    }
     return (bestL + bestR) / 2;
   }
 
   /** Полоска пуста. Секунда на вспышку и щепу, потом кадр замирает. */
   private armVictory(): void {
-    if (this.cleared || this.clearWait > 0) return;
+    if (this.cleared || this.clearWait > 0) {
+      return;
+    }
     this.clearWait = hud.victoryStunMs;
   }
 
   private stepVictoryWait(delta: number): void {
-    if (this.clearWait <= 0) return;
+    if (this.clearWait <= 0) {
+      return;
+    }
     this.clearWait -= delta;
-    if (this.clearWait > 0) return;
+    if (this.clearWait > 0) {
+      return;
+    }
     this.clearWait = 0;
     this.finish();
   }
@@ -1089,7 +1214,9 @@ export class Play extends Phaser.Scene {
     key: Phaser.Input.Keyboard.Key | undefined,
     kind: 'machinegun' | 'shotgun',
   ): void {
-    if (!key || !Phaser.Input.Keyboard.JustDown(key)) return;
+    if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
+      return;
+    }
     const field = this.view.field;
     const rx = Phaser.Math.Clamp(
       (this.aim.x - field.x) / field.width,
@@ -1173,7 +1300,9 @@ export class Play extends Phaser.Scene {
   }
 
   private finish(): void {
-    if (this.cleared) return;
+    if (this.cleared) {
+      return;
+    }
     this.cleared = true;
     this.hostiles.freeze();
     this.guns.burn();
@@ -1184,7 +1313,9 @@ export class Play extends Phaser.Scene {
   }
 
   private drawBattle(): void {
-    if (!this.view) return;
+    if (!this.view) {
+      return;
+    }
     const gfx = this.battleGfx;
     gfx.clear();
     this.props.draw();
@@ -1211,17 +1342,26 @@ export class Play extends Phaser.Scene {
 
   /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
   private touchChrome(): TouchChrome {
-    if (this.cleared) return 'off';
-    if (this.down) return 'down';
-    if (this.choosing === 'restart' || this.paused) return 'pause';
+    if (this.cleared) {
+      return 'off';
+    }
+    if (this.down) {
+      return 'down';
+    }
+    if (this.choosing === 'restart' || this.paused) {
+      return 'pause';
+    }
     return 'play';
   }
 
   private setPaused(paused: boolean): void {
     this.paused = paused;
     this.hud.setHold(paused ? 'pause' : null);
-    if (paused) this.holdMotion(true);
-    else if (!this.cleared) this.holdMotion(false);
+    if (paused) {
+      this.holdMotion(true);
+    } else if (!this.cleared) {
+      this.holdMotion(false);
+    }
   }
 
   /**
@@ -1258,7 +1398,9 @@ export class Play extends Phaser.Scene {
     window.addEventListener('popstate', this.onPopLevelSearch);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.dropWindow, this);
     this.windowBound = true;
-    if (document.hidden || !document.hasFocus()) this.pauseOnBlur();
+    if (document.hidden || !document.hasFocus()) {
+      this.pauseOnBlur();
+    }
   }
 
   private dropWindow(): void {
@@ -1284,8 +1426,9 @@ export class Play extends Phaser.Scene {
       this.choosing ||
       this.down ||
       this.handoff
-    )
+    ) {
       return;
+    }
     this.input.keyboard?.resetKeys();
     this.guns.interrupt(true);
     this.guns.quiet();
@@ -1304,7 +1447,9 @@ export class Play extends Phaser.Scene {
       this.hud.setWeapon(kept.weapon);
     }
     this.soldier.standShare(kept.ratio, kept.kneel && !this.down);
-    if (this.down) this.soldier.lie(kept.angle);
+    if (this.down) {
+      this.soldier.lie(kept.angle);
+    }
     this.fences.recall(kept.wall);
     this.houses.recall(kept.houses);
     this.kilns.recall(kept.kilns);
@@ -1345,24 +1490,34 @@ export class Play extends Phaser.Scene {
       this.holdMotion(true);
     } else if (this.resumeClear) {
       this.finish();
-      if (this.paused) this.setPaused(true);
+      if (this.paused) {
+        this.setPaused(true);
+      }
     } else if (this.paused) {
       this.setPaused(true);
     }
-    if (this.wantHelp) this.setHelp(true);
+    if (this.wantHelp) {
+      this.setHelp(true);
+    }
   }
 
   private keepStep(delta: number): void {
-    if (!this.seated || this.handoff) return;
+    if (!this.seated || this.handoff) {
+      return;
+    }
     this.keepTimer += delta;
-    if (this.keepTimer < 400) return;
+    if (this.keepTimer < 400) {
+      return;
+    }
     this.keepTimer = 0;
     this.writeKeep();
   }
 
   /** Снимок боя. Обновление страницы читает его, пока вкладка не закрыта. */
   private writeKeep(): void {
-    if (!this.seated || this.handoff) return;
+    if (!this.seated || this.handoff) {
+      return;
+    }
     const pose = this.soldier.note();
     const gun = this.guns.note();
     const bar = this.hud.note();
@@ -1416,14 +1571,18 @@ export class Play extends Phaser.Scene {
 
   /** Список клавиш или жестов. Поверх паузы бой так и остаётся на паузе. */
   private setHelp(open: boolean): void {
-    if (open === this.helpOpen) return;
+    if (open === this.helpOpen) {
+      return;
+    }
     this.helpOpen = open;
     this.hud.setHelp(open, this.controls.fingerHints());
     if (open) {
       this.holdMotion(true);
       return;
     }
-    if (!this.paused && !this.choosing && !this.down) this.holdMotion(false);
+    if (!this.paused && !this.choosing && !this.down) {
+      this.holdMotion(false);
+    }
   }
 }
 
@@ -1436,7 +1595,9 @@ function fenceKinds(marks: readonly FenceMark[]): FenceKind[] {
  * вкладка.
  */
 function isMarch(data: unknown): boolean {
-  if (!data || typeof data !== 'object') return false;
+  if (!data || typeof data !== 'object') {
+    return false;
+  }
   const row = data as Partial<March>;
   return typeof row.level === 'number' && typeof row.picture === 'number';
 }
@@ -1445,9 +1606,14 @@ function isMarch(data: unknown): boolean {
  * Нуль жизней посреди падения ещё без надписи. После обновления сразу «ДАЛЬШЕ».
  */
 function deadHold(kept: Keep | null): 'continue' | 'over' | null {
-  if (!kept) return null;
-  if (kept.down) return kept.down;
-  if (kept.cleared || kept.choosing !== null || kept.march.lives > 0)
+  if (!kept) {
     return null;
+  }
+  if (kept.down) {
+    return kept.down;
+  }
+  if (kept.cleared || kept.choosing !== null || kept.march.lives > 0) {
+    return null;
+  }
   return kept.march.continues > 0 ? 'continue' : 'over';
 }

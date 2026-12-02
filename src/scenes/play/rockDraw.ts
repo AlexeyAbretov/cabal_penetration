@@ -185,7 +185,9 @@ function fillStone(
   const box = bounds(pts);
   for (let y = box.top; y <= box.bottom; y += 1) {
     for (let x = box.left; x <= box.right; x += 1) {
-      if (!inside(x + 0.5, y + 0.5, pts)) continue;
+      if (!inside(x + 0.5, y + 0.5, pts)) {
+        continue;
+      }
       pix.px(x, y, shade(x, y, pix.w, pix.h, kind));
     }
   }
@@ -194,21 +196,30 @@ function fillStone(
 /** Стык двух камней. Тёмная щель, не шов из овала. */
 function seam(pix: Pix, pts: readonly [number, number][]): void {
   walk(pts, (x, y) => {
-    if (!stoneAt(pix, x, y)) return;
+    if (!stoneAt(pix, x, y)) {
+      return;
+    }
     pix.px(x, y, palette.line);
-    if (stoneAt(pix, x + 1, y)) pix.px(x + 1, y, palette.wallBand);
+    if (stoneAt(pix, x + 1, y)) {
+      pix.px(x + 1, y, palette.wallBand);
+    }
   });
 }
 
 function fissure(pix: Pix, pts: readonly [number, number][]): void {
   walk(pts, (x, y) => {
-    if (!stoneAt(pix, x, y)) return;
+    if (!stoneAt(pix, x, y)) {
+      return;
+    }
     const jag = (hash(x, y) % 3) - 1;
     const xx = x + jag;
-    if (!stoneAt(pix, xx, y)) return;
+    if (!stoneAt(pix, xx, y)) {
+      return;
+    }
     pix.px(xx, y, palette.line);
-    if (stoneAt(pix, xx, y + 1) && hash(y, x) % 2 === 0)
+    if (stoneAt(pix, xx, y + 1) && hash(y, x) % 2 === 0) {
       pix.px(xx, y + 1, palette.joint);
+    }
   });
 }
 
@@ -217,13 +228,17 @@ function bite(pix: Pix, pts: readonly [number, number][]): void {
   const box = bounds(pts);
   for (let y = box.top; y <= box.bottom; y += 1) {
     for (let x = box.left; x <= box.right; x += 1) {
-      if (!inside(x + 0.5, y + 0.5, pts) || !stoneAt(pix, x, y)) continue;
+      if (!inside(x + 0.5, y + 0.5, pts) || !stoneAt(pix, x, y)) {
+        continue;
+      }
       pix.erase(x, y);
     }
   }
   for (let y = box.top - 1; y <= box.bottom + 1; y += 1) {
     for (let x = box.left - 1; x <= box.right + 1; x += 1) {
-      if (!stoneAt(pix, x, y) || !besideHole(pix, x, y)) continue;
+      if (!stoneAt(pix, x, y) || !besideHole(pix, x, y)) {
+        continue;
+      }
       pix.px(x, y, hash(x, y) % 3 === 0 ? palette.line : palette.wallBand);
     }
   }
@@ -233,10 +248,16 @@ function bite(pix: Pix, pts: readonly [number, number][]): void {
 function litRim(pix: Pix): void {
   for (let y = 1; y < pix.h - 1; y += 1) {
     for (let x = 1; x < pix.w - 1; x += 1) {
-      if (!stoneAt(pix, x, y)) continue;
+      if (!stoneAt(pix, x, y)) {
+        continue;
+      }
       const openUp = !stoneAt(pix, x, y - 1) || !stoneAt(pix, x - 1, y - 1);
-      if (!openUp) continue;
-      if (hash(x, y) % 4 === 0) continue;
+      if (!openUp) {
+        continue;
+      }
+      if (hash(x, y) % 4 === 0) {
+        continue;
+      }
       pix.px(x, y, palette.creamLite);
     }
   }
@@ -248,14 +269,20 @@ function shade(x: number, y: number, w: number, h: number, kind: Kind): number {
   const plane = kind === 'body' ? bodyPlane(u, v) : chunkPlane(u, v, kind);
   const speck = hash(x, y) % 6 === 0;
   if (plane === 0) {
-    if (v < 0.34) return speck ? palette.cream : palette.creamLite;
+    if (v < 0.34) {
+      return speck ? palette.cream : palette.creamLite;
+    }
     return speck ? palette.wall : palette.wallLite;
   }
   if (plane === 2) {
-    if (v > 0.72) return speck ? palette.joint : palette.wallBand;
+    if (v > 0.72) {
+      return speck ? palette.joint : palette.wallBand;
+    }
     return speck ? palette.mount : palette.pebble;
   }
-  if (speck) return hash(y, x) % 2 === 0 ? palette.wallLite : palette.wallBand;
+  if (speck) {
+    return hash(y, x) % 2 === 0 ? palette.wallLite : palette.wallBand;
+  }
   return v < 0.45 ? palette.pebble : palette.wall;
 }
 
@@ -263,32 +290,46 @@ function shade(x: number, y: number, w: number, h: number, kind: Kind): number {
 function bodyPlane(u: number, v: number): 0 | 1 | 2 {
   const lit = 0.34 + (v - 0.15) * 0.06;
   const shade = 0.58 + (v - 0.1) * 0.22;
-  if (u < lit) return 0;
-  if (u > shade) return 2;
+  if (u < lit) {
+    return 0;
+  }
+  if (u > shade) {
+    return 2;
+  }
   return 1;
 }
 
 function chunkPlane(u: number, v: number, kind: Kind): 0 | 1 | 2 {
   const split = kind === 'left' ? 0.14 + v * 0.12 : 0.78 + (v - 0.5) * 0.1;
-  if (kind === 'left') return u < split ? 0 : 1;
+  if (kind === 'left') {
+    return u < split ? 0 : 1;
+  }
   return u > split ? 2 : 1;
 }
 
 function besideHole(pix: Pix, x: number, y: number): boolean {
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
-      if (dx === 0 && dy === 0) continue;
+      if (dx === 0 && dy === 0) {
+        continue;
+      }
       const xx = x + dx;
       const yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= pix.w || yy >= pix.h) return true;
-      if (pix.data[(yy * pix.w + xx) * 4 + 3]! < 16) return true;
+      if (xx < 0 || yy < 0 || xx >= pix.w || yy >= pix.h) {
+        return true;
+      }
+      if (pix.data[(yy * pix.w + xx) * 4 + 3]! < 16) {
+        return true;
+      }
     }
   }
   return false;
 }
 
 function stoneAt(pix: Pix, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) return false;
+  if (x < 0 || y < 0 || x >= pix.w || y >= pix.h) {
+    return false;
+  }
   return pix.data[(y * pix.w + x) * 4 + 3]! > 16;
 }
 
@@ -340,9 +381,13 @@ function inside(
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
     const [xi, yi] = pts[i]!;
     const [xj, yj] = pts[j]!;
-    if (yi > y === yj > y) continue;
+    if (yi > y === yj > y) {
+      continue;
+    }
     const at = ((xj - xi) * (y - yi)) / (yj - yi) + xi;
-    if (x < at) hit = !hit;
+    if (x < at) {
+      hit = !hit;
+    }
   }
   return hit;
 }

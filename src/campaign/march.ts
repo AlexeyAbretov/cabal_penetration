@@ -39,10 +39,13 @@ export function openMarch(difficulty: string): March {
  * заход.
  */
 export function marchFrom(data: unknown): March {
-  if (!data || typeof data !== 'object') return blankMarch();
-  const row = data as Partial<March>;
-  if (typeof row.level !== 'number' || typeof row.picture !== 'number')
+  if (!data || typeof data !== 'object') {
     return blankMarch();
+  }
+  const row = data as Partial<March>;
+  if (typeof row.level !== 'number' || typeof row.picture !== 'number') {
+    return blankMarch();
+  }
   return {
     level: row.level,
     picture: row.picture,
@@ -81,7 +84,9 @@ export function restartLevel(march: March): March {
  */
 export function afterPicture(march: March): { march: March; done: boolean } {
   const level = route[march.level];
-  if (!level) return { march, done: true };
+  if (!level) {
+    return { march, done: true };
+  }
   if (march.picture + 1 < level.pictures.length) {
     return { march: { ...march, picture: march.picture + 1 }, done: false };
   }

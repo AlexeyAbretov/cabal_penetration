@@ -26,8 +26,12 @@ function paintBackdrop(w: number, skyH: number, fieldH: number): Pix {
     paintMountains(sky, skyH, 1.2);
     stamp(pix, sky, 0, 0);
   }
-  if (fieldH > 0) stamp(pix, paintField(w, fieldH), 0, skyH);
-  if (skyH > 0 && fieldH > 0) paintSkyline(pix, skyH, fieldH);
+  if (fieldH > 0) {
+    stamp(pix, paintField(w, fieldH), 0, skyH);
+  }
+  if (skyH > 0 && fieldH > 0) {
+    paintSkyline(pix, skyH, fieldH);
+  }
   return pix;
 }
 
@@ -66,7 +70,9 @@ function fieldTone(
 ): { tone: number; dirt: boolean } {
   const reach = grassReach(w, h);
   const blend = Math.min(5, Math.max(1, Math.floor(reach / 4)));
-  if (y >= reach) return { tone: apronTone(x, y), dirt: true };
+  if (y >= reach) {
+    return { tone: apronTone(x, y), dirt: true };
+  }
   if (y >= reach - blend) {
     const t = (y - (reach - blend) + 1) / (blend + 1);
     return {
@@ -80,10 +86,18 @@ function fieldTone(
 /** Светлый бетон. Крапинки, как у газона: без швов плит. */
 function apronTone(x: number, y: number): number {
   const n = hash(x, y);
-  if (n % 53 === 0) return palette.wall;
-  if (n % 37 === 0) return palette.pebble;
-  if (n % 29 === 0) return palette.cream;
-  if (n % 17 === 0) return palette.wallLite;
+  if (n % 53 === 0) {
+    return palette.wall;
+  }
+  if (n % 37 === 0) {
+    return palette.pebble;
+  }
+  if (n % 29 === 0) {
+    return palette.cream;
+  }
+  if (n % 17 === 0) {
+    return palette.wallLite;
+  }
   return palette.ironLite;
 }
 
@@ -139,7 +153,9 @@ function groundAt(
   }
   const gy = yi - field.y;
   const tx = xi - field.x;
-  if (gy < 0) return { tone: palette.grass, dirt: false };
+  if (gy < 0) {
+    return { tone: palette.grass, dirt: false };
+  }
   return fieldTone(tx, gy, field.width, field.height);
 }
 
@@ -205,7 +221,9 @@ function barracks(pix: Pix, cx: number, sole: number, s: number): void {
       const x = left + padX + col * cellW + Math.floor((cellW - winW) / 2);
       const y = top + padTop + row * cellH + Math.floor((cellH - winH) / 2);
       pix.fill(x, y, winW, winH, palette.steelDark);
-      if (winH > 1) pix.fill(x, y, winW, 1, palette.steelLite);
+      if (winH > 1) {
+        pix.fill(x, y, winW, 1, palette.steelLite);
+      }
     }
   }
   pix.fill(left + s, sole, width - 2 * s, 1, palette.grassDeep);
@@ -256,7 +274,9 @@ function beigeTower(pix: Pix, cx: number, sole: number, s: number): void {
   const step = Math.max(slotW, Math.floor(inner / slots));
   for (let i = 0; i < slots; i += 1) {
     const x = headLeft + s + i * step;
-    if (x + slotW > headLeft + headW - s) break;
+    if (x + slotW > headLeft + headW - s) {
+      break;
+    }
     pix.fill(x, winY, slotW, winH, palette.glass);
   }
   const merlons = 4;
@@ -283,7 +303,9 @@ function shedRow(
 ): void {
   const width = 12 * s;
   const gap = Math.max(1, s);
-  if (width < 4 || x1 - x0 < width) return;
+  if (width < 4 || x1 - x0 < width) {
+    return;
+  }
   let x = x0;
   let i = 0;
   while (x + width <= x1 && i < 24) {
@@ -361,7 +383,9 @@ function gable(
   lite: number,
   ridge: number,
 ): void {
-  if (width < 2 || rise < 1) return;
+  if (width < 2 || rise < 1) {
+    return;
+  }
   const mid = (width - 1) / 2;
   for (let x = 0; x < width; x += 1) {
     const dist = Math.abs(x - mid) / mid;

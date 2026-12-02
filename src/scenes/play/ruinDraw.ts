@@ -8,7 +8,9 @@ import { hash, inkOutline, Pix } from './pix';
  */
 export function paintRuinFacade(cols: number, rows: number, cell: number): Pix {
   const pix = drawBuilding('ruin', cols * cell, rows * cell);
-  if (pix) return pix;
+  if (pix) {
+    return pix;
+  }
   return new Pix(cols * cell, rows * cell);
 }
 
@@ -65,14 +67,21 @@ function layBrick(
   const nick = chip === 0 ? 0 : Math.max(1, Math.round(Math.min(w, h) * 0.28));
   for (let yy = 0; yy < h; yy += 1) {
     for (let xx = 0; xx < w; xx += 1) {
-      if (nick > 0 && xx >= w - nick && yy < nick) continue;
+      if (nick > 0 && xx >= w - nick && yy < nick) {
+        continue;
+      }
       let color: number = palette.brick;
-      if (yy === 0) color = palette.mortar;
-      else if (yy === h - 1) color = palette.brickDark;
-      else if (xx <= 1) color = palette.brickLite;
-      else if (h >= 4 && yy === Math.floor(h / 2)) {
+      if (yy === 0) {
+        color = palette.mortar;
+      } else if (yy === h - 1) {
+        color = palette.brickDark;
+      } else if (xx <= 1) {
+        color = palette.brickLite;
+      } else if (h >= 4 && yy === Math.floor(h / 2)) {
         color = hash(x + xx, y + yy) % 2 === 0 ? palette.mortar : palette.brick;
-      } else if (hash(x + xx, y + yy) % 4 === 0) color = palette.brickDark;
+      } else if (hash(x + xx, y + yy) % 4 === 0) {
+        color = palette.brickDark;
+      }
       pix.px(x + xx, y + yy, color);
     }
   }

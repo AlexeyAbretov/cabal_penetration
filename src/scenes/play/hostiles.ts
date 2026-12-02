@@ -172,7 +172,9 @@ class WaveHostiles extends Hostiles {
   }
 
   recall(kept: HostileRecall): void {
-    if (!this.spoils.recall(kept.enemyBag)) this.spoils.skip(kept.slain);
+    if (!this.spoils.recall(kept.enemyBag)) {
+      this.spoils.skip(kept.slain);
+    }
     this.infantry.recall(kept.infantry);
     this.enemies.recall(kept.enemies);
   }

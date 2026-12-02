@@ -110,11 +110,15 @@ export class TownSigns {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const board = this.boards[index];
       const row = readRecord(item);
-      if (!board || !row) return;
+      if (!board || !row) {
+        return;
+      }
       if (row.up === false) {
         board.up = false;
         board.hp = 0;
@@ -122,7 +126,9 @@ export class TownSigns {
         return;
       }
       const hp = readNum(row.hp);
-      if (hp === null) return;
+      if (hp === null) {
+        return;
+      }
       board.up = true;
       board.hp = Math.min(townSign.hp, Math.max(0, hp));
       board.stage = holeStage(board.hp);
@@ -151,8 +157,11 @@ export class TownSigns {
     for (const board of this.boards) {
       board.flash = Math.max(0, board.flash - delta);
       if (board.up) {
-        if (board.flash > 0) board.image.setTint(palette.ink);
-        else board.image.clearTint();
+        if (board.flash > 0) {
+          board.image.setTint(palette.ink);
+        } else {
+          board.image.clearTint();
+        }
       }
       this.fly(board, delta);
     }
@@ -162,7 +171,9 @@ export class TownSigns {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const board of this.boards) {
-      if (!board.up || !board.mask) continue;
+      if (!board.up || !board.mask) {
+        continue;
+      }
       out.push(
         shotFace(
           board.image,
@@ -180,7 +191,9 @@ export class TownSigns {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const board of this.boards) {
-      if (!board.up || !board.mask || board.w < 1) continue;
+      if (!board.up || !board.mask || board.w < 1) {
+        continue;
+      }
       const box = body(board);
       out.push({
         box,
@@ -194,8 +207,12 @@ export class TownSigns {
   /** Разрыв снимает долю жизней щита, чей корпус входит в круг. */
   blast(x: number, y: number): void {
     for (const board of this.boards) {
-      if (!board.up || board.w < 1) continue;
-      if (!circleHitsRect(x, y, grenade.blastRadius, body(board))) continue;
+      if (!board.up || board.w < 1) {
+        continue;
+      }
+      if (!circleHitsRect(x, y, grenade.blastRadius, body(board))) {
+        continue;
+      }
       this.wound(board, townSign.blast, x, y);
     }
   }
@@ -237,7 +254,9 @@ export class TownSigns {
   }
 
   private wound(board: Board, amount: number, x: number, y: number): void {
-    if (!board.up || amount <= 0) return;
+    if (!board.up || amount <= 0) {
+      return;
+    }
     board.hp -= amount;
     board.flash = 70;
     const face = body(board);
@@ -280,7 +299,9 @@ export class TownSigns {
       board.mark.post ?? 0,
     );
     const torn = tearTownSign(art);
-    if (!torn) return;
+    if (!torn) {
+      return;
+    }
     const leftX = board.x - art.w / 2;
     const top = board.sole - art.h;
     this.shard(board, torn.left, leftX, top, -1);
@@ -324,7 +345,9 @@ export class TownSigns {
   private fly(board: Board, delta: number): void {
     const dt = delta / 1000;
     for (const shard of board.shards) {
-      if (!shard.live) continue;
+      if (!shard.live) {
+        continue;
+      }
       shard.vy += 480 * dt;
       shard.x += shard.vx * dt;
       shard.y += shard.vy * dt;
@@ -336,7 +359,9 @@ export class TownSigns {
         shard.vy = 0;
         shard.spin = 0;
         shard.live = false;
-        if (Math.abs(shard.ang) < 18) shard.ang = shard.side * 24;
+        if (Math.abs(shard.ang) < 18) {
+          shard.ang = shard.side * 24;
+        }
       }
       shard.image.setPosition(Math.round(shard.x), Math.round(shard.y));
       shard.image.setAngle(shard.ang);
@@ -345,23 +370,33 @@ export class TownSigns {
 }
 
 function scaleOf(view: FrameLayout | null, sole: number): number {
-  if (!view) return 1;
+  if (!view) {
+    return 1;
+  }
   return fieldScale(sole, view.field) * fitScale(view.field);
 }
 
 function noteHit(board: Board, x: number, y: number): boolean {
-  if (board.w < 1 || board.h < 1) return false;
+  if (board.w < 1 || board.h < 1) {
+    return false;
+  }
   const face = body(board);
   const spot = aimedSolid(board, x, y);
-  if (!spot) return false;
+  if (!spot) {
+    return false;
+  }
   const u = (spot.x - face.left) / board.w;
   const v = (spot.y - face.top) / board.h;
   for (const hit of board.hits) {
     const dx = (hit.u - u) * board.w;
     const dy = (hit.v - v) * board.h;
-    if (dx * dx + dy * dy < 6.25) return false;
+    if (dx * dx + dy * dy < 6.25) {
+      return false;
+    }
   }
-  if (board.hits.length >= 8) board.hits.shift();
+  if (board.hits.length >= 8) {
+    board.hits.shift();
+  }
   board.hits.push({ u, v });
   return true;
 }
@@ -372,7 +407,9 @@ function aimedSolid(
   x: number,
   y: number,
 ): { x: number; y: number } | null {
-  if (solid(board, x, y)) return { x, y };
+  if (solid(board, x, y)) {
+    return { x, y };
+  }
   const face = body(board);
   let bestX = 0;
   let bestY = 0;
@@ -381,26 +418,40 @@ function aimedSolid(
     for (let px = face.left; px < face.right; px += 1) {
       const sx = px + 0.5;
       const sy = py + 0.5;
-      if (!solid(board, sx, sy)) continue;
+      if (!solid(board, sx, sy)) {
+        continue;
+      }
       const dx = sx - x;
       const dy = sy - y;
       const dist = dx * dx + dy * dy;
-      if (dist >= best) continue;
+      if (dist >= best) {
+        continue;
+      }
       best = dist;
       bestX = sx;
       bestY = sy;
     }
   }
-  if (best === Infinity) return null;
+  if (best === Infinity) {
+    return null;
+  }
   return { x: bestX, y: bestY };
 }
 
 function holeStage(hp: number): number {
-  if (hp >= townSign.hp) return 0;
+  if (hp >= townSign.hp) {
+    return 0;
+  }
   const left = hp / townSign.hp;
-  if (left > 0.75) return 1;
-  if (left > 0.5) return 2;
-  if (left > 0.25) return 3;
+  if (left > 0.75) {
+    return 1;
+  }
+  if (left > 0.5) {
+    return 2;
+  }
+  if (left > 0.25) {
+    return 3;
+  }
   return 4;
 }
 
@@ -417,18 +468,24 @@ function body(board: Board): HitBox {
 
 function solid(board: Board, x: number, y: number): boolean {
   const mask = board.mask;
-  if (!mask || board.w < 1) return false;
+  if (!mask || board.w < 1) {
+    return false;
+  }
   const face = body(board);
   const lx = Math.floor(x - face.left);
   const ly = Math.floor(y - face.top);
-  if (lx < 0 || ly < 0 || lx >= board.w || ly >= board.h) return false;
+  if (lx < 0 || ly < 0 || lx >= board.w || ly >= board.h) {
+    return false;
+  }
   return mask[ly * board.w + lx] === 1;
 }
 
 function maskOf(pix: Pix): Uint8Array {
   const mask = new Uint8Array(pix.w * pix.h);
   for (let i = 0; i < mask.length; i += 1) {
-    if (pix.data[i * 4 + 3]! >= 128) mask[i] = 1;
+    if (pix.data[i * 4 + 3]! >= 128) {
+      mask[i] = 1;
+    }
   }
   return mask;
 }

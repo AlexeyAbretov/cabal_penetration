@@ -97,9 +97,13 @@ export class Fences {
     for (let i = 0; i < this.pieces.length && i < hp.length; i += 1) {
       const piece = this.pieces[i];
       const n = readNum(hp[i]);
-      if (!piece || n === null) continue;
+      if (!piece || n === null) {
+        continue;
+      }
       piece.hp = Math.min(wall.hits, Math.max(0, Math.round(n)));
-      if (piece.hp > 0) continue;
+      if (piece.hp > 0) {
+        continue;
+      }
       piece.gone = true;
       piece.breaking = false;
       piece.hit = null;
@@ -111,7 +115,9 @@ export class Fences {
     const out: ShotFace[] = [];
     for (const piece of this.pieces) {
       const hit = piece.hit;
-      if (!hit || piece.gone || piece.breaking) continue;
+      if (!hit || piece.gone || piece.breaking) {
+        continue;
+      }
       out.push(
         shotFace(
           piece.sprite,
@@ -131,7 +137,9 @@ export class Fences {
     const blocks: FlightBlock[] = [];
     for (const piece of this.pieces) {
       const hit = piece.hit;
-      if (!hit || piece.gone) continue;
+      if (!hit || piece.gone) {
+        continue;
+      }
       blocks.push({
         id: piece.id,
         left: hit.left,
@@ -153,9 +161,13 @@ export class Fences {
    */
   chip(id: number, amount = 1): 'miss' | 'chip' | 'down' {
     const piece = this.pieces[id];
-    if (!piece || piece.hp <= 0 || amount <= 0) return 'miss';
+    if (!piece || piece.hp <= 0 || amount <= 0) {
+      return 'miss';
+    }
     piece.hp = Math.max(0, piece.hp - amount);
-    if (piece.hp > 0) return 'chip';
+    if (piece.hp > 0) {
+      return 'chip';
+    }
     this.beginBreak(piece);
     return 'down';
   }
@@ -163,7 +175,9 @@ export class Fences {
   /** Граната снимает секцию. false — секция уже лежала. */
   ruin(id: number): boolean {
     const piece = this.pieces[id];
-    if (!piece || piece.hp <= 0) return false;
+    if (!piece || piece.hp <= 0) {
+      return false;
+    }
     piece.hp = 0;
     this.beginBreak(piece);
     return true;
@@ -175,7 +189,9 @@ export class Fences {
    */
   spray(id: number, x: number, y: number, heavy: boolean): void {
     const piece = this.pieces[id];
-    if (!piece || piece.gone) return;
+    if (!piece || piece.gone) {
+      return;
+    }
     const kind =
       piece.kind === 'rust'
         ? 'spark'
@@ -187,14 +203,18 @@ export class Fences {
     const spot = onFace(piece.hit, x, y);
     this.debris.burst(spot.x, spot.y, kind, heavy, 'wall');
     const hit = piece.hit;
-    if (!heavy || !hit) return;
+    if (!heavy || !hit) {
+      return;
+    }
     const mid = (hit.left + hit.right) / 2;
     const upper = hit.top + (hit.bottom - hit.top) * 0.28;
     const lower = hit.top + (hit.bottom - hit.top) * 0.72;
-    if (Math.abs(upper - spot.y) > 6)
+    if (Math.abs(upper - spot.y) > 6) {
       this.debris.burst(mid, upper, kind, false, 'wall');
-    if (Math.abs(lower - spot.y) > 6)
+    }
+    if (Math.abs(lower - spot.y) > 6) {
       this.debris.burst(mid, lower, kind, false, 'wall');
+    }
   }
 
   /** Живые секции, чья кладка входит в круг разрыва. */
@@ -202,8 +222,12 @@ export class Fences {
     const ids: number[] = [];
     for (const piece of this.pieces) {
       const hit = piece.hit;
-      if (!hit || piece.gone || piece.breaking) continue;
-      if (!circleHitsRect(x, y, radius, hit)) continue;
+      if (!hit || piece.gone || piece.breaking) {
+        continue;
+      }
+      if (!circleHitsRect(x, y, radius, hit)) {
+        continue;
+      }
       ids.push(piece.id);
     }
     return ids;
@@ -215,9 +239,13 @@ export class Fences {
    */
   opening(): number | null {
     const grouped = this.grouped();
-    if (grouped.length === 0) return null;
+    if (grouped.length === 0) {
+      return null;
+    }
     const run = grouped.length > 1 ? grouped[grouped.length - 1] : grouped[0];
-    if (!run || run.length === 0) return null;
+    if (!run || run.length === 0) {
+      return null;
+    }
     const piece =
       grouped.length > 1 ? run[0] : run[Math.floor((run.length - 1) / 2)];
     return piece?.sprite.x ?? null;
@@ -241,7 +269,9 @@ export class Fences {
       if (piece.gone) {
         piece.hit = null;
         const ruin = fenceRuinKey(piece.kind, piece.id % ruinVariants);
-        if (sprite.texture.key !== ruin) sprite.setTexture(ruin);
+        if (sprite.texture.key !== ruin) {
+          sprite.setTexture(ruin);
+        }
         sprite.setPosition(x, bottom);
         sprite.setDisplaySize(sized.width, sized.height);
         sprite.setVisible(true);
@@ -256,7 +286,9 @@ export class Fences {
   }
 
   private beginBreak(piece: Piece): void {
-    if (piece.breaking || piece.gone) return;
+    if (piece.breaking || piece.gone) {
+      return;
+    }
     piece.breaking = true;
     piece.hp = 0;
     const sprite = piece.sprite;
@@ -278,7 +310,9 @@ export class Fences {
     const sig = this.pieces
       .map((piece) => {
         const sprite = piece.sprite;
-        if (piece.breaking && !piece.gone) return '0';
+        if (piece.breaking && !piece.gone) {
+          return '0';
+        }
         return [
           sprite.x,
           sprite.y,
@@ -287,7 +321,9 @@ export class Fences {
         ].join(',');
       })
       .join('|');
-    if (sig === this.seatSig) return;
+    if (sig === this.seatSig) {
+      return;
+    }
     this.seatGfx.clear();
     let ready = true;
     for (const run of this.grouped()) {
@@ -310,7 +346,9 @@ export class Fences {
           ) && ready;
       });
     }
-    if (ready) this.seatSig = sig;
+    if (ready) {
+      this.seatSig = sig;
+    }
   }
 
   /** Куски в порядке картинки. Дыра между кусками в стык не входит. */
@@ -318,8 +356,11 @@ export class Fences {
     const runs: Piece[][] = [];
     for (const piece of this.pieces) {
       const run = runs[piece.run];
-      if (run) run.push(piece);
-      else runs[piece.run] = [piece];
+      if (run) {
+        run.push(piece);
+      } else {
+        runs[piece.run] = [piece];
+      }
     }
     return runs.filter((run) => run.length > 0);
   }
@@ -359,7 +400,9 @@ function placeCenters(
 ): Map<number, number> {
   const centers = new Map<number, number>();
   for (const run of runs) {
-    if (run.length === 0) continue;
+    if (run.length === 0) {
+      continue;
+    }
     const widthOf = (piece: Piece): number =>
       pieceSize(piece, trackWidth, height).width;
     const rel = [0];
@@ -375,8 +418,9 @@ function placeCenters(
       first.edge === 'start'
         ? trackX - inkLeft(first.kind, widthOf(first))
         : trackRight - inkRight(last.kind, widthOf(last)) - lastRel;
-    for (let i = 0; i < run.length; i += 1)
+    for (let i = 0; i < run.length; i += 1) {
       centers.set(run[i].id, Math.round(origin + (rel[i] ?? 0)));
+    }
   }
   return centers;
 }

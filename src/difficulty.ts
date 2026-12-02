@@ -33,7 +33,9 @@ export const difficulties: readonly Difficulty[] = [
 export function difficultyById(
   id: string | null | undefined,
 ): Difficulty | null {
-  if (!id) return null;
+  if (!id) {
+    return null;
+  }
   return difficulties.find((row) => row.id === id) ?? null;
 }
 
@@ -43,7 +45,9 @@ export function difficultyById(
  * Если в картинке кто-то был и множитель больше нуля, выйдет хотя бы один.
  */
 export function scaleCount(count: number, multiplier: number): number {
-  if (count <= 0 || !(multiplier > 0)) return 0;
+  if (count <= 0 || !(multiplier > 0)) {
+    return 0;
+  }
   return Math.max(1, Math.round(count * multiplier));
 }
 
@@ -58,7 +62,9 @@ export function scaleHp(base: number, multiplier: number): number {
  * Дробь округляется, но если урон есть, снимается хотя бы одна жизнь.
  */
 export function scaleHurt(multiplier: number): number {
-  if (!(multiplier > 0)) return 0;
+  if (!(multiplier > 0)) {
+    return 0;
+  }
   return Math.max(1, Math.round(multiplier));
 }
 
@@ -76,21 +82,28 @@ export function scaleWave(
   wave: readonly WaveOrder[],
   enemies: number,
 ): readonly WaveOrder[] {
-  if (enemies === 1) return wave;
+  if (enemies === 1) {
+    return wave;
+  }
   return wave.map((group) => {
-    if (isInfantry(group))
+    if (isInfantry(group)) {
       return { ...group, count: scaleCount(group.count, enemies) };
+    }
     const total = scaleCount(group.composition.length, enemies);
     return { ...group, composition: repeat(group.composition, total) };
   });
 }
 
 function repeat<T>(items: readonly T[], total: number): T[] {
-  if (items.length === 0 || total <= 0) return [];
+  if (items.length === 0 || total <= 0) {
+    return [];
+  }
   const out: T[] = [];
   for (let i = 0; i < total; i += 1) {
     const item = items[i % items.length];
-    if (item !== undefined) out.push(item);
+    if (item !== undefined) {
+      out.push(item);
+    }
   }
   return out;
 }

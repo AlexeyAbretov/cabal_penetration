@@ -84,11 +84,15 @@ export class Sandbags {
 
   /** Сломанная секция сразу куча. Ролик после обновления не крутится. */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const pile = this.piles[index];
       const row = readRecord(item);
-      if (!pile || !row) return;
+      if (!pile || !row) {
+        return;
+      }
       if (row.gone === true) {
         pile.alive = false;
         pile.gone = true;
@@ -97,7 +101,9 @@ export class Sandbags {
         return;
       }
       const hp = readNum(row.hp);
-      if (hp !== null) pile.hp = Math.min(sandbag.hp, Math.max(0, hp));
+      if (hp !== null) {
+        pile.hp = Math.min(sandbag.hp, Math.max(0, hp));
+      }
     });
   }
 
@@ -107,7 +113,9 @@ export class Sandbags {
   }
 
   step(delta: number): void {
-    for (const pile of this.piles) pile.flash = Math.max(0, pile.flash - delta);
+    for (const pile of this.piles) {
+      pile.flash = Math.max(0, pile.flash - delta);
+    }
     this.place();
   }
 
@@ -116,7 +124,9 @@ export class Sandbags {
     const out: ShotFace[] = [];
     for (const pile of this.piles) {
       const hit = pile.hit;
-      if (!pile.alive || !hit) continue;
+      if (!pile.alive || !hit) {
+        continue;
+      }
       out.push(
         shotFace(
           pile.sprite,
@@ -135,7 +145,9 @@ export class Sandbags {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const pile of this.piles) {
-      if (!pile.alive || !pile.hit) continue;
+      if (!pile.alive || !pile.hit) {
+        continue;
+      }
       out.push({ box: pile.hit, sole: pile.hit.bottom });
     }
     return out;
@@ -149,15 +161,18 @@ export class Sandbags {
         !pile.alive ||
         !hit ||
         !circleHitsRect(x, y, grenade.blastRadius, hit)
-      )
+      ) {
         continue;
+      }
       this.wound(pile, pile.hp, { x, y });
     }
   }
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     const fit = fitScale(field);
     for (const pile of this.piles) {
@@ -179,8 +194,11 @@ export class Sandbags {
       if (pile.gone && sprite.texture.key !== sandbagRuinKey(pile.variant)) {
         sprite.setTexture(sandbagRuinKey(pile.variant));
       }
-      if (pile.flash > 0 && pile.alive) sprite.setTint(palette.ink);
-      else sprite.clearTint();
+      if (pile.flash > 0 && pile.alive) {
+        sprite.setTint(palette.ink);
+      } else {
+        sprite.clearTint();
+      }
       pile.hit = pile.alive ? inkRect(x, ground, displayW, displayH) : null;
       this.seatPile(pile, displayW, displayH);
     }
@@ -192,13 +210,17 @@ export class Sandbags {
    */
   private seatPile(pile: Pile, displayW: number, displayH: number): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const sprite = pile.sprite;
     const bursting = pile.breaking && !pile.gone;
     const sig = bursting
       ? ''
       : `${sprite.x},${sprite.y},${displayW},${displayH}`;
-    if (sig === pile.seatSig) return;
+    if (sig === pile.seatSig) {
+      return;
+    }
     pile.seat.clear();
     if (!sig) {
       pile.seatSig = sig;
@@ -219,7 +241,9 @@ export class Sandbags {
       },
       this.at,
     );
-    if (ready) pile.seatSig = sig;
+    if (ready) {
+      pile.seatSig = sig;
+    }
   }
 
   private wound(
@@ -227,7 +251,9 @@ export class Sandbags {
     amount: number,
     at: { x: number; y: number },
   ): void {
-    if (!pile.alive || amount <= 0) return;
+    if (!pile.alive || amount <= 0) {
+      return;
+    }
     pile.hp -= amount;
     pile.flash = 70;
     const spot = onFace(pile.hit, at.x, at.y);

@@ -63,10 +63,14 @@ export function paintTownSign(
     );
     paintStrike(pix, plate, gap, Math.max(2, Math.round(cap * 0.4)));
   }
-  if (stage >= 4) buckle(pix, boardW, border);
+  if (stage >= 4) {
+    buckle(pix, boardW, border);
+  }
   paintClamp(pix, inset, boardH, pipeR);
   paintClamp(pix, boardW - 1 - inset, boardH, pipeR);
-  if (hits.length > 0) paintHoles(pix, salt, cell, hits);
+  if (hits.length > 0) {
+    paintHoles(pix, salt, cell, hits);
+  }
   return pix;
 }
 
@@ -82,18 +86,25 @@ export function tearTownSign(src: Pix): {
     const cut = mid + ((hash(mid | 0, y) % 5) - 2);
     for (let x = 0; x < src.w; x += 1) {
       const i = (y * src.w + x) * 4;
-      if (src.data[i + 3]! < 128) continue;
+      if (src.data[i + 3]! < 128) {
+        continue;
+      }
       const color =
         (src.data[i]! << 16) | (src.data[i + 1]! << 8) | src.data[i + 2]!;
       const edge = Math.abs(x - cut) <= 1;
       const ink = edge ? palette.joint : color;
-      if (x <= cut) left.px(x, y, ink);
-      else right.px(x, y, ink);
+      if (x <= cut) {
+        left.px(x, y, ink);
+      } else {
+        right.px(x, y, ink);
+      }
     }
   }
   const a = crop(left);
   const b = crop(right);
-  if (!a || !b) return null;
+  if (!a || !b) {
+    return null;
+  }
   return { left: a, right: b };
 }
 
@@ -112,7 +123,9 @@ function layout(
     runs.push({ ch, x });
     x += signGlyphCols * cell;
     const next = text[i + 1];
-    if (next && next !== ' ') x += cell;
+    if (next && next !== ' ') {
+      x += cell;
+    }
   }
   return { runs, w: Math.max(1, x), h: signGlyphRows * cell };
 }
@@ -126,7 +139,9 @@ function paintGlyph(
 ): void {
   rows.forEach((row, ry) => {
     for (let rx = 0; rx < row.length; rx += 1) {
-      if (row[rx] !== '#') continue;
+      if (row[rx] !== '#') {
+        continue;
+      }
       pix.fill(x + rx * cell, y + ry * cell, cell, cell, palette.black);
     }
   });
@@ -143,7 +158,9 @@ function paintPlate(
 ): Box {
   for (let yy = 0; yy < h; yy += 1) {
     for (let xx = 0; xx < w; xx += 1) {
-      if (!insideRound(xx, yy, w, h, rad)) continue;
+      if (!insideRound(xx, yy, w, h, rad)) {
+        continue;
+      }
       const hole = insideRound(
         xx - border,
         yy - border,
@@ -169,13 +186,21 @@ function insideRound(
   h: number,
   rad: number,
 ): boolean {
-  if (w <= 0 || h <= 0) return false;
-  if (xx < 0 || yy < 0 || xx >= w || yy >= h) return false;
+  if (w <= 0 || h <= 0) {
+    return false;
+  }
+  if (xx < 0 || yy < 0 || xx >= w || yy >= h) {
+    return false;
+  }
   const r = Math.max(0, Math.min(rad, Math.floor(Math.min(w, h) / 2)));
-  if (r <= 0) return true;
+  if (r <= 0) {
+    return true;
+  }
   const ax = xx < r ? r - xx : xx >= w - r ? xx - (w - 1 - r) : 0;
   const ay = yy < r ? r - yy : yy >= h - r ? yy - (h - 1 - r) : 0;
-  if (ax === 0 || ay === 0) return true;
+  if (ax === 0 || ay === 0) {
+    return true;
+  }
   return ax * ax + ay * ay <= r * r;
 }
 
@@ -236,11 +261,15 @@ function punch(
   const ry = (2.15 + wobble) * cell;
   oval(cx, cy, rx, ry, (x, y) => {
     const next = chipOf(read(pix, x, y));
-    if (next === null) return;
+    if (next === null) {
+      return;
+    }
     pix.px(x, y, next);
   });
   oval(cx, cy, rx * 0.68, ry * 0.68, (x, y) => {
-    if (read(pix, x, y) === null) return;
+    if (read(pix, x, y) === null) {
+      return;
+    }
     pix.px(x, y, palette.line);
   });
   const gx = Math.round(cx - rx * 0.72);
@@ -248,17 +277,23 @@ function punch(
   const rim = read(pix, gx, gy);
   const burr =
     rim === palette.line || rim === palette.signShade || rim === palette.iron;
-  if (burr) pix.px(gx, gy, palette.ironLite);
+  if (burr) {
+    pix.px(gx, gy, palette.ironLite);
+  }
   const hx = Math.max(1.05, rx * 0.4);
   const hy = Math.max(0.95, ry * 0.4);
   oval(cx, cy, hx, hy, (x, y) => {
-    if (read(pix, x, y) === null) return;
+    if (read(pix, x, y) === null) {
+      return;
+    }
     pix.erase(x, y);
   });
 }
 
 function chipOf(color: number | null): number | null {
-  if (color === palette.signFace) return palette.signShade;
+  if (color === palette.signFace) {
+    return palette.signShade;
+  }
   if (color === palette.black || color === palette.signShade) {
     return palette.iron;
   }
@@ -275,7 +310,9 @@ function oval(
   ry: number,
   plot: (x: number, y: number) => void,
 ): void {
-  if (rx <= 0 || ry <= 0) return;
+  if (rx <= 0 || ry <= 0) {
+    return;
+  }
   const rx2 = rx * rx;
   const ry2 = ry * ry;
   const x0 = Math.floor(cx - rx);
@@ -286,7 +323,9 @@ function oval(
     for (let x = x0; x <= x1; x += 1) {
       const dx = x + 0.5 - cx;
       const dy = y + 0.5 - cy;
-      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) plot(x, y);
+      if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1) {
+        plot(x, y);
+      }
     }
   }
 }
@@ -307,11 +346,17 @@ function paintStrike(pix: Pix, plate: Box, inset: number, thick: number): void {
       const px = x - x0;
       const py = y - y0;
       const along = (px * dx + py * dy) / len;
-      if (along < 0 || along > len) continue;
+      if (along < 0 || along > len) {
+        continue;
+      }
       const dist = Math.abs(px * dy - py * dx) / len;
-      if (dist > thick / 2) continue;
+      if (dist > thick / 2) {
+        continue;
+      }
       const now = read(pix, x, y);
-      if (now === palette.iron || now === palette.signShade) continue;
+      if (now === palette.iron || now === palette.signShade) {
+        continue;
+      }
       pix.px(x, y, palette.signRed);
     }
   }
@@ -324,7 +369,9 @@ function buckle(pix: Pix, boardW: number, border: number): void {
     x0 + Math.max(4, Math.round(boardW * 0.08)),
   );
   for (let x = x0; x <= x1; x += 1) {
-    if (read(pix, x, border) !== palette.black) continue;
+    if (read(pix, x, border) !== palette.black) {
+      continue;
+    }
     pix.px(x, 0, palette.signFace);
     pix.px(x, border, palette.black);
   }
@@ -333,9 +380,13 @@ function buckle(pix: Pix, boardW: number, border: number): void {
 function read(pix: Pix, x: number, y: number): number | null {
   const xi = x | 0;
   const yi = y | 0;
-  if (xi < 0 || yi < 0 || xi >= pix.w || yi >= pix.h) return null;
+  if (xi < 0 || yi < 0 || xi >= pix.w || yi >= pix.h) {
+    return null;
+  }
   const i = (yi * pix.w + xi) * 4;
-  if (pix.data[i + 3]! < 128) return null;
+  if (pix.data[i + 3]! < 128) {
+    return null;
+  }
   return (pix.data[i]! << 16) | (pix.data[i + 1]! << 8) | pix.data[i + 2]!;
 }
 
@@ -348,14 +399,26 @@ function crop(src: Pix): SignHalf | null {
   for (let y = 0; y < h; y += 1) {
     const row = y * w;
     for (let x = 0; x < w; x += 1) {
-      if (data[(row + x) * 4 + 3]! < 128) continue;
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
+      if (data[(row + x) * 4 + 3]! < 128) {
+        continue;
+      }
+      if (x < minX) {
+        minX = x;
+      }
+      if (y < minY) {
+        minY = y;
+      }
+      if (x > maxX) {
+        maxX = x;
+      }
+      if (y > maxY) {
+        maxY = y;
+      }
     }
   }
-  if (maxX < minX || maxY < minY) return null;
+  if (maxX < minX || maxY < minY) {
+    return null;
+  }
   const pw = maxX - minX + 1;
   const ph = maxY - minY + 1;
   const pix = new Pix(pw, ph);

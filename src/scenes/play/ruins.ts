@@ -127,18 +127,28 @@ export class Ruins {
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const wall = this.walls[index];
-      if (!wall || !Array.isArray(item)) return;
-      if (item.length !== wall.blocks.length) return;
+      if (!wall || !Array.isArray(item)) {
+        return;
+      }
+      if (item.length !== wall.blocks.length) {
+        return;
+      }
       item.forEach((raw, blockIndex) => {
         const row = readRecord(raw);
         const block = wall.blocks[blockIndex];
-        if (!row || !block) return;
+        if (!row || !block) {
+          return;
+        }
         const hp = readNum(row.hp);
         const at = readNum(row.row);
-        if (hp === null || at === null) return;
+        if (hp === null || at === null) {
+          return;
+        }
         block.alive = hp > 0;
         block.hp = block.alive ? Math.min(ruinStats.hp, Math.max(0, hp)) : 0;
         block.row = block.alive
@@ -146,9 +156,13 @@ export class Ruins {
           : block.row;
       });
       this.settle(wall, true);
-      if (wall.cell > 0) this.layoutBlocks(wall);
+      if (wall.cell > 0) {
+        this.layoutBlocks(wall);
+      }
     });
-    if (this.view) this.paintSeats(this.view);
+    if (this.view) {
+      this.paintSeats(this.view);
+    }
   }
 
   place(view: FrameLayout): void {
@@ -163,7 +177,9 @@ export class Ruins {
       wall.sole = sole;
       wall.cell = cell;
       wall.root.setPosition(field.x + wall.mark.x * field.width, sole);
-      if (resized) this.paintBlocks(wall);
+      if (resized) {
+        this.paintBlocks(wall);
+      }
       this.layoutBlocks(wall);
     }
     this.paintSeats(view);
@@ -173,20 +189,33 @@ export class Ruins {
     let landed = false;
     const stepPx = (ruinStats.fall * delta) / 1000;
     for (const wall of this.walls) {
-      if (wall.cell < 1) continue;
+      if (wall.cell < 1) {
+        continue;
+      }
       for (const block of wall.blocks) {
-        if (!block.alive) continue;
+        if (!block.alive) {
+          continue;
+        }
         block.flash = Math.max(0, block.flash - delta);
-        if (block.flash > 0) block.image.setTint(palette.ink);
-        else block.image.clearTint();
-        if (block.visual <= block.row) continue;
+        if (block.flash > 0) {
+          block.image.setTint(palette.ink);
+        } else {
+          block.image.clearTint();
+        }
+        if (block.visual <= block.row) {
+          continue;
+        }
         const before = block.visual;
         block.visual = Math.max(block.row, before - stepPx / wall.cell);
         this.placeBlock(wall, block);
-        if (block.visual <= block.row) landed = true;
+        if (block.visual <= block.row) {
+          landed = true;
+        }
       }
     }
-    if (landed && this.view) this.paintSeats(this.view);
+    if (landed && this.view) {
+      this.paintSeats(this.view);
+    }
     this.stepShards(delta);
     this.stepPuffs(delta);
   }
@@ -198,7 +227,9 @@ export class Ruins {
     for (const puff of this.puffs) {
       const age = 1 - puff.life / puff.max;
       const alpha = age < 0.15 ? age / 0.15 : (1 - age) * 0.85;
-      if (alpha <= 0) continue;
+      if (alpha <= 0) {
+        continue;
+      }
       const grown = puff.r * (0.7 + age * 0.6);
       puffDisc(gfx, puff.x, puff.y, grown, puff.tone, alpha);
     }
@@ -208,9 +239,13 @@ export class Ruins {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const wall of this.walls) {
-      if (wall.cell < 1) continue;
+      if (wall.cell < 1) {
+        continue;
+      }
       for (const block of wall.blocks) {
-        if (!block.alive) continue;
+        if (!block.alive) {
+          continue;
+        }
         const face = this.box(wall, block);
         out.push(
           shotFace(
@@ -218,7 +253,9 @@ export class Ruins {
             face,
             () => true,
             (x, y) => {
-              if (!this.strike(wall, block, amount, x, y, false)) return;
+              if (!this.strike(wall, block, amount, x, y, false)) {
+                return;
+              }
               this.settle(wall, false);
               this.paintSeatsNow();
             },
@@ -233,9 +270,13 @@ export class Ruins {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const wall of this.walls) {
-      if (wall.cell < 1) continue;
+      if (wall.cell < 1) {
+        continue;
+      }
       for (const block of wall.blocks) {
-        if (!block.alive) continue;
+        if (!block.alive) {
+          continue;
+        }
         const box = this.box(wall, block);
         out.push({ box, sole: box.bottom });
       }
@@ -246,16 +287,25 @@ export class Ruins {
   /** Разрыв снимает каждый блок, чьё тело входит в круг. */
   blast(x: number, y: number): void {
     for (const wall of this.walls) {
-      if (wall.cell < 1) continue;
+      if (wall.cell < 1) {
+        continue;
+      }
       let broke = false;
       for (const block of wall.blocks) {
-        if (!block.alive) continue;
+        if (!block.alive) {
+          continue;
+        }
         const face = this.box(wall, block);
-        if (!circleHitsRect(x, y, grenade.blastRadius, face)) continue;
-        if (this.strike(wall, block, grenade.propHits, x, y, true))
+        if (!circleHitsRect(x, y, grenade.blastRadius, face)) {
+          continue;
+        }
+        if (this.strike(wall, block, grenade.propHits, x, y, true)) {
           broke = true;
+        }
       }
-      if (!broke) continue;
+      if (!broke) {
+        continue;
+      }
       this.settle(wall, false);
       this.paintSeatsNow();
     }
@@ -320,7 +370,9 @@ export class Ruins {
     y: number,
     heavy: boolean,
   ): boolean {
-    if (!block.alive || amount <= 0) return false;
+    if (!block.alive || amount <= 0) {
+      return false;
+    }
     block.hp -= amount;
     block.flash = 80;
     const face = this.box(wall, block);
@@ -355,11 +407,15 @@ export class Ruins {
     const tall = face.bottom - face.top;
     const span = Math.floor(Math.min(wide, tall));
     const part = Math.floor(span / 2);
-    if (!sheet || part < 4) return;
+    if (!sheet || part < 4) {
+      return;
+    }
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < 2; col += 1) {
         const pix = cropSheet(sheet, col * part, row * part, part, part);
-        if (!pix) continue;
+        if (!pix) {
+          continue;
+        }
         const key = ensureCanvas(this.scene, `ruin-shard-${this.shardSeq}`);
         this.shardSeq += 1;
         blit(this.scene, key, pix);
@@ -435,7 +491,9 @@ export class Ruins {
     const next: Puff[] = [];
     for (const puff of this.puffs) {
       puff.life -= delta;
-      if (puff.life <= 0) continue;
+      if (puff.life <= 0) {
+        continue;
+      }
       puff.x += puff.vx * dt;
       puff.y += puff.vy * dt;
       puff.vy -= 12 * dt;
@@ -455,7 +513,9 @@ export class Ruins {
         .sort((a, b) => a.row - b.row || a.visual - b.visual);
       stack.forEach((block, index) => {
         block.row = index;
-        if (snap) block.visual = index;
+        if (snap) {
+          block.visual = index;
+        }
       });
     }
     this.syncStubs(wall);
@@ -480,20 +540,26 @@ export class Ruins {
   }
 
   private layoutBlocks(wall: Wall): void {
-    for (const block of wall.blocks) this.placeBlock(wall, block);
+    for (const block of wall.blocks) {
+      this.placeBlock(wall, block);
+    }
     this.syncStubs(wall);
   }
 
   /** Куча стоит на подошве, только если в столбце не осталось блоков. */
   private syncStubs(wall: Wall): void {
-    if (wall.cell < 1) return;
+    if (wall.cell < 1) {
+      return;
+    }
     const left = -Math.floor((wall.cols * wall.cell) / 2);
     for (const stub of wall.stubs) {
       const empty = !wall.blocks.some(
         (block) => block.alive && block.col === stub.col,
       );
       stub.image.setPosition(left + stub.col * wall.cell + wall.cell / 2, 0);
-      if (stub.h > 0) stub.image.setDisplaySize(wall.cell, stub.h);
+      if (stub.h > 0) {
+        stub.image.setDisplaySize(wall.cell, stub.h);
+      }
       stub.image.setVisible(empty);
     }
   }
@@ -521,7 +587,9 @@ export class Ruins {
   }
 
   private paintSeatsNow(): void {
-    if (this.view) this.paintSeats(this.view);
+    if (this.view) {
+      this.paintSeats(this.view);
+    }
   }
 
   /** Подошву закрывает земля только у блока, который уже стоит на ней. */
@@ -530,12 +598,18 @@ export class Ruins {
     for (const wall of this.walls) {
       const seated = seatsOf(wall);
       const first = seated[0];
-      if (!first) continue;
+      if (!first) {
+        continue;
+      }
       let min = first.col;
       let max = min;
       for (const seat of seated) {
-        if (seat.col < min) min = seat.col;
-        if (seat.col > max) max = seat.col;
+        if (seat.col < min) {
+          min = seat.col;
+        }
+        if (seat.col > max) {
+          max = seat.col;
+        }
       }
       for (const seat of seated) {
         paintSeat(
@@ -574,11 +648,15 @@ type Seat = { col: number; image: Phaser.GameObjects.Image };
 function seatsOf(wall: Wall): Seat[] {
   const seats: Seat[] = [];
   for (const block of wall.blocks) {
-    if (!resting(block)) continue;
+    if (!resting(block)) {
+      continue;
+    }
     seats.push({ col: block.col, image: block.image });
   }
   for (const stub of wall.stubs) {
-    if (!stub.image.visible) continue;
+    if (!stub.image.visible) {
+      continue;
+    }
     seats.push({ col: stub.col, image: stub.image });
   }
   return seats;
@@ -599,7 +677,9 @@ function readGrid(rows: readonly string[]): {
     const fromBottom = height - 1 - r;
     for (let c = 0; c < cols; c += 1) {
       const ch = line[c] ?? '.';
-      if (ch === '.' || ch === ' ') continue;
+      if (ch === '.' || ch === ' ') {
+        continue;
+      }
       cells.push({ col: c, row: fromBottom });
     }
   }
@@ -607,11 +687,17 @@ function readGrid(rows: readonly string[]): {
 }
 
 function sheetOf(scene: Phaser.Scene, key: string): ImageData | null {
-  if (!scene.textures.exists(key)) return null;
+  if (!scene.textures.exists(key)) {
+    return null;
+  }
   const image = scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
-  if (typeof image.getContext !== 'function') return null;
+  if (typeof image.getContext !== 'function') {
+    return null;
+  }
   const ctx = image.getContext('2d');
-  if (!ctx || image.width < 2 || image.height < 2) return null;
+  if (!ctx || image.width < 2 || image.height < 2) {
+    return null;
+  }
   return ctx.getImageData(0, 0, image.width, image.height);
 }
 
@@ -622,7 +708,9 @@ function cropSheet(
   w: number,
   h: number,
 ): Pix | null {
-  if (x < 0 || y < 0 || x + w > src.width || y + h > src.height) return null;
+  if (x < 0 || y < 0 || x + w > src.width || y + h > src.height) {
+    return null;
+  }
   const pix = new Pix(w, h);
   const row = src.width * 4;
   const span = w * 4;
@@ -641,7 +729,9 @@ function puffDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5 || alpha <= 0) return;
+  if (r < 1.5 || alpha <= 0) {
+    return;
+  }
   const r2 = r * r;
   const y0 = Math.floor(cy - r);
   const y1 = Math.ceil(cy + r);
@@ -651,6 +741,8 @@ function puffDisc(
     const half = Math.sqrt(Math.max(0, r2 - dy * dy));
     const x0 = Math.floor(cx - half);
     const x1 = Math.ceil(cx + half);
-    if (x1 > x0) gfx.fillRect(x0, y, x1 - x0, 1);
+    if (x1 > x0) {
+      gfx.fillRect(x0, y, x1 - x0, 1);
+    }
   }
 }

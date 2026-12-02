@@ -127,13 +127,19 @@ export class Rails {
    * берётся.
    */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     data.forEach((item, index) => {
       const run = this.runs[index];
       const row = readRecord(item);
-      if (!run || !row) return;
+      if (!run || !row) {
+        return;
+      }
       const hp = readNum(row.hp);
-      if (hp !== null) run.hp = Math.min(railFence.hp, Math.max(0, hp));
+      if (hp !== null) {
+        run.hp = Math.min(railFence.hp, Math.max(0, hp));
+      }
       if (row.alive === false) {
         run.alive = false;
         run.hp = 0;
@@ -149,8 +155,11 @@ export class Rails {
   step(delta: number): void {
     for (const run of this.runs) {
       run.flash = Math.max(0, run.flash - delta);
-      if (run.flash > 0) run.image.setTint(palette.ink);
-      else run.image.clearTint();
+      if (run.flash > 0) {
+        run.image.setTint(palette.ink);
+      } else {
+        run.image.clearTint();
+      }
     }
     this.tickBursts(delta);
     this.tickChips(delta);
@@ -160,7 +169,9 @@ export class Rails {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const run of this.runs) {
-      if (!run.alive || run.pixW < 1) continue;
+      if (!run.alive || run.pixW < 1) {
+        continue;
+      }
       const box = {
         left: run.ox - 3,
         right: run.ox + run.pixW + 3,
@@ -188,7 +199,9 @@ export class Rails {
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const run of this.runs) {
-      if (!run.alive || !run.depth || run.near <= 0 || run.pixW < 1) continue;
+      if (!run.alive || !run.depth || run.near <= 0 || run.pixW < 1) {
+        continue;
+      }
       const box = {
         left: run.ox,
         right: run.ox + run.pixW,
@@ -203,7 +216,9 @@ export class Rails {
   /** Разрыв снимает забор, чья жердь или столб входят в круг. */
   blast(x: number, y: number): void {
     for (const run of this.runs) {
-      if (!this.blasted(run, x, y)) continue;
+      if (!this.blasted(run, x, y)) {
+        continue;
+      }
       this.wound(run, run.hp, { x, y });
     }
   }
@@ -213,7 +228,9 @@ export class Rails {
     gfx.clear();
     for (const chip of this.chips) {
       const k = chip.life / chip.max;
-      if (k <= 0) continue;
+      if (k <= 0) {
+        continue;
+      }
       const alpha = k > 0.4 ? 1 : k / 0.4;
       const spun =
         chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
@@ -232,7 +249,9 @@ export class Rails {
 
   private place(): void {
     const view = this.view;
-    if (!view) return;
+    if (!view) {
+      return;
+    }
     const field = view.field;
     const layout = this.layout(field.width, field.height);
     for (const run of this.runs) {
@@ -260,7 +279,9 @@ export class Rails {
   }
 
   private wound(run: Run, amount: number, at: { x: number; y: number }): void {
-    if (!run.alive || amount <= 0 || run.bays.length === 0) return;
+    if (!run.alive || amount <= 0 || run.bays.length === 0) {
+      return;
+    }
     run.hp -= amount;
     run.flash = 80;
     const spot = this.nearest(run, at.x, at.y);
@@ -275,7 +296,9 @@ export class Rails {
     this.onBreak(railFence.score, rx, ry);
     this.snap(run, spot.bay, true, spot);
     for (let index = 0; index < run.bays.length; index += 1) {
-      if (index === spot.bay) continue;
+      if (index === spot.bay) {
+        continue;
+      }
       this.bursts.push({
         run,
         bay: index,
@@ -289,16 +312,24 @@ export class Rails {
     const due: Burst[] = [];
     this.bursts = this.bursts.filter((burst) => {
       burst.delay -= delta;
-      if (burst.delay > 0) return true;
+      if (burst.delay > 0) {
+        return true;
+      }
       due.push(burst);
       return false;
     });
-    if (due.length === 0) return;
+    if (due.length === 0) {
+      return;
+    }
     const dirty = new Set<Run>();
     for (const burst of due) {
-      if (this.snap(burst.run, burst.bay, false)) dirty.add(burst.run);
+      if (this.snap(burst.run, burst.bay, false)) {
+        dirty.add(burst.run);
+      }
     }
-    for (const run of dirty) this.paint(run);
+    for (const run of dirty) {
+      this.paint(run);
+    }
   }
 
   /**
@@ -312,7 +343,9 @@ export class Rails {
     at?: { x: number; y: number },
   ): boolean {
     const bay = run.bays[index];
-    if (!bay || bay.snapped) return false;
+    if (!bay || bay.snapped) {
+      return false;
+    }
     bay.snapped = true;
     const power = heavy ? 1 : 0.85;
     const per = heavy ? 2 : 1;
@@ -329,7 +362,9 @@ export class Rails {
     const next: Chip[] = [];
     for (const chip of this.chips) {
       chip.life -= delta;
-      if (chip.life <= 0) continue;
+      if (chip.life <= 0) {
+        continue;
+      }
       chip.vy += 920 * dt;
       chip.x += chip.vx * dt;
       chip.y += chip.vy * dt;
@@ -393,7 +428,9 @@ export class Rails {
       .map((post) => `${post.x}.${post.y}.${post.ph}.${post.w}`)
       .join(',');
     const sig = `${posts}|${bits}`;
-    if (sig === run.sig && (!run.alive || run.depth)) return;
+    if (sig === run.sig && (!run.alive || run.depth)) {
+      return;
+    }
     run.sig = sig;
     const drawn = drawRun(
       run.posts,
@@ -428,28 +465,35 @@ export class Rails {
   private onWood(run: Run, x: number, y: number): boolean {
     const dot: HitBox = { left: x, right: x, top: y, bottom: y };
     for (const post of run.posts) {
-      if (rectsOverlap(dot, postRect(post))) return true;
+      if (rectsOverlap(dot, postRect(post))) {
+        return true;
+      }
     }
     for (const line of railLines(run)) {
-      if (segmentHitsRect(line.x0, line.y0, line.x1, line.y1, dot, 3))
+      if (segmentHitsRect(line.x0, line.y0, line.x1, line.y1, dot, 3)) {
         return true;
+      }
     }
     return false;
   }
 
   private blasted(run: Run, x: number, y: number): boolean {
-    if (!run.alive) return false;
+    if (!run.alive) {
+      return false;
+    }
     const reach = grenade.blastRadius + 3;
     for (const post of run.posts) {
-      if (circleHitsRect(x, y, grenade.blastRadius, postRect(post)))
+      if (circleHitsRect(x, y, grenade.blastRadius, postRect(post))) {
         return true;
+      }
     }
     for (const line of railLines(run)) {
       if (
         distanceToSegment(x, y, line.x0, line.y0, line.x1, line.y1).distance <=
         reach
-      )
+      ) {
         return true;
+      }
     }
     return false;
   }
@@ -461,17 +505,25 @@ export class Rails {
   ): { x: number; y: number; bay: number } {
     let best = { x, y, bay: 0, d: Number.POSITIVE_INFINITY };
     const take = (px: number, py: number, bay: number, d: number) => {
-      if (d < best.d) best = { x: px, y: py, bay, d };
+      if (d < best.d) {
+        best = { x: px, y: py, bay, d };
+      }
     };
     run.bays.forEach((bay, index) => {
       const a = run.posts[bay.a];
-      if (!a) return;
+      if (!a) {
+        return;
+      }
       const pcx = a.x + a.w / 2;
       const pcy = a.y - a.ph / 2;
       take(pcx, pcy, index, Math.hypot(x - pcx, y - pcy));
-      if (bay.b === null) return;
+      if (bay.b === null) {
+        return;
+      }
       const b = run.posts[bay.b];
-      if (!b) return;
+      if (!b) {
+        return;
+      }
       for (const frac of [0.72, 0.38]) {
         const x0 = a.x;
         const y0 = a.y - Math.round(a.ph * frac);
@@ -496,14 +548,20 @@ export class Rails {
   ): { x: number; y: number }[] {
     const a = run.posts[bay.a];
     const points: { x: number; y: number }[] = [];
-    if (at) points.push(at);
-    if (!a) return points;
+    if (at) {
+      points.push(at);
+    }
+    if (!a) {
+      return points;
+    }
     if (bay.b === null) {
       points.push({ x: a.x + a.w / 2, y: a.y - a.ph * 0.55 });
       return points;
     }
     const b = run.posts[bay.b];
-    if (!b) return points;
+    if (!b) {
+      return points;
+    }
     for (const frac of [0.72, 0.38]) {
       const y0 = a.y - a.ph * frac;
       const y1 = b.y - b.ph * frac;
@@ -516,10 +574,16 @@ export class Rails {
 
   private bayPoint(run: Run, bay: Bay): { x: number; y: number } {
     const a = run.posts[bay.a];
-    if (!a) return { x: 0, y: 0 };
-    if (bay.b === null) return { x: a.x + a.w / 2, y: a.y - a.ph * 0.55 };
+    if (!a) {
+      return { x: 0, y: 0 };
+    }
+    if (bay.b === null) {
+      return { x: a.x + a.w / 2, y: a.y - a.ph * 0.55 };
+    }
     const b = run.posts[bay.b];
-    if (!b) return { x: a.x + a.w / 2, y: a.y - a.ph * 0.55 };
+    if (!b) {
+      return { x: a.x + a.w / 2, y: a.y - a.ph * 0.55 };
+    }
     return {
       x: (a.x + b.x) / 2,
       y: (a.y - a.ph * 0.55 + (b.y - b.ph * 0.55)) / 2,
@@ -557,10 +621,14 @@ type Line = { x0: number; y0: number; x1: number; y1: number };
 function railLines(run: Run): Line[] {
   const lines: Line[] = [];
   for (const bay of run.bays) {
-    if (bay.b === null) continue;
+    if (bay.b === null) {
+      continue;
+    }
     const a = run.posts[bay.a];
     const b = run.posts[bay.b];
-    if (!a || !b) continue;
+    if (!a || !b) {
+      continue;
+    }
     for (const frac of [0.72, 0.38]) {
       lines.push({
         x0: a.x,
@@ -584,10 +652,14 @@ function postRect(post: RailPost): HitBox {
 
 function railSole(run: Run, x: number, y: number): number {
   const depth = run.depth;
-  if (!depth) return 0;
+  if (!depth) {
+    return 0;
+  }
   const lx = Math.floor(x - run.ox);
   const ly = Math.floor(y - run.oy);
-  if (lx < 0 || ly < 0 || lx >= run.pixW || ly >= run.pixH) return 0;
+  if (lx < 0 || ly < 0 || lx >= run.pixW || ly >= run.pixH) {
+    return 0;
+  }
   return depth[ly * run.pixW + lx] ?? 0;
 }
 
@@ -606,11 +678,15 @@ function railCover(
   let near = 0;
   for (let y = 0; y < pix.h; y += 1) {
     for (let x = 0; x < pix.w; x += 1) {
-      if (src[(y * pix.w + x) * 4 + 3]! < 128) continue;
+      if (src[(y * pix.w + x) * 4 + 3]! < 128) {
+        continue;
+      }
       const ground = Math.round(groundAt(posts, ox + x + 0.5, oy + y + 0.5));
       const stored = ground > 0 ? ground : 1;
       depth[y * pix.w + x] = stored;
-      if (stored > near) near = stored;
+      if (stored > near) {
+        near = stored;
+      }
     }
   }
   return { depth: expandDepth(depth, pix.w, pix.h), near };
@@ -620,7 +696,9 @@ function groundAt(posts: readonly RailPost[], x: number, y: number): number {
   let best = Number.POSITIVE_INFINITY;
   let ground = 0;
   const take = (d2: number, yGround: number): void => {
-    if (d2 >= best) return;
+    if (d2 >= best) {
+      return;
+    }
     best = d2;
     ground = yGround;
   };
@@ -635,7 +713,9 @@ function groundAt(posts: readonly RailPost[], x: number, y: number): number {
   for (let i = 0; i < posts.length - 1; i += 1) {
     const a = posts[i];
     const b = posts[i + 1];
-    if (!a || !b) continue;
+    if (!a || !b) {
+      continue;
+    }
     for (const frac of [0.72, 0.38]) {
       const x0 = a.x;
       const y0 = a.y - a.ph * frac;
@@ -661,13 +741,19 @@ function expandDepth(depth: Uint16Array, w: number, h: number): Uint16Array {
       let best = 0;
       for (let dy = -1; dy <= 1; dy += 1) {
         const yy = y + dy;
-        if (yy < 0 || yy >= h) continue;
+        if (yy < 0 || yy >= h) {
+          continue;
+        }
         const row = yy * w;
         for (let dx = -1; dx <= 1; dx += 1) {
           const xx = x + dx;
-          if (xx < 0 || xx >= w) continue;
+          if (xx < 0 || xx >= w) {
+            continue;
+          }
           const n = depth[row + xx] ?? 0;
-          if (n > best) best = n;
+          if (n > best) {
+            best = n;
+          }
         }
       }
       out[i] = best;
@@ -693,7 +779,9 @@ function segmentHitsRect(
     const t = i / steps;
     const x = x0 + (x1 - x0) * t;
     const y = y0 + (y1 - y0) * t;
-    if (x >= left && x <= right && y >= top && y <= bottom) return true;
+    if (x >= left && x <= right && y >= top && y <= bottom) {
+      return true;
+    }
   }
   return false;
 }
@@ -715,16 +803,26 @@ function drawRun(
   }));
   for (let index = 0; index < local.length; index += 1) {
     const post = local[index]!;
-    if (postDown(bays, index)) paintSnappedPost(pix, post, lean);
-    else paintPost(pix, post.x, post.y, post.ph, post.w);
+    if (postDown(bays, index)) {
+      paintSnappedPost(pix, post, lean);
+    } else {
+      paintPost(pix, post.x, post.y, post.ph, post.w);
+    }
   }
   for (const bay of bays) {
-    if (bay.b === null) continue;
+    if (bay.b === null) {
+      continue;
+    }
     const a = local[bay.a];
     const b = local[bay.b];
-    if (!a || !b) continue;
-    if (bay.snapped) paintSnappedSpan(pix, a, b, thick, lean);
-    else paintSpan(pix, a, b, thick);
+    if (!a || !b) {
+      continue;
+    }
+    if (bay.snapped) {
+      paintSnappedSpan(pix, a, b, thick, lean);
+    } else {
+      paintSpan(pix, a, b, thick);
+    }
   }
   return { pix, ox: box.ox, oy: box.oy };
 }
@@ -752,7 +850,9 @@ function bounds(
 }
 
 function postDown(bays: readonly Bay[], index: number): boolean {
-  if (bays[index]?.snapped) return true;
+  if (bays[index]?.snapped) {
+    return true;
+  }
   return index > 0 && bays[index - 1]?.snapped === true;
 }
 
@@ -784,7 +884,9 @@ function paintSnappedPost(pix: Pix, post: RailPost, lean: number): void {
   pix.px(post.x + shift, top - 1, palette.woodLite);
   pix.px(post.x + shift + lean, top - 2, palette.wood);
   pix.px(post.x + shift - lean, top, palette.woodDark);
-  if (n % 3 !== 0) pix.fill(post.x + shift, top - 3, 2, 1, palette.woodDark);
+  if (n % 3 !== 0) {
+    pix.fill(post.x + shift, top - 3, 2, 1, palette.woodDark);
+  }
 }
 
 function paintSpan(pix: Pix, a: RailPost, b: RailPost, thick: number): void {

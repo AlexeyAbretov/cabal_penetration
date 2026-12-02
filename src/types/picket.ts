@@ -61,10 +61,14 @@ export function picketSlat(height: number): number {
  * Короткий хвост после последнего столба — тоже секция.
  */
 export function picketBays(span: number, height: number): PicketBaySpan[] {
-  if (span <= 0 || height < 6) return [];
+  if (span <= 0 || height < 6) {
+    return [];
+  }
   const period = picketGap(height) * 4;
   const starts: number[] = [];
-  for (let x = 0; x < span; x += period) starts.push(x);
+  for (let x = 0; x < span; x += period) {
+    starts.push(x);
+  }
   return starts.map((start, index) => ({
     start,
     end: index + 1 < starts.length ? starts[index + 1]! : span,

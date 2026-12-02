@@ -6,6 +6,8 @@ export const route: readonly Level[] = [village];
 
 export function pictureAt(levelIndex: number, pictureIndex: number): Picture {
   const picture = route[levelIndex]?.pictures[pictureIndex];
-  if (!picture) throw new Error('В маршруте нет этой картинки.');
+  if (!picture) {
+    throw new Error('В маршруте нет этой картинки.');
+  }
   return picture;
 }

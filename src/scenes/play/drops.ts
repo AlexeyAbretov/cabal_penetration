@@ -49,7 +49,9 @@ export class DropBag {
 
   take(): readonly DropKind[] {
     const slot = this.slots[this.next];
-    if (slot === undefined) return [];
+    if (slot === undefined) {
+      return [];
+    }
     this.next += 1;
     return slot;
   }
@@ -67,7 +69,9 @@ export class DropBag {
    */
   recall(data: unknown): void {
     const slots = readBagSlots(data);
-    if (slots === null) return;
+    if (slots === null) {
+      return;
+    }
     this.slots = slots;
     this.next = 0;
   }
@@ -90,19 +94,29 @@ function isDrop(value: unknown): value is DropKind {
 }
 
 function readBagSlots(data: unknown): DropKind[][] | null {
-  if (!Array.isArray(data)) return null;
-  if (data.length === 0) return [];
-  if (Array.isArray(data[0])) return readShares(data);
+  if (!Array.isArray(data)) {
+    return null;
+  }
+  if (data.length === 0) {
+    return [];
+  }
+  if (Array.isArray(data[0])) {
+    return readShares(data);
+  }
   return readFlatRemainder(data);
 }
 
 function readShares(data: unknown[]): DropKind[][] | null {
   const slots: DropKind[][] = [];
   for (const slot of data) {
-    if (!Array.isArray(slot)) return null;
+    if (!Array.isArray(slot)) {
+      return null;
+    }
     const kinds: DropKind[] = [];
     for (const item of slot) {
-      if (!isDrop(item)) return null;
+      if (!isDrop(item)) {
+        return null;
+      }
       kinds.push(item);
     }
     slots.push(kinds);
@@ -115,7 +129,9 @@ function readFlatRemainder(data: unknown[]): DropKind[][] | null {
   const slots: DropKind[][] = [];
   for (let i = data.length - 1; i >= 0; i -= 1) {
     const item = data[i];
-    if (!isDrop(item)) return null;
+    if (!isDrop(item)) {
+      return null;
+    }
     slots.push([item]);
   }
   return slots;
@@ -138,7 +154,9 @@ export class EnemyBag {
 
   take(): readonly DropKind[] {
     const slot = this.slots[this.next];
-    if (slot === undefined) return [];
+    if (slot === undefined) {
+      return [];
+    }
     this.next += 1;
     return slot;
   }
@@ -152,19 +170,27 @@ export class EnemyBag {
 
   /** Убийства, которые уже были, когда записи долей ещё не было. */
   skip(count: number): void {
-    if (count <= 0) return;
+    if (count <= 0) {
+      return;
+    }
     this.next = Math.min(this.slots.length, this.next + Math.floor(count));
   }
 
   /** Тот же хвост. Неверный список не подменяет доли, собранные на старте. */
   recall(data: unknown): boolean {
-    if (!Array.isArray(data)) return false;
+    if (!Array.isArray(data)) {
+      return false;
+    }
     const slots: DropKind[][] = [];
     for (const slot of data) {
-      if (!Array.isArray(slot)) return false;
+      if (!Array.isArray(slot)) {
+        return false;
+      }
       const kinds: DropKind[] = [];
       for (const item of slot) {
-        if (!isDrop(item)) return false;
+        if (!isDrop(item)) {
+          return false;
+        }
         kinds.push(item);
       }
       slots.push(kinds);
@@ -183,12 +209,16 @@ export class EnemyBag {
 function dealShares(kinds: readonly DropKind[], shares: number): DropKind[][] {
   const count = Math.max(0, Math.floor(shares));
   const slots: DropKind[][] = Array.from({ length: count }, () => []);
-  if (count === 0 || kinds.length === 0) return slots;
+  if (count === 0 || kinds.length === 0) {
+    return slots;
+  }
   const order = shuffle([...kinds]);
   const seat = shuffle(slots.map((_, index) => index));
   order.forEach((kind, index) => {
     const at = seat[index % seat.length];
-    if (at !== undefined) slots[at].push(kind);
+    if (at !== undefined) {
+      slots[at].push(kind);
+    }
   });
   return slots;
 }
@@ -239,13 +269,19 @@ export class Drops {
    * обновления его нет.
    */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data)) {
+      return;
+    }
     for (const item of data) {
       const row = readRecord(item);
-      if (!row || !isDrop(row.kind)) continue;
+      if (!row || !isDrop(row.kind)) {
+        continue;
+      }
       const rx = readNum(row.rx);
       const ry = readNum(row.ry);
-      if (rx === null || ry === null) continue;
+      if (rx === null || ry === null) {
+        continue;
+      }
       this.items.push({
         kind: row.kind,
         rx,
@@ -288,10 +324,14 @@ export class Drops {
   }
 
   step(view: FrameLayout, body: Body): void {
-    if (this.frozen) return;
+    if (this.frozen) {
+      return;
+    }
     const taken: Item[] = [];
     for (const item of this.items) {
-      if (!item.landed || item.taken) continue;
+      if (!item.landed || item.taken) {
+        continue;
+      }
       const at = this.point(view, item);
       const box = iconBox(item.kind);
       if (
@@ -305,13 +345,16 @@ export class Drops {
           body.w,
           body.h,
         )
-      )
+      ) {
         continue;
+      }
       item.taken = true;
       taken.push(item);
       this.sparks.add(at.x, at.y, 120, 'pop');
     }
-    if (taken.length === 0) return;
+    if (taken.length === 0) {
+      return;
+    }
     this.items = this.items.filter((item) => !item.taken);
     for (const item of taken) {
       item.icon.destroy();
@@ -324,7 +367,9 @@ export class Drops {
     gfx.clear();
     this.marks.clear();
     for (const item of this.items) {
-      if (item.taken) continue;
+      if (item.taken) {
+        continue;
+      }
       const at = this.point(view, item);
       if (!item.landed) {
         gfx.fillStyle(palette.black, 0.45);
@@ -332,7 +377,9 @@ export class Drops {
       }
       item.icon.setPosition(Math.round(at.x), Math.round(at.y));
       const glyphs = plaqueGlyphs(item.kind);
-      if (glyphs) paintDigits(this.marks, at.x, at.y, glyphs);
+      if (glyphs) {
+        paintDigits(this.marks, at.x, at.y, glyphs);
+      }
     }
   }
 
@@ -364,10 +411,18 @@ function iconBox(kind: DropKind): {
   width: number;
   height: number;
 } {
-  if (kind === 'grenades') return grenadeDrop;
-  if (kind === 'machinegun') return machinegunDrop;
-  if (kind === 'shotgun') return shotgunDrop;
-  if (kind === 'star') return starDrop;
+  if (kind === 'grenades') {
+    return grenadeDrop;
+  }
+  if (kind === 'machinegun') {
+    return machinegunDrop;
+  }
+  if (kind === 'shotgun') {
+    return shotgunDrop;
+  }
+  if (kind === 'star') {
+    return starDrop;
+  }
   return plaqueDrop;
 }
 
@@ -391,7 +446,9 @@ function plaqueGlyphs(kind: DropKind): readonly string[] | null {
             : kind === 'tenk'
               ? '10000'
               : null;
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   return [...text].map((char) => digitGlyph[char as keyof typeof digitGlyph]);
 }
 
@@ -414,8 +471,9 @@ function paintDigits(
     const ox = left + index * (digitW + gap);
     glyph.split(',').forEach((row, ry) => {
       for (let rx = 0; rx < row.length; rx += 1) {
-        if (row[rx] === '#')
+        if (row[rx] === '#') {
           gfx.fillRect(ox + rx * dot, top + ry * dot, dot, dot);
+        }
       }
     });
   });
