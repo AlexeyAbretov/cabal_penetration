@@ -38,44 +38,44 @@ import {
   registerSandbagAnim,
   registerShortFenceAnim,
 } from '../fenceSheet';
-import { registerCrateAnim } from './play/crateSheet';
-import { Aim } from './play/aim';
-import { resolveAimStyle } from './play/aim-style';
-import { Barrels } from './play/barrels';
-import { Jets } from './play/jets';
-import { Controls } from './play/input';
-import { type TouchChrome } from './play/touch';
-import { Debris } from './play/debris';
-import { DropBag, Drops } from './play/drops';
-import { Hostiles, openHostiles } from './play/hostiles';
+import { registerCrateAnim } from '../gfx/crateSheet';
+import { Aim } from '../gfx/aim';
+import { resolveAimStyle } from '../gfx/aim-style';
+import { BarrelFactory } from '../barrels';
+import { Jets } from '../gfx/jets';
+import { Controls } from '../gfx/input';
+import { type TouchChrome } from '../gfx/touch';
+import { Debris } from '../gfx/debris';
+import { DropBag, Drops } from '../gfx/drops';
+import { Hostiles, openHostiles } from '../gfx/hostiles';
 import { gameRuntime } from '../runtime';
-import { Fences } from './play/fences';
-import { Grenades } from './play/grenades';
+import { Fences } from '../gfx/fences';
+import { Grenades } from '../gfx/grenades';
 import { guns, WeaponFactory, type ShotMark } from '../guns';
-import { Houses } from './play/houses';
-import { Kilns } from './play/kilns';
-import { Hud } from './play/hud';
-import { Props } from './play/props';
-import { plainAt } from './play/seat';
-import { Pickets } from './play/pickets';
-import { Rocks } from './play/rocks';
-import { Ruins } from './play/ruins';
-import { Arches } from './play/arches';
-import { Statues } from './play/statues';
-import { TownSigns } from './play/townSigns';
-import { Stairs } from './play/stairs';
-import { Rails } from './play/rails';
-import { Sandbags } from './play/sandbag';
-import { ShortFences } from './play/shortFence';
-import { Trees } from './play/trees';
+import { Houses } from '../gfx/houses';
+import { Kilns } from '../gfx/kilns';
+import { Hud } from '../gfx/hud';
+import { Props } from '../gfx/props';
+import { plainAt } from '../gfx/seat';
+import { Pickets } from '../gfx/pickets';
+import { Rocks } from '../gfx/rocks';
+import { Ruins } from '../gfx/ruins';
+import { Arches } from '../gfx/arches';
+import { Statues } from '../gfx/statues';
+import { TownSigns } from '../gfx/townSigns';
+import { Stairs } from '../gfx/stairs';
+import { Rails } from '../gfx/rails';
+import { Sandbags } from '../gfx/sandbag';
+import { ShortFences } from '../gfx/shortFence';
+import { Trees } from '../gfx/trees';
 import {
   registerSoldierAnims,
   soldierSheet,
   soldierSheetReady,
 } from '../soldierSheet';
-import { Soldier } from './play/soldier';
-import { Sparks } from './play/sparks';
-import { Stage } from './play/stage';
+import { Soldier } from '../gfx/soldier';
+import { Sparks } from '../gfx/sparks';
+import { Stage } from '../gfx/stage';
 
 /**
  * Картинка из маршрута. Гранаты, счёт и жизни приходят с захода, ствол — нет.
@@ -130,7 +130,7 @@ export class Play extends Phaser.Scene {
   private bags!: Sandbags;
   private rails!: Rails;
   private pickets!: Pickets;
-  private barrels!: Barrels;
+  private barrels!: BarrelFactory;
   private trees!: Trees;
   private jets!: Jets;
   private sparks!: Sparks;
@@ -357,7 +357,7 @@ export class Play extends Phaser.Scene {
       scatter,
       (width, height) => this.stage.railLayout(width, height),
     );
-    this.barrels = new Barrels(
+    this.barrels = new BarrelFactory(
       this,
       this.picture.barrels,
       this.stage.field,

@@ -3,7 +3,7 @@ import type { Ground } from '../../ground';
 import { belowHorizon, fitScale, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
 import type { RailLayout, RailPost } from '../../../types/rail';
-import { hash, Pix, stamp } from '../../../scenes/play/pix';
+import { hash, Pix, stamp } from '../../../gfx/pix';
 import {
   dirtTone,
   fillSky,

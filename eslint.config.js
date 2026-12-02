@@ -4,6 +4,7 @@ import eslintPluginPrettier from 'eslint-plugin-prettier/recommended';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import viaIndex from './eslint/folder-index.js';
 
 const maxLineLength = 80;
 
@@ -23,7 +24,15 @@ export default defineConfig(
         ...globals.browser,
       },
     },
+    plugins: {
+      imports: {
+        rules: {
+          'via-index': viaIndex,
+        },
+      },
+    },
     rules: {
+      'imports/via-index': 'error',
       curly: ['error', 'all'],
       '@typescript-eslint/no-unused-vars': [
         'error',

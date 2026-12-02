@@ -1,7 +1,7 @@
 import { palette } from '../../../constants';
 import type { Ground } from '../../ground';
 import { belowHorizon, type Rect } from '../../../layout';
-import { disc, hash, lerpColor, Pix, stamp } from '../../../scenes/play/pix';
+import { disc, hash, lerpColor, Pix, stamp } from '../../../gfx/pix';
 import { fillSky, grassTone, paintMountains } from './earth';
 
 /**

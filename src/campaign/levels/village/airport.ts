@@ -1,5 +1,5 @@
 import { palette } from '../../../constants';
-import { disc, Pix } from '../../../scenes/play/pix';
+import { disc, Pix } from '../../../gfx/pix';
 
 /**
  * Дальний ангар. Плоская синяя крыша: тёмное полотно и светлая кромка.

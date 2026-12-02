@@ -1,0 +1,26 @@
+---
+description: Снаружи папки с index.ts импорт только в саму папку
+globs: "**/*.{ts,js,mjs,cjs}"
+alwaysApply: false
+---
+
+# Импорт папки через index.ts
+
+Папка с `index.ts` — модуль. Код снаружи импортирует папку: сборщик открывает её `index.ts`.
+
+```typescript
+import { guns, type WeaponId } from '../guns';
+import { level as village } from './levels/village';
+```
+
+Символ, который нужен снаружи, сначала экспортируют из `index.ts`.
+
+Код внутри папки импортирует соседние файлы напрямую. Вложенная папка со своим `index.ts` для всех, кто в неё не входит, импортируется тем же путём папки:
+
+```typescript
+import { Machinegun } from './machinegun';
+```
+
+Папка без `index.ts` импортируется файлом (`../types/fence`, `./play/aim`).
+
+В ESLint это `imports/via-index` в `eslint.config.js`.

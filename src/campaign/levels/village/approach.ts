@@ -3,7 +3,7 @@ import type { Ground } from '../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
 import type { StairMark } from '../../../types/stair';
-import { disc, hash, lerpColor, Pix, stamp } from '../../../scenes/play/pix';
+import { disc, hash, lerpColor, Pix, stamp } from '../../../gfx/pix';
 import { airbaseScale, paintSteelAirbase } from './airport';
 import {
   dirtTone,

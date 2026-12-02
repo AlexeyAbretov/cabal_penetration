@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { type CasingKind } from '../guns/types';
+import type { CasingKind } from '../guns';
 import { Casing } from './casing';
 import { ShotgunCasing } from './shotgun';
 

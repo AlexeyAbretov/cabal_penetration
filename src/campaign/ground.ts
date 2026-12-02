@@ -1,5 +1,5 @@
 import type { Rect } from '../layout';
-import type { Pix } from '../scenes/play/pix';
+import type { Pix } from '../gfx/pix';
 import type { RailLayout } from '../types/rail';
 
 export type GroundTone = {

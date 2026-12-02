@@ -2,7 +2,7 @@ import { palette } from '../../../constants';
 import type { Ground } from '../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
-import { hash, Pix, stamp } from '../../../scenes/play/pix';
+import { hash, Pix, stamp } from '../../../gfx/pix';
 import { controlTower, hangarDome, steelHangar } from './airport';
 import {
   fillSky,
