@@ -1,5 +1,12 @@
 import Phaser from 'phaser';
-import { grenadeDrop, pickup, plaqueDrop, soldierBox, starDrop, type DropKind } from '../constants';
+import {
+  grenadeDrop,
+  pickup,
+  plaqueDrop,
+  soldierBox,
+  starDrop,
+  type DropKind,
+} from '../constants';
 import { palette } from '../palette';
 import { Machinegun, Shotgun } from '../guns';
 import { readNum, readRecord, type DropRow } from '../fieldSnapshot';

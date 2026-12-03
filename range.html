@@ -363,6 +363,38 @@
       .help-list.is-grid .help-act {
         text-align: left;
       }
+
+      .range-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: Consolas, "Courier New", monospace;
+        font-weight: 400;
+        line-height: 1.25;
+        color: #e7dcc4;
+        user-select: none;
+      }
+
+      .range-switch {
+        margin: 0;
+        min-width: 4.5em;
+        border-style: solid;
+        border-color: #e7dcc4;
+        background: #1a140e;
+        font-family: Consolas, "Courier New", monospace;
+        font-weight: 400;
+        line-height: 1;
+        color: #e7dcc4;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .range-switch:hover,
+      .range-switch:focus-visible,
+      .range-switch.is-on {
+        background: #e7dcc4;
+        color: #1a140e;
+      }
     </style>
   </head>
   <body>

@@ -77,7 +77,8 @@ export class Controls {
         pointer.wasTouch ||
         this.touch.blocksMouse() ||
         this.touch.overPause(pointer.worldX, pointer.worldY) ||
-        this.touch.overHelp(pointer.worldX, pointer.worldY)
+        this.touch.overHelp(pointer.worldX, pointer.worldY) ||
+        this.touch.overSettings(pointer.worldX, pointer.worldY)
       ) {
         return;
       }
@@ -120,6 +121,10 @@ export class Controls {
 
   helpPressed(): boolean {
     return this.touch.takeHelp();
+  }
+
+  settingsPressed(): boolean {
+    return this.touch.takeSettings();
   }
 
   /** Телефон показывает жесты, компьютер — клавиши. */

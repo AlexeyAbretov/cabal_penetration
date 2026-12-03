@@ -6,7 +6,16 @@ import {
   type FlightBlock,
 } from '../combat';
 import { shotFace, type ShotFace } from '../cover';
-import { frame, green, grenade, tank, tankVolley, truck, volley, wheel } from '../constants';
+import {
+  frame,
+  green,
+  grenade,
+  tank,
+  tankVolley,
+  truck,
+  volley,
+  wheel,
+} from '../constants';
 import { palette } from '../palette';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';

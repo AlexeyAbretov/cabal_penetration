@@ -29,9 +29,11 @@ import {
 import type { TankGroup, Wait } from '../wave';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
+import { TankExhaust } from './tankExhaust';
 import type { Sparks } from './sparks';
 
 type Hull = {
+  id: number;
   alive: boolean;
   hp: number;
   score: number;
@@ -105,6 +107,7 @@ export class Tanks {
   private readonly pockets: Pocket[];
   private units: Hull[] = [];
   private wrecks: Wreck[] = [];
+  private hullSeq = 1;
   private wreckSeq = 1;
   private wreckSheet: ImageData | null = null;
   private incoming: Shell[] = [];
@@ -117,6 +120,7 @@ export class Tanks {
   private readonly scene: Phaser.Scene;
   private readonly bodies: Phaser.GameObjects.Graphics;
   private readonly fire: SheetBurn;
+  private readonly exhaust: TankExhaust;
   private readonly sparks: Sparks;
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
@@ -140,6 +144,7 @@ export class Tanks {
     this.onKill = onKill;
     this.hpMul = hpMul;
     this.bodies = scene.add.graphics().setDepth(3);
+    this.exhaust = new TankExhaust(scene, 3.06);
     this.fire = new SheetBurn(scene, 3.12);
   }
 
@@ -225,6 +230,7 @@ export class Tanks {
         continue;
       }
       units.push({
+        id: this.hullSeq,
         alive: true,
         hp,
         score: tracked.score,
@@ -240,6 +246,7 @@ export class Tanks {
         x: 0,
         y: 0,
       });
+      this.hullSeq += 1;
     }
     this.units = units;
   }
@@ -263,6 +270,14 @@ export class Tanks {
       this.spawn(view);
     }
     this.place(view);
+    const mounts = this.units
+      .filter((hull) => hull.alive && hull.phase === 'run')
+      .map((hull) => ({
+        id: hull.id,
+        heading: hull.heading,
+        ...this.local(hull, tracked.exhaust.x, tracked.exhaust.y),
+      }));
+    this.exhaust.follow(delta, this.frozen, mounts);
   }
 
   arrive(
@@ -366,6 +381,7 @@ export class Tanks {
         this.flash(gfx, hull);
       }
     }
+    this.exhaust.draw();
     this.fire.draw();
   }
 
@@ -418,7 +434,10 @@ export class Tanks {
     const half = this.margin(view);
     const span = Math.max(0, group.band.near - group.band.far);
     const lane = group.band.far + Math.random() * span;
+    const id = this.hullSeq;
+    this.hullSeq += 1;
     return {
+      id,
       alive: true,
       hp: scaleHp(tracked.hp, this.hpMul),
       score: tracked.score,

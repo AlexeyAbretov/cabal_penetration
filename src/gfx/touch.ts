@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { touch } from '../constants';
 import { palette } from '../palette';
 import type { Rect } from '../layout';
+import { gameRuntime } from '../runtime';
 
 export type TouchChrome = 'play' | 'pause' | 'down' | 'off';
 
@@ -30,7 +31,7 @@ export const touchGrenade = {
 
 type Circle = { x: number; y: number; r: number };
 
-type Hold = 'stick' | 'aim' | 'grenade' | 'pause' | 'help';
+type Hold = 'stick' | 'aim' | 'grenade' | 'pause' | 'help' | 'settings';
 
 /**
  * Палец. Слева стик: вбок шаг, у края бег, прямо вниз колено.
@@ -39,7 +40,7 @@ type Hold = 'stick' | 'aim' | 'grenade' | 'pause' | 'help';
  * пока солдат стоит.
  * Гранату жмут над стиком, не отпуская очередь.
  * Кнопку паузы в углу видит и мышь: щелчок по ней не ведёт крест и не стреляет.
- * Слева от неё такая же кнопка помощи.
+ * Слева от неё такая же кнопка помощи. На полигоне ещё левее — настройки.
  */
 export class TouchLayer {
   private readonly input: Phaser.Input.InputPlugin;
@@ -64,6 +65,9 @@ export class TouchLayer {
   private aimRest: Circle = { x: 0, y: 0, r: 1 };
   private pauseBtn: Circle = { x: 0, y: 0, r: 1 };
   private helpBtn: Circle = { x: 0, y: 0, r: 1 };
+  private settingsBtn: Circle = { x: 0, y: 0, r: 1 };
+  /** Кнопка настроек есть только на полигоне. */
+  private readonly showSettings: boolean;
   private nx = 0;
   private ny = 0;
   /**
@@ -77,12 +81,14 @@ export class TouchLayer {
   private grenadeEdge = false;
   private pauseEdge = false;
   private helpEdge = false;
+  private settingsEdge = false;
   /**
-   * Левая кнопка мыши зажата на паузе или помощи. Пока так, крест стоит и
-   * очередь молчит.
+   * Левая кнопка мыши зажата на паузе, помощи или настройках. Пока так, крест
+   * стоит и очередь молчит.
    */
   private mousePause = false;
   private mouseHelp = false;
+  private mouseSettings = false;
   /** Крест сейчас ещё и спуск: палец на нём, стик тело не ведёт. */
   private aimFiring = false;
 
@@ -102,6 +108,7 @@ export class TouchLayer {
       chrome.push(this.grenadeIcon);
     }
     this.root = scene.add.container(0, 0, chrome).setDepth(8);
+    this.showSettings = gameRuntime().isRange;
     this.coarse = window.matchMedia?.('(pointer: coarse)') ?? null;
     this.shown = !!this.coarse?.matches;
     this.coarse?.addEventListener('change', this.onCoarse);
@@ -206,14 +213,23 @@ export class TouchLayer {
     return pressed;
   }
 
+  takeSettings(): boolean {
+    const pressed = this.settingsEdge;
+    this.settingsEdge = false;
+    return pressed;
+  }
+
   /** Телефон: в подсказке жесты. Компьютер: клавиши и мышь. */
   fingerHints(): boolean {
     return !!this.coarse?.matches;
   }
 
-  /** Щелчок мыши пришёлся в кнопку паузы или помощи и кнопка ещё зажата. */
+  /**
+   * Щелчок мыши пришёлся в кнопку паузы, помощи или настроек, и она ещё
+   * зажата.
+   */
   blocksMouse(): boolean {
-    return this.mousePause || this.mouseHelp;
+    return this.mousePause || this.mouseHelp || this.mouseSettings;
   }
 
   /** Точка на круге паузы. Слой ввода читает это раньше, чем поставит крест. */
@@ -224,6 +240,11 @@ export class TouchLayer {
   /** Точка на круге помощи. Щелчок не ведёт крест и не стреляет. */
   overHelp(x: number, y: number): boolean {
     return this.hitHelp(x, y);
+  }
+
+  /** Точка на круге настроек. Щелчок не ведёт крест и не стреляет. */
+  overSettings(x: number, y: number): boolean {
+    return this.hitSettings(x, y);
   }
 
   private body(): Pick<
@@ -301,6 +322,11 @@ export class TouchLayer {
       y: pauseTop,
       r: pauseR,
     };
+    this.settingsBtn = {
+      x: this.helpBtn.x - pauseR * 2 - 8,
+      y: pauseTop,
+      r: pauseR,
+    };
   }
 
   private readonly onCoarse = (): void => {
@@ -330,6 +356,11 @@ export class TouchLayer {
         if (pointer.button === 0) {
           this.helpEdge = true;
         }
+      } else if (this.hitSettings(x, y)) {
+        this.mouseSettings = true;
+        if (pointer.button === 0) {
+          this.settingsEdge = true;
+        }
       }
       return;
     }
@@ -345,6 +376,11 @@ export class TouchLayer {
     if (this.hitHelp(x, y)) {
       this.helpEdge = true;
       this.owns.set(pointer.id, 'help');
+      return;
+    }
+    if (this.hitSettings(x, y)) {
+      this.settingsEdge = true;
+      this.owns.set(pointer.id, 'settings');
       return;
     }
     if (this.chrome !== 'play') {
@@ -400,6 +436,7 @@ export class TouchLayer {
     if (!pointer.wasTouch) {
       this.mousePause = false;
       this.mouseHelp = false;
+      this.mouseSettings = false;
       return;
     }
     this.noteTouch();
@@ -453,7 +490,7 @@ export class TouchLayer {
 
   private releasePlay(): void {
     for (const [id, kind] of this.owns) {
-      if (kind === 'pause' || kind === 'help') {
+      if (kind === 'pause' || kind === 'help' || kind === 'settings') {
         continue;
       }
       this.owns.delete(id);
@@ -485,6 +522,14 @@ export class TouchLayer {
     return this.cornerLive() && this.hit(this.helpBtn, x, y, 1.15);
   }
 
+  private hitSettings(x: number, y: number): boolean {
+    return (
+      this.showSettings &&
+      this.cornerLive() &&
+      this.hit(this.settingsBtn, x, y, 1.15)
+    );
+  }
+
   private cornerLive(): boolean {
     return (
       this.width > 0 && (this.chrome === 'play' || this.chrome === 'pause')
@@ -506,6 +551,7 @@ export class TouchLayer {
     }
     this.paintPause();
     this.paintHelp();
+    this.paintSettings();
     if (!this.shown || this.chrome !== 'play') {
       return;
     }
@@ -570,6 +616,29 @@ export class TouchLayer {
     const h = Math.round(r * 0.7);
     this.gfx.fillRect(x - Math.round(5 * scale), y - h / 2, w, h);
     this.gfx.fillRect(x + Math.round(2 * scale), y - h / 2, w, h);
+  }
+
+  /** Ползунки из клеток: кнопка настроек полигона. */
+  private paintSettings(): void {
+    if (!this.showSettings) {
+      return;
+    }
+    const { x, y, r } = this.settingsBtn;
+    this.ring(x, y, r, 0.4, r < 22 ? 1 : 2);
+    const cell = r < 22 ? 1 : 2;
+    const glyph = ['######', ' #    ', '######', '    # ', '######'];
+    const left = Math.round(x - (6 * cell) / 2);
+    const top = Math.round(y - (glyph.length * cell) / 2);
+    this.gfx.fillStyle(palette.ink, 0.95);
+    for (let row = 0; row < glyph.length; row += 1) {
+      const line = glyph[row] ?? '';
+      for (let col = 0; col < line.length; col += 1) {
+        if (line[col] !== '#') {
+          continue;
+        }
+        this.gfx.fillRect(left + col * cell, top + row * cell, cell, cell);
+      }
+    }
   }
 
   /** Знак вопроса из клеток, чтобы на мелкой кнопке он не расплылся. */

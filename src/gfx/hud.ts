@@ -6,6 +6,8 @@ import { gameVersion } from '../version';
 import { difficulties } from '../difficulty';
 import { fillHelpRows, fingerHints, keyHints } from '../helpHints';
 import type { FrameLayout, Rect } from '../layout';
+import { readRangeSettings, writeRangeSettings } from '../rangeSettings';
+import { gameRuntime } from '../runtime';
 
 const fontFamily = 'Consolas, "Courier New", monospace';
 /** Размер цифр в пикселях кадра. На экран их рисует DOM, не холст. */
@@ -25,6 +27,22 @@ type PauseMenu = {
   restart: () => void;
   /** Заставка до боя. */
   menu: () => void;
+};
+
+type RangeMenu = {
+  /** Крестик, Esc и щелчок по затемнению. */
+  close: () => void;
+  /** Враги включены или выключены. Картинку пересобирает бой. */
+  enemies: (on: boolean) => void;
+};
+
+type RangeDialog = {
+  dialog: HTMLDivElement;
+  card: HTMLDivElement;
+  title: HTMLParagraphElement;
+  note: HTMLParagraphElement;
+  close: HTMLButtonElement;
+  paint: () => void;
 };
 
 /**
@@ -87,6 +105,10 @@ export class Hud {
    * диалог.
    */
   private helpGuard = 0;
+  private rangeGuard = 0;
+  private rangeCloseAction: (() => void) | null = null;
+  private rangeEnemiesPick: ((on: boolean) => void) | null = null;
+  private rangeUi: RangeDialog | null = null;
   private readonly helpDialog: HTMLDivElement;
   private readonly helpCard: HTMLDivElement;
   private readonly helpTitle: HTMLParagraphElement;
@@ -135,6 +157,14 @@ export class Hud {
     this.helpNote = help.note;
     this.helpList = help.list;
     this.helpClose = help.close;
+    if (gameRuntime().isRange) {
+      this.rangeUi = mountRangeDialog(
+        this.figures.root,
+        () => this.rangeCloseAction?.(),
+        () => performance.now() >= this.rangeGuard,
+        (on) => this.rangeEnemiesPick?.(on),
+      );
+    }
     this.heart = hudIcon(scene, hudIcons.heart);
     this.livesText = scene.add
       .text(0, 0, '', font)
@@ -236,17 +266,45 @@ export class Hud {
     this.helpCloseAction = close;
   }
 
+  /** Полигон: крестик и переключатель врагов. */
+  setRangeMenu(actions: RangeMenu): void {
+    this.rangeCloseAction = actions.close;
+    this.rangeEnemiesPick = actions.enemies;
+  }
+
   /** Подсказка. finger — жесты телефона, иначе клавиши и мышь. */
   setHelp(open: boolean, finger: boolean): void {
     this.helpNote.textContent = finger ? 'Палец' : 'Клавиатура и мышь';
     fillHelpRows(this.helpList, finger ? fingerHints : keyHints);
     this.helpDialog.classList.toggle('is-open', open);
-    this.pauseMenu.style.visibility = open ? 'hidden' : '';
-    this.difficultyMenu.style.visibility = open ? 'hidden' : '';
+    this.coverHoldMenus();
     this.helpGuard = open ? performance.now() + 400 : 0;
     if (open) {
       this.placeHelp();
     }
+  }
+
+  /** Настройки полигона. Бой в это время стоит, как у подсказки. */
+  setRange(open: boolean): void {
+    const ui = this.rangeUi;
+    if (!ui) {
+      return;
+    }
+    ui.paint();
+    ui.dialog.classList.toggle('is-open', open);
+    this.coverHoldMenus();
+    this.rangeGuard = open ? performance.now() + 400 : 0;
+    if (open) {
+      this.placeRange();
+    }
+  }
+
+  /** Пауза и сложность прячутся, пока открыта подсказка или настройки. */
+  private coverHoldMenus(): void {
+    const rangeOpen = this.rangeUi?.dialog.classList.contains('is-open');
+    const cover = this.helpDialog.classList.contains('is-open') || !!rangeOpen;
+    this.pauseMenu.style.visibility = cover ? 'hidden' : '';
+    this.difficultyMenu.style.visibility = cover ? 'hidden' : '';
   }
 
   /** Заход или континуэ. Полоска сцены при этом не трогается. */
@@ -467,6 +525,9 @@ export class Hud {
     if (this.helpDialog.classList.contains('is-open')) {
       this.placeHelp();
     }
+    if (this.rangeUi?.dialog.classList.contains('is-open')) {
+      this.placeRange();
+    }
   }
 
   /**
@@ -566,6 +627,43 @@ export class Hud {
     this.helpClose.style.width = `${cross}px`;
     this.helpClose.style.height = `${cross}px`;
     this.helpClose.style.fontSize = `${Math.round(cross * 0.72)}px`;
+  }
+
+  /** Карточка настроек по центру кадра. */
+  private placeRange(): void {
+    const ui = this.rangeUi;
+    const canvas = this.scene.game.canvas;
+    if (!ui || canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
+    const scaleX = canvas.clientWidth / canvas.width;
+    const scaleY = canvas.clientHeight / canvas.height;
+    const card = ui.card;
+    card.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
+    card.style.top = `${canvas.offsetTop + (canvas.height / 2) * scaleY}px`;
+    const width = Math.min(canvas.clientWidth * 0.92, 380 * scaleX);
+    card.style.width = `${width}px`;
+    const cross = Math.max(28, Math.round(32 * scaleY));
+    card.style.gap = `${12 * scaleY}px`;
+    card.style.padding = `${cross}px ${16 * scaleX}px ${14 * scaleY}px`;
+    card.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
+    ui.title.style.fontSize = `${28 * scaleY}px`;
+    ui.note.style.fontSize = `${15 * scaleY}px`;
+    const rowPx = `${18 * scaleY}px`;
+    for (const row of card.querySelectorAll<HTMLElement>('.range-row')) {
+      row.style.fontSize = rowPx;
+      row.style.gap = `${12 * scaleX}px`;
+    }
+    for (const button of card.querySelectorAll<HTMLButtonElement>(
+      '.range-switch',
+    )) {
+      button.style.fontSize = rowPx;
+      button.style.padding = `${6 * scaleY}px ${12 * scaleX}px`;
+      button.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
+    }
+    ui.close.style.width = `${cross}px`;
+    ui.close.style.height = `${cross}px`;
+    ui.close.style.fontSize = `${Math.round(cross * 0.72)}px`;
   }
 
   private placeFigure(
@@ -856,6 +954,117 @@ function mountHelpDialog(
   });
   root.append(dialog);
   return { dialog, card, title, note, list, close: button };
+}
+
+function mountRangeDialog(
+  root: HTMLElement,
+  close: () => void,
+  scrimReady: () => boolean,
+  onEnemies: (on: boolean) => void,
+): RangeDialog {
+  const dialog = document.createElement('div');
+  dialog.className = 'help-dialog';
+  const card = document.createElement('div');
+  card.className = 'help-card';
+  const title = document.createElement('p');
+  title.className = 'pause-title';
+  title.textContent = 'НАСТРОЙКИ';
+  const enemies = rangeRow('Враги');
+  const immortal = rangeRow('Бессмертие');
+  const note = document.createElement('p');
+  note.className = 'help-note';
+  note.textContent = 'Смена врагов начинает картинку заново.';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'help-x';
+  button.textContent = '×';
+  button.setAttribute('aria-label', 'Закрыть');
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+    }
+  });
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    button.blur();
+    close();
+  });
+  const paint = (): void => {
+    const settings = readRangeSettings();
+    setSwitch(
+      enemies.button,
+      settings.enemies,
+      settings.enemies ? 'Есть' : 'Нет',
+    );
+    setSwitch(
+      immortal.button,
+      settings.immortal,
+      settings.immortal ? 'Да' : 'Нет',
+    );
+  };
+  enemies.button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    enemies.button.blur();
+    const current = readRangeSettings();
+    const next = !current.enemies;
+    writeRangeSettings({ enemies: next, immortal: current.immortal });
+    paint();
+    onEnemies(next);
+  });
+  immortal.button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    immortal.button.blur();
+    const current = readRangeSettings();
+    writeRangeSettings({
+      enemies: current.enemies,
+      immortal: !current.immortal,
+    });
+    paint();
+  });
+  card.append(title, enemies.row, immortal.row, note, button);
+  dialog.append(card);
+  dialog.addEventListener('mousedown', (event) => event.preventDefault());
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog || !scrimReady()) {
+      return;
+    }
+    close();
+  });
+  root.append(dialog);
+  paint();
+  return { dialog, card, title, note, close: button, paint };
+}
+
+function rangeRow(label: string): {
+  row: HTMLDivElement;
+  button: HTMLButtonElement;
+} {
+  const row = document.createElement('div');
+  row.className = 'range-row';
+  const name = document.createElement('span');
+  name.className = 'help-key';
+  name.textContent = label;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'range-switch';
+  button.setAttribute('aria-label', label);
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  row.append(name, button);
+  return { row, button };
+}
+
+function setSwitch(
+  button: HTMLButtonElement,
+  on: boolean,
+  label: string,
+): void {
+  button.textContent = label;
+  button.classList.toggle('is-on', on);
+  button.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
 function inkFont(size: string): Phaser.Types.GameObjects.Text.TextStyle {

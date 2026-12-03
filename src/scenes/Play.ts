@@ -67,6 +67,7 @@ import { type TouchChrome } from '../gfx/touch';
 import { Debris } from '../gfx/debris';
 import { DropBag, Drops } from '../gfx/drops';
 import { Hostiles, openHostiles } from '../gfx/hostiles';
+import { readRangeSettings } from '../rangeSettings';
 import { gameRuntime } from '../runtime';
 import { Fences } from '../gfx/fences';
 import { Grenades } from '../gfx/grenades';
@@ -162,6 +163,8 @@ export class Play extends Phaser.Scene {
   private windowBound = false;
   /** Подсказка по кнопкам. Бой стоит, меню паузы под ней не снимается. */
   private helpOpen = false;
+  /** Настройки полигона. Бой стоит, как у подсказки. */
+  private rangeOpen = false;
   /** Старт без выбора или «Новая игра» на паузе. Бой в это время стоит. */
   private choosing: 'restart' | null = null;
   /** Сколько жизней снимает одна вражеская пуля. */
@@ -254,6 +257,7 @@ export class Play extends Phaser.Scene {
     }
     this.paused = this.kept !== null && dead === null && this.kept.paused;
     this.helpOpen = false;
+    this.rangeOpen = false;
     this.wantHelp =
       this.kept !== null &&
       this.kept.help &&
@@ -304,7 +308,7 @@ export class Play extends Phaser.Scene {
         restart: () => this.startOver(),
         menu: () => this.quitToMainMenu(),
       },
-      !gameRuntime().withoutEnemies,
+      !gameRuntime().isRange,
     );
     this.hud.setDifficultyMenu((id) => this.pickDifficulty(id));
     this.hud.setContinue(() => {
@@ -317,6 +321,16 @@ export class Play extends Phaser.Scene {
         this.setHelp(false);
       }
     });
+    if (gameRuntime().isRange) {
+      this.hud.setRangeMenu({
+        close: () => {
+          if (this.rangeOpen) {
+            this.setRange(false);
+          }
+        },
+        enemies: () => this.remountRange(),
+      });
+    }
     this.grenades = new Grenades(this, this.sparks);
     this.grenades.setStock(this.march.grenades);
     this.hud.setGrenades(this.grenades.count());
@@ -440,7 +454,7 @@ export class Play extends Phaser.Scene {
       this.blastFrontWall(x, y);
     });
     this.controls = new Controls(this, () => this.onRightClick());
-    if (gameRuntime().withoutEnemies) {
+    if (gameRuntime().isRange) {
       const keyboard = this.input.keyboard;
       if (keyboard) {
         this.rangeShotgunKey = keyboard.addKey(
@@ -544,14 +558,26 @@ export class Play extends Phaser.Scene {
       return;
     }
     this.keepStep(delta);
+    const settingsPressed = this.controls.settingsPressed();
+    if (settingsPressed && !this.down && this.clearWait <= 0 && !this.cleared) {
+      if (this.helpOpen) {
+        this.setHelp(false);
+      }
+      this.setRange(!this.rangeOpen);
+    }
     const helpPressed = this.controls.helpPressed();
     if (helpPressed && !this.down && this.clearWait <= 0 && !this.cleared) {
+      if (this.rangeOpen) {
+        this.setRange(false);
+      }
       this.setHelp(!this.helpOpen);
     }
     if (this.choosing) {
       this.guns.quiet();
       this.controls.sample();
-      if (this.helpOpen && this.controls.escPressed()) {
+      if (this.rangeOpen && this.controls.escPressed()) {
+        this.setRange(false);
+      } else if (this.helpOpen && this.controls.escPressed()) {
         this.setHelp(false);
       } else if (this.choosing === 'restart' && this.controls.escPressed()) {
         this.choosing = null;
@@ -576,13 +602,15 @@ export class Play extends Phaser.Scene {
       !this.down &&
       (this.paused || this.clearWait <= 0)
     ) {
-      if (this.helpOpen) {
+      if (this.rangeOpen) {
+        this.setRange(false);
+      } else if (this.helpOpen) {
         this.setHelp(false);
       } else {
         this.setPaused(!this.paused);
       }
     }
-    if (this.paused || this.down || this.helpOpen) {
+    if (this.paused || this.down || this.helpOpen || this.rangeOpen) {
       this.guns.quiet();
       this.controls.sample();
       return;
@@ -695,7 +723,8 @@ export class Play extends Phaser.Scene {
       this.clearWait > 0 ||
       this.down ||
       this.choosing ||
-      this.helpOpen
+      this.helpOpen ||
+      this.rangeOpen
     ) {
       return;
     }
@@ -720,6 +749,7 @@ export class Play extends Phaser.Scene {
       !this.view ||
       this.paused ||
       this.helpOpen ||
+      this.rangeOpen ||
       this.choosing ||
       this.cleared ||
       this.down
@@ -802,7 +832,7 @@ export class Play extends Phaser.Scene {
 
   private throwGrenade(): void {
     this.grenades.throw({
-      paused: this.paused || this.helpOpen,
+      paused: this.paused || this.helpOpen || this.rangeOpen,
       rolling: this.soldier.rolling,
       from: this.soldier.muzzlePoint(),
       aimX: this.aim.x,
@@ -893,7 +923,7 @@ export class Play extends Phaser.Scene {
     if (this.soldier.rolling || this.soldier.dying || this.hud.hurt) {
       return;
     }
-    if (this.enemyStrike > 0) {
+    if (this.enemyStrike > 0 && !rangeImmortal()) {
       this.onLifeLost(this.enemyStrike);
     }
   }
@@ -1459,6 +1489,21 @@ export class Play extends Phaser.Scene {
     });
   }
 
+  /**
+   * Смена врагов на полигоне. Счёт, жизни и гранаты остаются, поле с начала,
+   * чтобы волна собралась заново или исчезла.
+   */
+  private remountRange(): void {
+    this.handoff = {
+      ...this.march,
+      lives: this.hud.livesLeft,
+      score: this.hud.points,
+      grenades: this.grenades.count(),
+    };
+    this.guns.quiet();
+    storeFresh(this.handoff);
+  }
+
   /** Список клавиш или жестов. Поверх паузы бой так и остаётся на паузе. */
   private setHelp(open: boolean): void {
     if (open === this.helpOpen) {
@@ -1470,7 +1515,23 @@ export class Play extends Phaser.Scene {
       this.holdMotion(true);
       return;
     }
-    if (!this.paused && !this.choosing && !this.down) {
+    if (!this.paused && !this.choosing && !this.down && !this.rangeOpen) {
+      this.holdMotion(false);
+    }
+  }
+
+  /** Окно настроек полигона. Поверх паузы бой так и остаётся на паузе. */
+  private setRange(open: boolean): void {
+    if (open === this.rangeOpen) {
+      return;
+    }
+    this.rangeOpen = open;
+    this.hud.setRange(open);
+    if (open) {
+      this.holdMotion(true);
+      return;
+    }
+    if (!this.paused && !this.choosing && !this.down && !this.helpOpen) {
       this.holdMotion(false);
     }
   }
@@ -1478,6 +1539,11 @@ export class Play extends Phaser.Scene {
 
 function fenceKinds(marks: readonly FenceMark[]): FenceKind[] {
   return [...new Set(marks.map((mark) => mark.kind))];
+}
+
+/** Полигон с бессмертием: пуля доходит, жизни не снимает. */
+function rangeImmortal(): boolean {
+  return gameRuntime().isRange && readRangeSettings().immortal;
 }
 
 /**

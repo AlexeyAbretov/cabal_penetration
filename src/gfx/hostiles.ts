@@ -35,7 +35,7 @@ export type HostileRecall = {
 
 export type HostileMount = {
   layer: Hostiles;
-  /** Сколько жизней снимает одно вражеское попадание. На полигоне ноль. */
+  /** Сколько жизней снимает одно вражеское попадание. Без волны — ноль. */
   strike: number;
 };
 

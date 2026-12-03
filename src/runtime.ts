@@ -1,4 +1,6 @@
-/** Режим запуска: бой с волной или полигон без врагов. */
+import { readRangeSettings } from './rangeSettings';
+
+/** Режим запуска: бой или полигон. */
 export type RuntimeKind = 'battle' | 'range';
 
 export class GameRuntime {
@@ -8,8 +10,13 @@ export class GameRuntime {
     this.kind = kind;
   }
 
-  get withoutEnemies(): boolean {
+  get isRange(): boolean {
     return this.kind === 'range';
+  }
+
+  /** На полигоне волны нет, пока в настройках не включены враги. */
+  get withoutEnemies(): boolean {
+    return this.isRange && !readRangeSettings().enemies;
   }
 
   /** Запись вкладки. Полигон не смешивается с обычным боем. */
@@ -23,7 +30,8 @@ export class GameRuntime {
   }
 
   /**
-   * Сложность захода на полигоне — только для шкалы урона объектов, врагов нет.
+   * Сложность захода на полигоне. Экран выбора пропускается.
+   * Множители идут в объекты и, если враги включены, в волну.
    */
   get defaultDifficulty(): string {
     return 'easy';
