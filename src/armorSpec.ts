@@ -1,5 +1,5 @@
 import { tank, tankShell, tracked, volley } from './constants';
-import { enemyRifleBullet } from './enemyRifleBullet';
+import { volleyFlightBullet } from './volleyFlightBullet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import {
   tankBurst,
@@ -138,8 +138,8 @@ export const armorSpecs: Record<ArmorKind, ArmorVehicleSpec> = {
       speed: volley.speed,
       minTravelMs: volley.minTravelMs,
       heavy: false,
-      shellKey: enemyRifleBullet.key,
-      shellScale: 0.5,
+      shellKey: volleyFlightBullet.key,
+      shellScale: 1,
       casing: 'rifle',
       casingScale: 0.75,
       casingHeft: 1,

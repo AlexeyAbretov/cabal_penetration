@@ -29,6 +29,8 @@ import {
   hud,
   medal,
   pickup,
+  soldierBloodHit,
+  soldierBox,
   star,
   tenk,
   ton,
@@ -155,6 +157,8 @@ export class Play extends Phaser.Scene {
   private sparks!: Sparks;
   private debris!: Debris;
   private battleGfx!: Phaser.GameObjects.Graphics;
+  /** Вспышки и кровь поверх спрайта солдата. */
+  private fxGfx!: Phaser.GameObjects.Graphics;
   private paused = false;
   /**
    * Слушатели окна сняты вместе со сценой. Иначе пауза после смены картинки
@@ -283,6 +287,7 @@ export class Play extends Phaser.Scene {
     this.debris = new Debris(this);
     this.stage = new Stage(this);
     this.battleGfx = this.add.graphics().setDepth(4);
+    this.fxGfx = this.add.graphics().setDepth(4.6);
     this.victoryText = this.add
       .text(0, 0, 'ПОБЕДА', {
         fontFamily: 'Consolas, "Courier New", monospace',
@@ -908,7 +913,7 @@ export class Play extends Phaser.Scene {
 
   /**
    * Точка дошла до стойки. Пустое место вокруг тела жизнь не снимает.
-   * Кувырок и мигание после ранения удар пропускают.
+   * Кувырок и окно неуязвимости после ранения удар пропускают.
    */
   private resolveIncoming(atX: number, atY: number): void {
     const body = this.soldier.hurtBox();
@@ -917,20 +922,22 @@ export class Play extends Phaser.Scene {
       atX <= body.right &&
       atY >= body.top &&
       atY <= body.bottom;
-    this.sparks.add(atX, atY, 120, 'puff');
     if (!reached) {
       return;
     }
     if (this.soldier.rolling || this.soldier.dying || this.hud.hurt) {
       return;
     }
+    const chestX = Math.round((body.left + body.right) / 2);
+    const chestY = Math.round(body.top + soldierBox.height * 0.38);
+    this.sparks.bloodSpray(chestX, chestY, soldierBloodHit.spray);
     if (this.enemyStrike > 0 && !rangeImmortal()) {
       this.onLifeLost(this.enemyStrike);
     }
   }
 
   /**
-   * Попадание снимает сердца. Пока число больше нуля, солдат стоит и мигает.
+   * Попадание снимает сердца. Пока число больше нуля, солдат стоит.
    * Нуль — падение, затем «ДАЛЬШЕ». Волна остаётся до надписи.
    */
   private onLifeLost(lives: number): void {
@@ -1257,7 +1264,8 @@ export class Play extends Phaser.Scene {
     this.soldier.draw();
     this.hostiles.drawBullets(gfx, this.view, this.fences.blocks());
     this.grenades.draw(gfx);
-    this.sparks.draw(gfx);
+    this.fxGfx.clear();
+    this.sparks.draw(this.fxGfx);
     this.debris.draw();
     breakableDraw(this.fieldForDraw);
   }

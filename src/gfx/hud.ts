@@ -318,7 +318,7 @@ export class Hud {
 
   /**
    * true — сердец не осталось. amount — сколько снять за это попадание.
-   * blink включает мигание сразу: пока окно идёт, пули не берут.
+   * blink включает окно неуязвимости сразу: пока оно идёт, пули не берут.
    */
   hurtSoldier(amount = 1, blink = true): boolean {
     const loss = Math.max(0, Math.round(amount));
@@ -331,7 +331,7 @@ export class Hud {
     return this.lives === 0;
   }
 
-  /** Окно после подъёма. Пока оно идёт, тело мигает и пули его не берут. */
+  /** Окно после подъёма. Пока оно идёт, пули тело не берут. */
   startBlink(): void {
     this.hurtTimer = hud.hurtMs;
   }
@@ -346,7 +346,7 @@ export class Hud {
   }
 
   /**
-   * Полоска и мигание после ранения. Счёт и жизни сцена уже принесла заходом.
+   * Полоска и окно после ранения. Счёт и жизни сцена уже принесла заходом.
    */
   recall(slain: number, quota: number, hurt: number): void {
     if (quota >= 0) {
@@ -405,12 +405,10 @@ export class Hud {
     return this.slain >= this.quota && this.quota > 0;
   }
 
-  /** Доля непрозрачности тела: мигание, пока держится окно после ранения. */
+  /** Окно неуязвимости после ранения. Альфа тела не мигает. */
   stepHurt(delta: number): number {
     this.hurtTimer = Math.max(0, this.hurtTimer - delta);
-    const blink =
-      this.hurtTimer > 0 && Math.floor(this.hurtTimer / hud.blinkMs) % 2 === 0;
-    return blink ? 0.3 : 1;
+    return 1;
   }
 
   setHold(

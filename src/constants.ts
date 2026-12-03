@@ -35,6 +35,11 @@ export const soldierBox = {
   height: 44,
 } as const;
 
+/** Брызги, когда вражеский снаряд попал в хитбокс солдата. */
+export const soldierBloodHit = {
+  spray: 14,
+} as const;
+
 /**
  * Шаг и бег, пиксели в секунду на картине шириной frame.width.
  * На широком кадре скорость умножается на ширину / frame.width,
@@ -609,6 +614,19 @@ export const infantry = {
   holdMs: 200,
   /** Кадр вспышки у дула. Наводка длиннее и остаётся стойкой. */
   muzzleMs: 80,
+  /** Пуля в полёте: пиксели кадра. volley на скорость не влияет. */
+  bullet: {
+    length: 9,
+    thickness: 4,
+    /** Масштаб вылетающей гильзы; обычно рядом с длиной пули. */
+    casingScale: 0.5,
+  },
+  /** Попадание пули: крест и брызги крови. */
+  bloodHit: {
+    sparkMs: 200,
+    sprayGraze: 14,
+    sprayKill: 20,
+  },
   /** Труп от пули, куски от гранаты и лужа под ними. Потом пропадают. */
   corpseMs: 3000,
 } as const;
@@ -633,7 +651,6 @@ export const hud = {
   continues: 3,
   scoreDigits: 6,
   hurtMs: 1000,
-  blinkMs: 80,
   /** Пустая полоска ещё секунду не глушит кадр: вспышка и щепа доигрывают. */
   victoryStunMs: 1000,
 } as const;

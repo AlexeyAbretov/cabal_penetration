@@ -55,6 +55,12 @@ export type ArmorWaveGroup = {
   band: { far: number; near: number };
   /** Пауза перед следующей машиной этой группы. */
   gap: Wait;
+  /**
+   * После какой волны пехоты идёт броня — по выпуску на поле, не по
+   * зачистке. Отстающий край: волна уже идёт или выпущена целиком.
+   * Без поля: БТР — 1, танк — 3.
+   */
+  afterWaves?: number;
 };
 
 export type TankGroup = ArmorWaveGroup & { kind: 'tank' };

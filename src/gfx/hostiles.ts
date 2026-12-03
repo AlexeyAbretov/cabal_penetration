@@ -151,6 +151,7 @@ class WaveHostiles extends Hostiles {
   ): void {
     this.enemies.step(delta, view, playerX);
     this.infantry.step(delta, view, playerX, covers);
+    this.armor.setSpawnWaveDepth(this.infantry.spawnWaveDepth());
     this.armor.step(delta, view, playerX, covers);
   }
 

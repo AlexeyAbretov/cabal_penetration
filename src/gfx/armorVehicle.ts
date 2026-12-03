@@ -13,9 +13,12 @@ import {
   armorCap,
   armorSpecs,
 } from '../armorSpec';
-import { frame, grenade } from '../constants';
+import { frame, grenade, volley } from '../constants';
 import { ejectCasing } from '../casing';
-import { ensureEnemyRifleBullet } from '../enemyRifleBullet';
+import {
+  ensureVolleyFlightBullet,
+  volleyFlightBullet,
+} from '../volleyFlightBullet';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
@@ -122,6 +125,7 @@ export class ArmorVehicle {
   private readonly hpMul: number;
   private animReady = false;
   private sceneCovers: readonly Cover[] = [];
+  private spawnWaveDepth = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -131,7 +135,7 @@ export class ArmorVehicle {
     hpMul = 1,
   ) {
     this.scene = scene;
-    ensureEnemyRifleBullet(scene);
+    ensureVolleyFlightBullet(scene);
     this.pockets = groups.map((group) => ({
       group,
       sent: 0,
@@ -276,6 +280,10 @@ export class ArmorVehicle {
   bind(view: FrameLayout): void {
     this.view = view;
     this.place(view);
+  }
+
+  setSpawnWaveDepth(depth: number): void {
+    this.spawnWaveDepth = Math.max(0, Math.floor(depth));
   }
 
   step(
@@ -457,6 +465,9 @@ export class ArmorVehicle {
 
   private spawn(view: FrameLayout): void {
     for (const pocket of this.pockets) {
+      if (this.spawnWaveDepth < armorWaveGate(pocket.group)) {
+        continue;
+      }
       if (!pocket.primed) {
         pocket.nextAt = this.clock + waitMs(pocket.group.gap);
         pocket.primed = true;
@@ -581,7 +592,14 @@ export class ArmorVehicle {
     );
     const angle = Math.atan2(to.y - from.y, to.x - from.x);
     const image = this.scene.add.image(from.x, from.y, spec.shot.shellKey);
-    image.setScale(spec.shot.shellScale);
+    if (spec.shot.heavy) {
+      image.setScale(spec.shot.shellScale);
+    } else {
+      image.setScale(
+        volley.length / volleyFlightBullet.width,
+        volley.thickness / volleyFlightBullet.height,
+      );
+    }
     image.setDepth(4.2);
     image.setVisible(false);
     const tex = this.scene.textures.get(spec.shot.shellKey);
@@ -1159,6 +1177,13 @@ export class ArmorVehicle {
     }
     this.incoming.length = 0;
   }
+}
+
+function armorWaveGate(group: ArmorGroup): number {
+  if (group.afterWaves !== undefined) {
+    return Math.max(0, Math.floor(group.afterWaves));
+  }
+  return group.kind === 'btr' ? 1 : 3;
 }
 
 function waitMs(gap: Wait): number {

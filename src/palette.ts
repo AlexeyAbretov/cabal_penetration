@@ -88,6 +88,8 @@ export const palette = {
   wallCrit: 0x8e3428,
   wallGone: 0x2c261f,
   enemyBullet: 0xff3b2e,
+  /** Пуля пехоты и БТР в полёте; на жёлтой дороге и траве. */
+  volleyBullet: 0x3a4858,
   enemyLane: 0xff9a2e,
   grenade: 0x2f6b3a,
   grenadeArc: 0xd5e29a,

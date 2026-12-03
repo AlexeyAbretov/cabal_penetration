@@ -9,7 +9,10 @@ import {
 } from '../combat';
 import { ejectCasing } from '../casing';
 import { frame, grenade, infantry, volley } from '../constants';
-import { ensureEnemyRifleBullet, enemyRifleBullet } from '../enemyRifleBullet';
+import {
+  ensureVolleyFlightBullet,
+  volleyFlightBullet,
+} from '../volleyFlightBullet';
 import { palette } from '../palette';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
@@ -174,6 +177,17 @@ export class Infantry {
   freeze(): void {
     this.frozen = true;
     this.dropShots();
+  }
+
+  /**
+   * Глубина выпуска на отстающем краю: волна пошла или уже целиком
+   * вышла на поле. Убийства и живая пехота на полосе не считаются.
+   */
+  spawnWaveDepth(): number {
+    if (this.lanes.length === 0) {
+      return Number.MAX_SAFE_INTEGER;
+    }
+    return Math.min(...this.lanes.map((lane) => laneSpawnDepth(lane)));
   }
 
   note(): {
@@ -686,10 +700,15 @@ export class Infantry {
       (dist / (volley.speed * span)) * 1000,
     );
     const angle = Math.atan2(to.y - fromY, to.x - soldier.x);
-    ensureEnemyRifleBullet(this.scene);
-    const scale = (soldier.h / infantry.height) * 0.9;
-    const image = this.scene.add.image(soldier.x, fromY, enemyRifleBullet.key);
-    image.setScale(scale);
+    ensureVolleyFlightBullet(this.scene);
+    const bulletScaleX = infantry.bullet.length / volleyFlightBullet.width;
+    const bulletScaleY = infantry.bullet.thickness / volleyFlightBullet.height;
+    const image = this.scene.add.image(
+      soldier.x,
+      fromY,
+      volleyFlightBullet.key,
+    );
+    image.setScale(bulletScaleX, bulletScaleY);
     image.setDepth(this.shotDepth(soldier, view));
     image.setVisible(false);
     const casingAt = {
@@ -702,7 +721,7 @@ export class Infantry {
       casingAt.y,
       angle,
       this.shotDepth(soldier, view),
-      0.7 * scale,
+      infantry.bullet.casingScale,
       1,
       'rifle',
     );
@@ -760,7 +779,9 @@ export class Infantry {
     if (blast) {
       this.tear(soldier, blast);
     } else {
-      this.sparks.add(x, y, 160, 'land');
+      const foot = this.foot(soldier);
+      this.sparks.add(x, y, infantry.bloodHit.sparkMs, 'blood');
+      this.spray(x, y, foot, soldier.y, infantry.bloodHit.sprayKill);
     }
     this.fell(soldier.score, x, y);
   }
@@ -824,7 +845,8 @@ export class Infantry {
     const mark = this.bodyBox(soldier);
     const atX = Math.min(mark.right, Math.max(mark.left, x));
     const atY = Math.min(mark.bottom, Math.max(mark.top, y));
-    this.spray(atX, atY, foot, soldier.y, 7);
+    this.sparks.add(atX, atY, infantry.bloodHit.sparkMs, 'blood');
+    this.spray(atX, atY, foot, soldier.y, infantry.bloodHit.sprayGraze);
   }
 
   private frameDots(
@@ -898,11 +920,12 @@ export class Infantry {
       const ang = -Math.PI * (0.12 + Math.random() * 0.76);
       const speed = 40 + Math.random() * 120;
       const life = 480 + Math.random() * 360;
-      const thick = Math.random() < 0.35;
+      const thick = Math.random() < 0.6;
       const color = Math.random() < 0.45 ? palette.bloodDeep : palette.blood;
       const pixels: Dot[] = [{ dx: 0, dy: 0, color }];
       if (thick) {
         pixels.push({ dx: 1, dy: 0, color });
+        pixels.push({ dx: 0, dy: 1, color });
       }
       this.limbs.push({
         x: x + (Math.random() - 0.5) * 6,
@@ -1641,6 +1664,13 @@ const phases: readonly Phase[] = ['run', 'hold', 'aim', 'burst', 'recover'];
 
 function phaseOf(value: unknown): Phase {
   return phases.includes(value as Phase) ? (value as Phase) : 'hold';
+}
+
+function laneSpawnDepth(lane: SideLane): number {
+  if (lane.sent > 0) {
+    return lane.index + 1;
+  }
+  return lane.index;
 }
 
 function sideLanes(groups: readonly InfantryGroup[]): SideLane[] {
