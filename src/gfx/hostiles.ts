@@ -49,7 +49,12 @@ export abstract class Hostiles {
 
   abstract bind(view: FrameLayout): void;
 
-  abstract step(delta: number, view: FrameLayout, playerX: number): void;
+  abstract step(
+    delta: number,
+    view: FrameLayout,
+    playerX: number,
+    covers: readonly Cover[],
+  ): void;
 
   abstract arrive(
     delta: number,
@@ -132,10 +137,15 @@ class WaveHostiles extends Hostiles {
     this.tanks.bind(view);
   }
 
-  step(delta: number, view: FrameLayout, playerX: number): void {
+  step(
+    delta: number,
+    view: FrameLayout,
+    playerX: number,
+    covers: readonly Cover[],
+  ): void {
     this.enemies.step(delta, view, playerX);
     this.infantry.step(delta, view, playerX);
-    this.tanks.step(delta, view, playerX);
+    this.tanks.step(delta, view, playerX, covers);
   }
 
   arrive(
@@ -217,7 +227,12 @@ class QuietHostiles extends Hostiles {
 
   bind(_view: FrameLayout): void {}
 
-  step(_delta: number, _view: FrameLayout, _playerX: number): void {}
+  step(
+    _delta: number,
+    _view: FrameLayout,
+    _playerX: number,
+    _covers: readonly Cover[],
+  ): void {}
 
   arrive(
     _delta: number,

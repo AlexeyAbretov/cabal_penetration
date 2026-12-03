@@ -650,7 +650,7 @@ export class Play extends Phaser.Scene {
       }
     }
 
-    this.hostiles.step(step, this.view, this.soldier.body().x);
+    this.hostiles.step(step, this.view, this.soldier.body().x, this.covers());
     if (this.cleared) {
       this.guns.quiet();
       this.stepClear(step);

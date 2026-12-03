@@ -45,6 +45,8 @@ type Hull = {
   /** run — кадры хода. aim — кадр с повёрнутой башней, танк стоит. */
   phase: 'run' | 'aim';
   aimT: number;
+  /** Один снаряд за паузу aim; сброс при входе в aim. */
+  aimShot: boolean;
   anim: number;
   muzzle: number;
   x: number;
@@ -124,6 +126,7 @@ export class Tanks {
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
   private animReady = false;
+  private sceneCovers: readonly Cover[] = [];
 
   constructor(
     scene: Phaser.Scene,
@@ -239,6 +242,7 @@ export class Tanks {
         since: since ?? 0,
         phase: 'run',
         aimT: 0,
+        aimShot: false,
         anim: anim ?? 0,
         muzzle: 0,
         x: 0,
@@ -254,13 +258,19 @@ export class Tanks {
     this.place(view);
   }
 
-  step(delta: number, view: FrameLayout, playerX: number): void {
+  step(
+    delta: number,
+    view: FrameLayout,
+    playerX: number,
+    covers: readonly Cover[],
+  ): void {
     this.view = view;
     this.playerX = playerX;
+    this.sceneCovers = covers;
     if (!this.frozen) {
       this.clock += delta;
       for (const hull of this.units) {
-        this.advance(hull, delta, view);
+        this.advance(hull, delta, view, covers);
       }
       this.units = this.units.filter((hull) => hull.alive);
       this.ageWrecks(delta);
@@ -375,7 +385,11 @@ export class Tanks {
       }
     }
     for (const hull of this.units) {
-      if (hull.muzzle > 0) {
+      if (hull.muzzle <= 0) {
+        continue;
+      }
+      const at = this.muzzleAt(hull);
+      if (!pointHidden(at.x, at.y, hull.y, covers)) {
         this.flash(gfx, hull);
       }
     }
@@ -445,6 +459,7 @@ export class Tanks {
       since: 0,
       phase: 'run',
       aimT: 0,
+      aimShot: false,
       anim: 0,
       muzzle: 0,
       x: 0,
@@ -452,7 +467,12 @@ export class Tanks {
     };
   }
 
-  private advance(hull: Hull, delta: number, view: FrameLayout): void {
+  private advance(
+    hull: Hull,
+    delta: number,
+    view: FrameLayout,
+    covers: readonly Cover[],
+  ): void {
     hull.muzzle = Math.max(0, hull.muzzle - delta);
     if (hull.phase === 'aim') {
       this.aim(hull, delta, view);
@@ -463,10 +483,14 @@ export class Tanks {
     if (onScreen) {
       hull.since += step;
       if (hull.since >= tracked.shotSpan) {
-        hull.since -= tracked.shotSpan;
-        hull.phase = 'aim';
-        hull.aimT = 0;
-        return;
+        this.syncHull(hull, view);
+        if (this.barrelOpen(hull, covers)) {
+          hull.since -= tracked.shotSpan;
+          hull.phase = 'aim';
+          hull.aimT = 0;
+          hull.aimShot = false;
+          return;
+        }
       }
     }
     hull.rx += hull.heading * step;
@@ -486,18 +510,21 @@ export class Tanks {
    * Кадр с повёрнутой башней держится всё это время.
    */
   private aim(hull: Hull, delta: number, view: FrameLayout): void {
-    const before = hull.aimT;
     hull.aimT += delta;
     const shotAt = tracked.holdMs;
-    if (before < shotAt && hull.aimT >= shotAt) {
-      this.launch(hull, view);
+    if (hull.aimT >= shotAt && !hull.aimShot) {
+      hull.aimShot = this.launch(hull, view);
     }
     if (hull.aimT >= shotAt * 2 && hull.muzzle <= 0) {
       hull.phase = 'run';
     }
   }
 
-  private launch(hull: Hull, view: FrameLayout): void {
+  private launch(hull: Hull, view: FrameLayout): boolean {
+    this.syncHull(hull, view);
+    if (!this.barrelOpen(hull, this.sceneCovers)) {
+      return false;
+    }
     const from = this.muzzleAt(hull);
     const to = { x: this.playerX, y: soldierBodyY(view.track) };
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
@@ -524,6 +551,7 @@ export class Tanks {
     hull.muzzle = tracked.flashMs;
     const breech = this.breechAt(hull);
     ejectCasing(this.scene, breech.x, breech.y, angle, 4.3, 2, 3, 'rifle');
+    return true;
   }
 
   private flightEnd(view: FrameLayout, shot: Shell): { x: number; y: number } {
@@ -603,6 +631,52 @@ export class Tanks {
     }
     const share = fieldShare(field, x, y);
     this.onKill(points, share.rx, share.ry);
+  }
+
+  /**
+   * Ствол и вспышка на кадре выстрела не закрыты ближним декором.
+   */
+  private barrelOpen(hull: Hull, covers: readonly Cover[]): boolean {
+    const foot = hull.y;
+    const bx = tracked.breech.x;
+    const by = tracked.breech.y;
+    const mx = tracked.muzzle.x;
+    const my = tracked.muzzle.y;
+    const steps = Math.max(Math.abs(mx - bx), Math.abs(my - by)) + 1;
+    let sawBarrel = false;
+    for (let i = 0; i <= steps; i += 1) {
+      const t = steps > 0 ? i / steps : 0;
+      const px = Math.round(bx + (mx - bx) * t);
+      const py = Math.round(by + (my - by) * t);
+      if (!this.fireOpaque(hull, px, py)) {
+        continue;
+      }
+      sawBarrel = true;
+      const at = this.local(hull, px, py);
+      if (pointHidden(at.x, at.y, foot, covers)) {
+        return false;
+      }
+    }
+    return sawBarrel;
+  }
+
+  private syncHull(hull: Hull, view: FrameLayout): void {
+    const field = view.field;
+    hull.x = field.x + hull.rx * field.width;
+    hull.y = field.y + belowHorizon(hull.lane, field);
+  }
+
+  private fireOpaque(hull: Hull, px: number, py: number): boolean {
+    const sheet = this.frameData(tankWalk.length);
+    if (!sheet) {
+      return false;
+    }
+    if (px < 0 || py < 0 || px >= tracked.frame || py >= tracked.frame) {
+      return false;
+    }
+    const srcX = hull.heading < 0 ? tracked.frame - 1 - px : px;
+    const i = (py * tracked.frame + srcX) * 4;
+    return (sheet.data[i + 3] ?? 0) >= 16;
   }
 
   private place(view: FrameLayout): void {
