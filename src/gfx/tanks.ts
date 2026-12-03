@@ -324,12 +324,17 @@ export class Tanks {
 
   faces(amount: number, covers: readonly Cover[]): ShotFace[] {
     const out: ShotFace[] = [];
+    const field = this.view?.field;
     for (const hull of this.units) {
       if (!hull.alive) {
         continue;
       }
       const body = this.bodyBox(hull);
       const foot = hull.y;
+      const depth =
+        field === undefined
+          ? undefined
+          : 3.05 + fieldShare(field, hull.x, hull.y).ry * 0.95;
       out.push(
         shotFace(
           this.bodies,
@@ -340,6 +345,7 @@ export class Tanks {
             this.units = this.units.filter((unit) => unit.alive);
           },
           hull.y,
+          depth,
         ),
       );
     }

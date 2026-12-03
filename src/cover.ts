@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { overlapRect, rectsOverlap, type HitBox } from './combat';
+import { rectsOverlap, type HitBox } from './combat';
 
 /**
  * Объект сцены, который закрывает того, кто дальше от камеры. sole — ближний
@@ -90,11 +90,12 @@ export function shotFace(
   solid: (x: number, y: number) => boolean,
   wound: (x: number, y: number) => void,
   sort = 0,
+  depth?: number,
 ): ShotFace {
   const rank = paintRank(obj);
   return {
     box,
-    depth: rank.depth,
+    depth: depth ?? rank.depth,
     path: rank.path,
     sort,
     solid,
@@ -103,53 +104,25 @@ export function shotFace(
 }
 
 /**
- * Пуля достаёт лицо, если в кресте есть его плотная точка и никто,
- * нарисованный ближе, в этой точке не плотный.
+ * В центре креста бьёт только ближайшее лицо. Широкий крест пересекает
+ * дальний фон, но пуля не ранит его сквозь танк и ближний декор.
  */
 export function strikeFront(cross: HitBox, faces: readonly ShotFace[]): void {
   const live = faces.filter((face) => rectsOverlap(cross, face.box));
-  const struck: ShotFace[] = [];
-  for (const face of live) {
-    if (exposed(cross, face, live)) {
-      struck.push(face);
-    }
-  }
   const x = (cross.left + cross.right) / 2;
   const y = (cross.top + cross.bottom) / 2;
-  for (const face of struck) {
-    face.wound(x, y);
-  }
-}
-
-function exposed(
-  cross: HitBox,
-  face: ShotFace,
-  faces: readonly ShotFace[],
-): boolean {
-  const overlap = overlapRect(cross, face.box);
-  if (!overlap) {
-    return false;
-  }
-  const x0 = Math.ceil(overlap.left);
-  const y0 = Math.ceil(overlap.top);
-  const x1 = Math.floor(overlap.right);
-  const y1 = Math.floor(overlap.bottom);
-  if (x0 > x1 || y0 > y1) {
-    return open(
-      (overlap.left + overlap.right) / 2,
-      (overlap.top + overlap.bottom) / 2,
-      face,
-      faces,
-    );
-  }
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      if (open(x, y, face, faces)) {
-        return true;
-      }
+  let front: ShotFace | null = null;
+  for (const face of live) {
+    if (!open(x, y, face, live)) {
+      continue;
+    }
+    if (!front || inFront(face, front)) {
+      front = face;
     }
   }
-  return false;
+  if (front) {
+    front.wound(x, y);
+  }
 }
 
 function open(
