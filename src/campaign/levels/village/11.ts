@@ -10,7 +10,7 @@ import type { SandbagMark } from '../../../types/sandbag';
 import type { ShortMark } from '../../../types/shortFence';
 import type { RockMark } from '../../../types/rock';
 import type { TreeMark } from '../../../types/tree';
-import type { InfantryGroup, WaveGroup } from '../../../wave';
+import type { InfantryGroup, TankGroup, WaveGroup } from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
 import { houseFacades, kilnFacades } from '../../../gfx/fieldFacades';
 import { villageGround } from './ground';
@@ -291,7 +291,18 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
-/** Картинка 1-1. Волна — тридцать пехотинцев. Победа, когда убиты все. */
+/**
+ * Три гусеничных. Полоса выше блокпоста: верхние мешки на 0.38.
+ * На сцене не больше двух. Сторона и глубина — при выезде.
+ */
+const tankWave: TankGroup = {
+  kind: 'tank',
+  count: 3,
+  band: { far: 0.06, near: 0.3 },
+  gap: { min: 1600, max: 2800 },
+};
+
+/** Картинка 1-1. Пехота и три гусеничных. Победа, когда убиты все. */
 export const picture: Picture = {
   id: '1-1',
   boss: false,
@@ -314,5 +325,5 @@ export const picture: Picture = {
   fences,
   drops,
   enemyDrops,
-  wave: infantryWave,
+  wave: [...infantryWave, tankWave],
 };

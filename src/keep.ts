@@ -138,6 +138,7 @@ export type Keep = {
   /** Хвост долей бонусов с врагов. null — запись ещё без этого поля. */
   enemyBag: DropKind[][] | null;
   infantry: unknown;
+  tanks: unknown;
   enemies: unknown;
 };
 
@@ -216,6 +217,7 @@ export function readKeep(): Keep | null {
         ? (data.enemyBag as DropKind[][])
         : null,
       infantry: data.infantry ?? null,
+      tanks: data.tanks ?? null,
       enemies: data.enemies ?? null,
     };
   } catch {
@@ -262,6 +264,7 @@ function blank(march: March, fresh: boolean): Keep {
     bag: [],
     enemyBag: null,
     infantry: null,
+    tanks: null,
     enemies: null,
   };
 }

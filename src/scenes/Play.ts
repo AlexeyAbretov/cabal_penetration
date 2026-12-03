@@ -1375,6 +1375,7 @@ export class Play extends Phaser.Scene {
     this.hostiles.recall({
       enemyBag: kept.enemyBag,
       infantry: kept.infantry,
+      tanks: kept.tanks,
       enemies: kept.enemies,
       slain: kept.slain,
     });

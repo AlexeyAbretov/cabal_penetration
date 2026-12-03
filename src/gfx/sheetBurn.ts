@@ -14,6 +14,7 @@ type Burn = {
 };
 
 type Wisp = {
+  id: number;
   x: number;
   y: number;
   vx: number;
@@ -71,8 +72,14 @@ export class SheetBurn {
     }));
     this.burns.push({ id, seats });
     for (const seat of seats) {
-      this.puff(seat, 0.35);
+      this.puff(id, seat, 0.35);
     }
+  }
+
+  /** Погасить очаги. Дым этого костра тоже снимается. */
+  out(id: number): void {
+    this.burns = this.burns.filter((burn) => burn.id !== id);
+    this.wisps = this.wisps.filter((wisp) => wisp.id !== id);
   }
 
   step(delta: number): void {
@@ -82,7 +89,7 @@ export class SheetBurn {
         seat.due += delta;
         while (seat.due >= puffGap) {
           seat.due -= puffGap;
-          this.puff(seat, 0);
+          this.puff(burn.id, seat, 0);
         }
       }
     }
@@ -149,13 +156,14 @@ export class SheetBurn {
     gfx.fillRect(left + 1, base - 4, 1, 2);
   }
 
-  private puff(seat: Spot, age: number): void {
+  private puff(id: number, seat: Spot, age: number): void {
     const life = 1400 + Math.random() * 600;
     const spent = age * life;
     if (spent >= life - 40) {
       return;
     }
     const wisp: Wisp = {
+      id,
       x: seat.x + (Math.random() - 0.5) * 4,
       y: seat.y - 2,
       vx: (Math.random() - 0.5) * 8,

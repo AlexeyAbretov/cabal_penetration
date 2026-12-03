@@ -9,23 +9,31 @@ const dotKey = 'jet-blast-dot';
 /**
  * Два клуба, второй чуть позже. Сначала нос, потом фюзеляж.
  * Остов уже под вспышкой: она гаснет, корпус остаётся.
+ * depth — слой осколков. У самолёта это над полем.
  */
 export function jetDeathBlast(
   scene: Phaser.Scene,
   nose: BlastAt,
   body: BlastAt,
   scale: number,
+  depth = 1.4,
 ): void {
-  puff(scene, nose.x, nose.y, scale);
+  puff(scene, nose.x, nose.y, scale, depth);
   scene.time.delayedCall(secondPuffMs, () => {
     if (!scene.sys.isActive()) {
       return;
     }
-    puff(scene, body.x, body.y, scale);
+    puff(scene, body.x, body.y, scale, depth);
   });
 }
 
-function puff(scene: Phaser.Scene, x: number, y: number, scale: number): void {
+function puff(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  scale: number,
+  depth: number,
+): void {
   const key = ensureDot(scene);
   if (scene.textures.exists(key)) {
     const sparks = scene.add.particles(x, y, key, {
@@ -38,17 +46,17 @@ function puff(scene: Phaser.Scene, x: number, y: number, scale: number): void {
       gravityY: 280 * scale,
       emitting: false,
     });
-    sparks.setDepth(1.46);
+    sparks.setDepth(depth + 0.06);
     sparks.explode(18);
     scene.time.delayedCall(700, () => sparks.destroy());
   }
 
   const fire = scene.add
     .circle(x, y, 16 * scale, 0xff4a12, 0.95)
-    .setDepth(1.42);
+    .setDepth(depth + 0.02);
   const core = scene.add
     .circle(x, y, 7 * scale, palette.sparkLite, 1)
-    .setDepth(1.48);
+    .setDepth(depth + 0.08);
   scene.tweens.add({
     targets: [fire, core],
     alpha: 0,
@@ -69,7 +77,7 @@ function puff(scene: Phaser.Scene, x: number, y: number, scale: number): void {
         3 * scale,
         i % 2 === 0 ? palette.grassDeep : palette.line,
       )
-      .setDepth(1.4);
+      .setDepth(depth);
     const angle = Phaser.Math.FloatBetween(-Math.PI * 0.9, -Math.PI * 0.1);
     const dist = Phaser.Math.Between(28, 72) * scale;
     scene.tweens.add({

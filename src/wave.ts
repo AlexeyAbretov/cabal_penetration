@@ -45,15 +45,31 @@ export type InfantryGroup = {
   gap: Wait;
 };
 
-/** Описание волны картинки: пачка из точки или группа пехоты. */
-export type WaveOrder = WaveGroup | InfantryGroup;
+/**
+ * Гусеничные танки. Входят с края на случайной глубине своей полосы
+ * и едут поперёк. far ближе к горизонту, near ближе к камере.
+ */
+export type TankGroup = {
+  kind: 'tank';
+  count: number;
+  band: { far: number; near: number };
+  /** Пауза перед следующим танком. */
+  gap: Wait;
+};
+
+/** Описание волны картинки: пачка, пехота или гусеничные танки. */
+export type WaveOrder = WaveGroup | InfantryGroup | TankGroup;
 
 export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return 'kind' in group && group.kind === 'infantry';
 }
 
+export function isTank(group: WaveOrder): group is TankGroup {
+  return 'kind' in group && group.kind === 'tank';
+}
+
 export function isPack(group: WaveOrder): group is WaveGroup {
-  return !isInfantry(group);
+  return !isInfantry(group) && !isTank(group);
 }
 
 /**
@@ -65,7 +81,7 @@ export function waveQuota(
   riders: number = truck.riders,
 ): number {
   return wave.reduce((sum, group) => {
-    if (isInfantry(group)) {
+    if (isInfantry(group) || isTank(group)) {
       return sum + group.count;
     }
     return (

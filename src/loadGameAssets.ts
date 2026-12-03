@@ -11,6 +11,13 @@ import {
 import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
 import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
+import {
+  tankBurst,
+  tankFire,
+  tankShellImage,
+  tankWalk,
+  tankWreck,
+} from './tankSheet';
 import { Machinegun, Shotgun, guns } from './guns';
 import { soldierDead, soldierDeath } from './soldierDeath';
 import { hudIcons } from './gfx/hud';
@@ -72,6 +79,16 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   for (const look of infantryLooks) {
     scene.load.image(look.key, look.url);
   }
+  for (const frame of tankWalk) {
+    scene.load.image(frame.key, frame.url);
+  }
+  scene.load.image(tankFire.key, tankFire.url);
+  scene.load.image(tankWreck.key, tankWreck.url);
+  scene.load.image(tankShellImage.key, tankShellImage.url);
+  scene.load.spritesheet(tankBurst.key, tankBurst.url, {
+    frameWidth: tankBurst.frameWidth,
+    frameHeight: tankBurst.frameHeight,
+  });
   scene.load.image(treeWoodAsset.key, treeWoodAsset.url);
   scene.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
   if (

@@ -9,22 +9,25 @@ import {
   type Difficulty,
 } from '../difficulty';
 import { gameRuntime } from '../runtime';
-import { isInfantry, isPack, waveQuota } from '../wave';
+import { isInfantry, isPack, isTank, waveQuota } from '../wave';
 import type { DropKind } from '../constants';
 import type { FrameLayout } from '../layout';
 import { EnemyBag } from './drops';
 import { Enemies } from './enemies';
 import { Infantry } from './infantry';
+import { Tanks } from './tanks';
 import type { Sparks } from './sparks';
 
 export type HostileNote = {
   infantry: unknown;
+  tanks: unknown;
   enemies: unknown;
   enemyBag: DropKind[][] | null;
 };
 
 export type HostileRecall = {
   infantry: unknown;
+  tanks: unknown;
   enemies: unknown;
   enemyBag: DropKind[][] | null;
   slain: number;
@@ -80,6 +83,7 @@ class WaveHostiles extends Hostiles {
   private readonly spoils: EnemyBag;
   private readonly enemies: Enemies;
   private readonly infantry: Infantry;
+  private readonly tanks: Tanks;
   private readonly quotaTotal: number;
 
   constructor(
@@ -113,6 +117,7 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
     );
+    this.tanks = new Tanks(scene, wave.filter(isTank), sparks, onKill, hp);
   }
 
   quota(): number {
@@ -122,11 +127,13 @@ class WaveHostiles extends Hostiles {
   bind(view: FrameLayout): void {
     this.enemies.bind(view);
     this.infantry.bind(view);
+    this.tanks.bind(view);
   }
 
   step(delta: number, view: FrameLayout, playerX: number): void {
     this.enemies.step(delta, view, playerX);
     this.infantry.step(delta, view, playerX);
+    this.tanks.step(delta, view, playerX);
   }
 
   arrive(
@@ -137,6 +144,7 @@ class WaveHostiles extends Hostiles {
     return [
       ...this.enemies.arrive(delta, view, blocks),
       ...this.infantry.arrive(delta, view, blocks),
+      ...this.tanks.arrive(delta, view, blocks),
     ];
   }
 
@@ -144,22 +152,26 @@ class WaveHostiles extends Hostiles {
     return [
       ...this.enemies.faces(amount),
       ...this.infantry.faces(amount, covers),
+      ...this.tanks.faces(amount, covers),
     ];
   }
 
   blast(x: number, y: number, covers: readonly Cover[]): void {
     this.enemies.blast(x, y);
     this.infantry.blast(x, y, covers);
+    this.tanks.blast(x, y, covers);
   }
 
   freeze(): void {
     this.enemies.freeze();
     this.infantry.freeze();
+    this.tanks.freeze();
   }
 
   draw(covers: readonly Cover[]): void {
     this.enemies.draw();
     this.infantry.draw(covers);
+    this.tanks.draw(covers);
   }
 
   drawBullets(
@@ -169,6 +181,7 @@ class WaveHostiles extends Hostiles {
   ): void {
     this.enemies.drawBullets(gfx, view, blocks);
     this.infantry.drawBullets(gfx, view, blocks);
+    this.tanks.drawBullets(gfx, view, blocks);
   }
 
   recall(kept: HostileRecall): void {
@@ -176,6 +189,7 @@ class WaveHostiles extends Hostiles {
       this.spoils.skip(kept.slain);
     }
     this.infantry.recall(kept.infantry);
+    this.tanks.recall(kept.tanks);
     this.enemies.recall(kept.enemies);
   }
 
@@ -183,6 +197,7 @@ class WaveHostiles extends Hostiles {
     return {
       enemyBag: this.spoils.note(),
       infantry: this.infantry.note(),
+      tanks: this.tanks.note(),
       enemies: this.enemies.note(),
     };
   }
@@ -229,7 +244,12 @@ class QuietHostiles extends Hostiles {
   recall(_kept: HostileRecall): void {}
 
   note(): HostileNote {
-    return { enemyBag: null, infantry: null, enemies: null };
+    return {
+      enemyBag: null,
+      infantry: null,
+      tanks: null,
+      enemies: null,
+    };
   }
 
   takeKillDrops(): readonly DropKind[] {

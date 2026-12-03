@@ -1,5 +1,5 @@
 import { truck } from './constants';
-import { isInfantry, type WaveOrder } from './wave';
+import { isInfantry, isTank, type WaveOrder } from './wave';
 
 /**
  * Сложность захода.
@@ -86,7 +86,7 @@ export function scaleWave(
     return wave;
   }
   return wave.map((group) => {
-    if (isInfantry(group)) {
+    if (isInfantry(group) || isTank(group)) {
       return { ...group, count: scaleCount(group.count, enemies) };
     }
     const total = scaleCount(group.composition.length, enemies);
