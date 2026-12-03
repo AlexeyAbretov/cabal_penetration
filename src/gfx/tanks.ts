@@ -556,7 +556,7 @@ export class Tanks {
     });
     hull.muzzle = tracked.flashMs;
     const breech = this.breechAt(hull);
-    ejectCasing(this.scene, breech.x, breech.y, angle, 4.3, 2, 3, 'rifle');
+    ejectCasing(this.scene, breech.x, breech.y, angle, 4.3, 1.5, 3, 'rifle');
     return true;
   }
 

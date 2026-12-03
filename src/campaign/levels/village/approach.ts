@@ -3,6 +3,7 @@ import type { Ground } from '../../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
 import type { StairMark } from '../../../types/stair';
+import { paintKeepOutSign } from '../../../gfx/keepOutSign';
 import { disc, hash, lerpColor, Pix, stamp } from '../../../gfx/pix';
 import { airbaseScale, paintSteelAirbase } from './airport';
 import {
@@ -275,37 +276,10 @@ function distantKeepOutGate(
     wallH - post,
     palette.iron,
   );
-  const signH = Math.max(2 * s, Math.round(wallH * 0.55));
-  const signW = Math.max(6 * s, Math.round(spanW * 0.55));
-  pix.fill(
-    mid - Math.floor(signW / 2),
-    top - signH - 1,
-    signW,
-    signH,
-    palette.ink,
-  );
-  pix.fill(
-    mid - Math.floor(signW / 2),
-    top - signH - 1,
-    signW,
-    1,
-    palette.pebble,
-  );
-  if (s >= 2) {
-    const letters = 'KEEP OUT';
-    const start = mid - Math.floor((letters.length * s) / 2);
-    for (let i = 0; i < letters.length; i += 1) {
-      if (letters[i] === ' ') {
-        continue;
-      }
-      pix.fill(
-        start + i * s,
-        top - signH + 1,
-        Math.max(1, s - 1),
-        Math.max(1, signH - 2),
-        palette.steel,
-      );
-    }
+  const signH = Math.max(3 * s, Math.round(wallH * 0.65));
+  const signW = Math.max(8 * s, Math.round(spanW * 0.65));
+  if (signH >= 5) {
+    paintKeepOutSign(pix, mid, top - signH - 1, signW, signH);
   }
   const roadW = Math.max(6 * s, Math.round(gap * 0.85));
   pix.fill(mid - Math.floor(roadW / 2), ground - 1, roadW, 1, palette.dirtDark);

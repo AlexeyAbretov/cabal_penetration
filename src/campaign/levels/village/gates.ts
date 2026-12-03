@@ -2,6 +2,7 @@ import { palette } from '../../../palette';
 import type { Ground } from '../../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types/house';
+import { paintKeepOutSign } from '../../../gfx/keepOutSign';
 import { hash, Pix, stamp } from '../../../gfx/pix';
 import { controlTower, hangarDome, steelHangar } from './airport';
 import {
@@ -385,30 +386,9 @@ function keepOutGate(
   const gapW = Math.max(18, Math.round(pix.w * 0.11));
   const gateW = Math.max(12, Math.round(gapW * 0.7));
   const top = sole - fenceH - 2;
-  const signH = Math.max(6, Math.round(fenceH * 0.55));
-  const signW = Math.max(16, Math.round(gateW * 1.1));
+  const signH = Math.max(8, Math.round(fenceH * 0.65));
+  const signW = Math.max(20, Math.round(gateW * 1.35));
   pix.fill(mid - Math.floor(gateW / 2), top, gateW, fenceH, palette.ironLite);
-  pix.fill(
-    mid - Math.floor(signW / 2),
-    top - signH - 1,
-    signW,
-    signH,
-    palette.ink,
-  );
-  pix.fill(
-    mid - Math.floor(signW / 2),
-    top - signH - 1,
-    signW,
-    1,
-    palette.pebble,
-  );
-  const letters = 'KEEP OUT';
-  const start = mid - Math.floor((letters.length * 2) / 2);
-  for (let i = 0; i < letters.length; i += 1) {
-    if (letters[i] === ' ') {
-      continue;
-    }
-    pix.fill(start + i * 2, top - signH + 1, 1, signH - 2, palette.steel);
-  }
+  paintKeepOutSign(pix, mid, top - signH - 1, signW, signH);
   pix.fill(mid - Math.floor(gapW / 2), sole - 1, gapW, 1, palette.dirtDark);
 }
