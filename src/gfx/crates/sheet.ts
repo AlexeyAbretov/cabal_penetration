@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { palette } from '../../palette';
 import { crateMilitary, crateSupply } from './constants';
-import { Pix } from '../pix';
+import { blit } from '../blit';
+import { cropOpaque, Pix } from '../pix';
 
 /**
  * Ящики PixelLab. Трещины на живом — код.
@@ -111,7 +113,12 @@ export function captureCrateSheet(scene: Phaser.Scene): void {
     if (stamps.has(look)) {
       continue;
     }
-    const sheet = readSheet(scene, looks[look].idleKey);
+    const spec = looks[look];
+    rebakeCrateTexture(scene, spec.idleKey);
+    spec.frames.forEach((_, index) => {
+      rebakeCrateTexture(scene, frameKey(look, index));
+    });
+    const sheet = readSheet(scene, spec.idleKey);
     if (sheet) {
       stamps.set(look, sheet);
     }
@@ -140,7 +147,38 @@ export function copyCrateSheet(look: CrateLook): Pix | null {
   return out;
 }
 
+/**
+ * Снимает прозрачные уголки и обводку экспорта: пиксель контура у пустоты.
+ */
+function rebakeCrateTexture(scene: Phaser.Scene, key: string): void {
+  const pix = textureToPix(scene, key);
+  if (!pix) {
+    return;
+  }
+  stripCrateKeyline(pix);
+  const trimmed = cropOpaque(pix)?.pix ?? pix;
+  if (scene.textures.exists(key)) {
+    const tex = scene.textures.get(key);
+    if (!(tex instanceof Phaser.Textures.CanvasTexture)) {
+      scene.textures.remove(key);
+    }
+  }
+  blit(scene, key, trimmed);
+}
+
 function readSheet(scene: Phaser.Scene, key: string): Sheet | null {
+  const pix = textureToPix(scene, key);
+  if (!pix) {
+    return null;
+  }
+  const box = opaqueBox(pix);
+  if (!box) {
+    return null;
+  }
+  return { pix, ...box };
+}
+
+function textureToPix(scene: Phaser.Scene, key: string): Pix | null {
   if (!scene.textures.exists(key)) {
     return null;
   }
@@ -169,11 +207,54 @@ function readSheet(scene: Phaser.Scene, key: string): Sheet | null {
   ctx.drawImage(source, 0, 0);
   const pix = new Pix(w, h);
   pix.data.set(ctx.getImageData(0, 0, w, h).data);
-  const box = opaqueBox(pix);
-  if (!box) {
-    return null;
+  return pix;
+}
+
+/** Контур PixelLab у прозрачности — не краска и не заслон. */
+function stripCrateKeyline(pix: Pix): void {
+  const d = pix.data;
+  const w = pix.w;
+  const h = pix.h;
+  const line = palette.line;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = (y * w + x) * 4;
+      if (d[i + 3]! < 128) {
+        continue;
+      }
+      const color = (d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!;
+      if (color !== line) {
+        continue;
+      }
+      if (!touchesTransparent(d, w, h, x, y)) {
+        continue;
+      }
+      d[i + 3] = 0;
+    }
   }
-  return { pix, ...box };
+}
+
+function touchesTransparent(
+  d: Uint8ClampedArray,
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+): boolean {
+  for (const [nx, ny] of [
+    [x - 1, y],
+    [x + 1, y],
+    [x, y - 1],
+    [x, y + 1],
+  ] as const) {
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
+      return true;
+    }
+    if (d[(ny * w + nx) * 4 + 3]! < 128) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function opaqueBox(

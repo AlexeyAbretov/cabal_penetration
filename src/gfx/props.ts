@@ -62,6 +62,8 @@ type Prop = {
   sole: number;
   /** Плотные пиксели листа. Пустой край прямоугольника пехоту не закрывает. */
   mask: Uint8Array | null;
+  maskW: number;
+  maskH: number;
 };
 
 /**
@@ -141,6 +143,8 @@ export class Props {
         breaking: false,
         sole: 0,
         mask: null,
+        maskW: 0,
+        maskH: 0,
       };
     });
   }
@@ -169,7 +173,7 @@ export class Props {
     this.place();
   }
 
-  /** Куст — по листве, ящик — по прямоугольнику. Ближний силуэт закрывает. */
+  /** Куст и ящик — плотный пиксель. Ближний силуэт закрывает. */
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const prop of this.props) {
@@ -178,13 +182,16 @@ export class Props {
         continue;
       }
       const bush = prop.kind === 'bush';
+      const crate = isCrateKind(prop.kind);
       const face = bush
         ? bushBox(prop)
-        : centerBox(prop.x, prop.y, prop.w, prop.h);
-      const solid =
-        bush && prop.mask
-          ? (x: number, y: number) => bushOpaque(prop, x, y)
-          : () => true;
+        : crate && prop.paintedW > 0
+          ? crateCoverBox(prop)
+          : centerBox(prop.x, prop.y, prop.w, prop.h);
+      const masked = (bush || crate) && prop.mask;
+      const solid = masked
+        ? (x: number, y: number) => propOpaque(prop, x, y, crate)
+        : () => true;
       out.push(
         shotFace(sprite, face, solid, (x, y) => {
           this.wound(prop, amount, x, y);
@@ -195,9 +202,7 @@ export class Props {
     return out;
   }
 
-  /**
-   * Живой куст закрывает пехоту плотным пикселем. Ящик — всем прямоугольником.
-   */
+  /** Живой куст и ящик закрывают пехоту плотным пикселем. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
@@ -212,7 +217,19 @@ export class Props {
         out.push({
           box,
           sole: box.bottom,
-          opaque: (x, y) => bushOpaque(prop, x, y),
+          opaque: (x, y) => propOpaque(prop, x, y, false),
+        });
+        continue;
+      }
+      if (isCrateKind(prop.kind)) {
+        if (!prop.mask || prop.paintedW < 1) {
+          continue;
+        }
+        const box = crateCoverBox(prop);
+        out.push({
+          box,
+          sole: prop.sole,
+          opaque: (x, y) => propOpaque(prop, x, y, true),
         });
         continue;
       }
@@ -370,8 +387,10 @@ export class Props {
     ) {
       const art = paintBush(w, h, stage, flash);
       blit(this.scene, prop.key, art);
-      prop.mask = shade(art);
       sprite.setTexture(prop.key);
+      prop.mask = shade(art);
+      prop.maskW = art.w;
+      prop.maskH = art.h;
       sprite.setDisplaySize(w, h);
       prop.paintedW = w;
       prop.paintedH = h;
@@ -415,6 +434,9 @@ export class Props {
       sprite.setTexture(prop.key);
       const box = crateBox(prop, art.w, art.h);
       sprite.setDisplaySize(box.w, box.h);
+      prop.mask = shade(art);
+      prop.maskW = art.w;
+      prop.maskH = art.h;
       if (!prop.fixedW && !prop.fixedH) {
         prop.w = art.w;
         prop.h = art.h;
@@ -475,17 +497,53 @@ function bushBox(prop: Prop): HitBox {
   };
 }
 
-function bushOpaque(prop: Prop, x: number, y: number): boolean {
+function crateCoverBox(prop: Prop): HitBox {
+  const w = prop.paintedW;
+  const h = prop.paintedH;
+  const left = Math.round(prop.x) - w / 2;
+  const top = Math.round(prop.sole) - h;
+  return {
+    left,
+    right: left + w,
+    top,
+    bottom: top + h,
+  };
+}
+
+function propOpaque(
+  prop: Prop,
+  x: number,
+  y: number,
+  anchorBottom: boolean,
+): boolean {
   const mask = prop.mask;
-  if (!mask || prop.paintedW < 1) {
+  if (!mask || prop.maskW < 1 || prop.maskH < 1 || prop.paintedW < 1) {
     return false;
   }
-  const lx = Math.floor(x - (Math.round(prop.x) - prop.paintedW / 2));
-  const ly = Math.floor(y - (Math.round(prop.y) - prop.paintedH / 2));
-  if (lx < 0 || ly < 0 || lx >= prop.paintedW || ly >= prop.paintedH) {
+  const sprite = prop.sprite;
+  const displayW = sprite?.displayWidth ?? prop.paintedW;
+  const displayH = sprite?.displayHeight ?? prop.paintedH;
+  const left = Math.round(prop.x) - displayW / 2;
+  const top = anchorBottom
+    ? Math.round(prop.sole) - displayH
+    : Math.round(prop.y) - displayH / 2;
+  const lx = x - left;
+  const ly = y - top;
+  if (lx < 0 || ly < 0 || lx >= displayW || ly >= displayH) {
     return false;
   }
-  return mask[ly * prop.paintedW + lx] === 1;
+  const mx =
+    prop.maskW === displayW
+      ? Math.floor(lx)
+      : Math.floor((lx / displayW) * prop.maskW);
+  const my =
+    prop.maskH === displayH
+      ? Math.floor(ly)
+      : Math.floor((ly / displayH) * prop.maskH);
+  if (mx < 0 || my < 0 || mx >= prop.maskW || my >= prop.maskH) {
+    return false;
+  }
+  return mask[my * prop.maskW + mx] === 1;
 }
 
 /**
