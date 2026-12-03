@@ -1,6 +1,8 @@
+import type { DropKind } from '../../../constants';
 import { fieldMarks, type Picture } from '../../picture';
 import type { BarrelMark } from '../../../barrels';
 import type { FenceMark, JetMark, PropMark } from '../../../types';
+import type { InfantryGroup, TankGroup } from '../../../wave';
 import { apronGround } from './apron';
 import type { SheetMetalMark } from '../../../gfx/sheetMetal';
 
@@ -17,7 +19,8 @@ import type { SheetMetalMark } from '../../../gfx/sheetMetal';
  * Слева на бетоне передвижной генератор своим листом.
  * Погрузчик на бетоне левее генератора. Глубина его не уменьшает.
  * Транспорт — верхний центр бетона, нос влево, лист своими пикселями.
- * Волна пустая: бомбардировщик ещё не заведён.
+ * Волна — пятьдесят пехотинцев и четыре танка. Бомбардировщик ещё не
+ * заведён.
  */
 
 /**
@@ -86,7 +89,107 @@ const barrels: readonly BarrelMark[] = [
   { kind: 'ibc', x: 0.5, y: 0.58, horizon: true, dx: 19 },
 ];
 
-/** Картинка 1-4. Фон площадки, без боя. */
+const enemyDrops: readonly DropKind[] = [
+  'machinegun',
+  'shotgun',
+  'grenades',
+  'grenades',
+  'ton',
+  'bonus',
+  'medal',
+  'star',
+  'grenades',
+  'grenades',
+];
+
+/**
+ * Пехота 1-4. Пятьдесят бойцов: восемь групп по шесть и хвост из двух.
+ * На сцене не больше шести. Края выпускают бойцов одновременно.
+ */
+const infantryWave: readonly InfantryGroup[] = [
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'left',
+    band: { far: 0.12, near: 0.22 },
+    step: { min: 360, max: 940 },
+    gap: { min: 680, max: 1180 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'right',
+    band: { far: 0.12, near: 0.22 },
+    step: { min: 400, max: 1020 },
+    gap: { min: 680, max: 1180 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'left',
+    band: { far: 0.14, near: 0.26 },
+    step: { min: 340, max: 900 },
+    gap: { min: 1400, max: 2500 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'right',
+    band: { far: 0.14, near: 0.28 },
+    step: { min: 380, max: 980 },
+    gap: { min: 1600, max: 2700 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'left',
+    band: { far: 0.24, near: 0.36 },
+    step: { min: 320, max: 860 },
+    gap: { min: 1300, max: 2300 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'right',
+    band: { far: 0.24, near: 0.38 },
+    step: { min: 360, max: 920 },
+    gap: { min: 1500, max: 2600 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'left',
+    band: { far: 0.34, near: 0.46 },
+    step: { min: 320, max: 840 },
+    gap: { min: 1300, max: 2300 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'right',
+    band: { far: 0.34, near: 0.48 },
+    step: { min: 340, max: 880 },
+    gap: { min: 1400, max: 2400 },
+  },
+  {
+    kind: 'infantry',
+    count: 2,
+    from: 'left',
+    band: { far: 0.4, near: 0.5 },
+    step: { min: 320, max: 820 },
+    gap: { min: 1200, max: 2100 },
+  },
+];
+
+/** Четыре гусеничных по бетону площадки. */
+const tankWave: TankGroup = {
+  kind: 'tank',
+  count: 4,
+  band: { far: 0.1, near: 0.32 },
+  gap: { min: 1600, max: 2800 },
+};
+
+/** Картинка 1-4. Площадка, пехота и четыре танка. */
 export const picture: Picture = {
   id: '1-4',
   boss: true,
@@ -118,6 +221,6 @@ export const picture: Picture = {
     'grenades',
     'bonus',
   ],
-  enemyDrops: [],
-  wave: [],
+  enemyDrops,
+  wave: [...infantryWave, tankWave],
 };

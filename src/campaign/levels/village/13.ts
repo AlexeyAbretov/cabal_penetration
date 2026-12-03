@@ -2,15 +2,15 @@ import type { DropKind } from '../../../constants';
 import { fieldMarks, type Picture } from '../../picture';
 import { houseFacades } from '../../../gfx/fieldFacades';
 import type { FenceMark, HouseMark, PropMark } from '../../../types';
-import type { InfantryGroup } from '../../../wave';
+import type { InfantryGroup, TankGroup } from '../../../wave';
 import { gateGround } from './gates';
 
 /**
  * 1-3. Подступы к воротам авиабазы KEEP OUT.
  * Песчаный газон, асфальт, сетка и вышка на горизонте.
  * Два военных ангара ломаются как дома. Деревянные ящики — как кусты.
- * Перед солдатом квадратная кладка. Волна пока пехота; серые и вертолёт
- * позже.
+ * Перед солдатом квадратная кладка. Пехота и четыре танка; серые и
+ * вертолёт позже.
  */
 const houses: readonly HouseMark[] = [
   { kind: 'hangarFront', x: 0.12, y: 0.62, w: 200, h: 128 },
@@ -133,7 +133,15 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
-/** Картинка 1-3. Пехота до появления серых и вертолёта. */
+/** Четыре гусеничных на подступах к воротам. */
+const tankWave: TankGroup = {
+  kind: 'tank',
+  count: 4,
+  band: { far: 0.06, near: 0.28 },
+  gap: { min: 1600, max: 2800 },
+};
+
+/** Картинка 1-3. Пехота и четыре танка. */
 export const picture: Picture = {
   id: '1-3',
   boss: false,
@@ -145,5 +153,5 @@ export const picture: Picture = {
   fences,
   drops,
   enemyDrops,
-  wave: infantryWave,
+  wave: [...infantryWave, tankWave],
 };

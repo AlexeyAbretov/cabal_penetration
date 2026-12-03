@@ -17,7 +17,7 @@ import type { StatueMark } from '../../../types/statue';
 import type { TownSignMark } from '../../../types/townSign';
 import type { StairMark } from '../../../types/stair';
 import type { TreeMark } from '../../../types/tree';
-import type { InfantryGroup } from '../../../wave';
+import type { InfantryGroup, TankGroup } from '../../../wave';
 import { approachGround } from './approach';
 
 /**
@@ -236,6 +236,17 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
+/**
+ * Четыре гусеничных. Полоса выше блокпоста и руин.
+ * Сторона и глубина — при выезде.
+ */
+const tankWave: TankGroup = {
+  kind: 'tank',
+  count: 4,
+  band: { far: 0.06, near: 0.3 },
+  gap: { min: 1600, max: 2800 },
+};
+
 const rectFacades: readonly RectFacadeMark[] = [
   ...houseFacades(houses),
   ...stairFacades(stairs),
@@ -243,7 +254,10 @@ const rectFacades: readonly RectFacadeMark[] = [
   ...statueFacades(statues),
 ];
 
-/** Картинка 1-2. Волна — сорок два пехотинца. Победа, когда убиты все. */
+/**
+ * Картинка 1-2. Сорок два пехотинца и четыре танка.
+ * Победа, когда убиты все.
+ */
 export const picture: Picture = {
   id: '1-2',
   boss: false,
@@ -259,5 +273,5 @@ export const picture: Picture = {
   fences,
   drops,
   enemyDrops,
-  wave: infantryWave,
+  wave: [...infantryWave, tankWave],
 };
