@@ -67,8 +67,21 @@ export type TankGroup = ArmorWaveGroup & { kind: 'tank' };
 export type BtrGroup = ArmorWaveGroup & { kind: 'btr' };
 export type ArmorGroup = TankGroup | BtrGroup;
 
+/**
+ * Вертолёт. Полоса band — доли высоты неба: 0 у горизонта, 1 у верхушки
+ * кадра. Едет поперёк, как танк, и стреляет двумя ракетами.
+ */
+export type HelicopterGroup = {
+  kind: 'helicopter';
+  count: number;
+  band: { far: number; near: number };
+  gap: Wait;
+  afterWaves?: number;
+};
+
 /** Описание волны картинки: пачка, пехота или броня с листом. */
-export type WaveOrder = WaveGroup | InfantryGroup | ArmorGroup;
+export type WaveOrder =
+  WaveGroup | InfantryGroup | ArmorGroup | HelicopterGroup;
 
 export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return 'kind' in group && group.kind === 'infantry';
@@ -86,8 +99,12 @@ export function isArmor(group: WaveOrder): group is ArmorGroup {
   return isTank(group) || isBtr(group);
 }
 
+export function isHelicopter(group: WaveOrder): group is HelicopterGroup {
+  return 'kind' in group && group.kind === 'helicopter';
+}
+
 export function isPack(group: WaveOrder): group is WaveGroup {
-  return !isInfantry(group) && !isArmor(group);
+  return !isInfantry(group) && !isArmor(group) && !isHelicopter(group);
 }
 
 /**
@@ -99,7 +116,7 @@ export function waveQuota(
   riders: number = truck.riders,
 ): number {
   return wave.reduce((sum, group) => {
-    if (isInfantry(group) || isArmor(group)) {
+    if (isInfantry(group) || isArmor(group) || isHelicopter(group)) {
       return sum + group.count;
     }
     return (

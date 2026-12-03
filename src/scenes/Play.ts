@@ -1415,6 +1415,7 @@ export class Play extends Phaser.Scene {
       enemyBag: kept.enemyBag,
       infantry: kept.infantry,
       armor: kept.armor,
+      helicopter: kept.helicopter,
       enemies: kept.enemies,
       slain: kept.slain,
     });

@@ -519,6 +519,16 @@ export const tank = {
  * Остов живёт wreckMs и пулю не держит.
  * muzzle — срез ствола на кадре выстрела.
  */
+/**
+ * Вертолёт. Летает только в небе, едет поперёк, как танк.
+ * Каждые 20% ширины зависает и пускает две ракеты.
+ * На нуле — вспышка без остова.
+ */
+export const helicopter = {
+  hp: 22,
+  score: tank.score,
+} as const;
+
 export const tracked = {
   hp: 50,
   score: tank.score,

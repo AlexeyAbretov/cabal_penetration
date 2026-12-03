@@ -57,6 +57,8 @@ const packedFiles: Packed[] = [
   png('assets/enemies/btr/walk/frame_004.png'),
   png('assets/enemies/btr/shooting/btr-shooting.png'),
   png('assets/enemies/btr/btr-wreck.png'),
+  png('assets/enemies/helicopter/walk/heli-walk.png'),
+  png('assets/enemies/helicopter/shooting/heli-shooting.png'),
   png('assets/hud-heart.png'),
   png('assets/hud-grenade.png'),
   png('assets/touch-grenade.png'),

@@ -9,19 +9,21 @@ import {
   type Difficulty,
 } from '../difficulty';
 import { gameRuntime } from '../runtime';
-import { isArmor, isInfantry, isPack, waveQuota } from '../wave';
+import { isArmor, isHelicopter, isInfantry, isPack, waveQuota } from '../wave';
 import type { DropKind } from '../constants';
 import type { FrameLayout } from '../layout';
 import { EnemyBag } from './drops';
 import { Enemies } from './enemies';
 import { Infantry } from './infantry';
 import { ArmorVehicle } from './armorVehicle';
+import { Helicopters } from './helicopter';
 import type { Debris } from './debris';
 import type { Sparks } from './sparks';
 
 export type HostileNote = {
   infantry: unknown;
   armor: unknown;
+  helicopter: unknown;
   enemies: unknown;
   enemyBag: DropKind[][] | null;
 };
@@ -29,6 +31,7 @@ export type HostileNote = {
 export type HostileRecall = {
   infantry: unknown;
   armor: unknown;
+  helicopter: unknown;
   enemies: unknown;
   enemyBag: DropKind[][] | null;
   slain: number;
@@ -90,6 +93,7 @@ class WaveHostiles extends Hostiles {
   private readonly enemies: Enemies;
   private readonly infantry: Infantry;
   private readonly armor: ArmorVehicle;
+  private readonly helicopter: Helicopters;
   private readonly quotaTotal: number;
 
   constructor(
@@ -131,6 +135,13 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
     );
+    this.helicopter = new Helicopters(
+      scene,
+      wave.filter(isHelicopter),
+      debris,
+      onKill,
+      hp,
+    );
   }
 
   quota(): number {
@@ -141,6 +152,7 @@ class WaveHostiles extends Hostiles {
     this.enemies.bind(view);
     this.infantry.bind(view);
     this.armor.bind(view);
+    this.helicopter.bind(view);
   }
 
   step(
@@ -152,7 +164,9 @@ class WaveHostiles extends Hostiles {
     this.enemies.step(delta, view, playerX);
     this.infantry.step(delta, view, playerX, covers);
     this.armor.setSpawnWaveDepth(this.infantry.spawnWaveDepth());
+    this.helicopter.setSpawnWaveDepth(this.infantry.spawnWaveDepth());
     this.armor.step(delta, view, playerX, covers);
+    this.helicopter.step(delta, view, playerX, covers);
   }
 
   arrive(
@@ -164,6 +178,7 @@ class WaveHostiles extends Hostiles {
       ...this.enemies.arrive(delta, view, blocks),
       ...this.infantry.arrive(delta, view, blocks),
       ...this.armor.arrive(delta, view, blocks),
+      ...this.helicopter.arrive(delta, view, blocks),
     ];
   }
 
@@ -172,6 +187,7 @@ class WaveHostiles extends Hostiles {
       ...this.enemies.faces(amount),
       ...this.infantry.faces(amount, covers),
       ...this.armor.faces(amount, covers),
+      ...this.helicopter.faces(amount, covers),
     ];
   }
 
@@ -179,18 +195,21 @@ class WaveHostiles extends Hostiles {
     this.enemies.blast(x, y);
     this.infantry.blast(x, y, covers);
     this.armor.blast(x, y, covers);
+    this.helicopter.blast(x, y, covers);
   }
 
   freeze(): void {
     this.enemies.freeze();
     this.infantry.freeze();
     this.armor.freeze();
+    this.helicopter.freeze();
   }
 
   draw(covers: readonly Cover[]): void {
     this.enemies.draw();
     this.infantry.draw(covers);
     this.armor.draw(covers);
+    this.helicopter.draw(covers);
   }
 
   drawBullets(
@@ -201,6 +220,7 @@ class WaveHostiles extends Hostiles {
     this.enemies.drawBullets(gfx, view, blocks);
     this.infantry.drawBullets(gfx, view, blocks);
     this.armor.drawBullets(gfx, view, blocks);
+    this.helicopter.drawBullets(gfx, view, blocks);
   }
 
   recall(kept: HostileRecall): void {
@@ -209,6 +229,7 @@ class WaveHostiles extends Hostiles {
     }
     this.infantry.recall(kept.infantry);
     this.armor.recall(kept.armor);
+    this.helicopter.recall(kept.helicopter);
     this.enemies.recall(kept.enemies);
   }
 
@@ -217,6 +238,7 @@ class WaveHostiles extends Hostiles {
       enemyBag: this.spoils.note(),
       infantry: this.infantry.note(),
       armor: this.armor.note(),
+      helicopter: this.helicopter.note(),
       enemies: this.enemies.note(),
     };
   }
@@ -272,6 +294,7 @@ class QuietHostiles extends Hostiles {
       enemyBag: null,
       infantry: null,
       armor: null,
+      helicopter: null,
       enemies: null,
     };
   }

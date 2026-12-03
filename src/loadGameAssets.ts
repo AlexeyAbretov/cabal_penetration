@@ -12,6 +12,8 @@ import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
 import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
+import { heliFire, heliWalk } from './heliSheet';
+import { isHelicopter } from './wave';
 import {
   tankBurst,
   tankFire,
@@ -91,6 +93,13 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.image(tankWreck.key, tankWreck.url);
   scene.load.image(btrWreck.key, btrWreck.url);
   scene.load.image(tankShellImage.key, tankShellImage.url);
+  if (routePictures((pic) => pic.wave.some(isHelicopter))) {
+    scene.load.spritesheet(heliWalk.key, heliWalk.url, {
+      frameWidth: heliWalk.frameWidth,
+      frameHeight: heliWalk.frameHeight,
+    });
+    scene.load.image(heliFire.key, heliFire.url);
+  }
   scene.load.spritesheet(tankBurst.key, tankBurst.url, {
     frameWidth: tankBurst.frameWidth,
     frameHeight: tankBurst.frameHeight,

@@ -236,6 +236,21 @@ export function flightSample(
   };
 }
 
+/** Первое пересечение отрезка с кладкой на пути пули или ракеты. */
+export function segmentHitsBlock(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  blocks: readonly FlightBlock[],
+): { x: number; y: number; section: number } | null {
+  const hit = firstBlock(x0, y0, x1, y1, blocks);
+  if (!hit) {
+    return null;
+  }
+  return { x: hit.x, y: hit.y, section: hit.id };
+}
+
 function firstBlock(
   x0: number,
   y0: number,

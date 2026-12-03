@@ -139,6 +139,7 @@ export type Keep = {
   enemyBag: DropKind[][] | null;
   infantry: unknown;
   armor: unknown;
+  helicopter: unknown;
   enemies: unknown;
 };
 
@@ -218,6 +219,7 @@ export function readKeep(): Keep | null {
         : null,
       infantry: data.infantry ?? null,
       armor: legacyArmor(data),
+      helicopter: data.helicopter ?? null,
       enemies: data.enemies ?? null,
     };
   } catch {
@@ -265,6 +267,7 @@ function blank(march: March, fresh: boolean): Keep {
     enemyBag: null,
     infantry: null,
     armor: null,
+    helicopter: null,
     enemies: null,
   };
 }
