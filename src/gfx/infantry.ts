@@ -7,7 +7,9 @@ import {
   type FlightBlock,
   type HitBox,
 } from '../combat';
+import { ejectCasing } from '../casing';
 import { frame, grenade, infantry, volley } from '../constants';
+import { ensureEnemyRifleBullet, enemyRifleBullet } from '../enemyRifleBullet';
 import { palette } from '../palette';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
@@ -105,6 +107,7 @@ type Shot = {
    * Горизонталь цели в момент выстрела. Пуля её держит до прилёта.
    */
   aimX: number;
+  image: Phaser.GameObjects.Image;
 };
 
 type SideLane = {
@@ -170,7 +173,7 @@ export class Infantry {
 
   freeze(): void {
     this.frozen = true;
-    this.incoming.length = 0;
+    this.dropShots();
   }
 
   note(): {
@@ -360,6 +363,7 @@ export class Infantry {
       if (!pose.arrived) {
         pending.push(shot);
       } else {
+        shot.image.destroy();
         landed.push(pose);
       }
     }
@@ -454,7 +458,7 @@ export class Infantry {
   }
 
   drawBullets(
-    gfx: Phaser.GameObjects.Graphics,
+    _gfx: Phaser.GameObjects.Graphics,
     view: FrameLayout,
     blocks: readonly FlightBlock[],
   ): void {
@@ -469,19 +473,10 @@ export class Infantry {
         shot.travelMs,
         blocks,
       );
-      const x = pose.x;
-      const y = pose.y;
-      gfx.save();
-      gfx.translateCanvas(x, y);
-      gfx.rotateCanvas(Math.atan2(to.y - shot.fromY, to.x - shot.fromX));
-      gfx.fillStyle(palette.enemyBullet, 1);
-      gfx.fillRect(
-        -volley.length,
-        -volley.thickness / 2,
-        volley.length,
-        volley.thickness,
-      );
-      gfx.restore();
+      const angle = Math.atan2(to.y - shot.fromY, to.x - shot.fromX);
+      shot.image.setPosition(pose.x, pose.y);
+      shot.image.setRotation(angle + Math.PI);
+      shot.image.setVisible(true);
     }
   }
 
@@ -629,20 +624,57 @@ export class Infantry {
   }
 
   private launch(soldier: Soldier, view: FrameLayout): void {
+    const fromY = soldier.y - soldier.h * 0.15;
     const to = { x: this.playerX, y: soldierBodyY(view.track) };
-    const dist = Math.hypot(to.x - soldier.x, to.y - soldier.y);
+    const dist = Math.hypot(to.x - soldier.x, to.y - fromY);
     const span = view.width / frame.width;
     const travelMs = Math.max(
       volley.minTravelMs,
       (dist / (volley.speed * span)) * 1000,
     );
+    const angle = Math.atan2(to.y - fromY, to.x - soldier.x);
+    ensureEnemyRifleBullet(this.scene);
+    const scale = (soldier.h / infantry.height) * 0.9;
+    const image = this.scene.add.image(soldier.x, fromY, enemyRifleBullet.key);
+    image.setScale(scale);
+    image.setDepth(this.shotDepth(soldier, view));
+    image.setVisible(false);
+    const casingAt = {
+      x: soldier.x - Math.cos(angle) * soldier.h * 0.04,
+      y: fromY - Math.sin(angle) * soldier.h * 0.04,
+    };
+    ejectCasing(
+      this.scene,
+      casingAt.x,
+      casingAt.y,
+      angle,
+      this.shotDepth(soldier, view),
+      0.7 * scale,
+      1,
+      'rifle',
+    );
     this.incoming.push({
       elapsed: 0,
       travelMs,
       fromX: soldier.x,
-      fromY: soldier.y - soldier.h * 0.15,
+      fromY,
       aimX: to.x,
+      image,
     });
+  }
+
+  /** Пуля и гильза сидят на глубине бойца, не поверх ближнего забора. */
+  private shotDepth(soldier: Soldier, view: FrameLayout): number {
+    const foot = this.foot(soldier);
+    const share = fieldShare(view.field, soldier.x, foot);
+    return 3.05 + share.ry * 0.95;
+  }
+
+  private dropShots(): void {
+    for (const shot of this.incoming) {
+      shot.image.destroy();
+    }
+    this.incoming.length = 0;
   }
 
   /**
