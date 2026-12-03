@@ -138,7 +138,7 @@ export type Keep = {
   /** Хвост долей бонусов с врагов. null — запись ещё без этого поля. */
   enemyBag: DropKind[][] | null;
   infantry: unknown;
-  tanks: unknown;
+  armor: unknown;
   enemies: unknown;
 };
 
@@ -217,7 +217,7 @@ export function readKeep(): Keep | null {
         ? (data.enemyBag as DropKind[][])
         : null,
       infantry: data.infantry ?? null,
-      tanks: data.tanks ?? null,
+      armor: legacyArmor(data),
       enemies: data.enemies ?? null,
     };
   } catch {
@@ -264,9 +264,21 @@ function blank(march: March, fresh: boolean): Keep {
     bag: [],
     enemyBag: null,
     infantry: null,
-    tanks: null,
+    armor: null,
     enemies: null,
   };
+}
+
+/** Снапшот до переименования armorVehicle хранил поле tanks. */
+function legacyArmor(data: Partial<Keep>): unknown {
+  if (data.armor !== undefined && data.armor !== null) {
+    return data.armor;
+  }
+  const row = readRecord(data);
+  if (!row) {
+    return null;
+  }
+  return row.tanks ?? null;
 }
 
 function sanitizeMarch(data: unknown): March | null {

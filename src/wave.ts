@@ -46,19 +46,23 @@ export type InfantryGroup = {
 };
 
 /**
- * Гусеничные танки. Входят с края на случайной глубине своей полосы
- * и едут поперёк. far ближе к горизонту, near ближе к камере.
+ * Броня с листами: гусеничный танк, БТР. С края на случайной глубине
+ * полосы едут поперёк. far ближе к горизонту, near ближе к камере.
  */
-export type TankGroup = {
-  kind: 'tank';
+export type ArmorWaveGroup = {
+  kind: 'tank' | 'btr';
   count: number;
   band: { far: number; near: number };
-  /** Пауза перед следующим танком. */
+  /** Пауза перед следующей машиной этой группы. */
   gap: Wait;
 };
 
-/** Описание волны картинки: пачка, пехота или гусеничные танки. */
-export type WaveOrder = WaveGroup | InfantryGroup | TankGroup;
+export type TankGroup = ArmorWaveGroup & { kind: 'tank' };
+export type BtrGroup = ArmorWaveGroup & { kind: 'btr' };
+export type ArmorGroup = TankGroup | BtrGroup;
+
+/** Описание волны картинки: пачка, пехота или броня с листом. */
+export type WaveOrder = WaveGroup | InfantryGroup | ArmorGroup;
 
 export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return 'kind' in group && group.kind === 'infantry';
@@ -68,8 +72,16 @@ export function isTank(group: WaveOrder): group is TankGroup {
   return 'kind' in group && group.kind === 'tank';
 }
 
+export function isBtr(group: WaveOrder): group is BtrGroup {
+  return 'kind' in group && group.kind === 'btr';
+}
+
+export function isArmor(group: WaveOrder): group is ArmorGroup {
+  return isTank(group) || isBtr(group);
+}
+
 export function isPack(group: WaveOrder): group is WaveGroup {
-  return !isInfantry(group) && !isTank(group);
+  return !isInfantry(group) && !isArmor(group);
 }
 
 /**
@@ -81,7 +93,7 @@ export function waveQuota(
   riders: number = truck.riders,
 ): number {
   return wave.reduce((sum, group) => {
-    if (isInfantry(group) || isTank(group)) {
+    if (isInfantry(group) || isArmor(group)) {
       return sum + group.count;
     }
     return (

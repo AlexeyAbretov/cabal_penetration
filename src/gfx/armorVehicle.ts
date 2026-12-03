@@ -7,8 +7,15 @@ import {
   type FlightBlock,
   type HitBox,
 } from '../combat';
-import { frame, grenade, tankShell, tracked } from '../constants';
+import {
+  type ArmorKind,
+  type ArmorVehicleSpec,
+  armorCap,
+  armorSpecs,
+} from '../armorSpec';
+import { frame, grenade } from '../constants';
 import { ejectCasing } from '../casing';
+import { ensureEnemyRifleBullet } from '../enemyRifleBullet';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
@@ -19,14 +26,8 @@ import {
   type FrameLayout,
 } from '../layout';
 import { palette } from '../palette';
-import {
-  tankBurst,
-  tankFire,
-  tankShellImage,
-  tankWalk,
-  tankWreck,
-} from '../tankSheet';
-import type { TankGroup, Wait } from '../wave';
+import { tankBurst } from '../tankSheet';
+import type { ArmorGroup, Wait } from '../wave';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
 import { TankExhaust } from './tankExhaust';
@@ -34,6 +35,7 @@ import type { Debris } from './debris';
 
 type Hull = {
   id: number;
+  kind: ArmorKind;
   alive: boolean;
   hp: number;
   score: number;
@@ -42,11 +44,12 @@ type Hull = {
   rx: number;
   /** Пройденная доля ширины с прошлого выстрела, только на экране. */
   since: number;
-  /** run — кадры хода. aim — кадр с повёрнутой башней, танк стоит. */
+  /** run — кадры хода. aim — кадр с повёрнутой башней, машина стоит. */
   phase: 'run' | 'aim';
   aimT: number;
-  /** Один снаряд за паузу aim; сброс при входе в aim. */
-  aimShot: boolean;
+  /** Очередь в паузе aim. */
+  shotsLeft: number;
+  burstWait: number;
   anim: number;
   muzzle: number;
   x: number;
@@ -59,11 +62,12 @@ type Shell = {
   fromX: number;
   fromY: number;
   aimX: number;
+  heavy: boolean;
   image: Phaser.GameObjects.Image;
 };
 
 type Pocket = {
-  group: TankGroup;
+  group: ArmorGroup;
   sent: number;
   nextAt: number;
   primed: boolean;
@@ -73,6 +77,7 @@ type Ink = { x0: number; y0: number; x1: number; y1: number };
 
 type Wreck = {
   id: number;
+  kind: ArmorKind;
   heading: -1 | 1;
   rx: number;
   lane: number;
@@ -81,21 +86,11 @@ type Wreck = {
   left: number;
 };
 
-/**
- * Очаги на кадре остова, нос вправо.
- * Палуба у ствола, люк, корма.
- */
-const wreckFlames = [
-  { x: 78, y: 44 },
-  { x: 62, y: 36 },
-  { x: 36, y: 44 },
-] as const;
-
 /** Клубы гибели сидят над листом корпуса и под забором. */
 const deathDepth = 3.35;
 
 /**
- * Гусеничные танки картинки. На сцене не больше двух.
+ * Гусеничные танки и БТР — один контракт. На сцене не больше armorCap.
  * Едут с края в случайную сторону по полосе выше блокпоста.
  * Каждые 20% ширины стоят секунду, стреляют кадром с повёрнутой
  * башней и стоят ещё секунду. Вспышка у дула — фигура кода.
@@ -104,13 +99,13 @@ const deathDepth = 3.35;
  * Остов лежит три секунды и пулю не держит.
  * Гильза тяжелее автоматной. Взрыв снаряда играет своими пикселями.
  */
-export class Tanks {
+export class ArmorVehicle {
   private readonly pockets: Pocket[];
   private units: Hull[] = [];
   private wrecks: Wreck[] = [];
   private hullSeq = 1;
   private wreckSeq = 1;
-  private wreckSheet: ImageData | null = null;
+  private readonly wreckSheets = new Map<ArmorKind, ImageData>();
   private incoming: Shell[] = [];
   private clock = 0;
   private frozen = false;
@@ -130,12 +125,13 @@ export class Tanks {
 
   constructor(
     scene: Phaser.Scene,
-    groups: readonly TankGroup[],
+    groups: readonly ArmorGroup[],
     debris: Debris,
     onKill: (points: number, rx: number, ry: number) => void,
     hpMul = 1,
   ) {
     this.scene = scene;
+    ensureEnemyRifleBullet(scene);
     this.pockets = groups.map((group) => ({
       group,
       sent: 0,
@@ -150,6 +146,25 @@ export class Tanks {
     this.fire = new SheetBurn(scene, 3.12);
   }
 
+  private spec(hull: Hull): ArmorVehicleSpec {
+    return armorSpecs[hull.kind];
+  }
+
+  private layout(spec: ArmorVehicleSpec): {
+    scale: number;
+    fw: number;
+    halfW: number;
+    sole: number;
+  } {
+    const scale = spec.displayScale;
+    return {
+      scale,
+      fw: spec.frame,
+      halfW: (spec.frame * scale) / 2,
+      sole: spec.sole * scale,
+    };
+  }
+
   freeze(): void {
     this.frozen = true;
     this.dropShells();
@@ -159,6 +174,7 @@ export class Tanks {
     clock: number;
     pockets: { sent: number; nextAt: number }[];
     units: {
+      kind?: ArmorKind;
       hp: number;
       heading: -1 | 1;
       lane: number;
@@ -176,6 +192,7 @@ export class Tanks {
       units: this.units
         .filter((hull) => hull.alive)
         .map((hull) => ({
+          kind: hull.kind,
           hp: hull.hp,
           heading: hull.heading,
           lane: hull.lane,
@@ -228,21 +245,24 @@ export class Tanks {
       const since = readNum(saved.since);
       const anim = readNum(saved.anim);
       const heading = saved.heading === -1 ? -1 : 1;
+      const kind: ArmorKind = saved.kind === 'btr' ? 'btr' : 'tank';
       if (hp === null || lane === null || rx === null || hp <= 0) {
         continue;
       }
       units.push({
         id: this.hullSeq,
+        kind,
         alive: true,
         hp,
-        score: tracked.score,
+        score: armorSpecs[kind].score,
         heading,
         lane,
         rx,
         since: since ?? 0,
         phase: 'run',
         aimT: 0,
-        aimShot: false,
+        shotsLeft: 0,
+        burstWait: 0,
         anim: anim ?? 0,
         muzzle: 0,
         x: 0,
@@ -280,11 +300,14 @@ export class Tanks {
     this.place(view);
     const mounts = this.units
       .filter((hull) => hull.alive && hull.phase === 'run')
-      .map((hull) => ({
-        id: hull.id,
-        heading: hull.heading,
-        ...this.local(hull, tracked.exhaust.x, tracked.exhaust.y),
-      }));
+      .map((hull) => {
+        const spec = this.spec(hull);
+        return {
+          id: hull.id,
+          heading: hull.heading,
+          ...this.local(hull, spec.exhaust.x, spec.exhaust.y),
+        };
+      });
     this.exhaust.follow(delta, this.frozen, mounts);
   }
 
@@ -313,7 +336,9 @@ export class Tanks {
       if (!pose.arrived) {
         pending.push(shot);
       } else {
-        this.boom(pose.x, pose.y);
+        if (shot.heavy) {
+          this.boom(pose.x, pose.y);
+        }
         shot.image.destroy();
         landed.push(pose);
       }
@@ -426,6 +451,10 @@ export class Tanks {
     }
   }
 
+  private countAlive(): number {
+    return this.units.filter((hull) => hull.alive).length;
+  }
+
   private spawn(view: FrameLayout): void {
     for (const pocket of this.pockets) {
       if (!pocket.primed) {
@@ -435,7 +464,7 @@ export class Tanks {
       if (pocket.sent >= pocket.group.count) {
         continue;
       }
-      if (this.units.length >= tracked.cap) {
+      if (this.countAlive() >= armorCap) {
         return;
       }
       if (this.clock < pocket.nextAt) {
@@ -447,25 +476,28 @@ export class Tanks {
     }
   }
 
-  private hull(group: TankGroup, view: FrameLayout): Hull {
+  private hull(group: ArmorGroup, view: FrameLayout): Hull {
     const heading: -1 | 1 = Math.random() < 0.5 ? 1 : -1;
-    const half = this.margin(view);
+    const half = this.margin(view, group.kind);
     const span = Math.max(0, group.band.near - group.band.far);
     const lane = group.band.far + Math.random() * span;
+    const spec = armorSpecs[group.kind];
     const id = this.hullSeq;
     this.hullSeq += 1;
     return {
       id,
+      kind: group.kind,
       alive: true,
-      hp: scaleHp(tracked.hp, this.hpMul),
-      score: tracked.score,
+      hp: scaleHp(spec.hp, this.hpMul),
+      score: spec.score,
       heading,
       lane,
       rx: heading > 0 ? -half : 1 + half,
       since: 0,
       phase: 'run',
       aimT: 0,
-      aimShot: false,
+      shotsLeft: 0,
+      burstWait: 0,
       anim: 0,
       muzzle: 0,
       x: 0,
@@ -479,28 +511,30 @@ export class Tanks {
     view: FrameLayout,
     covers: readonly Cover[],
   ): void {
+    const spec = this.spec(hull);
     hull.muzzle = Math.max(0, hull.muzzle - delta);
     if (hull.phase === 'aim') {
       this.aim(hull, delta, view);
       return;
     }
-    const step = tracked.speed * (delta / 1000);
+    const step = spec.speed * (delta / 1000);
     const onScreen = hull.rx >= 0 && hull.rx <= 1;
     if (onScreen) {
       hull.since += step;
-      if (hull.since >= tracked.shotSpan) {
+      if (hull.since >= spec.shotSpan) {
         this.syncHull(hull, view);
         if (this.barrelOpen(hull, covers)) {
-          hull.since -= tracked.shotSpan;
+          hull.since -= spec.shotSpan;
           hull.phase = 'aim';
           hull.aimT = 0;
-          hull.aimShot = false;
+          hull.shotsLeft = spec.shot.burst;
+          hull.burstWait = 0;
           return;
         }
       }
     }
     hull.rx += hull.heading * step;
-    const half = this.margin(view);
+    const half = this.margin(view, hull.kind);
     const past =
       (hull.heading > 0 && hull.rx > 1 + half) ||
       (hull.heading < 0 && hull.rx < -half);
@@ -516,17 +550,23 @@ export class Tanks {
    * Кадр с повёрнутой башней держится всё это время.
    */
   private aim(hull: Hull, delta: number, view: FrameLayout): void {
+    const spec = this.spec(hull);
     hull.aimT += delta;
-    const shotAt = tracked.holdMs;
-    if (hull.aimT >= shotAt && !hull.aimShot) {
-      hull.aimShot = this.launch(hull, view);
+    const shotAt = spec.holdMs;
+    if (hull.aimT >= shotAt && hull.shotsLeft > 0) {
+      hull.burstWait -= delta;
+      if (hull.burstWait <= 0 && this.launch(hull, view)) {
+        hull.shotsLeft -= 1;
+        hull.burstWait = hull.shotsLeft > 0 ? spec.shot.gapMs : 0;
+      }
     }
-    if (hull.aimT >= shotAt * 2 && hull.muzzle <= 0) {
+    if (hull.aimT >= shotAt * 2 && hull.muzzle <= 0 && hull.shotsLeft <= 0) {
       hull.phase = 'run';
     }
   }
 
   private launch(hull: Hull, view: FrameLayout): boolean {
+    const spec = this.spec(hull);
     this.syncHull(hull, view);
     if (!this.barrelOpen(hull, this.sceneCovers)) {
       return false;
@@ -536,15 +576,15 @@ export class Tanks {
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
     const span = view.width / frame.width;
     const travelMs = Math.max(
-      tankShell.minTravelMs,
-      (dist / (tankShell.speed * span)) * 1000,
+      spec.shot.minTravelMs,
+      (dist / (spec.shot.speed * span)) * 1000,
     );
     const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const image = this.scene.add.image(from.x, from.y, tankShellImage.key);
-    image.setScale(0.7);
+    const image = this.scene.add.image(from.x, from.y, spec.shot.shellKey);
+    image.setScale(spec.shot.shellScale);
     image.setDepth(4.2);
     image.setVisible(false);
-    const tex = this.scene.textures.get(tankShellImage.key);
+    const tex = this.scene.textures.get(spec.shot.shellKey);
     tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.incoming.push({
       elapsed: 0,
@@ -553,10 +593,20 @@ export class Tanks {
       fromY: from.y,
       aimX: to.x,
       image,
+      heavy: spec.shot.heavy,
     });
-    hull.muzzle = tracked.flashMs;
+    hull.muzzle = spec.flashMs;
     const breech = this.breechAt(hull);
-    ejectCasing(this.scene, breech.x, breech.y, angle, 4.3, 1.5, 3, 'rifle');
+    ejectCasing(
+      this.scene,
+      breech.x,
+      breech.y,
+      angle,
+      4.3,
+      spec.shot.casingScale,
+      spec.shot.casingHeft,
+      spec.shot.casing,
+    );
     return true;
   }
 
@@ -584,26 +634,29 @@ export class Tanks {
 
   /** Сначала нос, потом корпус. Слой выше листа, ниже забора. */
   private burst(hull: Hull): void {
-    const nose = this.local(hull, 104, 40);
-    const body = this.local(hull, 62, 46);
+    const spec = this.spec(hull);
+    const nose = this.local(hull, spec.deathNose.x, spec.deathNose.y);
+    const body = this.local(hull, spec.deathBody.x, spec.deathBody.y);
     jetDeathBlast(
       this.scene,
       nose,
       body,
-      Math.max(0.7, tracked.frame / 150),
+      Math.max(0.7, spec.frame / 150),
       deathDepth,
     );
   }
 
   private lay(hull: Hull): void {
+    const spec = this.spec(hull);
     const wreck: Wreck = {
       id: this.wreckSeq,
+      kind: hull.kind,
       heading: hull.heading,
       rx: hull.rx,
       lane: hull.lane,
       x: hull.x,
       y: hull.y,
-      left: tracked.wreckMs,
+      left: spec.wreckMs,
     };
     this.wreckSeq += 1;
     this.wrecks.push(wreck);
@@ -624,8 +677,9 @@ export class Tanks {
   }
 
   private flames(wreck: Wreck): { x: number; y: number }[] {
-    return wreckFlames.map((spot) =>
-      this.spot(wreck.heading, wreck.x, wreck.y, spot.x, spot.y),
+    const flames = armorSpecs[wreck.kind].wreckFlames;
+    return flames.map((spot) =>
+      this.spot(wreck.kind, wreck.heading, wreck.x, wreck.y, spot.x, spot.y),
     );
   }
 
@@ -643,11 +697,12 @@ export class Tanks {
    * Ствол и вспышка на кадре выстрела не закрыты ближним декором.
    */
   private barrelOpen(hull: Hull, covers: readonly Cover[]): boolean {
+    const spec = this.spec(hull);
     const foot = hull.y;
-    const bx = tracked.breech.x;
-    const by = tracked.breech.y;
-    const mx = tracked.muzzle.x;
-    const my = tracked.muzzle.y;
+    const bx = spec.breech.x;
+    const by = spec.breech.y;
+    const mx = spec.muzzle.x;
+    const my = spec.muzzle.y;
     const steps = Math.max(Math.abs(mx - bx), Math.abs(my - by)) + 1;
     let sawBarrel = false;
     for (let i = 0; i <= steps; i += 1) {
@@ -673,15 +728,16 @@ export class Tanks {
   }
 
   private fireOpaque(hull: Hull, px: number, py: number): boolean {
-    const sheet = this.frameData(tankWalk.length);
+    const spec = this.spec(hull);
+    const sheet = this.frameData(hull.kind, spec.walk.length);
     if (!sheet) {
       return false;
     }
-    if (px < 0 || py < 0 || px >= tracked.frame || py >= tracked.frame) {
+    if (px < 0 || py < 0 || px >= spec.frame || py >= spec.frame) {
       return false;
     }
-    const srcX = hull.heading < 0 ? tracked.frame - 1 - px : px;
-    const i = (py * tracked.frame + srcX) * 4;
+    const srcX = hull.heading < 0 ? spec.frame - 1 - px : px;
+    const i = (py * spec.frame + srcX) * 4;
     return (sheet.data[i + 3] ?? 0) >= 16;
   }
 
@@ -698,64 +754,80 @@ export class Tanks {
     }
   }
 
-  private margin(view: FrameLayout): number {
-    return tracked.frame / 2 / Math.max(1, view.field.width);
+  private margin(view: FrameLayout, kind: ArmorKind): number {
+    const { halfW } = this.layout(armorSpecs[kind]);
+    return halfW / Math.max(1, view.field.width);
   }
 
   /** Кадр хода или клетка выстрела. Выстрел лежит следом за ходом. */
   private pose(hull: Hull): number {
+    const spec = this.spec(hull);
     if (hull.phase === 'aim') {
-      return tankWalk.length;
+      return spec.walk.length;
     }
     return this.frameIndex(hull);
   }
 
   private frameIndex(hull: Hull): number {
-    const n = tankWalk.length;
-    const step = Math.floor(hull.anim / tracked.animMs);
+    const spec = this.spec(hull);
+    const n = spec.walk.length;
+    const step = Math.floor(hull.anim / spec.animMs);
     return ((step % n) + n) % n;
   }
 
   private bodyBox(hull: Hull): HitBox {
+    const spec = this.spec(hull);
+    const lay = this.layout(spec);
     const index = this.pose(hull);
-    const data = this.frameData(index);
-    const ink = data ? this.frameInk(data, index) : null;
-    const left = hull.x - tracked.frame / 2;
-    const top = hull.y - tracked.sole;
+    const data = this.frameData(hull.kind, index);
+    const ink = data ? this.frameInk(data, hull.kind, index) : null;
+    const left = hull.x - lay.halfW;
+    const top = hull.y - lay.sole;
     if (!ink) {
-      return centerBox(hull.x, hull.y - tracked.sole / 2, 96, 48);
+      return centerBox(
+        hull.x,
+        hull.y - lay.sole / 2,
+        96 * lay.scale,
+        48 * lay.scale,
+      );
     }
     const flip = hull.heading < 0;
-    const x0 = flip ? tracked.frame - 1 - ink.x1 : ink.x0;
-    const x1 = flip ? tracked.frame - 1 - ink.x0 : ink.x1;
+    const x0 = flip ? lay.fw - 1 - ink.x1 : ink.x0;
+    const x1 = flip ? lay.fw - 1 - ink.x0 : ink.x1;
+    const s = lay.scale;
     return {
-      left: left + x0,
-      right: left + x1 + 1,
-      top: top + ink.y0,
-      bottom: top + ink.y1 + 1,
+      left: left + x0 * s,
+      right: left + (x1 + 1) * s,
+      top: top + ink.y0 * s,
+      bottom: top + (ink.y1 + 1) * s,
     };
   }
 
   private breechAt(hull: Hull): { x: number; y: number } {
-    return this.local(hull, tracked.breech.x, tracked.breech.y);
+    const spec = this.spec(hull);
+    return this.local(hull, spec.breech.x, spec.breech.y);
   }
 
   private local(hull: Hull, px: number, py: number): { x: number; y: number } {
-    return this.spot(hull.heading, hull.x, hull.y, px, py);
+    return this.spot(hull.kind, hull.heading, hull.x, hull.y, px, py);
   }
 
   private spot(
+    kind: ArmorKind,
     heading: -1 | 1,
     x: number,
     y: number,
     px: number,
     py: number,
   ): { x: number; y: number } {
+    const spec = armorSpecs[kind];
+    const lay = this.layout(spec);
     const flip = heading < 0;
-    const sx = flip ? tracked.frame - 1 - px : px;
-    const left = Math.round(x - tracked.frame / 2);
-    const top = Math.round(y - tracked.sole);
-    return { x: left + sx + 0.5, y: top + py + 0.5 };
+    const sx = flip ? lay.fw - 1 - px : px;
+    const left = Math.round(x - lay.halfW);
+    const top = Math.round(y - lay.sole);
+    const s = lay.scale;
+    return { x: left + (sx + 0.5) * s, y: top + (py + 0.5) * s };
   }
 
   private stamp(
@@ -764,11 +836,11 @@ export class Tanks {
     covers: readonly Cover[],
   ): void {
     const index = this.pose(hull);
-    const sheet = this.frameData(index);
+    const sheet = this.frameData(hull.kind, index);
     if (!sheet) {
       return;
     }
-    this.paint(gfx, hull.heading, hull.x, hull.y, sheet, covers);
+    this.paint(gfx, hull.kind, hull.heading, hull.x, hull.y, sheet, covers);
   }
 
   private stampWreck(
@@ -776,28 +848,32 @@ export class Tanks {
     wreck: Wreck,
     covers: readonly Cover[],
   ): void {
-    const sheet = this.wreckData();
+    const sheet = this.wreckData(wreck.kind);
     if (!sheet) {
       return;
     }
-    this.paint(gfx, wreck.heading, wreck.x, wreck.y, sheet, covers);
+    this.paint(gfx, wreck.kind, wreck.heading, wreck.x, wreck.y, sheet, covers);
   }
 
   private paint(
     gfx: Phaser.GameObjects.Graphics,
+    kind: ArmorKind,
     heading: -1 | 1,
     x: number,
     y: number,
     sheet: ImageData,
     covers: readonly Cover[],
   ): void {
+    const spec = armorSpecs[kind];
+    const lay = this.layout(spec);
     const flip = heading < 0;
-    const fw = tracked.frame;
-    const left = Math.round(x - fw / 2);
-    const top = Math.round(y - tracked.sole);
+    const fw = lay.fw;
+    const s = lay.scale;
+    const left = Math.round(x - lay.halfW);
+    const top = Math.round(y - lay.sole);
     const foot = y;
     for (let dy = 0; dy < fw; dy += 1) {
-      const destY = top + dy;
+      const destY = top + Math.round(dy * s);
       let runX = 0;
       let runW = 0;
       let runColor = 0;
@@ -816,7 +892,8 @@ export class Tanks {
           flush();
           continue;
         }
-        if (pointHidden(left + dx + 0.5, destY + 0.5, foot, covers)) {
+        const px = left + Math.round(dx * s);
+        if (pointHidden(px + 0.5, destY + 0.5, foot, covers)) {
           flush();
           continue;
         }
@@ -824,7 +901,6 @@ export class Tanks {
           ((sheet.data[i] ?? 0) << 16) |
           ((sheet.data[i + 1] ?? 0) << 8) |
           (sheet.data[i + 2] ?? 0);
-        const px = left + dx;
         if (runW > 0 && color === runColor && px === runX + runW) {
           runW += 1;
         } else {
@@ -859,7 +935,8 @@ export class Tanks {
     if (this.opaque(hull, cx, cy)) {
       return { x: cx, y: cy };
     }
-    return { x: hull.x, y: hull.y - tracked.sole / 2 };
+    const lay = this.layout(this.spec(hull));
+    return { x: hull.x, y: hull.y - lay.sole / 2 };
   }
 
   /** Вспышка по центру среза. Координата — пиксель кадра выстрела. */
@@ -874,89 +951,152 @@ export class Tanks {
   }
 
   private muzzleAt(hull: Hull): { x: number; y: number } {
-    return this.local(hull, tracked.muzzle.x, tracked.muzzle.y);
+    const spec = this.spec(hull);
+    return this.local(hull, spec.muzzle.x, spec.muzzle.y);
   }
 
   private opaque(hull: Hull, x: number, y: number): boolean {
+    const spec = this.spec(hull);
     const index = this.pose(hull);
-    const sheet = this.frameData(index);
+    const sheet = this.frameData(hull.kind, index);
     if (!sheet) {
       return false;
     }
-    const left = hull.x - tracked.frame / 2;
-    const top = hull.y - tracked.sole;
-    const dx = Math.floor(x - left);
-    const dy = Math.floor(y - top);
-    if (dx < 0 || dy < 0 || dx >= tracked.frame || dy >= tracked.frame) {
+    const lay = this.layout(spec);
+    const left = hull.x - lay.halfW;
+    const top = hull.y - lay.sole;
+    const s = lay.scale;
+    const dx = Math.floor((x - left) / s);
+    const dy = Math.floor((y - top) / s);
+    if (dx < 0 || dy < 0 || dx >= lay.fw || dy >= lay.fw) {
       return false;
     }
-    const srcX = hull.heading < 0 ? tracked.frame - 1 - dx : dx;
-    const i = (dy * tracked.frame + srcX) * 4;
+    const srcX = hull.heading < 0 ? lay.fw - 1 - dx : dx;
+    const i = (dy * lay.fw + srcX) * 4;
     return (sheet.data[i + 3] ?? 0) >= 16;
   }
 
-  private frameData(index: number): ImageData | null {
-    const cached = this.pixels.get(index);
+  private pixelKey(kind: ArmorKind, index: number): number {
+    return (kind === 'btr' ? 16 : 0) + index;
+  }
+
+  private frameData(kind: ArmorKind, index: number): ImageData | null {
+    const key = this.pixelKey(kind, index);
+    const cached = this.pixels.get(key);
     if (cached) {
       return cached;
     }
-    const spec = index === tankWalk.length ? tankFire : tankWalk[index];
-    if (!spec || !this.scene.textures.exists(spec.key)) {
+    const spec = armorSpecs[kind];
+    const frameSpec = index === spec.walk.length ? spec.fire : spec.walk[index];
+    if (!frameSpec || !this.scene.textures.exists(frameSpec.key)) {
       return null;
     }
     const source = this.scene.textures
-      .get(spec.key)
+      .get(frameSpec.key)
       .getSourceImage() as CanvasImageSource;
     const canvas = document.createElement('canvas');
-    canvas.width = tracked.frame;
-    canvas.height = tracked.frame;
+    canvas.width = spec.frame;
+    canvas.height = spec.frame;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) {
       return null;
     }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(source, 0, 0);
-    const data = ctx.getImageData(0, 0, tracked.frame, tracked.frame);
-    this.pixels.set(index, data);
+    const data = ctx.getImageData(0, 0, spec.frame, spec.frame);
+    this.stripMarker(data, spec);
+    if (spec.facesLeft) {
+      this.flipHorizontal(data);
+    }
+    this.pixels.set(key, data);
     return data;
   }
 
-  private wreckData(): ImageData | null {
-    if (this.wreckSheet) {
-      return this.wreckSheet;
+  private flipHorizontal(data: ImageData): void {
+    const { width, height } = data;
+    const px = data.data;
+    const stride = width * 4;
+    for (let y = 0; y < height; y += 1) {
+      const row = y * stride;
+      for (let x = 0; x < Math.floor(width / 2); x += 1) {
+        const l = row + x * 4;
+        const r = row + (width - 1 - x) * 4;
+        for (let c = 0; c < 4; c += 1) {
+          const t = px[l + c] ?? 0;
+          px[l + c] = px[r + c] ?? 0;
+          px[r + c] = t;
+        }
+      }
     }
-    if (!this.scene.textures.exists(tankWreck.key)) {
+  }
+
+  private stripMarker(data: ImageData, spec: ArmorVehicleSpec): void {
+    const mark = spec.muzzleMarker;
+    if (!mark) {
+      return;
+    }
+    const slack = mark.slack;
+    for (let i = 0; i < data.data.length; i += 4) {
+      const r = data.data[i] ?? 0;
+      const g = data.data[i + 1] ?? 0;
+      const b = data.data[i + 2] ?? 0;
+      if (
+        Math.abs(r - mark.r) <= slack &&
+        Math.abs(g - mark.g) <= slack &&
+        Math.abs(b - mark.b) <= slack
+      ) {
+        data.data[i + 3] = 0;
+      }
+    }
+  }
+
+  private wreckData(kind: ArmorKind): ImageData | null {
+    const cached = this.wreckSheets.get(kind);
+    if (cached) {
+      return cached;
+    }
+    const spec = armorSpecs[kind];
+    if (!this.scene.textures.exists(spec.wreck.key)) {
       return null;
     }
     const source = this.scene.textures
-      .get(tankWreck.key)
+      .get(spec.wreck.key)
       .getSourceImage() as CanvasImageSource;
     const canvas = document.createElement('canvas');
-    canvas.width = tracked.frame;
-    canvas.height = tracked.frame;
+    canvas.width = spec.frame;
+    canvas.height = spec.frame;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) {
       return null;
     }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(source, 0, 0);
-    const data = ctx.getImageData(0, 0, tracked.frame, tracked.frame);
-    this.wreckSheet = data;
+    const data = ctx.getImageData(0, 0, spec.frame, spec.frame);
+    if (spec.facesLeft) {
+      this.flipHorizontal(data);
+    }
+    this.wreckSheets.set(kind, data);
     return data;
   }
 
-  private frameInk(sheet: ImageData, index: number): Ink | null {
-    const cached = this.ink.get(index);
+  private frameInk(
+    sheet: ImageData,
+    kind: ArmorKind,
+    index: number,
+  ): Ink | null {
+    const inkKey = this.pixelKey(kind, index);
+    const cached = this.ink.get(inkKey);
     if (cached) {
       return cached;
     }
-    let x0: number = tracked.frame;
-    let y0: number = tracked.frame;
+    const fw = armorSpecs[kind].frame;
+    let x0: number = fw;
+    let y0: number = fw;
     let x1 = -1;
     let y1 = -1;
-    for (let y = 0; y < tracked.frame; y += 1) {
-      for (let x = 0; x < tracked.frame; x += 1) {
-        const i = (y * tracked.frame + x) * 4;
+    for (let y = 0; y < fw; y += 1) {
+      for (let x = 0; x < fw; x += 1) {
+        const i = (y * fw + x) * 4;
         if ((sheet.data[i + 3] ?? 0) < 16) {
           continue;
         }
@@ -970,7 +1110,7 @@ export class Tanks {
       return null;
     }
     const ink = { x0, y0, x1, y1 };
-    this.ink.set(index, ink);
+    this.ink.set(inkKey, ink);
     return ink;
   }
 

@@ -2,7 +2,7 @@ import type { DropKind } from '../../../constants';
 import { fieldMarks, type Picture } from '../../picture';
 import { houseFacades } from '../../../gfx/fieldFacades';
 import type { FenceMark, HouseMark, PropMark } from '../../../types';
-import type { InfantryGroup, TankGroup } from '../../../wave';
+import type { BtrGroup, InfantryGroup, TankGroup } from '../../../wave';
 import { gateGround } from './gates';
 
 /**
@@ -144,7 +144,14 @@ const tankWave: TankGroup = {
   gap: { min: 1600, max: 2800 },
 };
 
-/** Картинка 1-3. Пехота и четыре танка. */
+const btrWave: BtrGroup = {
+  kind: 'btr',
+  count: 1,
+  band: { far: 0.16, near: 0.22 },
+  gap: { min: 0, max: 0 },
+};
+
+/** Картинка 1-3. Пехота, танки и один БТР. */
 export const picture: Picture = {
   id: '1-3',
   boss: false,
@@ -156,5 +163,5 @@ export const picture: Picture = {
   fences,
   drops,
   enemyDrops,
-  wave: [...infantryWave, tankWave],
+  wave: [...infantryWave, tankWave, btrWave],
 };

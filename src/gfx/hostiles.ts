@@ -9,26 +9,26 @@ import {
   type Difficulty,
 } from '../difficulty';
 import { gameRuntime } from '../runtime';
-import { isInfantry, isPack, isTank, waveQuota } from '../wave';
+import { isArmor, isInfantry, isPack, waveQuota } from '../wave';
 import type { DropKind } from '../constants';
 import type { FrameLayout } from '../layout';
 import { EnemyBag } from './drops';
 import { Enemies } from './enemies';
 import { Infantry } from './infantry';
-import { Tanks } from './tanks';
+import { ArmorVehicle } from './armorVehicle';
 import type { Debris } from './debris';
 import type { Sparks } from './sparks';
 
 export type HostileNote = {
   infantry: unknown;
-  tanks: unknown;
+  armor: unknown;
   enemies: unknown;
   enemyBag: DropKind[][] | null;
 };
 
 export type HostileRecall = {
   infantry: unknown;
-  tanks: unknown;
+  armor: unknown;
   enemies: unknown;
   enemyBag: DropKind[][] | null;
   slain: number;
@@ -89,7 +89,7 @@ class WaveHostiles extends Hostiles {
   private readonly spoils: EnemyBag;
   private readonly enemies: Enemies;
   private readonly infantry: Infantry;
-  private readonly tanks: Tanks;
+  private readonly armor: ArmorVehicle;
   private readonly quotaTotal: number;
 
   constructor(
@@ -124,7 +124,13 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
     );
-    this.tanks = new Tanks(scene, wave.filter(isTank), debris, onKill, hp);
+    this.armor = new ArmorVehicle(
+      scene,
+      wave.filter(isArmor),
+      debris,
+      onKill,
+      hp,
+    );
   }
 
   quota(): number {
@@ -134,7 +140,7 @@ class WaveHostiles extends Hostiles {
   bind(view: FrameLayout): void {
     this.enemies.bind(view);
     this.infantry.bind(view);
-    this.tanks.bind(view);
+    this.armor.bind(view);
   }
 
   step(
@@ -145,7 +151,7 @@ class WaveHostiles extends Hostiles {
   ): void {
     this.enemies.step(delta, view, playerX);
     this.infantry.step(delta, view, playerX, covers);
-    this.tanks.step(delta, view, playerX, covers);
+    this.armor.step(delta, view, playerX, covers);
   }
 
   arrive(
@@ -156,7 +162,7 @@ class WaveHostiles extends Hostiles {
     return [
       ...this.enemies.arrive(delta, view, blocks),
       ...this.infantry.arrive(delta, view, blocks),
-      ...this.tanks.arrive(delta, view, blocks),
+      ...this.armor.arrive(delta, view, blocks),
     ];
   }
 
@@ -164,26 +170,26 @@ class WaveHostiles extends Hostiles {
     return [
       ...this.enemies.faces(amount),
       ...this.infantry.faces(amount, covers),
-      ...this.tanks.faces(amount, covers),
+      ...this.armor.faces(amount, covers),
     ];
   }
 
   blast(x: number, y: number, covers: readonly Cover[]): void {
     this.enemies.blast(x, y);
     this.infantry.blast(x, y, covers);
-    this.tanks.blast(x, y, covers);
+    this.armor.blast(x, y, covers);
   }
 
   freeze(): void {
     this.enemies.freeze();
     this.infantry.freeze();
-    this.tanks.freeze();
+    this.armor.freeze();
   }
 
   draw(covers: readonly Cover[]): void {
     this.enemies.draw();
     this.infantry.draw(covers);
-    this.tanks.draw(covers);
+    this.armor.draw(covers);
   }
 
   drawBullets(
@@ -193,7 +199,7 @@ class WaveHostiles extends Hostiles {
   ): void {
     this.enemies.drawBullets(gfx, view, blocks);
     this.infantry.drawBullets(gfx, view, blocks);
-    this.tanks.drawBullets(gfx, view, blocks);
+    this.armor.drawBullets(gfx, view, blocks);
   }
 
   recall(kept: HostileRecall): void {
@@ -201,7 +207,7 @@ class WaveHostiles extends Hostiles {
       this.spoils.skip(kept.slain);
     }
     this.infantry.recall(kept.infantry);
-    this.tanks.recall(kept.tanks);
+    this.armor.recall(kept.armor);
     this.enemies.recall(kept.enemies);
   }
 
@@ -209,7 +215,7 @@ class WaveHostiles extends Hostiles {
     return {
       enemyBag: this.spoils.note(),
       infantry: this.infantry.note(),
-      tanks: this.tanks.note(),
+      armor: this.armor.note(),
       enemies: this.enemies.note(),
     };
   }
@@ -264,7 +270,7 @@ class QuietHostiles extends Hostiles {
     return {
       enemyBag: null,
       infantry: null,
-      tanks: null,
+      armor: null,
       enemies: null,
     };
   }

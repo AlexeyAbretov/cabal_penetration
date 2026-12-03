@@ -11,6 +11,7 @@ import {
 import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
 import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
+import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import {
   tankBurst,
   tankFire,
@@ -82,8 +83,13 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   for (const frame of tankWalk) {
     scene.load.image(frame.key, frame.url);
   }
+  for (const frame of btrWalk) {
+    scene.load.image(frame.key, frame.url);
+  }
   scene.load.image(tankFire.key, tankFire.url);
+  scene.load.image(btrFire.key, btrFire.url);
   scene.load.image(tankWreck.key, tankWreck.url);
+  scene.load.image(btrWreck.key, btrWreck.url);
   scene.load.image(tankShellImage.key, tankShellImage.url);
   scene.load.spritesheet(tankBurst.key, tankBurst.url, {
     frameWidth: tankBurst.frameWidth,

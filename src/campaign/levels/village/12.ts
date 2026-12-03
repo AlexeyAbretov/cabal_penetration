@@ -17,7 +17,7 @@ import type { StatueMark } from '../../../types/statue';
 import type { TownSignMark } from '../../../types/townSign';
 import type { StairMark } from '../../../types/stair';
 import type { TreeMark } from '../../../types/tree';
-import type { InfantryGroup, TankGroup } from '../../../wave';
+import type { BtrGroup, InfantryGroup, TankGroup } from '../../../wave';
 import { approachGround } from './approach';
 
 /**
@@ -247,6 +247,13 @@ const tankWave: TankGroup = {
   gap: { min: 1600, max: 2800 },
 };
 
+const btrWave: BtrGroup = {
+  kind: 'btr',
+  count: 1,
+  band: { far: 0.1, near: 0.26 },
+  gap: { min: 0, max: 0 },
+};
+
 const rectFacades: readonly RectFacadeMark[] = [
   ...houseFacades(houses),
   ...stairFacades(stairs),
@@ -273,5 +280,5 @@ export const picture: Picture = {
   fences,
   drops,
   enemyDrops,
-  wave: [...infantryWave, tankWave],
+  wave: [...infantryWave, tankWave, btrWave],
 };
