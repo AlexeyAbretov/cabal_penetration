@@ -23,6 +23,7 @@ export const heliSpec = {
   walkSole: 94,
   fireSole: 89,
   walkFrames: heliWalk.frames,
+  fireFrames: heliFire.frames,
   animMs: 75,
   flashMs: tracked.flashMs,
   /** Ходовой лист нарисован носом влево — в игре едет вправо. */

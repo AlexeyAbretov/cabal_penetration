@@ -98,7 +98,10 @@ export function queueGameAssets(scene: Phaser.Scene): void {
       frameWidth: heliWalk.frameWidth,
       frameHeight: heliWalk.frameHeight,
     });
-    scene.load.image(heliFire.key, heliFire.url);
+    scene.load.spritesheet(heliFire.key, heliFire.url, {
+      frameWidth: heliFire.frameWidth,
+      frameHeight: heliFire.frameHeight,
+    });
   }
   scene.load.spritesheet(tankBurst.key, tankBurst.url, {
     frameWidth: tankBurst.frameWidth,

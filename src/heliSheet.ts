@@ -1,7 +1,8 @@
 /**
  * Ударный вертолёт. Клетка хода и выстрела — 192×96.
  * Лист хода — 3×2, последняя клетка пустая: пять кадров винта.
- * На выстреле корпус лицом к камере, две трубки по бокам.
+ * На выстреле — анфас, пять кадров винта в ряд, корпус и трубки
+ * на месте.
  */
 export const heliWalk = {
   key: 'heli-walk',
@@ -14,4 +15,7 @@ export const heliWalk = {
 export const heliFire = {
   key: 'heli-fire',
   url: 'assets/enemies/helicopter/shooting/heli-shooting.png',
+  frameWidth: 192,
+  frameHeight: 96,
+  frames: 5,
 } as const;

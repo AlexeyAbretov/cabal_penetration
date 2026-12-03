@@ -481,6 +481,7 @@ export class Helicopters {
   }
 
   private aim(hull: Hull, delta: number, view: FrameLayout): void {
+    hull.anim += delta;
     hull.aimT += delta;
     const shotAt = heliSpec.holdMs;
     if (hull.aimT >= shotAt && hull.shotsLeft > 0) {
@@ -715,10 +716,13 @@ export class Helicopters {
   }
 
   private pose(hull: Hull): number {
+    const step = Math.floor(hull.anim / heliSpec.animMs);
     if (hull.phase === 'aim') {
-      return heliSpec.walkFrames;
+      const n = heliSpec.fireFrames;
+      return heliSpec.walkFrames + (((step % n) + n) % n);
     }
-    return Math.floor(hull.anim / heliSpec.animMs) % heliSpec.walkFrames;
+    const n = heliSpec.walkFrames;
+    return ((step % n) + n) % n;
   }
 
   private stamp(
@@ -823,9 +827,13 @@ export class Helicopters {
       if (!this.scene.textures.exists(heliSpec.fire.key)) {
         return null;
       }
-      source = this.scene.textures
-        .get(heliSpec.fire.key)
-        .getSourceImage() as CanvasImageSource;
+      const sub = index - heliSpec.walkFrames;
+      const frame = this.scene.textures.get(heliSpec.fire.key).get(sub);
+      source = frame.source.image as CanvasImageSource;
+      cutX = frame.cutX;
+      cutY = frame.cutY;
+      cutW = frame.cutWidth;
+      cutH = frame.cutHeight;
     } else if (this.scene.textures.exists(heliSpec.walk.key)) {
       const frame = this.scene.textures.get(heliSpec.walk.key).get(index);
       source = frame.source.image as CanvasImageSource;
