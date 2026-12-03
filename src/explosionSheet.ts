@@ -55,15 +55,15 @@ export function blastSheet(): BlastSheet {
   return groundLandBlastSheet();
 }
 
-/** Граната в небе — второй вариант, на поле — как blastSheet(). */
-export function grenadeLandBlastSheet(
-  landY: number,
-  fieldTopY: number,
-): BlastSheet {
-  if (landY < fieldTopY) {
-    return skyLandBlastSheet();
+/**
+ * Голая земля — как blastSheet(). Небо, здания, техника, деревья — второй
+ * лист.
+ */
+export function grenadeLandBlastSheet(openGround: boolean): BlastSheet {
+  if (openGround) {
+    return groundLandBlastSheet();
   }
-  return groundLandBlastSheet();
+  return skyLandBlastSheet();
 }
 
 export function loadExplosion(scene: Phaser.Scene): void {

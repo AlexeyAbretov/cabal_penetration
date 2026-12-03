@@ -17,6 +17,46 @@ export type Cover = {
   soleAt?: (x: number, y: number) => number;
 };
 
+/** Плотный декор закрывает эту точку. */
+export function coverSolidAt(
+  x: number,
+  y: number,
+  covers: readonly Cover[],
+): boolean {
+  for (const cover of covers) {
+    const box = cover.box;
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
+      continue;
+    }
+    if (cover.opaque && !cover.opaque(x, y)) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Ударный лик на поле: ближайшее к камере тело в точке. */
+export function faceSolidAt(
+  x: number,
+  y: number,
+  faces: readonly ShotFace[],
+): boolean {
+  const live = faces.filter(
+    (face) =>
+      x >= face.box.left &&
+      x <= face.box.right &&
+      y >= face.box.top &&
+      y <= face.box.bottom,
+  );
+  for (const face of live) {
+    if (open(x, y, face, live)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Точка на теле дальше этого низа закрыта ближним объектом. */
 export function pointHidden(
   x: number,

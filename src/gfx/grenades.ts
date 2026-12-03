@@ -55,6 +55,7 @@ export class Grenades {
   private readonly scene: Phaser.Scene;
   private readonly sparks: Sparks;
   private boom: ((x: number, y: number) => void) | null = null;
+  private groundProbe: ((x: number, y: number) => boolean) | null = null;
 
   constructor(scene: Phaser.Scene, sparks: Sparks) {
     this.scene = scene;
@@ -102,6 +103,11 @@ export class Grenades {
   /** Разрыв в точке падения. Сбитая в воздухе граната землю не бьёт. */
   onLand(boom: (x: number, y: number) => void): void {
     this.boom = boom;
+  }
+
+  /** true — голая земля, вспышка с земли; иначе — круг в воздухе. */
+  setGroundProbe(probe: (x: number, y: number) => boolean): void {
+    this.groundProbe = probe;
   }
 
   /** Кадры разрыва. На паузе и на экране смерти сцена этот шаг не зовёт. */
@@ -260,8 +266,10 @@ export class Grenades {
    */
   private blast(x: number, y: number): void {
     const view = this.view;
+    const openGround =
+      this.groundProbe?.(x, y) ?? (view !== null ? y >= view.field.y : true);
     const sheet =
-      view !== null ? grenadeLandBlastSheet(y, view.field.y) : blastSheet();
+      view !== null ? grenadeLandBlastSheet(openGround) : blastSheet();
     const sprite = this.scene.add
       .sprite(x, y, sheet.key, 0)
       .setOrigin(sheet.originX, sheet.originY)

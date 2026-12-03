@@ -38,7 +38,13 @@ import {
 } from '../constants';
 import { palette } from '../palette';
 import type { FenceKind, FenceMark } from '../types';
-import { strikeFront, type Cover, type ShotFace } from '../cover';
+import {
+  coverSolidAt,
+  faceSolidAt,
+  strikeFront,
+  type Cover,
+  type ShotFace,
+} from '../cover';
 import { aimBounds, frameLayout, type FrameLayout } from '../layout';
 import {
   registerFenceAnims,
@@ -444,6 +450,7 @@ export class Play extends Phaser.Scene {
     registerFenceAnims(this, fenceKinds(this.picture.fences));
     this.fences = new Fences(this, this.picture.fences, this.debris, earth);
     this.wireFieldBreakables();
+    this.grenades.setGroundProbe((x, y) => this.grenadeOnOpenGround(x, y));
     this.grenades.onLand((x, y) => {
       if (this.cleared) {
         return;
@@ -817,6 +824,32 @@ export class Play extends Phaser.Scene {
         this.picture,
       ),
     );
+  }
+
+  /**
+   * Вспышка с земли только на голом газоне и дороге. Небо, декор, враги и
+   * кладка стены — круговой ролик.
+   */
+  private grenadeOnOpenGround(x: number, y: number): boolean {
+    const view = this.view;
+    if (!view || y < view.field.y) {
+      return false;
+    }
+    const covers = this.covers();
+    if (coverSolidAt(x, y, covers)) {
+      return false;
+    }
+    const faces = [
+      ...this.hostiles.faces(1, covers),
+      ...breakableFaces(this.fieldForShots, 1),
+    ];
+    if (faceSolidAt(x, y, faces)) {
+      return false;
+    }
+    if (this.fences.hitsPoint(x, y)) {
+      return false;
+    }
+    return true;
   }
 
   /**

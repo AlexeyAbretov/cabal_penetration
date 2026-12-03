@@ -2,7 +2,12 @@ import type { DropKind } from '../../../constants';
 import { fieldMarks, type Picture } from '../../picture';
 import type { BarrelMark } from '../../../barrels';
 import type { FenceMark, JetMark, PropMark } from '../../../types';
-import type { BtrGroup, InfantryGroup, TankGroup } from '../../../wave';
+import type {
+  BtrGroup,
+  HelicopterGroup,
+  InfantryGroup,
+  TankGroup,
+} from '../../../wave';
 import { apronGround } from './apron';
 import type { SheetMetalMark } from '../../../gfx/sheetMetal';
 
@@ -196,6 +201,15 @@ const btrWave: BtrGroup = {
   gap: { min: 0, max: 0 },
 };
 
+/** Два вертолёта в небе. Ракеты — в точку, где стоит солдат. */
+const heliWave: HelicopterGroup = {
+  kind: 'helicopter',
+  count: 2,
+  band: { far: 0.28, near: 0.68 },
+  gap: { min: 2200, max: 3800 },
+  afterWaves: 2,
+};
+
 /** Картинка 1-4. Площадка, пехота, танки и один БТР. */
 export const picture: Picture = {
   id: '1-4',
@@ -229,5 +243,5 @@ export const picture: Picture = {
     'bonus',
   ],
   enemyDrops,
-  wave: [...infantryWave, tankWave, btrWave],
+  wave: [...infantryWave, tankWave, btrWave, heliWave],
 };

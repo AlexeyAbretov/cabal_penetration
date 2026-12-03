@@ -210,6 +210,20 @@ export class Fences {
     }
   }
 
+  /** Живая кладка в точке прицела. */
+  hitsPoint(x: number, y: number): boolean {
+    for (const piece of this.pieces) {
+      const hit = piece.hit;
+      if (!hit || piece.gone || piece.breaking) {
+        continue;
+      }
+      if (x >= hit.left && x <= hit.right && y >= hit.top && y <= hit.bottom) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Живые секции, чья кладка входит в круг разрыва. */
   blastIds(x: number, y: number, radius: number): number[] {
     const ids: number[] = [];
