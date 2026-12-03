@@ -274,12 +274,13 @@ export class Ruins {
       if (wall.cell < 1) {
         continue;
       }
+      const sole = wall.sole;
       for (const block of wall.blocks) {
         if (!block.alive) {
           continue;
         }
         const box = this.box(wall, block);
-        out.push({ box, sole: box.bottom });
+        out.push({ box, sole });
       }
     }
     return out;
