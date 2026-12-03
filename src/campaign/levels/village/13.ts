@@ -133,11 +133,14 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
-/** Четыре гусеничных на подступах к воротам. */
+/**
+ * Четыре гусеничных. Полоса не выше подошвы сетки (забор на 0.11),
+ * как у пехоты у ворот.
+ */
 const tankWave: TankGroup = {
   kind: 'tank',
   count: 4,
-  band: { far: 0.06, near: 0.28 },
+  band: { far: 0.14, near: 0.24 },
   gap: { min: 1600, max: 2800 },
 };
 
