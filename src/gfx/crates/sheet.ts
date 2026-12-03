@@ -81,14 +81,24 @@ export function loadCrateLook(scene: Phaser.Scene, look: CrateLook): void {
   });
 }
 
+/**
+ * Ролик слома. После rebake текстур кадры пересобираются: старую запись
+ * снимаем, иначе play() падает на sourceSize.
+ */
 export function registerCrateAnim(scene: Phaser.Scene, look: CrateLook): void {
   const spec = looks[look];
-  if (scene.anims.exists(spec.breakKey)) {
+  const frames = spec.frames
+    .map((_, index) => frameKey(look, index))
+    .filter((key) => scene.textures.exists(key));
+  if (frames.length === 0) {
     return;
+  }
+  if (scene.anims.exists(spec.breakKey)) {
+    scene.anims.remove(spec.breakKey);
   }
   scene.anims.create({
     key: spec.breakKey,
-    frames: spec.frames.map((_, index) => ({ key: frameKey(look, index) })),
+    frames: frames.map((key) => ({ key })),
     frameRate: spec.frameRate,
     repeat: 0,
   });
@@ -121,6 +131,7 @@ export function captureCrateSheet(scene: Phaser.Scene): void {
     const sheet = readSheet(scene, spec.idleKey);
     if (sheet) {
       stamps.set(look, sheet);
+      registerCrateAnim(scene, look);
     }
   }
 }

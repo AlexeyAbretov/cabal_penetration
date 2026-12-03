@@ -1,10 +1,5 @@
 import { truck } from './constants';
-import {
-  isArmor,
-  isHelicopter,
-  isInfantry,
-  type WaveOrder,
-} from './wave';
+import { isArmor, isHelicopter, isInfantry, type WaveOrder } from './wave';
 
 /**
  * Сложность захода.

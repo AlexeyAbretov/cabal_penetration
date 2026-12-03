@@ -15,6 +15,7 @@ import {
 } from '../layout';
 import { blit, ensureCanvas } from './blit';
 import {
+  captureCrateSheet,
   crateIdleKey,
   crateLookOf,
   crateReady,
@@ -23,6 +24,7 @@ import {
   paintCrate,
   paintCrateScrap,
   playCrateBreak,
+  type CrateLook,
 } from './crates';
 import { fieldBonusAt, noteHpAlive, recallHpAlive } from './sheetBreak';
 import { Debris, onFace } from './debris';
@@ -163,6 +165,9 @@ export class Props {
 
   bind(view: FrameLayout): void {
     this.view = view;
+    if (this.props.some((prop) => isCrateKind(prop.kind))) {
+      captureCrateSheet(this.scene);
+    }
     this.place();
   }
 
@@ -350,7 +355,9 @@ export class Props {
       sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
       fitCrate(sprite, prop);
       sprite.setVisible(true);
-      playCrateBreak(this.scene, sprite, look, prop);
+      playCrateBreak(this.scene, sprite, look, prop, () => {
+        this.paintCrateRuin(prop, look);
+      });
     }
     this.sparks.add(prop.x, prop.y, 160, 'land');
     const { rx, ry } = fieldBonusAt(
@@ -415,17 +422,23 @@ export class Props {
       sprite.setVisible(true);
       return;
     }
+    if (!prop.alive) {
+      if (!prop.paintedRuin) {
+        this.paintCrateRuin(prop, look);
+      } else {
+        this.placeCrateSprite(prop, sprite);
+      }
+      return;
+    }
     const w = Math.max(8, Math.round(prop.w));
     const h = Math.max(8, Math.round(prop.h));
-    const ruin = !prop.alive;
-    const stage = ruin ? 0 : stageOf(prop.kind, prop.hp);
+    const stage = stageOf(prop.kind, prop.hp);
     if (
       w !== prop.paintedW ||
       h !== prop.paintedH ||
-      stage !== prop.paintedStage ||
-      ruin !== prop.paintedRuin
+      stage !== prop.paintedStage
     ) {
-      const art = ruin ? paintCrateScrap(look) : paintCrate(stage, false, look);
+      const art = paintCrate(stage, false, look);
       if (!art) {
         sprite.setVisible(false);
         return;
@@ -445,9 +458,52 @@ export class Props {
       prop.paintedW = box.w;
       prop.paintedH = box.h;
       prop.paintedStage = stage;
-      prop.paintedRuin = ruin;
+      prop.paintedRuin = false;
     }
+    this.placeCrateSprite(prop, sprite);
+  }
+
+  /** Один раз после ролика: куча остатка, без перерисовки каждый кадр. */
+  private paintCrateRuin(prop: Prop, look: CrateLook): void {
+    const sprite = prop.sprite;
+    if (!sprite || !isCrateKind(prop.kind)) {
+      return;
+    }
+    if (prop.paintedRuin) {
+      this.placeCrateSprite(prop, sprite);
+      return;
+    }
+    const art = paintCrateScrap(look);
+    if (!art) {
+      prop.paintedRuin = true;
+      sprite.setVisible(false);
+      return;
+    }
+    blit(this.scene, prop.key, art);
+    sprite.setTexture(prop.key);
+    const box = crateBox(prop, art.w, art.h);
+    sprite.setDisplaySize(box.w, box.h);
+    prop.mask = shade(art);
+    prop.maskW = art.w;
+    prop.maskH = art.h;
+    if (!prop.fixedW && !prop.fixedH) {
+      prop.w = art.w;
+      prop.h = art.h;
+      prop.y = prop.sole - art.h / 2;
+    }
+    prop.paintedW = box.w;
+    prop.paintedH = box.h;
+    prop.paintedStage = 0;
+    prop.paintedRuin = true;
+    this.placeCrateSprite(prop, sprite);
+  }
+
+  private placeCrateSprite(
+    prop: Prop,
+    sprite: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite,
+  ): void {
     sprite.setPosition(Math.round(prop.x), Math.round(prop.sole));
+    fitCrate(sprite, prop);
     sprite.setDepth(2.5 + prop.sole / 10000);
     sprite.setVisible(true);
   }

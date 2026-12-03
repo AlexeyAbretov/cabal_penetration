@@ -8,7 +8,11 @@ import {
 } from '../combat';
 import { grenade, grenadeBoom, grenadeFly, grenadeThrow } from '../constants';
 import { palette } from '../palette';
-import { blastSheet } from '../explosionSheet';
+import {
+  blastSheet,
+  grenadeLandBlastSheet,
+  type BlastSheet,
+} from '../explosionSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import type { Sparks } from './sparks';
 
@@ -36,6 +40,7 @@ type Throw = {
 type Blast = {
   sprite: Phaser.GameObjects.Sprite;
   life: number;
+  sheet: BlastSheet;
 };
 
 /**
@@ -101,11 +106,10 @@ export class Grenades {
 
   /** Кадры разрыва. На паузе и на экране смерти сцена этот шаг не зовёт. */
   step(delta: number): void {
-    const sheet = blastSheet();
-    const frameMs = sheet.frameMs;
-    const frames = sheet.frames;
     this.blasts = this.blasts.filter((blast) => {
       blast.life += delta;
+      const frameMs = blast.sheet.frameMs;
+      const frames = blast.sheet.frames;
       const frame = Math.floor(blast.life / frameMs);
       if (frame >= frames) {
         blast.sprite.destroy();
@@ -255,13 +259,15 @@ export class Grenades {
    * чуть выходят за него.
    */
   private blast(x: number, y: number): void {
-    const sheet = blastSheet();
+    const view = this.view;
+    const sheet =
+      view !== null ? grenadeLandBlastSheet(y, view.field.y) : blastSheet();
     const sprite = this.scene.add
       .sprite(x, y, sheet.key, 0)
       .setOrigin(sheet.originX, sheet.originY)
       .setScale(sheet.scale)
       .setDepth(4.4);
-    this.blasts.push({ sprite, life: 0 });
+    this.blasts.push({ sprite, life: 0, sheet });
     this.playBoom();
   }
 

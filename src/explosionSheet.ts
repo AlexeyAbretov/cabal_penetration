@@ -42,9 +42,28 @@ export const groundBlastSheet = {
 
 export type BlastSheet = typeof explosionSheet | typeof groundBlastSheet;
 
-/** Лист, который играет разрыв. Какой — решает grenadeBlast. */
-export function blastSheet(): BlastSheet {
+function groundLandBlastSheet(): BlastSheet {
   return grenadeBlast === 'ground' ? groundBlastSheet : explosionSheet;
+}
+
+function skyLandBlastSheet(): BlastSheet {
+  return grenadeBlast === 'ground' ? explosionSheet : groundBlastSheet;
+}
+
+/** Лист разрыва на поле и у остальных объектов. Какой — решает grenadeBlast. */
+export function blastSheet(): BlastSheet {
+  return groundLandBlastSheet();
+}
+
+/** Граната в небе — второй вариант, на поле — как blastSheet(). */
+export function grenadeLandBlastSheet(
+  landY: number,
+  fieldTopY: number,
+): BlastSheet {
+  if (landY < fieldTopY) {
+    return skyLandBlastSheet();
+  }
+  return groundLandBlastSheet();
 }
 
 export function loadExplosion(scene: Phaser.Scene): void {
