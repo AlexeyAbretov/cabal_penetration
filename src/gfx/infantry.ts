@@ -34,7 +34,6 @@ type Soldier = {
   alive: boolean;
   hp: number;
   score: number;
-  flash: number;
   lane: number;
   heading: -1 | 1;
   sx: number;
@@ -289,7 +288,6 @@ export class Infantry {
         alive: true,
         hp,
         score: infantry.score,
-        flash: 0,
         lane,
         heading: saved.heading === -1 ? -1 : 1,
         sx,
@@ -386,8 +384,8 @@ export class Infantry {
           this.bodies,
           body,
           (x, y) => !pointHidden(x, y, foot, covers),
-          () => {
-            this.wound(soldier, amount);
+          (x, y) => {
+            this.wound(soldier, amount, undefined, x, y);
             this.units = this.units.filter((unit) => unit.alive);
           },
           soldier.y,
@@ -531,7 +529,6 @@ export class Infantry {
       alive: true,
       hp: scaleHp(infantry.hp, this.hpMul),
       score: infantry.score,
-      flash: 0,
       lane,
       heading: leg.heading,
       sx: x0,
@@ -550,7 +547,6 @@ export class Infantry {
   }
 
   private advance(soldier: Soldier, delta: number): void {
-    soldier.flash = Math.max(0, soldier.flash - delta);
     if (soldier.phase === 'run') {
       soldier.anim += delta;
       soldier.moveT = Math.min(1, soldier.moveT + delta / soldier.runMs);
@@ -650,17 +646,18 @@ export class Infantry {
     soldier: Soldier,
     amount: number,
     blast?: { x: number; y: number },
+    atX?: number,
+    atY?: number,
   ): void {
     if (!soldier.alive || amount <= 0) {
       return;
     }
     const mark = this.bodyBox(soldier);
-    const x = (mark.left + mark.right) / 2;
-    const y = (mark.top + mark.bottom) / 2;
+    const x = atX ?? blast?.x ?? (mark.left + mark.right) / 2;
+    const y = atY ?? blast?.y ?? (mark.top + mark.bottom) / 2;
     soldier.hp -= amount;
     if (soldier.hp > 0) {
-      soldier.flash = 70;
-      this.sparks.add(x, y, 80, 'pop');
+      this.bloodHit(soldier, x, y);
       return;
     }
     soldier.alive = false;
@@ -722,7 +719,17 @@ export class Infantry {
       (this.bodyBox(soldier).top + foot) / 2,
       foot,
       soldier.y,
+      14,
     );
+  }
+
+  /** Кровь из точки пули, без вспышки фигуры. */
+  private bloodHit(soldier: Soldier, x: number, y: number): void {
+    const foot = this.foot(soldier);
+    const mark = this.bodyBox(soldier);
+    const atX = Math.min(mark.right, Math.max(mark.left, x));
+    const atY = Math.min(mark.bottom, Math.max(mark.top, y));
+    this.spray(atX, atY, foot, soldier.y, 7);
   }
 
   private frameDots(
@@ -785,8 +792,14 @@ export class Infantry {
     return dots;
   }
 
-  private spray(x: number, y: number, foot: number, sortY: number): void {
-    for (let i = 0; i < 14; i += 1) {
+  private spray(
+    x: number,
+    y: number,
+    foot: number,
+    sortY: number,
+    count: number,
+  ): void {
+    for (let i = 0; i < count; i += 1) {
       const ang = -Math.PI * (0.12 + Math.random() * 0.76);
       const speed = 40 + Math.random() * 120;
       const life = 480 + Math.random() * 360;
@@ -1097,7 +1110,6 @@ export class Infantry {
       spec,
       pose.frame,
       pose.flip,
-      soldier.flash > 0,
       soldier.x,
       this.foot(soldier),
       covers,
@@ -1110,7 +1122,6 @@ export class Infantry {
     spec: InfantryLook,
     frame: number,
     flip: boolean,
-    flash: boolean,
     x: number,
     sole: number,
     covers: readonly Cover[],
@@ -1145,11 +1156,10 @@ export class Infantry {
           flush();
           continue;
         }
-        const color = flash
-          ? palette.ink
-          : ((sheet.data[i] ?? 0) << 16) |
-            ((sheet.data[i + 1] ?? 0) << 8) |
-            (sheet.data[i + 2] ?? 0);
+        const color =
+          ((sheet.data[i] ?? 0) << 16) |
+          ((sheet.data[i + 1] ?? 0) << 8) |
+          (sheet.data[i + 2] ?? 0);
         const px = left + dx;
         if (runW > 0 && color === runColor && px === runX + runW) {
           runW += 1;
@@ -1173,7 +1183,7 @@ export class Infantry {
     if (pointHidden(soldier.x, soldier.y, this.foot(soldier), covers)) {
       return;
     }
-    gfx.fillStyle(soldier.flash > 0 ? palette.ink : palette.enemy, 1);
+    gfx.fillStyle(palette.enemy, 1);
     gfx.fillRect(body.left, body.top, soldier.w, soldier.h);
   }
 
@@ -1190,7 +1200,6 @@ export class Infantry {
       spec,
       spec.dead,
       corpse.flip,
-      false,
       corpse.x,
       this.sole(corpse),
       covers,

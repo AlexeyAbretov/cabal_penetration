@@ -16,6 +16,7 @@ import { EnemyBag } from './drops';
 import { Enemies } from './enemies';
 import { Infantry } from './infantry';
 import { Tanks } from './tanks';
+import type { Debris } from './debris';
 import type { Sparks } from './sparks';
 
 export type HostileNote = {
@@ -90,6 +91,7 @@ class WaveHostiles extends Hostiles {
     scene: Phaser.Scene,
     picture: Picture,
     sparks: Sparks,
+    debris: Debris,
     onKill: (points: number, rx: number, ry: number) => void,
     onGone: (count: number) => void,
     difficulty: Difficulty | null,
@@ -117,7 +119,7 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
     );
-    this.tanks = new Tanks(scene, wave.filter(isTank), sparks, onKill, hp);
+    this.tanks = new Tanks(scene, wave.filter(isTank), debris, onKill, hp);
   }
 
   quota(): number {
@@ -261,6 +263,7 @@ export function openHostiles(
   scene: Phaser.Scene,
   picture: Picture,
   sparks: Sparks,
+  debris: Debris,
   onKill: (points: number, rx: number, ry: number) => void,
   onGone: (count: number) => void,
   difficulty: Difficulty | null,
@@ -270,7 +273,15 @@ export function openHostiles(
   }
   const strike = difficulty ? scaleHurt(difficulty.damage) : 1;
   return {
-    layer: new WaveHostiles(scene, picture, sparks, onKill, onGone, difficulty),
+    layer: new WaveHostiles(
+      scene,
+      picture,
+      sparks,
+      debris,
+      onKill,
+      onGone,
+      difficulty,
+    ),
     strike,
   };
 }

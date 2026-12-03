@@ -30,7 +30,7 @@ import type { TankGroup, Wait } from '../wave';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
 import { TankExhaust } from './tankExhaust';
-import type { Sparks } from './sparks';
+import type { Debris } from './debris';
 
 type Hull = {
   id: number;
@@ -46,7 +46,6 @@ type Hull = {
   phase: 'run' | 'aim';
   aimT: number;
   anim: number;
-  hit: number;
   muzzle: number;
   x: number;
   y: number;
@@ -121,7 +120,7 @@ export class Tanks {
   private readonly bodies: Phaser.GameObjects.Graphics;
   private readonly fire: SheetBurn;
   private readonly exhaust: TankExhaust;
-  private readonly sparks: Sparks;
+  private readonly debris: Debris;
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
   private animReady = false;
@@ -129,7 +128,7 @@ export class Tanks {
   constructor(
     scene: Phaser.Scene,
     groups: readonly TankGroup[],
-    sparks: Sparks,
+    debris: Debris,
     onKill: (points: number, rx: number, ry: number) => void,
     hpMul = 1,
   ) {
@@ -140,7 +139,7 @@ export class Tanks {
       nextAt: 0,
       primed: false,
     }));
-    this.sparks = sparks;
+    this.debris = debris;
     this.onKill = onKill;
     this.hpMul = hpMul;
     this.bodies = scene.add.graphics().setDepth(3);
@@ -241,7 +240,6 @@ export class Tanks {
         phase: 'run',
         aimT: 0,
         anim: anim ?? 0,
-        hit: 0,
         muzzle: 0,
         x: 0,
         y: 0,
@@ -327,8 +325,8 @@ export class Tanks {
           this.bodies,
           body,
           (x, y) => this.opaque(hull, x, y) && !pointHidden(x, y, foot, covers),
-          () => {
-            this.wound(hull, amount);
+          (x, y) => {
+            this.wound(hull, amount, x, y);
             this.units = this.units.filter((unit) => unit.alive);
           },
           hull.y,
@@ -448,7 +446,6 @@ export class Tanks {
       phase: 'run',
       aimT: 0,
       anim: 0,
-      hit: 0,
       muzzle: 0,
       x: 0,
       y: 0,
@@ -456,7 +453,6 @@ export class Tanks {
   }
 
   private advance(hull: Hull, delta: number, view: FrameLayout): void {
-    hull.hit = Math.max(0, hull.hit - delta);
     hull.muzzle = Math.max(0, hull.muzzle - delta);
     if (hull.phase === 'aim') {
       this.aim(hull, delta, view);
@@ -534,17 +530,16 @@ export class Tanks {
     return { x: shot.aimX, y: soldierBodyY(view.track) };
   }
 
-  private wound(hull: Hull, amount: number): void {
+  private wound(hull: Hull, amount: number, atX?: number, atY?: number): void {
     if (!hull.alive || amount <= 0) {
       return;
     }
     const mark = this.bodyBox(hull);
-    const x = (mark.left + mark.right) / 2;
-    const y = (mark.top + mark.bottom) / 2;
+    const x = atX ?? (mark.left + mark.right) / 2;
+    const y = atY ?? (mark.top + mark.bottom) / 2;
     hull.hp -= amount;
     if (hull.hp > 0) {
-      hull.hit = 70;
-      this.sparks.add(x, y, 80, 'pop');
+      this.sparkHit(hull, x, y);
       return;
     }
     hull.alive = false;
@@ -693,7 +688,7 @@ export class Tanks {
     if (!sheet) {
       return;
     }
-    this.paint(gfx, hull.heading, hull.x, hull.y, sheet, hull.hit > 0, covers);
+    this.paint(gfx, hull.heading, hull.x, hull.y, sheet, covers);
   }
 
   private stampWreck(
@@ -705,7 +700,7 @@ export class Tanks {
     if (!sheet) {
       return;
     }
-    this.paint(gfx, wreck.heading, wreck.x, wreck.y, sheet, false, covers);
+    this.paint(gfx, wreck.heading, wreck.x, wreck.y, sheet, covers);
   }
 
   private paint(
@@ -714,7 +709,6 @@ export class Tanks {
     x: number,
     y: number,
     sheet: ImageData,
-    white: boolean,
     covers: readonly Cover[],
   ): void {
     const flip = heading < 0;
@@ -746,11 +740,10 @@ export class Tanks {
           flush();
           continue;
         }
-        const color = white
-          ? palette.ink
-          : ((sheet.data[i] ?? 0) << 16) |
-            ((sheet.data[i + 1] ?? 0) << 8) |
-            (sheet.data[i + 2] ?? 0);
+        const color =
+          ((sheet.data[i] ?? 0) << 16) |
+          ((sheet.data[i + 1] ?? 0) << 8) |
+          (sheet.data[i + 2] ?? 0);
         const px = left + dx;
         if (runW > 0 && color === runColor && px === runX + runW) {
           runW += 1;
@@ -763,6 +756,30 @@ export class Tanks {
       }
       flush();
     }
+  }
+
+  /** Летящие искры с брони, как у самолёта и листового металла. */
+  private sparkHit(hull: Hull, atX: number, atY: number): void {
+    const at = this.sparkPoint(hull, atX, atY);
+    this.debris.burst(at.x, at.y, 'spark', false, 'field');
+  }
+
+  /** Центр креста может лежать вне пикселя корпуса — прижимаем к броне. */
+  private sparkPoint(
+    hull: Hull,
+    x: number,
+    y: number,
+  ): { x: number; y: number } {
+    if (this.opaque(hull, x, y)) {
+      return { x, y };
+    }
+    const body = this.bodyBox(hull);
+    const cx = Math.min(body.right, Math.max(body.left, x));
+    const cy = Math.min(body.bottom, Math.max(body.top, y));
+    if (this.opaque(hull, cx, cy)) {
+      return { x: cx, y: cy };
+    }
+    return { x: hull.x, y: hull.y - tracked.sole / 2 };
   }
 
   /** Вспышка по центру среза. Координата — пиксель кадра выстрела. */

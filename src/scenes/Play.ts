@@ -412,6 +412,7 @@ export class Play extends Phaser.Scene {
       this,
       this.picture,
       this.sparks,
+      this.debris,
       (points, rx, ry) => this.onKill(points, rx, ry),
       (count) => this.onGone(count),
       difficulty,
