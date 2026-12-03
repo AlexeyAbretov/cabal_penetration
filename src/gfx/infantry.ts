@@ -316,13 +316,18 @@ export class Infantry {
     this.place(view);
   }
 
-  step(delta: number, view: FrameLayout, playerX: number): void {
+  step(
+    delta: number,
+    view: FrameLayout,
+    playerX: number,
+    covers: readonly Cover[],
+  ): void {
     this.view = view;
     this.playerX = playerX;
     if (!this.frozen) {
       this.clock += delta;
       for (const soldier of this.units) {
-        this.advance(soldier, delta);
+        this.advance(soldier, delta, covers);
       }
       this.units = this.units.filter((soldier) => soldier.alive);
       this.corpses = this.corpses.filter(
@@ -542,7 +547,11 @@ export class Infantry {
     };
   }
 
-  private advance(soldier: Soldier, delta: number): void {
+  private advance(
+    soldier: Soldier,
+    delta: number,
+    covers: readonly Cover[],
+  ): void {
     if (soldier.phase === 'run') {
       soldier.anim += delta;
       soldier.moveT = Math.min(1, soldier.moveT + delta / soldier.runMs);
@@ -557,6 +566,10 @@ export class Infantry {
       return;
     }
     if (soldier.phase === 'hold') {
+      if (!this.figureVisible(soldier, covers)) {
+        this.resumeRun(soldier);
+        return;
+      }
       soldier.phase = 'aim';
       soldier.wait = volley.leadMs;
       return;
@@ -566,9 +579,13 @@ export class Infantry {
       if (!view) {
         return;
       }
-      this.launch(soldier, view);
-      soldier.phase = 'burst';
-      soldier.wait = infantry.muzzleMs;
+      if (this.figureVisible(soldier, covers)) {
+        this.launch(soldier, view);
+        soldier.phase = 'burst';
+        soldier.wait = infantry.muzzleMs;
+        return;
+      }
+      this.resumeRun(soldier);
       return;
     }
     if (soldier.phase === 'burst') {
@@ -576,6 +593,11 @@ export class Infantry {
       soldier.wait = volley.recoverMs;
       return;
     }
+    this.resumeRun(soldier);
+  }
+
+  /** После залпа или без него — снова выбрать участок бега. */
+  private resumeRun(soldier: Soldier): void {
     const leg = this.pickLeg(
       soldier.tx,
       Math.random() < 0.5 ? soldier.heading : this.flip(soldier.heading),
@@ -587,6 +609,37 @@ export class Infantry {
     soldier.runMs = this.legMs(Math.abs(leg.to - soldier.sx));
     soldier.phase = 'run';
     soldier.anim = 0;
+  }
+
+  /**
+   * Хотя бы один пиксель стойки не закрыт ближним зданием. Иначе залпа нет.
+   */
+  private figureVisible(soldier: Soldier, covers: readonly Cover[]): boolean {
+    const spec = this.look(soldier.look);
+    const sheet = this.sheet(soldier.look);
+    const foot = this.foot(soldier);
+    const fw = spec.frameWidth;
+    const fh = spec.frameHeight;
+    const left = Math.round(soldier.x - fw / 2);
+    const top = foot - fh;
+    if (!sheet) {
+      return !pointHidden(soldier.x, soldier.y, foot, covers);
+    }
+    const frame = spec.aim;
+    const sheetW = sheet.width;
+    for (let dy = 0; dy < fh; dy += 1) {
+      const destY = top + dy;
+      for (let dx = 0; dx < fw; dx += 1) {
+        const i = (dy * sheetW + frame * fw + dx) * 4;
+        if ((sheet.data[i + 3] ?? 0) < 16) {
+          continue;
+        }
+        if (!pointHidden(left + dx + 0.5, destY + 0.5, foot, covers)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /** В выбранную сторону, если там есть кусок пути. Иначе разворот. */

@@ -44,6 +44,38 @@ export function pointHidden(
 }
 
 /**
+ * В пересечении тела и креста есть точка, которую ближний декор не
+ * закрывает.
+ */
+export function shotReaches(
+  enemy: HitBox,
+  shot: HitBox,
+  foot: number,
+  covers: readonly Cover[],
+): boolean {
+  const left = Math.max(enemy.left, shot.left);
+  const right = Math.min(enemy.right, shot.right);
+  const top = Math.max(enemy.top, shot.top);
+  const bottom = Math.min(enemy.bottom, shot.bottom);
+  if (left > right || top > bottom) {
+    return false;
+  }
+  const samples: readonly [number, number][] = [
+    [(left + right) / 2, (top + bottom) / 2],
+    [left, top],
+    [right, top],
+    [left, bottom],
+    [right, bottom],
+  ];
+  for (const [x, y] of samples) {
+    if (!pointHidden(x, y, foot, covers)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Цель пули. depth и path — как объект нарисован: выше глубина ближе к
  * камере, при равной глубине больший путь нарисован позже. sort различает
  * фигуры одного холста: больше — ближе, её рисуют последней.

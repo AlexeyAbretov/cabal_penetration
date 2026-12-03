@@ -144,7 +144,7 @@ class WaveHostiles extends Hostiles {
     covers: readonly Cover[],
   ): void {
     this.enemies.step(delta, view, playerX);
-    this.infantry.step(delta, view, playerX);
+    this.infantry.step(delta, view, playerX, covers);
     this.tanks.step(delta, view, playerX, covers);
   }
 
