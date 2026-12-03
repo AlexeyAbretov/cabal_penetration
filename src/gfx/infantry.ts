@@ -523,7 +523,8 @@ export class Infantry {
     const lane =
       group.band.far + Math.random() * (group.band.near - group.band.far);
     const heading: -1 | 1 = group.from === 'left' ? 1 : -1;
-    const x0 = group.from === 'left' ? infantry.edge : 1 - infantry.edge;
+    const lip = this.spawnMargin();
+    const x0 = group.from === 'left' ? -lip : 1 + lip;
     const leg = this.pickLeg(x0, heading);
     return {
       alive: true,
@@ -608,6 +609,15 @@ export class Infantry {
 
   private room(from: number, heading: -1 | 1): number {
     return heading > 0 ? 1 - infantry.edge - from : from - infantry.edge;
+  }
+
+  /** Доля поля за краем, чтобы коробка целиком была вне кадра. */
+  private spawnMargin(): number {
+    const field = this.view?.field;
+    if (!field) {
+      return infantry.edge;
+    }
+    return infantry.width / 2 / Math.max(1, field.width);
   }
 
   private flip(heading: -1 | 1): -1 | 1 {
