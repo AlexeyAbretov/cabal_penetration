@@ -592,8 +592,8 @@ export class Play extends Phaser.Scene {
     }
     if (this.cleared) {
       this.guns.quiet();
-      if (this.paused && this.controls.escPressed()) {
-        this.setPaused(false);
+      if (!this.down && this.controls.escPressed()) {
+        this.setPaused(!this.paused);
       }
       this.victoryText.setVisible(!this.paused);
       if (!this.paused) {
@@ -1286,10 +1286,13 @@ export class Play extends Phaser.Scene {
     breakableDraw(this.fieldForDraw);
   }
 
-  /** Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. */
+  /**
+   * Палец: бой, пауза, смерть. На первом выборе сложности слоя нет. Победа —
+   * системный курсор по всему кадру, иначе из вкладки не выйти.
+   */
   private touchChrome(): TouchChrome {
     if (this.cleared) {
-      return 'off';
+      return 'pause';
     }
     if (this.down) {
       return 'down';
