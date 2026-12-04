@@ -138,15 +138,29 @@ const townSigns: readonly TownSignMark[] = [
  */
 const drops: readonly DropKind[] = [
   'grenades',
+  'machinegun',
   'bonus',
+  'shotgun',
+  'star',
+  'grenades',
+  'ton',
+  'ton',
+  'ton',
+  'ton',
+  'ton',
+  'ton',
+  'ton',
+  'bonus',
+  'ton',
+  'ton',
   'medal',
-  'grenades',
+  'medal',
+  'medal',
+  'medal',
+  'ton',
   'grenades',
   'bonus',
   'grenades',
-  'grenades',
-  'grenades',
-  'bonus',
 ];
 
 /**
@@ -163,8 +177,12 @@ const enemyDrops: readonly DropKind[] = [
   'grenades',
   'ton',
   'bonus',
+  'grenades',
+  'grenades',
   'medal',
   'star',
+  'grenades',
+  'grenades',
 ];
 
 /**

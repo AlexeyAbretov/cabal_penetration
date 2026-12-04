@@ -47,6 +47,8 @@ const props: readonly PropMark[] = [
 
 /** Два ангара и четыре ящика — шесть записей. */
 const drops: readonly DropKind[] = [
+  'machinegun',
+  'shotgun',
   'grenades',
   'bonus',
   'grenades',

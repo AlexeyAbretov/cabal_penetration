@@ -186,9 +186,14 @@ const enemyDrops: readonly DropKind[] = [
   'machinegun',
   'shotgun',
   'grenades',
+  'grenades',
+  'grenades',
   'ton',
   'bonus',
   'medal',
+  'grenades',
+  'grenades',
+  'grenades',
 ];
 
 /**

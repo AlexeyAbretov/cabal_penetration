@@ -100,10 +100,30 @@ const enemyDrops: readonly DropKind[] = [
   'grenades',
   'grenades',
   'ton',
+  'ton',
+  'ton',
+  'ton',
   'bonus',
   'medal',
   'star',
   'grenades',
+  'grenades',
+];
+
+const drops: readonly DropKind[] = [
+  'grenades',
+  'machinegun',
+  'bonus',
+  'shotgun',
+  'star',
+  'grenades',
+  'bonus',
+  'ton',
+  'ton',
+  'medal',
+  'ton',
+  'grenades',
+  'bonus',
   'grenades',
 ];
 
@@ -227,21 +247,7 @@ export const picture: Picture = {
    * пара еврокубов, пять самолётов, три листа техники. Четыре слома
    * ничего не роняют.
    */
-  drops: [
-    'grenades',
-    'medal',
-    'star',
-    'ton',
-    'fivek',
-    'bonus',
-    'grenades',
-    'grenades',
-    'grenades',
-    'grenades',
-    'medal',
-    'grenades',
-    'bonus',
-  ],
+  drops,
   enemyDrops,
   wave: [...infantryWave, tankWave, btrWave, heliWave],
 };
