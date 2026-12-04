@@ -1,6 +1,6 @@
 import { hangar, house } from '../constants';
 import { palette } from '../palette';
-import type { BuildingKind } from '../types/house';
+import type { BuildingKind } from '../types';
 import { belowHorizon, fieldScale, fitScale, type Rect } from '../layout';
 import { hash, inkOutline, Pix } from './pix';
 import { stampHangarCornerSheet } from './hangarCornerSheet';

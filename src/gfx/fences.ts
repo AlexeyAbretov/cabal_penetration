@@ -3,7 +3,7 @@ import { circleHitsRect, type FlightBlock } from '../combat';
 import { shotFace, type ShotFace } from '../cover';
 import { frame, wall } from '../constants';
 import type { GroundAt } from '../ground';
-import type { FenceMark } from '../types/fence';
+import type { FenceMark } from '../types';
 import {
   fenceBreakKey,
   fenceFrame,

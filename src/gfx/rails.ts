@@ -10,7 +10,7 @@ import { grenade, railFence } from '../constants';
 import { palette } from '../palette';
 import { readNum, readRecord, type RailRow } from '../fieldSnapshot';
 import type { RailLayout, RailMark } from '../types/index';
-import type { RailPost } from '../types/rail';
+import type { RailPost } from '../types';
 import type { FrameLayout } from '../layout';
 import { blit, ensureCanvas } from './blit';
 import { fieldBonusAt } from './sheetBreak';

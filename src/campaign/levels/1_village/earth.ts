@@ -2,7 +2,7 @@ import { palette } from '../../../palette';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import { doorPath } from '../../../gfx/buildings';
 import { disc, hash, lerpColor, Pix } from '../../../gfx/pix';
-import type { HouseMark } from '../../../types/house';
+import type { HouseMark } from '../../../types';
 
 /**
  * Общая земля деревни. 1-1 и 1-2 берут одно небо и одну гряду:

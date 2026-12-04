@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { JetFace, JetKind } from '../types/jet';
+import type { JetFace, JetKind } from '../types';
 
 /** Нос влево. Целый лист и остов. */
 export const jetLeft = {

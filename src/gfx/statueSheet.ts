@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { StatueVariant } from '../types/statue';
+import type { StatueVariant } from '../types';
 import { Pix } from './pix';
 
 /**

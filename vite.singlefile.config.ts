@@ -121,7 +121,7 @@ const packedFiles: Packed[] = [
   ['sounds/machinegun-fire.wav', 'audio/wav'],
   ['sounds/shotgun-fire.mp3', 'audio/mpeg'],
   ['sounds/grenade_throw.mp3', 'audio/mpeg'],
-  ['sounds/grenade_exposion.mp3', 'audio/mpeg'],
+  ['sounds/grenade_explosion.mp3', 'audio/mpeg'],
 ];
 
 // Phaser сам понимает адрес data: и не ходит за файлом.

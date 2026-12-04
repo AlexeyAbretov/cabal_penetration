@@ -77,7 +77,7 @@ export const grenadeThrow = {
  */
 export const grenadeBoom = {
   key: 'grenade-boom',
-  url: 'sounds/grenade_exposion.mp3',
+  url: 'sounds/grenade_explosion.mp3',
 } as const;
 
 /** Доля роста стойки. Колено — поза, попадание не меняет. */

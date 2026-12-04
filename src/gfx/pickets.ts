@@ -3,13 +3,13 @@ import { circleHitsRect } from '../combat';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, picket } from '../constants';
 import { palette } from '../palette';
-import type { PicketMark } from '../types/index';
 import {
   picketBays,
   picketFrame,
   picketGap,
   picketSlat,
-} from '../types/picket';
+  PicketMark,
+} from '../types';
 import type { FrameLayout } from '../layout';
 import { blit, ensureCanvas } from './blit';
 import { fieldBonusAt } from './sheetBreak';

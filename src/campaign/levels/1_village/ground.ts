@@ -1,8 +1,7 @@
 import { palette } from '../../../palette';
 import type { Ground } from '../../../ground';
 import { belowHorizon, fitScale, type Rect } from '../../../layout';
-import type { HouseMark } from '../../../types/house';
-import type { RailLayout, RailPost } from '../../../types/rail';
+import type { RailPost, RailLayout, HouseMark } from '../../../types';
 import { hash, Pix, stamp } from '../../../gfx/pix';
 import {
   dirtTone,

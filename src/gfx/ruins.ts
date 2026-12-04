@@ -11,7 +11,7 @@ import {
   fitScale,
   type FrameLayout,
 } from '../layout';
-import type { RuinMark } from '../types/ruins';
+import type { RuinMark } from '../types';
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
 import { paintRuinFacade, paintRuinStub, sliceRuin } from './ruinDraw';

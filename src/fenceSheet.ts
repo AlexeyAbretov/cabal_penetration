@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { fence, sandbag, shortFence } from './constants';
-import type { FenceKind } from './types/fence';
+import type { FenceKind } from './types';
 
 /**
  * Секция заграждения. Целый блок и ролик разрушения лежат отдельно:

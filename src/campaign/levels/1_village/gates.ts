@@ -1,7 +1,7 @@
 import { palette } from '../../../palette';
 import type { Ground } from '../../../ground';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
-import type { HouseMark } from '../../../types/house';
+import type { HouseMark } from '../../../types';
 import { paintKeepOutSign } from '../../../gfx/keepOutSign';
 import { hash, Pix, stamp } from '../../../gfx/pix';
 import { controlTower, hangarDome, steelHangar } from './airport';

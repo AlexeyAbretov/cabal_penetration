@@ -66,11 +66,11 @@ export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return group.kind === 'infantry';
 }
 
-export function isTank(group: WaveOrder): group is TankGroup {
+function isTank(group: WaveOrder): group is TankGroup {
   return group.kind === 'tank';
 }
 
-export function isBtr(group: WaveOrder): group is BtrGroup {
+function isBtr(group: WaveOrder): group is BtrGroup {
   return group.kind === 'btr';
 }
 

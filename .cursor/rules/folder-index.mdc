@@ -10,7 +10,7 @@ alwaysApply: false
 
 ```typescript
 import { guns, type WeaponId } from '../guns';
-import { level as village } from './levels/village';
+import { level as village } from './levels/1_village';
 ```
 
 Символ, который нужен снаружи, сначала экспортируют из `index.ts`.

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Ground } from '../ground';
 import { palette } from '../palette';
 import type { FrameLayout, Rect } from '../layout';
-import type { RailLayout } from '../types/rail';
+import type { RailLayout } from '../types';
 import { blit, ensureCanvas } from './blit';
 import { cropOpaque, type Pix } from './pix';
 import { captureArchSheet } from './archSheet';

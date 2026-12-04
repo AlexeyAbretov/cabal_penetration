@@ -4,7 +4,7 @@ import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, townSign } from '../constants';
 import { palette } from '../palette';
 import { readNum, readRecord } from '../fieldSnapshot';
-import type { TownSignMark } from '../types/townSign';
+import type { TownSignMark, ObjectRow } from '../types';
 import {
   belowHorizon,
   fieldScale,
@@ -20,7 +20,6 @@ import {
   type SignHalf,
   type SignHit,
 } from './townSignDraw';
-import { ObjectRow } from '../types';
 
 type Shard = {
   image: Phaser.GameObjects.Image;
