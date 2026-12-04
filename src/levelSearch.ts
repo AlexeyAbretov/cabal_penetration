@@ -1,4 +1,5 @@
 import { route } from './campaign/route';
+import { gameRuntime } from './runtime';
 
 export type LevelSlot = { level: number; picture: number };
 
@@ -29,6 +30,9 @@ export function slotByPictureId(id: string): LevelSlot | null {
  * ?level=0&picture=1 — индексы, если picture не похож на id.
  */
 export function readLevelSearch(): LevelSlot | null {
+  if (!gameRuntime().isRange) {
+    return null;
+  }
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('picture');
   if (raw === null) {
@@ -58,8 +62,14 @@ export function readLevelSearch(): LevelSlot | null {
   return { level, picture };
 }
 
-/** Держит адрес в одной картинке с боем. replaceState, без записи в историю. */
+/**
+ * Держит адрес в одной картинке с боем на полигоне.
+ * replaceState, без записи в историю. В обычном режиме адрес не трогает.
+ */
 export function writeLevelSearch(level: number, picture: number): void {
+  if (!gameRuntime().isRange) {
+    return;
+  }
   const url = new URL(window.location.href);
   url.searchParams.set('picture', pictureIdAt(level, picture));
   const target = `${url.pathname}${url.search}${url.hash}`;

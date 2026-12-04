@@ -1,0 +1,89 @@
+import { marchFrom, marchPicture, type March } from '../../campaign/march';
+import { readKeep, storeFresh, type Keep } from '../../keep';
+import { readLevelSearch, writeLevelSearch } from '../../levelSearch';
+import { difficultyById } from '../../difficulty';
+import type { Picture } from '../../campaign/picture';
+import { gameRuntime } from '../../runtime';
+import { deadHold, isMarch } from './helpers';
+
+export type PlayInitSlice = {
+  march: March;
+  picture: Picture;
+  kept: Keep | null;
+  choosing: 'restart' | null;
+  paused: boolean;
+  helpOpen: boolean;
+  rangeOpen: boolean;
+  wantHelp: boolean;
+  cleared: boolean;
+  resumeClear: boolean;
+  clearWait: number;
+  clearHold: number;
+  down: 'continue' | 'over' | null;
+  deathSpent: boolean;
+  handoff: March | null;
+  settled: boolean;
+  seated: boolean;
+  keepTimer: number;
+};
+
+/** Состояние кадра до create: маршрут, вкладка, пауза, смерть. */
+export function bootstrapPlayInit(data?: object): PlayInitSlice {
+  const handoff = isMarch(data);
+  let kept = handoff ? null : readKeep();
+  let march = handoff ? marchFrom(data) : kept ? kept.march : marchFrom(data);
+  const urlSlot = readLevelSearch();
+  if (urlSlot) {
+    const moved =
+      march.level !== urlSlot.level || march.picture !== urlSlot.picture;
+    if (moved) {
+      march = { ...march, level: urlSlot.level, picture: urlSlot.picture };
+      if (!handoff) {
+        kept = null;
+      }
+    }
+  }
+  if (handoff) {
+    writeLevelSearch(march.level, march.picture);
+  }
+  const keptRecord = kept && !kept.fresh ? kept : null;
+  const runtime = gameRuntime();
+  if (runtime.skipDifficultyMenu && !difficultyById(march.difficulty)) {
+    march = { ...march, difficulty: runtime.defaultDifficulty };
+  }
+  if (handoff) {
+    storeFresh(march);
+  }
+  const picture = marchPicture(march);
+  const dead = deadHold(keptRecord);
+  let choosing: 'restart' | null = null;
+  if (!dead) {
+    choosing = keptRecord?.choosing === 'restart' ? 'restart' : null;
+  }
+  const resumeClear =
+    keptRecord !== null && dead === null && keptRecord.cleared;
+  return {
+    march,
+    picture,
+    kept: keptRecord,
+    choosing,
+    paused: keptRecord !== null && dead === null && keptRecord.paused,
+    helpOpen: false,
+    rangeOpen: false,
+    wantHelp:
+      keptRecord !== null &&
+      keptRecord.help &&
+      dead === null &&
+      choosing === null,
+    cleared: false,
+    resumeClear,
+    clearWait: keptRecord && !resumeClear ? keptRecord.clearWait : 0,
+    clearHold: keptRecord?.clearHold ?? 0,
+    down: dead,
+    deathSpent: dead !== null,
+    handoff: null,
+    settled: resumeClear && (keptRecord?.settled ?? false),
+    seated: false,
+    keepTimer: 0,
+  };
+}

@@ -1,0 +1,287 @@
+import Phaser from 'phaser';
+import { difficultyById } from '../../difficulty';
+import {
+  bonusList,
+  breakableCount,
+  pictureMarks,
+} from '../../campaign/picture';
+import { cssColor } from '../../constants';
+import { palette } from '../../palette';
+import {
+  registerFenceAnims,
+  registerSandbagAnim,
+  registerShortFenceAnim,
+} from '../../fenceSheet';
+import { breakableBlast } from '../../breakable';
+import { BarrelFactory } from '../../barrels';
+import { Jets } from '../../gfx/jets';
+import { SheetMetals } from '../../gfx/sheetMetals';
+import { Controls } from '../../gfx/input';
+import { Debris } from '../../gfx/debris';
+import { DropBag, Drops } from '../../gfx/drops';
+import { openHostiles } from '../../gfx/hostiles';
+import { gameRuntime } from '../../runtime';
+import { Fences } from '../../gfx/fences';
+import { Grenades } from '../../gfx/grenades';
+import { WeaponFactory } from '../../guns';
+import { FieldFacades } from '../../gfx/fieldFacades';
+import { Hud } from '../../gfx/hud';
+import { Props } from '../../gfx/props';
+import { plainAt } from '../../gfx/seat';
+import { Pickets } from '../../gfx/pickets';
+import { Rocks } from '../../gfx/rocks';
+import { Ruins } from '../../gfx/ruins';
+import { TownSigns } from '../../gfx/townSigns';
+import { Rails } from '../../gfx/rails';
+import { Sandbags } from '../../gfx/sandbag';
+import { ShortFences } from '../../gfx/shortFence';
+import { Trees } from '../../gfx/trees';
+import { Aim } from '../../gfx/aim';
+import { Soldier } from '../../gfx/soldier';
+import { Sparks } from '../../gfx/sparks';
+import { Stage } from '../../gfx/stage';
+import { frameLayout } from '../../layout';
+import { writeLevelSearch } from '../../levelSearch';
+import { fenceKinds } from './helpers';
+import type { PlayRun } from './PlayRun';
+import { attachSoldierSheet } from './soldierSheet';
+import { blastFrontWall, grenadeOnOpenGround, onRightClick } from './combat';
+import {
+  applyPlayKept,
+  bindPlayWindow,
+  openPlayHold,
+  writePlayKeep,
+} from './playKeep';
+import { spillAt, takeDrop } from './playDrops';
+import { covers, placeSoldier, wireFieldBreakables } from './playFrame';
+import {
+  acceptRestart,
+  pickDifficulty,
+  quitToMainMenu,
+  remountRange,
+  setHelp,
+  setPaused,
+  setRange,
+  startOver,
+} from './playMenus';
+import { onKill } from './playVictory';
+
+/** Собрать объекты кадра, HUD и привязать ввод. */
+export function mountPlayWorld(run: PlayRun): void {
+  // pauseAll победы живёт в общем менеджере. Новый кадр его снимает.
+  run.scene.anims.resumeAll();
+  run.scene.cameras.main.setBackgroundColor(palette.black);
+  run.sparks = new Sparks();
+  run.debris = new Debris(run.scene);
+  run.stage = new Stage(run.scene);
+  run.battleGfx = run.scene.add.graphics().setDepth(4);
+  run.fxGfx = run.scene.add.graphics().setDepth(4.6);
+  run.victoryText = run.scene.add
+    .text(0, 0, 'ПОБЕДА', {
+      fontFamily: 'Consolas, "Courier New", monospace',
+      fontSize: '64px',
+      color: cssColor(palette.ink),
+      stroke: cssColor(palette.black),
+      strokeThickness: 8,
+    })
+    .setOrigin(0.5)
+    .setDepth(7)
+    .setVisible(false);
+  run.guns = new WeaponFactory(run.scene);
+  run.aim = new Aim(run.scene);
+  run.soldier = new Soldier(run.scene);
+  run.hud = new Hud(run.scene, run.stage.hud);
+  run.hud.setPauseMenu(
+    {
+      resume: () => {
+        if (run.paused) {
+          setPaused(run, false);
+        }
+      },
+      restart: () => startOver(run),
+      menu: () => quitToMainMenu(run),
+    },
+    !gameRuntime().isRange,
+  );
+  run.hud.setDifficultyMenu((id) => pickDifficulty(run, id));
+  run.hud.setContinue(() => {
+    if (run.down) {
+      acceptRestart(run);
+    }
+  });
+  run.hud.setHelpMenu(() => {
+    if (run.helpOpen) {
+      setHelp(run, false);
+    }
+  });
+  if (gameRuntime().isRange) {
+    run.hud.setRangeMenu({
+      close: () => {
+        if (run.rangeOpen) {
+          setRange(run, false);
+        }
+      },
+      enemies: () => remountRange(run),
+    });
+  }
+  run.grenades = new Grenades(run.scene, run.sparks);
+  run.grenades.setStock(run.march.grenades);
+  run.hud.setGrenades(run.grenades.count());
+  run.drops = new Drops(run.scene, run.sparks, (kind) => takeDrop(run, kind));
+  const opened = frameLayout(
+    Math.floor(run.scene.scale.gameSize.width),
+    Math.floor(run.scene.scale.gameSize.height),
+  ).field;
+  run.bag = new DropBag(
+    bonusList(run.picture, opened),
+    breakableCount(run.picture, opened),
+  );
+  const scatter = (score: number, rx: number, ry: number): void => {
+    run.hud.addScore(score);
+    spillAt(run, run.bag.take(), rx, ry);
+  };
+  const earth = run.picture.ground?.at ?? plainAt;
+  const marks = pictureMarks(run.picture);
+  run.props = new Props(
+    run.scene,
+    marks.props,
+    earth,
+    run.sparks,
+    run.debris,
+    scatter,
+  );
+  if (marks.shorts.length > 0) {
+    registerShortFenceAnim(run.scene);
+  }
+  run.shorts = new ShortFences(
+    run.scene,
+    marks.shorts,
+    run.debris,
+    scatter,
+    earth,
+  );
+  if (marks.sandbags.length > 0) {
+    registerSandbagAnim(run.scene);
+  }
+  run.bags = new Sandbags(
+    run.scene,
+    marks.sandbags,
+    run.debris,
+    scatter,
+    earth,
+  );
+  run.rails = new Rails(
+    run.scene,
+    marks.rails,
+    run.stage.field,
+    scatter,
+    (width, height) => run.stage.railLayout(width, height),
+  );
+  run.sheetMetal = new SheetMetals(
+    run.scene,
+    marks.sheetMetal,
+    run.stage.field,
+    run.debris,
+    scatter,
+  );
+  run.barrels = new BarrelFactory(
+    run.scene,
+    marks.barrels,
+    run.stage.field,
+    run.debris,
+    scatter,
+  );
+  run.trees = new Trees(run.scene, marks.trees, scatter);
+  run.jets = new Jets(
+    run.scene,
+    marks.jets,
+    run.stage.field,
+    run.debris,
+    scatter,
+  );
+  run.pickets = new Pickets(run.scene, marks.pickets, run.stage.field, scatter);
+  const difficulty = difficultyById(run.march.difficulty);
+  const hostileMount = openHostiles(
+    run.scene,
+    run.picture,
+    run.sparks,
+    run.debris,
+    (points, rx, ry) => onKill(run, points, rx, ry),
+    difficulty,
+  );
+  run.hostiles = hostileMount.layer;
+  run.enemyStrike = hostileMount.strike;
+  run.fieldFacades = new FieldFacades(
+    run.scene,
+    marks.fieldFacades,
+    run.stage.field,
+    earth,
+    run.debris,
+    scatter,
+  );
+  run.rocks = new Rocks(run.scene, marks.rocks, earth, run.debris, scatter);
+  run.ruins = new Ruins(
+    run.scene,
+    marks.ruins,
+    run.stage.field,
+    earth,
+    run.debris,
+    (score) => run.hud.addScore(score),
+  );
+  run.townSigns = new TownSigns(
+    run.scene,
+    marks.townSigns,
+    run.stage.field,
+    run.debris,
+    (score) => run.hud.addScore(score),
+  );
+  registerFenceAnims(run.scene, fenceKinds(run.picture.fences));
+  run.fences = new Fences(run.scene, run.picture.fences, run.debris, earth);
+  wireFieldBreakables(run);
+  run.grenades.setGroundProbe((x, y) => grenadeOnOpenGround(run, x, y));
+  run.grenades.onLand((x, y) => {
+    if (run.cleared) {
+      return;
+    }
+    run.hostiles.blast(x, y, covers(run));
+    breakableBlast(run.fieldForStep, x, y);
+    blastFrontWall(run, x, y);
+  });
+  run.controls = new Controls(run.scene, () => onRightClick(run));
+  if (gameRuntime().isRange) {
+    const keyboard = run.scene.input.keyboard;
+    if (keyboard) {
+      run.rangeShotgunKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
+      run.rangeMachinegunKey = keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.TWO,
+      );
+      keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.ONE);
+      keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.TWO);
+    }
+  }
+  run.hud.setQuota(run.hostiles.quota());
+  run.hud.carry(run.march.score, run.march.lives);
+  if (run.kept) {
+    applyPlayKept(run, run.kept);
+  }
+
+  run.scene.scale.on(Phaser.Scale.Events.RESIZE, run.layout, run);
+  run.layout();
+  if (!run.kept) {
+    // Центр секции, не стык. Дыра рядом читается как пролом.
+    const start = run.fences.opening();
+    if (start !== null) {
+      run.soldier.standAt(start);
+    }
+      placeSoldier(run);
+  }
+  openPlayHold(run);
+  bindPlayWindow(run);
+  void attachSoldierSheet(run);
+  run.seated = true;
+  if (gameRuntime().isRange) {
+    run.levelSearch = window.location.search;
+    writeLevelSearch(run.march.level, run.march.picture);
+  }
+  writePlayKeep(run);
+}

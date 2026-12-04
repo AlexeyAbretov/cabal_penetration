@@ -4,7 +4,7 @@ import { palette } from './palette';
 import { Boot } from './scenes/Boot';
 import { MainMenu } from './scenes/MainMenu';
 import { Preloader } from './scenes/Preloader';
-import { Play } from './scenes/Play';
+import { Play } from './scenes/play';
 import { cssViewportSize } from './mobile-landscape';
 import { readScreenPixel, screenPixel, setScreenPixel } from './screen';
 
