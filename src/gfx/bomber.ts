@@ -6,9 +6,10 @@ import {
   flightSample,
   rectsOverlap,
   type FlightArrival,
+  type FlightBlock,
   type HitBox,
 } from '../combat';
-import { grenade } from '../constants';
+import { frame, grenade } from '../constants';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
@@ -24,9 +25,22 @@ import type { BomberGroup, Wait } from '../wave';
 import type { Debris } from './debris';
 import { bomberBomb, bomberBombTex } from './bomberBomb';
 import { jetDeathBlast } from './jetBlast';
+import {
+  ensureHeliRocket,
+  heliRocketSpriteScale,
+  heliRocketTex,
+  puffHeliRocketSmoke,
+  spawnHeliRocketSmoke,
+} from './heliRocket';
+import {
+  heliRocketGuide,
+  stepHeliRocket,
+  type HeliRocketBounds,
+} from './heliRocketFlight';
 import { playShellBurst } from './shellBurst';
 
 type Phase = 'in' | 'out';
+type Volley = 'bombs' | 'rockets';
 
 type Plane = {
   alive: boolean;
@@ -38,11 +52,13 @@ type Plane = {
   ry: number;
   phase: Phase;
   heading: -1 | 1;
+  volley: Volley;
   x: number;
   y: number;
 };
 
 type Bomb = {
+  kind: 'bomb';
   x: number;
   y: number;
   fromX: number;
@@ -53,6 +69,23 @@ type Bomb = {
   travel: number;
   image: Phaser.GameObjects.Image;
 };
+
+type Rocket = {
+  kind: 'rocket';
+  x: number;
+  y: number;
+  angle: number;
+  spread: number;
+  aimX: number;
+  aimY: number;
+  speed: number;
+  elapsed: number;
+  puffMs: number;
+  image: Phaser.GameObjects.Image;
+  smoke: Phaser.GameObjects.Particles.ParticleEmitter;
+};
+
+type Incoming = Bomb | Rocket;
 
 type Pocket = {
   group: BomberGroup;
@@ -69,15 +102,15 @@ const deathDepth = 2.2;
 
 /**
  * Бомбардировщик. Стартует сверху напротив солдата и идёт
- * на его X в момент вылета. У горизонта сбрасывает две бомбы
- * и уходит за край. Точка конца не едет за солдатом.
+ * на его X в момент вылета. У горизонта либо две бомбы, либо
+ * две ракеты, как у вертолёта, и уходит за край.
  * Бомбы падают отвесно от красных точек на крыльях.
  * Сбитый даёт очки и не ест полоску ENEMY.
  */
 export class Bombers {
   private readonly pockets: Pocket[];
   private units: Plane[] = [];
-  private incoming: Bomb[] = [];
+  private incoming: Incoming[] = [];
   private clock = 0;
   private frozen = false;
   private playerX = 0;
@@ -108,6 +141,7 @@ export class Bombers {
     this.debris = debris;
     this.onKill = onKill;
     this.hpMul = hpMul;
+    ensureHeliRocket(scene);
     this.bodies = scene.add.graphics().setDepth(2.2);
   }
 
@@ -125,6 +159,7 @@ export class Bombers {
       ry: number;
       phase: Phase;
       heading: -1 | 1;
+      volley: Volley;
     }[];
   } {
     return {
@@ -141,6 +176,7 @@ export class Bombers {
           ry: plane.ry,
           phase: plane.phase,
           heading: plane.heading,
+          volley: plane.volley,
         })),
     };
   }
@@ -186,6 +222,7 @@ export class Bombers {
       const ry = readNum(saved.ry);
       const heading = saved.heading === -1 ? -1 : 1;
       const phase: Phase = saved.phase === 'out' ? 'out' : 'in';
+      const volley: Volley = saved.volley === 'rockets' ? 'rockets' : 'bombs';
       if (hp === null || rx === null || ry === null || hp <= 0) {
         continue;
       }
@@ -197,6 +234,7 @@ export class Bombers {
         ry,
         phase,
         heading,
+        volley,
         x: 0,
         y: 0,
       });
@@ -228,38 +266,70 @@ export class Bombers {
     this.place(view);
   }
 
-  arrive(delta: number): FlightArrival[] {
+  arrive(delta: number, blocks: readonly FlightBlock[]): FlightArrival[] {
     if (this.frozen) {
       return [];
     }
     const landed: FlightArrival[] = [];
-    const pending: Bomb[] = [];
-    for (const bomb of this.incoming) {
-      bomb.elapsed += delta;
-      const pose = flightSample(
-        bomb.fromX,
-        bomb.fromY,
-        bomb.toX,
-        bomb.toY,
-        bomb.elapsed,
-        bomb.travel,
-        [],
-      );
-      bomb.x = pose.x;
-      bomb.y = pose.y;
-      if (!pose.arrived) {
-        pending.push(bomb);
+    const pending: Incoming[] = [];
+    const bounds = this.rocketBounds();
+    for (const shot of this.incoming) {
+      if (shot.kind === 'bomb') {
+        shot.elapsed += delta;
+        const pose = flightSample(
+          shot.fromX,
+          shot.fromY,
+          shot.toX,
+          shot.toY,
+          shot.elapsed,
+          shot.travel,
+          [],
+        );
+        shot.x = pose.x;
+        shot.y = pose.y;
+        if (!pose.arrived) {
+          pending.push(shot);
+          continue;
+        }
+        this.boom(pose.x, pose.y);
+        shot.image.destroy();
+        landed.push({
+          x: pose.x,
+          y: pose.y,
+          section: null,
+          arrived: true,
+          splash: bomberSpec.blastRadius,
+        });
         continue;
       }
-      this.boom(pose.x, pose.y);
-      bomb.image.destroy();
-      landed.push({
-        x: pose.x,
-        y: pose.y,
-        section: null,
-        arrived: true,
-        splash: bomberSpec.blastRadius,
-      });
+      const pose = stepHeliRocket(shot, delta, blocks, bounds);
+      shot.puffMs -= delta;
+      if (shot.puffMs <= 0) {
+        shot.puffMs = 22;
+        const backX = -Math.cos(shot.angle);
+        const backY = -Math.sin(shot.angle);
+        puffHeliRocketSmoke(
+          shot.smoke,
+          shot.x + backX * 12,
+          shot.y + backY * 12,
+        );
+      }
+      if (!pose.arrived) {
+        pending.push(shot);
+      } else {
+        playShellBurst(this.scene, pose.x, pose.y);
+        shot.smoke.stop();
+        this.scene.time.delayedCall(700, () => {
+          shot.smoke.destroy();
+        });
+        shot.image.destroy();
+        landed.push({
+          x: pose.x,
+          y: pose.y,
+          section: pose.section,
+          arrived: true,
+        });
+      }
     }
     this.incoming = pending;
     return landed;
@@ -279,6 +349,9 @@ export class Bombers {
     let hit: Bomb | null = null;
     let nearest = Infinity;
     for (const bomb of this.incoming) {
+      if (bomb.kind !== 'bomb') {
+        continue;
+      }
       const along = this.along(bomb, fromX, fromY, aimX, aimY);
       if (along === null || along >= nearest) {
         continue;
@@ -356,11 +429,18 @@ export class Bombers {
   }
 
   drawBullets(): void {
-    for (const bomb of this.incoming) {
-      const scale = this.bombScale(bomb.y);
-      bomb.image.setPosition(bomb.x, bomb.y);
-      bomb.image.setScale(scale);
-      bomb.image.setVisible(true);
+    for (const shot of this.incoming) {
+      if (shot.kind === 'bomb') {
+        const scale = this.bombScale(shot.y);
+        shot.image.setPosition(shot.x, shot.y);
+        shot.image.setScale(scale);
+        shot.image.setVisible(true);
+        continue;
+      }
+      shot.image.setPosition(shot.x, shot.y);
+      shot.image.setRotation(shot.angle);
+      shot.image.setVisible(true);
+      shot.smoke.setDepth(4.1);
     }
   }
 
@@ -412,6 +492,7 @@ export class Bombers {
       ry: -0.2,
       phase: 'in',
       heading,
+      volley: Math.random() < 0.5 ? 'bombs' : 'rockets',
       x: 0,
       y: 0,
     };
@@ -446,6 +527,14 @@ export class Bombers {
   }
 
   private release(plane: Plane, view: FrameLayout): void {
+    if (plane.volley === 'rockets') {
+      this.releaseRockets(plane, view);
+      return;
+    }
+    this.releaseBombs(plane, view);
+  }
+
+  private releaseBombs(plane: Plane, view: FrameLayout): void {
     const ground = soldierBodyY(view.track);
     for (const bay of bomberSpec.bays) {
       const from = this.bayAt(plane, bay.x, bay.y);
@@ -454,6 +543,7 @@ export class Bombers {
       image.setDepth(4.62);
       image.setVisible(false);
       this.incoming.push({
+        kind: 'bomb',
         x: from.x,
         y: from.y,
         fromX: from.x,
@@ -465,6 +555,60 @@ export class Bombers {
         image,
       });
     }
+  }
+
+  private releaseRockets(plane: Plane, view: FrameLayout): void {
+    const to = { x: this.playerX, y: soldierBodyY(view.track) };
+    const span = view.width / frame.width;
+    const speed = heliRocketGuide.speed * span;
+    for (const bay of bomberSpec.bays) {
+      const from = this.bayAt(plane, bay.x, bay.y);
+      const along = Math.atan2(to.y - from.y, to.x - from.x);
+      const angle = along + bay.spread;
+      const image = this.scene.add.image(from.x, from.y, heliRocketTex);
+      image.setOrigin(0.5, 0.5);
+      image.setScale(heliRocketSpriteScale);
+      image.setRotation(angle);
+      image.setDepth(4.15);
+      image.setVisible(false);
+      const smoke = spawnHeliRocketSmoke(this.scene);
+      smoke.setDepth(4.1);
+      this.incoming.push({
+        kind: 'rocket',
+        x: from.x,
+        y: from.y,
+        angle,
+        spread: bay.spread,
+        aimX: to.x,
+        aimY: to.y,
+        speed,
+        elapsed: 0,
+        puffMs: 0,
+        image,
+        smoke,
+      });
+    }
+  }
+
+  private rocketBounds(): HeliRocketBounds {
+    const v = this.view;
+    const pad = 16;
+    if (!v) {
+      return {
+        minX: pad,
+        maxX: 800,
+        minY: pad,
+        maxY: 400,
+        climbFloorY: 90,
+      };
+    }
+    return {
+      minX: pad,
+      maxX: v.width - pad,
+      minY: v.sky.y + pad,
+      maxY: v.track.y + v.track.height - pad,
+      climbFloorY: v.sky.y + 40,
+    };
   }
 
   private along(
@@ -489,6 +633,9 @@ export class Bombers {
 
   private inCross(box: HitBox): Bomb | null {
     for (const bomb of this.incoming) {
+      if (bomb.kind !== 'bomb') {
+        continue;
+      }
       const t = bomb.elapsed / Math.max(1, bomb.travel);
       if (t < bomberSpec.armT || t > bomberSpec.lateT) {
         continue;
@@ -797,8 +944,12 @@ export class Bombers {
   }
 
   private dropBombs(): void {
-    for (const bomb of this.incoming) {
-      bomb.image.destroy();
+    for (const shot of this.incoming) {
+      if (shot.kind === 'rocket') {
+        shot.smoke.stop();
+        shot.smoke.destroy();
+      }
+      shot.image.destroy();
     }
     this.incoming.length = 0;
   }

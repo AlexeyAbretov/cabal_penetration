@@ -178,7 +178,7 @@ class WaveHostiles extends Hostiles {
       ...this.infantry.arrive(delta, view, blocks),
       ...this.armor.arrive(delta, view, blocks),
       ...this.helicopter.arrive(delta, view, blocks),
-      ...this.bomber.arrive(delta),
+      ...this.bomber.arrive(delta, blocks),
     ];
   }
 
