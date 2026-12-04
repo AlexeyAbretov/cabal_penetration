@@ -418,7 +418,6 @@ export class Play extends Phaser.Scene {
       this.sparks,
       this.debris,
       (points, rx, ry) => this.onKill(points, rx, ry),
-      (count) => this.onGone(count),
       difficulty,
     );
     this.hostiles = hostileMount.layer;
@@ -1102,16 +1101,6 @@ export class Play extends Phaser.Scene {
     });
   }
 
-  /** Грузовик уехал или кузов не высадился. Очков нет. */
-  private onGone(count: number): void {
-    if (this.cleared) {
-      return;
-    }
-    if (this.hud.release(count)) {
-      this.armVictory();
-    }
-  }
-
   /**
    * Середина дороги на этой строке: полоса, которая закрывает центр кадра.
    * Двор у двери в сторону не уводит. Нет земли — середина поля.
@@ -1442,7 +1431,6 @@ export class Play extends Phaser.Scene {
       infantry: kept.infantry,
       armor: kept.armor,
       helicopter: kept.helicopter,
-      enemies: kept.enemies,
       slain: kept.slain,
     });
     this.drops.recall(kept.drops);

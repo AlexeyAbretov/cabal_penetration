@@ -1,57 +1,22 @@
 import { townSign, type DropKind } from '../../../constants';
 import type { BarrelMark } from '../../../barrels';
-import type { KilnMark } from '../../../types/kiln';
-import type { FenceMark } from '../../../types/fence';
-import type { HouseMark } from '../../../types/house';
-import type { PicketMark } from '../../../types/picket';
-import type { PropMark } from '../../../types/prop';
-import type { RailMark } from '../../../types/rail';
-import type { SandbagMark } from '../../../types/sandbag';
-import type { ShortMark } from '../../../types/shortFence';
-import type { RockMark } from '../../../types/rock';
-import type { TreeMark } from '../../../types/tree';
 import type {
-  BtrGroup,
-  InfantryGroup,
-  TankGroup,
-  WaveGroup,
-} from '../../../wave';
+  FenceMark,
+  HouseMark,
+  KilnMark,
+  PicketMark,
+  PropMark,
+  RailMark,
+  RockMark,
+  SandbagMark,
+  ShortMark,
+  TownSignMark,
+  TreeMark,
+} from '../../../types';
+import type { BtrGroup, InfantryGroup, TankGroup } from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
 import { houseFacades, kilnFacades } from '../../../gfx/fieldFacades';
 import { villageGround } from './ground';
-import { TownSignMark } from '../../../types/townSign';
-
-/**
- * Черновик зелёного и грузовика в формате WaveGroup. В picture.wave не идёт.
- * В бою — пехота, танки и БТР из infantryWave, tankWave и btrWave ниже.
- */
-export const combatWave: readonly WaveGroup[] = [
-  {
-    delayMs: 750,
-    point: { x: 0.28, y: 0.5 },
-    composition: ['green', 'green', 'green', 'green', 'green'],
-  },
-  {
-    delayMs: 4200,
-    point: { x: 0.64, y: 0.38 },
-    composition: ['truck'],
-  },
-  {
-    delayMs: 9800,
-    point: { x: 0.76, y: 0.34 },
-    composition: ['green', 'green', 'green', 'green'],
-  },
-  {
-    delayMs: 12800,
-    point: { x: 0.36, y: 0.24 },
-    composition: ['tank'],
-  },
-  {
-    delayMs: 19200,
-    point: { x: 0.64, y: 0.24 },
-    composition: ['wheel'],
-  },
-];
 
 /**
  * Кусты на траве, ниже домов и не на дороге.

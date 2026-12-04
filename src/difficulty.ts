@@ -1,5 +1,4 @@
-import { truck } from './constants';
-import { isArmor, isHelicopter, isInfantry, type WaveOrder } from './wave';
+import type { WaveOrder } from './wave';
 
 /**
  * Сложность захода.
@@ -68,15 +67,9 @@ export function scaleHurt(multiplier: number): number {
   return Math.max(1, Math.round(multiplier));
 }
 
-/** Десант одного грузовика с учётом множителя числа врагов. */
-export function riderCount(enemies: number): number {
-  return scaleCount(truck.riders, enemies);
-}
-
 /**
  * Волна с новым числом бойцов. Записи картинки не меняет.
- * Группа пехоты растит свой счёт. Пачка повторяет состав по кругу, пока не
- * наберёт новую длину.
+ * У каждой группы растёт поле count.
  */
 export function scaleWave(
   wave: readonly WaveOrder[],
@@ -85,25 +78,8 @@ export function scaleWave(
   if (enemies === 1) {
     return wave;
   }
-  return wave.map((group) => {
-    if (isInfantry(group) || isArmor(group) || isHelicopter(group)) {
-      return { ...group, count: scaleCount(group.count, enemies) };
-    }
-    const total = scaleCount(group.composition.length, enemies);
-    return { ...group, composition: repeat(group.composition, total) };
-  });
-}
-
-function repeat<T>(items: readonly T[], total: number): T[] {
-  if (items.length === 0 || total <= 0) {
-    return [];
-  }
-  const out: T[] = [];
-  for (let i = 0; i < total; i += 1) {
-    const item = items[i % items.length];
-    if (item !== undefined) {
-      out.push(item);
-    }
-  }
-  return out;
+  return wave.map((group) => ({
+    ...group,
+    count: scaleCount(group.count, enemies),
+  }));
 }

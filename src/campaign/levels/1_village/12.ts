@@ -7,16 +7,18 @@ import {
   stairFacades,
   statueFacades,
 } from '../../../gfx/fieldFacades';
-import type { FenceMark } from '../../../types/fence';
-import type { HouseMark } from '../../../types/house';
-import type { PropMark } from '../../../types/prop';
-import type { RockMark } from '../../../types/rock';
-import type { ArchMark } from '../../../types/arch';
-import type { RuinMark } from '../../../types/ruins';
-import type { StatueMark } from '../../../types/statue';
-import type { TownSignMark } from '../../../types/townSign';
-import type { StairMark } from '../../../types/stair';
-import type { TreeMark } from '../../../types/tree';
+import type {
+  ArchMark,
+  FenceMark,
+  HouseMark,
+  PropMark,
+  RockMark,
+  RuinMark,
+  StatueMark,
+  StairMark,
+  TownSignMark,
+  TreeMark,
+} from '../../../types';
 import type { BtrGroup, InfantryGroup, TankGroup } from '../../../wave';
 import { approachGround } from './approach';
 
