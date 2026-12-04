@@ -22,8 +22,8 @@ import { villageGround } from './ground';
 import { TownSignMark } from '../../../types/townSign';
 
 /**
- * Техника 1-1 на потом: грузовик и оба танка. В бой этой картинки не входит.
- * Сейчас волна — пехота ниже.
+ * Черновик зелёного и грузовика в формате WaveGroup. В picture.wave не идёт.
+ * В бою — пехота, танки и БТР из infantryWave, tankWave и btrWave ниже.
  */
 export const combatWave: readonly WaveGroup[] = [
   {
