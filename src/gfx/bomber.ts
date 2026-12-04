@@ -1,0 +1,858 @@
+import Phaser from 'phaser';
+import {
+  centerBox,
+  circleHitsRect,
+  distanceToSegment,
+  flightSample,
+  rectsOverlap,
+  type FlightArrival,
+  type HitBox,
+} from '../combat';
+import { grenade } from '../constants';
+import { scaleHp } from '../difficulty';
+import { readNum, readRecord } from '../fieldSnapshot';
+import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
+import {
+  fieldScale,
+  fieldShare,
+  fitScale,
+  soldierBodyY,
+  type FrameLayout,
+} from '../layout';
+import { bomberCap, bomberSpec } from '../bomberSpec';
+import type { BomberGroup, Wait } from '../wave';
+import type { Debris } from './debris';
+import { bomberBomb, bomberBombTex } from './bomberBomb';
+import { jetDeathBlast } from './jetBlast';
+import { playShellBurst } from './shellBurst';
+
+type Phase = 'in' | 'out';
+
+type Plane = {
+  alive: boolean;
+  hp: number;
+  score: number;
+  /** Доля ширины поля. На заходе это колонна солдата. */
+  rx: number;
+  /** Доля высоты неба. Выше кадра — отрицательная. */
+  ry: number;
+  phase: Phase;
+  heading: -1 | 1;
+  x: number;
+  y: number;
+};
+
+type Bomb = {
+  x: number;
+  y: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  elapsed: number;
+  travel: number;
+  image: Phaser.GameObjects.Image;
+};
+
+type Pocket = {
+  group: BomberGroup;
+  sent: number;
+  nextAt: number;
+  primed: boolean;
+};
+
+type Ink = { x0: number; y0: number; x1: number; y1: number };
+
+type Fell = (points: number, rx: number, ry: number, bar?: boolean) => void;
+
+const deathDepth = 2.2;
+
+/**
+ * Бомбардировщик. Стартует сверху напротив солдата и идёт
+ * на его X в момент вылета. У горизонта сбрасывает две бомбы
+ * и уходит за край. Точка конца не едет за солдатом.
+ * Бомбы падают отвесно от красных точек на крыльях.
+ * Сбитый даёт очки и не ест полоску ENEMY.
+ */
+export class Bombers {
+  private readonly pockets: Pocket[];
+  private units: Plane[] = [];
+  private incoming: Bomb[] = [];
+  private clock = 0;
+  private frozen = false;
+  private playerX = 0;
+  private view: FrameLayout | null = null;
+  private raw: ImageData | null = null;
+  private readonly turned = new Map<number, ImageData>();
+  private readonly ink = new Map<number, Ink>();
+  private readonly scene: Phaser.Scene;
+  private readonly bodies: Phaser.GameObjects.Graphics;
+  private readonly debris: Debris;
+  private readonly onKill: Fell;
+  private readonly hpMul: number;
+
+  constructor(
+    scene: Phaser.Scene,
+    groups: readonly BomberGroup[],
+    debris: Debris,
+    onKill: Fell,
+    hpMul = 1,
+  ) {
+    this.scene = scene;
+    this.pockets = groups.map((group) => ({
+      group,
+      sent: 0,
+      nextAt: 0,
+      primed: false,
+    }));
+    this.debris = debris;
+    this.onKill = onKill;
+    this.hpMul = hpMul;
+    this.bodies = scene.add.graphics().setDepth(2.2);
+  }
+
+  freeze(): void {
+    this.frozen = true;
+    this.dropBombs();
+  }
+
+  note(): {
+    clock: number;
+    pockets: { sent: number; nextAt: number }[];
+    units: {
+      hp: number;
+      rx: number;
+      ry: number;
+      phase: Phase;
+      heading: -1 | 1;
+    }[];
+  } {
+    return {
+      clock: this.clock,
+      pockets: this.pockets.map((pocket) => ({
+        sent: pocket.sent,
+        nextAt: pocket.nextAt,
+      })),
+      units: this.units
+        .filter((plane) => plane.alive)
+        .map((plane) => ({
+          hp: plane.hp,
+          rx: plane.rx,
+          ry: plane.ry,
+          phase: plane.phase,
+          heading: plane.heading,
+        })),
+    };
+  }
+
+  recall(data: unknown): void {
+    const row = readRecord(data);
+    if (!row) {
+      return;
+    }
+    const clock = readNum(row.clock);
+    if (clock !== null) {
+      this.clock = Math.max(0, clock);
+    }
+    if (Array.isArray(row.pockets)) {
+      row.pockets.forEach((item, index) => {
+        const pocket = this.pockets[index];
+        const saved = readRecord(item);
+        if (!pocket || !saved) {
+          return;
+        }
+        const sent = readNum(saved.sent);
+        const nextAt = readNum(saved.nextAt);
+        if (sent !== null) {
+          pocket.sent = Math.max(0, Math.floor(sent));
+          pocket.primed = true;
+        }
+        if (nextAt !== null) {
+          pocket.nextAt = Math.max(0, nextAt);
+        }
+      });
+    }
+    if (!Array.isArray(row.units)) {
+      return;
+    }
+    const units: Plane[] = [];
+    for (const item of row.units) {
+      const saved = readRecord(item);
+      if (!saved) {
+        continue;
+      }
+      const hp = readNum(saved.hp);
+      const rx = readNum(saved.rx);
+      const ry = readNum(saved.ry);
+      const heading = saved.heading === -1 ? -1 : 1;
+      const phase: Phase = saved.phase === 'out' ? 'out' : 'in';
+      if (hp === null || rx === null || ry === null || hp <= 0) {
+        continue;
+      }
+      units.push({
+        alive: true,
+        hp,
+        score: bomberSpec.score,
+        rx,
+        ry,
+        phase,
+        heading,
+        x: 0,
+        y: 0,
+      });
+    }
+    this.units = units;
+  }
+
+  bind(view: FrameLayout): void {
+    this.view = view;
+    this.place(view);
+  }
+
+  step(
+    delta: number,
+    view: FrameLayout,
+    playerX: number,
+    _covers: readonly Cover[],
+  ): void {
+    this.view = view;
+    this.playerX = playerX;
+    if (!this.frozen) {
+      this.clock += delta;
+      for (const plane of this.units) {
+        this.advance(plane, delta, view);
+      }
+      this.units = this.units.filter((plane) => plane.alive);
+      this.spawn(view);
+    }
+    this.place(view);
+  }
+
+  arrive(delta: number): FlightArrival[] {
+    if (this.frozen) {
+      return [];
+    }
+    const landed: FlightArrival[] = [];
+    const pending: Bomb[] = [];
+    for (const bomb of this.incoming) {
+      bomb.elapsed += delta;
+      const pose = flightSample(
+        bomb.fromX,
+        bomb.fromY,
+        bomb.toX,
+        bomb.toY,
+        bomb.elapsed,
+        bomb.travel,
+        [],
+      );
+      bomb.x = pose.x;
+      bomb.y = pose.y;
+      if (!pose.arrived) {
+        pending.push(bomb);
+        continue;
+      }
+      this.boom(pose.x, pose.y);
+      bomb.image.destroy();
+      landed.push({
+        x: pose.x,
+        y: pose.y,
+        section: null,
+        arrived: true,
+        splash: bomberSpec.blastRadius,
+      });
+    }
+    this.incoming = pending;
+    return landed;
+  }
+
+  /**
+   * Прямая на прицел или квадрат креста сбивает бомбу.
+   * Сбитая до земли не рвётся.
+   */
+  intercept(
+    fromX: number,
+    fromY: number,
+    aimX: number,
+    aimY: number,
+    box: HitBox,
+  ): boolean {
+    let hit: Bomb | null = null;
+    let nearest = Infinity;
+    for (const bomb of this.incoming) {
+      const along = this.along(bomb, fromX, fromY, aimX, aimY);
+      if (along === null || along >= nearest) {
+        continue;
+      }
+      nearest = along;
+      hit = bomb;
+    }
+    if (!hit) {
+      hit = this.inCross(box);
+    }
+    if (!hit) {
+      return false;
+    }
+    this.pop(hit);
+    return true;
+  }
+
+  faces(amount: number, covers: readonly Cover[]): ShotFace[] {
+    const out: ShotFace[] = [];
+    for (const plane of this.units) {
+      if (!plane.alive) {
+        continue;
+      }
+      const body = this.bodyBox(plane);
+      out.push(
+        shotFace(
+          this.bodies,
+          body,
+          (x, y) =>
+            this.opaque(plane, x, y) && !pointHidden(x, y, plane.y, covers),
+          (x, y) => {
+            this.wound(plane, amount, x, y);
+            this.units = this.units.filter((unit) => unit.alive);
+          },
+          plane.y,
+          2.2,
+        ),
+      );
+    }
+    return out;
+  }
+
+  blast(x: number, y: number, covers: readonly Cover[]): void {
+    const radius = grenade.blastRadius;
+    for (const plane of this.units) {
+      if (!plane.alive) {
+        continue;
+      }
+      const body = this.bodyBox(plane);
+      if (!circleHitsRect(x, y, radius, body)) {
+        continue;
+      }
+      const cx = (body.left + body.right) / 2;
+      const cy = (body.top + body.bottom) / 2;
+      if (pointHidden(cx, cy, plane.y, covers)) {
+        continue;
+      }
+      this.wound(plane, plane.hp);
+    }
+    this.units = this.units.filter((plane) => plane.alive);
+  }
+
+  draw(covers: readonly Cover[]): void {
+    const gfx = this.bodies;
+    gfx.clear();
+    for (const plane of this.units) {
+      if (!plane.alive) {
+        continue;
+      }
+      const sheet = this.frame(this.turns(plane));
+      if (sheet) {
+        this.stamp(gfx, plane, sheet, covers);
+      }
+    }
+  }
+
+  drawBullets(): void {
+    for (const bomb of this.incoming) {
+      const scale = this.bombScale(bomb.y);
+      bomb.image.setPosition(bomb.x, bomb.y);
+      bomb.image.setScale(scale);
+      bomb.image.setVisible(true);
+    }
+  }
+
+  private bombScale(y: number): number {
+    const view = this.view;
+    const fit =
+      view !== null ? fieldScale(y, view.field) * fitScale(view.field) : 1;
+    return (bomberBomb.display / bomberBomb.frameHeight) * fit;
+  }
+
+  private countAlive(): number {
+    return this.units.filter((plane) => plane.alive).length;
+  }
+
+  private spawn(view: FrameLayout): void {
+    for (const pocket of this.pockets) {
+      if (!pocket.primed) {
+        pocket.nextAt = this.clock + waitMs(this.gap(pocket));
+        pocket.primed = true;
+      }
+      if (pocket.sent >= pocket.group.count) {
+        continue;
+      }
+      if (this.countAlive() >= bomberCap) {
+        return;
+      }
+      if (this.clock < pocket.nextAt) {
+        continue;
+      }
+      this.units.push(this.plane(view));
+      pocket.sent += 1;
+      pocket.nextAt = this.clock + waitMs(this.gap(pocket));
+    }
+  }
+
+  private gap(pocket: Pocket): Wait {
+    return pocket.group.gap ?? bomberSpec.gap;
+  }
+
+  private plane(view: FrameLayout): Plane {
+    const field = view.field;
+    const rx = (this.playerX - field.x) / Math.max(1, field.width);
+    const heading: -1 | 1 = rx < 0.5 ? 1 : -1;
+    return {
+      alive: true,
+      hp: scaleHp(bomberSpec.hp, this.hpMul),
+      score: bomberSpec.score,
+      rx,
+      ry: -0.2,
+      phase: 'in',
+      heading,
+      x: 0,
+      y: 0,
+    };
+  }
+
+  private advance(plane: Plane, delta: number, view: FrameLayout): void {
+    if (plane.phase === 'in') {
+      const step = bomberSpec.approach * (delta / 1000);
+      const next = plane.ry + step;
+      if (next < 1) {
+        plane.ry = next;
+        return;
+      }
+      plane.ry = 1;
+      this.place(view);
+      this.release(plane, view);
+      plane.phase = 'out';
+      return;
+    }
+    const step = bomberSpec.exit * (delta / 1000);
+    plane.rx += plane.heading * step;
+    const half =
+      (bomberSpec.frameW * bomberSpec.scale) /
+      2 /
+      Math.max(1, view.field.width);
+    const past =
+      (plane.heading > 0 && plane.rx > 1 + half) ||
+      (plane.heading < 0 && plane.rx < -half);
+    if (past) {
+      plane.alive = false;
+    }
+  }
+
+  private release(plane: Plane, view: FrameLayout): void {
+    const ground = soldierBodyY(view.track);
+    for (const bay of bomberSpec.bays) {
+      const from = this.bayAt(plane, bay.x, bay.y);
+      const image = this.scene.add.image(from.x, from.y, bomberBombTex);
+      image.setOrigin(0.5, 0.5);
+      image.setDepth(4.62);
+      image.setVisible(false);
+      this.incoming.push({
+        x: from.x,
+        y: from.y,
+        fromX: from.x,
+        fromY: from.y,
+        toX: from.x,
+        toY: ground,
+        elapsed: 0,
+        travel: bomberSpec.flightMs,
+        image,
+      });
+    }
+  }
+
+  private along(
+    bomb: Bomb,
+    fromX: number,
+    fromY: number,
+    aimX: number,
+    aimY: number,
+  ): number | null {
+    const t = bomb.elapsed / Math.max(1, bomb.travel);
+    if (t < bomberSpec.armT || t > bomberSpec.lateT) {
+      return null;
+    }
+    const aimed =
+      Math.hypot(aimX - bomb.x, aimY - bomb.y) <= bomberSpec.aimRadius;
+    const span = distanceToSegment(bomb.x, bomb.y, fromX, fromY, aimX, aimY);
+    if (!aimed && span.distance > bomberSpec.hitRadius) {
+      return null;
+    }
+    return span.t;
+  }
+
+  private inCross(box: HitBox): Bomb | null {
+    for (const bomb of this.incoming) {
+      const t = bomb.elapsed / Math.max(1, bomb.travel);
+      if (t < bomberSpec.armT || t > bomberSpec.lateT) {
+        continue;
+      }
+      const scale = this.bombScale(bomb.y);
+      const body = centerBox(
+        bomb.x,
+        bomb.y,
+        bomberBomb.frameWidth * scale,
+        bomberBomb.frameHeight * scale,
+      );
+      if (rectsOverlap(box, body)) {
+        return bomb;
+      }
+    }
+    return null;
+  }
+
+  private pop(bomb: Bomb): void {
+    this.debris.burst(bomb.x, bomb.y, 'spark', false, 'field');
+    bomb.image.destroy();
+    this.incoming = this.incoming.filter((other) => other !== bomb);
+  }
+
+  private wound(
+    plane: Plane,
+    amount: number,
+    atX?: number,
+    atY?: number,
+  ): void {
+    if (!plane.alive || amount <= 0) {
+      return;
+    }
+    const mark = this.bodyBox(plane);
+    const x = atX ?? (mark.left + mark.right) / 2;
+    const y = atY ?? (mark.top + mark.bottom) / 2;
+    plane.hp -= amount;
+    if (plane.hp > 0) {
+      this.debris.burst(x, y, 'spark', false, 'field');
+      return;
+    }
+    plane.alive = false;
+    const nose = this.bayAt(plane, bomberSpec.nose.x, bomberSpec.nose.y);
+    const body = this.bayAt(plane, bomberSpec.body.x, bomberSpec.body.y);
+    jetDeathBlast(this.scene, nose, body, 0.75, deathDepth);
+    this.fell(plane.score, x, y);
+  }
+
+  private fell(points: number, x: number, y: number): void {
+    const field = this.view?.field;
+    if (!field) {
+      this.onKill(points, 0.5, 0.2, false);
+      return;
+    }
+    const share = fieldShare(field, x, y);
+    this.onKill(points, share.rx, 0.2, false);
+  }
+
+  private boom(x: number, y: number): void {
+    playShellBurst(this.scene, x, y);
+  }
+
+  private place(view: FrameLayout): void {
+    const field = view.field;
+    const sky = view.sky;
+    for (const plane of this.units) {
+      plane.x = Math.round(field.x + plane.rx * field.width);
+      plane.y = Math.round(sky.y + plane.ry * sky.height);
+    }
+  }
+
+  private turns(plane: Plane): number {
+    if (plane.phase === 'in') {
+      /** Лист нарисован носом вверх; при снижении не крутим на 180°. */
+      return 0;
+    }
+    return plane.heading > 0 ? 1 : 3;
+  }
+
+  private bayAt(
+    plane: Plane,
+    px: number,
+    py: number,
+  ): { x: number; y: number } {
+    const spun = spin(
+      px,
+      py,
+      bomberSpec.frameW,
+      bomberSpec.frameH,
+      this.turns(plane),
+    );
+    const place = this.placement(plane);
+    return {
+      x: place.left + (spun.x + 0.5) * place.scale,
+      y: place.top + (spun.y + 0.5) * place.scale,
+    };
+  }
+
+  private placement(plane: Plane): {
+    scale: number;
+    left: number;
+    top: number;
+    fw: number;
+    fh: number;
+  } {
+    const sheet = this.frame(this.turns(plane));
+    const fw = sheet?.width ?? bomberSpec.frameW;
+    const fh = sheet?.height ?? bomberSpec.frameH;
+    const scale = bomberSpec.scale;
+    return {
+      scale,
+      fw,
+      fh,
+      left: plane.x - (fw * scale) / 2,
+      top: plane.y - (fh * scale) / 2,
+    };
+  }
+
+  private bodyBox(plane: Plane): HitBox {
+    const place = this.placement(plane);
+    const turns = this.turns(plane);
+    const sheet = this.frame(turns);
+    const ink = sheet ? this.frameInk(sheet, turns) : null;
+    if (!ink) {
+      return centerBox(plane.x, plane.y, 96, 40);
+    }
+    const s = place.scale;
+    return {
+      left: place.left + ink.x0 * s,
+      right: place.left + (ink.x1 + 1) * s,
+      top: place.top + ink.y0 * s,
+      bottom: place.top + (ink.y1 + 1) * s,
+    };
+  }
+
+  private stamp(
+    gfx: Phaser.GameObjects.Graphics,
+    plane: Plane,
+    sheet: ImageData,
+    covers: readonly Cover[],
+  ): void {
+    const place = this.placement(plane);
+    const fw = sheet.width;
+    const fh = sheet.height;
+    const s = place.scale;
+    const left = place.left;
+    const top = place.top;
+    const foot = plane.y;
+    for (let sy = 0; sy < fh; sy += 1) {
+      const destY = Math.round(top + sy * s);
+      let runX = 0;
+      let runW = 0;
+      let runColor = 0;
+      const flush = (): void => {
+        if (runW <= 0) {
+          return;
+        }
+        gfx.fillStyle(runColor, 1);
+        gfx.fillRect(
+          runX,
+          destY,
+          Math.max(1, Math.round(runW)),
+          Math.max(1, s),
+        );
+        runW = 0;
+      };
+      for (let sx = 0; sx < fw; sx += 1) {
+        const i = (sy * fw + sx) * 4;
+        if ((sheet.data[i + 3] ?? 0) < 16) {
+          flush();
+          continue;
+        }
+        const px = Math.round(left + sx * s);
+        if (pointHidden(px + 0.5, destY + 0.5, foot, covers)) {
+          flush();
+          continue;
+        }
+        const color =
+          ((sheet.data[i] ?? 0) << 16) |
+          ((sheet.data[i + 1] ?? 0) << 8) |
+          (sheet.data[i + 2] ?? 0);
+        if (runW > 0 && color === runColor && px === runX + runW) {
+          runW += s;
+        } else {
+          flush();
+          runX = px;
+          runW = s;
+          runColor = color;
+        }
+      }
+      flush();
+    }
+  }
+
+  private opaque(plane: Plane, x: number, y: number): boolean {
+    const turns = this.turns(plane);
+    const sheet = this.frame(turns);
+    if (!sheet) {
+      return false;
+    }
+    const place = this.placement(plane);
+    const sx = Math.floor((x - place.left) / place.scale);
+    const sy = Math.floor((y - place.top) / place.scale);
+    if (sx < 0 || sy < 0 || sx >= sheet.width || sy >= sheet.height) {
+      return false;
+    }
+    const i = (sy * sheet.width + sx) * 4;
+    return (sheet.data[i + 3] ?? 0) >= 16;
+  }
+
+  private frame(turns: number): ImageData | null {
+    const cached = this.turned.get(turns);
+    if (cached) {
+      return cached;
+    }
+    const src = this.sheet();
+    if (!src) {
+      return null;
+    }
+    const data = spinSheet(src, turns);
+    this.turned.set(turns, data);
+    return data;
+  }
+
+  private sheet(): ImageData | null {
+    if (this.raw) {
+      return this.raw;
+    }
+    const key = bomberSpec.sheet.key;
+    if (!this.scene.textures.exists(key)) {
+      return null;
+    }
+    const frame = this.scene.textures.get(key).get();
+    const source = frame.source.image as CanvasImageSource;
+    const canvas = document.createElement('canvas');
+    canvas.width = bomberSpec.frameW;
+    canvas.height = bomberSpec.frameH;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+      return null;
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      source,
+      frame.cutX,
+      frame.cutY,
+      frame.cutWidth,
+      frame.cutHeight,
+      0,
+      0,
+      bomberSpec.frameW,
+      bomberSpec.frameH,
+    );
+    const data = ctx.getImageData(0, 0, bomberSpec.frameW, bomberSpec.frameH);
+    this.strip(data);
+    this.raw = data;
+    return data;
+  }
+
+  private strip(data: ImageData): void {
+    const mark = bomberSpec.bayMarker;
+    const slack = mark.slack;
+    for (let i = 0; i < data.data.length; i += 4) {
+      const r = data.data[i] ?? 0;
+      const g = data.data[i + 1] ?? 0;
+      const b = data.data[i + 2] ?? 0;
+      if (
+        Math.abs(r - mark.r) <= slack &&
+        Math.abs(g - mark.g) <= slack &&
+        Math.abs(b - mark.b) <= slack
+      ) {
+        data.data[i + 3] = 0;
+      }
+    }
+  }
+
+  private frameInk(sheet: ImageData, turns: number): Ink | null {
+    const cached = this.ink.get(turns);
+    if (cached) {
+      return cached;
+    }
+    const fw = sheet.width;
+    const fh = sheet.height;
+    let x0 = fw;
+    let y0 = fh;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < fh; y += 1) {
+      for (let x = 0; x < fw; x += 1) {
+        const i = (y * fw + x) * 4;
+        if ((sheet.data[i + 3] ?? 0) < 16) {
+          continue;
+        }
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+    }
+    if (x1 < 0) {
+      return null;
+    }
+    const ink = { x0, y0, x1, y1 };
+    this.ink.set(turns, ink);
+    return ink;
+  }
+
+  private dropBombs(): void {
+    for (const bomb of this.incoming) {
+      bomb.image.destroy();
+    }
+    this.incoming.length = 0;
+  }
+}
+
+function waitMs(gap: Wait): number {
+  return gap.min + Math.random() * Math.max(0, gap.max - gap.min);
+}
+
+/** Пиксель листа после поворотов на 90° по часовой. */
+function spin(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  times: number,
+): { x: number; y: number } {
+  let cx = x;
+  let cy = y;
+  let cw = w;
+  let ch = h;
+  const steps = ((times % 4) + 4) % 4;
+  for (let i = 0; i < steps; i += 1) {
+    const nx = ch - 1 - cy;
+    const ny = cx;
+    cx = nx;
+    cy = ny;
+    const tmp = cw;
+    cw = ch;
+    ch = tmp;
+  }
+  return { x: cx, y: cy };
+}
+
+function spinSheet(src: ImageData, times: number): ImageData {
+  const steps = ((times % 4) + 4) % 4;
+  let cur = src;
+  for (let n = 0; n < steps; n += 1) {
+    const w = cur.width;
+    const h = cur.height;
+    const next = new ImageData(h, w);
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const nx = h - 1 - y;
+        const ny = x;
+        const from = (y * w + x) * 4;
+        const to = (ny * h + nx) * 4;
+        next.data[to] = cur.data[from] ?? 0;
+        next.data[to + 1] = cur.data[from + 1] ?? 0;
+        next.data[to + 2] = cur.data[from + 2] ?? 0;
+        next.data[to + 3] = cur.data[from + 3] ?? 0;
+      }
+    }
+    cur = next;
+  }
+  return cur;
+}

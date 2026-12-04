@@ -7,6 +7,7 @@ import {
   resolvePlayerShot,
   restoreRifle,
   settleDeath,
+  splashIncoming,
   stopOnFence,
   throwGrenade,
 } from './combat';
@@ -160,6 +161,10 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
   for (const shot of run.hostiles.arrive(step, run.view, blocks)) {
     if (run.down || run.handoff) {
       break;
+    }
+    if (shot.splash !== undefined) {
+      splashIncoming(run, shot.x, shot.y, shot.splash);
+      continue;
     }
     if (shot.section !== null) {
       stopOnFence(run, shot.section, shot.x, shot.y);

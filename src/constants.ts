@@ -496,6 +496,15 @@ export const helicopter = {
   score: tank.score,
 } as const;
 
+/**
+ * Бомбардировщик. Заход в небе на запомненный X солдата,
+ * две бомбы и уход за край. Убийство полоску ENEMY не ест.
+ */
+export const bomber = {
+  hp: 15,
+  score: 10000,
+} as const;
+
 export const tracked = {
   hp: 50,
   score: tank.score,

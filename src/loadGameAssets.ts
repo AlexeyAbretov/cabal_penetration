@@ -13,7 +13,9 @@ import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import { heliFire, heliWalk } from './heliSheet';
-import { isHelicopter } from './wave';
+import { isBomber, isHelicopter } from './wave';
+import { bomberBomb } from './gfx/bomberBomb';
+import { bomberSheet } from './bomberSheet';
 import {
   tankBurst,
   tankFire,
@@ -93,6 +95,10 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.image(tankWreck.key, tankWreck.url);
   scene.load.image(btrWreck.key, btrWreck.url);
   scene.load.image(tankShellImage.key, tankShellImage.url);
+  if (routePictures((pic) => pic.wave.some(isBomber))) {
+    scene.load.image(bomberSheet.key, bomberSheet.url);
+    scene.load.image(bomberBomb.key, bomberBomb.url);
+  }
   if (routePictures((pic) => pic.wave.some(isHelicopter))) {
     scene.load.spritesheet(heliWalk.key, heliWalk.url, {
       frameWidth: heliWalk.frameWidth,

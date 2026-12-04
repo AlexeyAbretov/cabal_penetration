@@ -10,8 +10,12 @@ export function onKill(
   points: number,
   rx: number,
   ry: number,
+  bar = true,
 ): void {
   run.hud.addScore(points);
+  if (!bar) {
+    return;
+  }
   spill(run, rx, ry);
   if (run.cleared) {
     return;

@@ -59,8 +59,20 @@ export type HelicopterGroup = {
   afterWaves?: number;
 };
 
-/** Описание волны картинки: пехота, броня с листом или вертолёт. */
-export type WaveOrder = InfantryGroup | ArmorGroup | HelicopterGroup;
+/**
+ * Бомбардировщик. count — сколько заходов на картинке.
+ * Полоску ENEMY эти заходы не едят.
+ * gap — пауза перед следующим. Без поля берётся пауза из констант.
+ */
+export type BomberGroup = {
+  kind: 'bomber';
+  count: number;
+  gap?: Wait;
+};
+
+/** Описание волны картинки: пехота, броня, вертолёт или бомбардировщик. */
+export type WaveOrder =
+  InfantryGroup | ArmorGroup | HelicopterGroup | BomberGroup;
 
 export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return group.kind === 'infantry';
@@ -82,7 +94,19 @@ export function isHelicopter(group: WaveOrder): group is HelicopterGroup {
   return group.kind === 'helicopter';
 }
 
-/** Сколько сегментов полоски ENEMY даёт волна картинки. */
+export function isBomber(group: WaveOrder): group is BomberGroup {
+  return group.kind === 'bomber';
+}
+
+/**
+ * Сколько сегментов полоски ENEMY даёт волна картинки.
+ * Заходы бомбардировщика в полоску не входят.
+ */
 export function waveQuota(wave: readonly WaveOrder[]): number {
-  return wave.reduce((sum, group) => sum + group.count, 0);
+  return wave.reduce((sum, group) => {
+    if (isBomber(group)) {
+      return sum;
+    }
+    return sum + group.count;
+  }, 0);
 }

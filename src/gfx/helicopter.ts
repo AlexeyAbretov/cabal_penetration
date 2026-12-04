@@ -12,9 +12,9 @@ import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { heliCap, heliSpec } from '../heliSpec';
-import { tankBurst } from '../tankSheet';
 import type { HelicopterGroup, Wait } from '../wave';
 import { jetDeathBlast } from './jetBlast';
+import { playShellBurst } from './shellBurst';
 import {
   ensureHeliRocket,
   heliRocketSpriteScale,
@@ -97,7 +97,6 @@ export class Helicopters {
   private sceneCovers: readonly Cover[] = [];
   private spawnWaveDepth = 0;
   private tubeCursor = 0;
-  private burstReady = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -282,7 +281,7 @@ export class Helicopters {
       if (!pose.arrived) {
         pending.push(shot);
       } else {
-        this.shellBoom(pose.x, pose.y);
+        playShellBurst(this.scene, pose.x, pose.y);
         shot.smoke.stop();
         this.scene.time.delayedCall(700, () => {
           shot.smoke.destroy();
@@ -936,46 +935,6 @@ export class Helicopters {
     gfx.fillCircle(x, y, 6);
     gfx.fillStyle(0xffe8a0, 1);
     gfx.fillCircle(x, y, 3);
-  }
-
-  /** Тот же ролик, что у снаряда гусеничного танка. */
-  private shellBoom(x: number, y: number): void {
-    this.ensureShellBurst();
-    if (!this.scene.anims.exists(tankBurst.anim)) {
-      return;
-    }
-    const boom = this.scene.add.sprite(x, y, tankBurst.key);
-    boom.setOrigin(0.5, 0.5);
-    boom.setScale(1);
-    boom.setDepth(4.6);
-    boom.play(tankBurst.anim);
-    boom.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-      boom.destroy();
-    });
-  }
-
-  private ensureShellBurst(): void {
-    if (this.burstReady) {
-      return;
-    }
-    if (!this.scene.textures.exists(tankBurst.key)) {
-      return;
-    }
-    this.scene.textures
-      .get(tankBurst.key)
-      .setFilter(Phaser.Textures.FilterMode.NEAREST);
-    if (!this.scene.anims.exists(tankBurst.anim)) {
-      this.scene.anims.create({
-        key: tankBurst.anim,
-        frames: this.scene.anims.generateFrameNumbers(tankBurst.key, {
-          start: 0,
-          end: tankBurst.frames - 1,
-        }),
-        frameRate: tankBurst.frameRate,
-        repeat: 0,
-      });
-    }
-    this.burstReady = true;
   }
 
   private dropRockets(): void {

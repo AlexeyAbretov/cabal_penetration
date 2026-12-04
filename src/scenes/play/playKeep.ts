@@ -117,6 +117,7 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
     infantry: kept.infantry,
     armor: kept.armor,
     helicopter: kept.helicopter,
+    bomber: kept.bomber,
     slain: kept.slain,
   });
   run.drops.recall(kept.drops);

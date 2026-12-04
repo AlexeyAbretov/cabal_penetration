@@ -273,7 +273,7 @@ export function mountPlayWorld(run: PlayRun): void {
     if (start !== null) {
       run.soldier.standAt(start);
     }
-      placeSoldier(run);
+    placeSoldier(run);
   }
   openPlayHold(run);
   bindPlayWindow(run);

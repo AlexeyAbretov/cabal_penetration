@@ -3,6 +3,7 @@ import { fieldMarks, type Picture } from '../../picture';
 import type { BarrelMark } from '../../../barrels';
 import type { FenceMark, JetMark, PropMark } from '../../../types';
 import type {
+  BomberGroup,
   BtrGroup,
   HelicopterGroup,
   InfantryGroup,
@@ -24,8 +25,9 @@ import type { SheetMetalMark } from '../../../gfx/sheetMetal';
  * Слева на бетоне передвижной генератор своим листом.
  * Погрузчик на бетоне левее генератора. Глубина его не уменьшает.
  * Транспорт — верхний центр бетона, нос влево, лист своими пикселями.
- * Волна — пятьдесят пехотинцев, четыре танка, один БТР и два вертолёта.
- * boss: true — конец уровня деревни. Бомбардировщик ещё не заведён.
+ * Волна — пятьдесят пехотинцев, четыре танка, один БТР, два вертолёта
+ * и два захода бомбардировщика. Заход полоску ENEMY не ест.
+ * boss: true — конец уровня деревни.
  */
 
 /**
@@ -230,7 +232,14 @@ const heliWave: HelicopterGroup = {
   afterWaves: 2,
 };
 
-/** Картинка 1-4. Площадка, пехота, танки и один БТР. */
+/** Два захода бомбардировщика. Число заходов — count. */
+const bomberWave: BomberGroup = {
+  kind: 'bomber',
+  count: 10,
+  gap: { min: 5200, max: 8400 },
+};
+
+/** Картинка 1-4. Площадка, пехота, танки, БТР и бомбардировщик. */
 export const picture: Picture = {
   id: '1-4',
   boss: true,
@@ -249,5 +258,5 @@ export const picture: Picture = {
    */
   drops,
   enemyDrops,
-  wave: [...infantryWave, tankWave, btrWave, heliWave],
+  wave: [...infantryWave, tankWave, btrWave, heliWave, bomberWave],
 };

@@ -204,6 +204,8 @@ export type FlightPose = {
   y: number;
   section: number | null;
   arrived: boolean;
+  /** Радиус урона вокруг точки. Без поля бьёт только сама точка. */
+  splash?: number;
 };
 
 /** Пуля долетела до точки или до секции на отрезке. */

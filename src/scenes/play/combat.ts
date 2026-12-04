@@ -1,4 +1,4 @@
-import { hitBox } from '../../combat';
+import { circleHitsRect, hitBox } from '../../combat';
 import { grenade, soldierBloodHit, soldierBox } from '../../constants';
 import {
   coverSolidAt,
@@ -90,7 +90,8 @@ export function resolvePlayerShot(
   const box = hitBox(at.x, at.y, shot.reach, shot.reachY);
   const along = run.grenades.intercept(from.x, from.y, at.x, at.y);
   const inCross = run.grenades.sweep(box);
-  if (shot.reach <= guns.rifle.reach && (along || inCross)) {
+  const bomb = run.hostiles.intercept(from.x, from.y, at.x, at.y, box);
+  if (shot.reach <= guns.rifle.reach && (along || inCross || bomb)) {
     return;
   }
   const shield = covers(run);
@@ -138,6 +139,25 @@ export function stopOnFence(
   if (!standing) {
     run.sparks.add(x, y, 120, 'puff');
   }
+}
+
+/** Разрыв бомбы: секции в круге и солдат, если тело входит в круг. */
+export function splashIncoming(
+  run: PlayRun,
+  x: number,
+  y: number,
+  radius: number,
+): void {
+  for (const id of run.fences.blastIds(x, y, radius)) {
+    breakCover(run, id, x, y);
+  }
+  const body = run.soldier.hurtBox();
+  if (!circleHitsRect(x, y, radius, body)) {
+    return;
+  }
+  const cx = Math.min(body.right, Math.max(body.left, x));
+  const cy = Math.min(body.bottom, Math.max(body.top, y));
+  resolveIncoming(run, cx, cy);
 }
 
 export function resolveIncoming(run: PlayRun, atX: number, atY: number): void {
