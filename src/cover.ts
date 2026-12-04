@@ -197,6 +197,54 @@ export function strikeFront(cross: HitBox, faces: readonly ShotFace[]): void {
   }
 }
 
+/**
+ * Крест бьёт каждое лицо в пересечении, если там есть открытая точка.
+ * Узкий и широкий ствол делят эту схему; ближний декор закрывает дальний
+ * в той же клетке. strikeFront — только центр, для узких лучей вне игрока.
+ */
+export function strikeSpread(cross: HitBox, faces: readonly ShotFace[]): void {
+  const live = faces.filter((face) => rectsOverlap(cross, face.box));
+  for (const face of live) {
+    const hit = openPointIn(cross, face, live);
+    if (hit) {
+      face.wound(hit.x, hit.y);
+    }
+  }
+}
+
+function openPointIn(
+  cross: HitBox,
+  face: ShotFace,
+  faces: readonly ShotFace[],
+): { x: number; y: number } | null {
+  const left = Math.max(cross.left, face.box.left);
+  const right = Math.min(cross.right, face.box.right);
+  const top = Math.max(cross.top, face.box.top);
+  const bottom = Math.min(cross.bottom, face.box.bottom);
+  if (left > right || top > bottom) {
+    return null;
+  }
+  const midX = (left + right) / 2;
+  const midY = (top + bottom) / 2;
+  const samples: readonly [number, number][] = [
+    [midX, midY],
+    [left, top],
+    [right, top],
+    [left, bottom],
+    [right, bottom],
+    [midX, top],
+    [midX, bottom],
+    [left, midY],
+    [right, midY],
+  ];
+  for (const [x, y] of samples) {
+    if (open(x, y, face, faces)) {
+      return { x, y };
+    }
+  }
+  return null;
+}
+
 function open(
   x: number,
   y: number,

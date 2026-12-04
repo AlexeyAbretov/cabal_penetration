@@ -41,7 +41,7 @@ import type { FenceKind, FenceMark } from '../types';
 import {
   coverSolidAt,
   faceSolidAt,
-  strikeFront,
+  strikeSpread,
   type Cover,
   type ShotFace,
 } from '../cover';
@@ -892,11 +892,12 @@ export class Play extends Phaser.Scene {
       return;
     }
     const covers = this.covers();
-    strikeFront(box, [
+    const faces = [
       ...this.hostiles.faces(shot.damage, covers),
       ...breakableFaces(this.fieldForShots, shot.damage),
       ...this.wallFaces(shot.damage),
-    ]);
+    ];
+    strikeSpread(box, faces);
   }
 
   /**
