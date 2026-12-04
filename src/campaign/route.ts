@@ -1,5 +1,5 @@
 import type { Level, Picture } from './picture';
-import { level as village } from './levels/village';
+import { level as village } from './levels/1_village';
 
 /** Порядок кампании. Новый уровень — папка и одна строка здесь. */
 export const route: readonly Level[] = [village];
