@@ -1667,6 +1667,9 @@ function phaseOf(value: unknown): Phase {
 }
 
 function laneSpawnDepth(lane: SideLane): number {
+  if (lane.index >= lane.groups.length) {
+    return Number.MAX_SAFE_INTEGER;
+  }
   if (lane.sent > 0) {
     return lane.index + 1;
   }
