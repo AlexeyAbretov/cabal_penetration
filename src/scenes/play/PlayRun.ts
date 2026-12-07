@@ -89,6 +89,8 @@ export class PlayRun {
   deathSpent = false;
   handoff: March | null = null;
   settled = false;
+  /** Последний уровень маршрута пройден. На кадре «ВЫ ПРОШЛИ ИГРУ». */
+  beaten = false;
   march: March = marchFrom(undefined);
   rangeShotgunKey?: Phaser.Input.Keyboard.Key;
   rangeMachinegunKey?: Phaser.Input.Keyboard.Key;

@@ -9,11 +9,11 @@ import type { PlayRun } from './PlayRun';
 import { remountRangeKeep } from './playKeep';
 
 export function touchChrome(run: PlayRun): TouchChrome {
+  if (run.beaten || run.down) {
+    return 'down';
+  }
   if (run.cleared) {
     return 'pause';
-  }
-  if (run.down) {
-    return 'down';
   }
   if (run.choosing === 'restart' || run.paused) {
     return 'pause';
@@ -22,6 +22,9 @@ export function touchChrome(run: PlayRun): TouchChrome {
 }
 
 export function setPaused(run: PlayRun, paused: boolean): void {
+  if (run.beaten) {
+    return;
+  }
   run.paused = paused;
   run.hud.setHold(paused ? 'pause' : null);
   holdPauseSound(run.scene, paused);

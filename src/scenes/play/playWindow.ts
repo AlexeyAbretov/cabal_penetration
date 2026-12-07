@@ -38,7 +38,8 @@ export function pauseOnHidden(run: PlayRun): void {
     run.paused ||
     run.choosing ||
     run.down ||
-    run.handoff
+    run.handoff ||
+    run.beaten
   ) {
     return;
   }

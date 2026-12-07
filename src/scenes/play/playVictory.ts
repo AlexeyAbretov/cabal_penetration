@@ -3,6 +3,7 @@ import { hud } from '../../constants';
 import { playVictorySound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { syncAimStyle } from './playAim';
+import { openGameComplete } from './playComplete';
 import { holdMotion } from './playMenus';
 
 /** Середина дорожки на строке: полоса, что закрывает центр кадра. */
@@ -96,8 +97,8 @@ export function stepClear(run: PlayRun, delta: number): void {
   const next = afterPicture(run.march);
   run.march = next.march;
   if (next.done) {
-    run.settled = true;
     run.hud.carry(run.march.score, run.march.lives);
+    openGameComplete(run);
     return;
   }
   run.handoff = run.march;

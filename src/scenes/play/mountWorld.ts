@@ -50,6 +50,7 @@ import { onKill } from './playKill';
 import { applyPlayKept, openPlayHold, writePlayKeep } from './playKeep';
 import { spillAt, takeDrop } from './playDrops';
 import { covers, placeSoldier, wireFieldBreakables } from './playFrame';
+import { completeNewGame, completeToMenu } from './playComplete';
 import {
   acceptRestart,
   pickDifficulty,
@@ -101,6 +102,10 @@ export function mountPlayWorld(run: PlayRun): void {
     !gameRuntime().isRange,
   );
   run.hud.setDifficultyMenu((id) => pickDifficulty(run, id));
+  run.hud.setCompleteMenu({
+    menu: () => completeToMenu(run),
+    restart: () => completeNewGame(run),
+  });
   run.hud.setContinue(() => {
     if (run.down) {
       acceptRestart(run);
@@ -295,6 +300,9 @@ export function mountPlayWorld(run: PlayRun): void {
     releasePausedEffects(run.scene);
   });
   holdPauseSound(run.scene, run.paused);
+  if (run.beaten) {
+    return;
+  }
   if (run.hostiles.fightingBoss()) {
     playBossTheme(run.scene);
   } else {

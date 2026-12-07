@@ -65,18 +65,21 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
       setHelp(run, false);
     } else if (run.choosing === 'restart' && run.controls.escPressed()) {
       run.choosing = null;
-      run.hud.setHold('pause');
+      run.hud.setHold(run.beaten ? 'complete' : 'pause');
     }
     return;
   }
   if (run.cleared) {
     run.guns.quiet();
-    if (!run.down && run.controls.escPressed()) {
+    if (!run.beaten && !run.down && run.controls.escPressed()) {
       setPaused(run, !run.paused);
     }
-    run.victoryText.setVisible(!run.paused);
     if (!run.paused) {
       stepClear(run, Math.min(delta, 50));
+    }
+    run.victoryText.setVisible(!run.paused && !run.beaten);
+    if (run.beaten) {
+      run.controls.sample();
     }
     drawBattle(run);
     return;

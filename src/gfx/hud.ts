@@ -31,6 +31,13 @@ type PauseMenu = {
   menu: () => void;
 };
 
+type CompleteMenu = {
+  /** Заставка. Бой забывается. */
+  menu: () => void;
+  /** Сложность и заход с первой картинки. */
+  restart: () => void;
+};
+
 type RangeMenu = {
   /** Крестик, Esc и щелчок по затемнению. */
   close: () => void;
@@ -64,7 +71,8 @@ type IconTrim = { left: number; top: number; right: number; bottom: number };
 
 /**
  * Рамка снизу: сердце, жизни, счёт, запас гранат, полоска ENEMY. На паузе — «В
- * бой» и «Новая игра». Новая игра спрашивает сложность.
+ * бой» и «Новая игра». Новая игра спрашивает сложность. Конец маршрута —
+ * «ВЫ ПРОШЛИ ИГРУ».
  */
 export class Hud {
   private lives: number = hud.lives;
@@ -92,6 +100,7 @@ export class Hud {
   private readonly edge: Phaser.GameObjects.Graphics;
   private readonly versionText: Phaser.GameObjects.Text;
   private pauseActions: PauseMenu | null = null;
+  private completeActions: CompleteMenu | null = null;
   private difficultyPick: ((id: string) => void) | null = null;
   private readonly pauseMenu: HTMLDivElement;
   private readonly pauseTitle: HTMLParagraphElement;
@@ -99,6 +108,9 @@ export class Hud {
   private readonly difficultyMenu: HTMLDivElement;
   private readonly difficultyTitle: HTMLParagraphElement;
   private readonly difficultyButtons: HTMLButtonElement[];
+  private readonly completeMenu: HTMLDivElement;
+  private readonly completeTitle: HTMLParagraphElement;
+  private readonly completeButtons: HTMLButtonElement[];
   private readonly continueButton: HTMLButtonElement;
   private onContinue: (() => void) | null = null;
   private helpCloseAction: (() => void) | null = null;
@@ -145,6 +157,16 @@ export class Hud {
     this.difficultyMenu = difficulty.menu;
     this.difficultyTitle = difficulty.title;
     this.difficultyButtons = difficulty.buttons;
+    const complete = mountCompleteMenu(this.figures.root, (kind) => {
+      if (kind === 'menu') {
+        this.completeActions?.menu();
+      } else {
+        this.completeActions?.restart();
+      }
+    });
+    this.completeMenu = complete.menu;
+    this.completeTitle = complete.title;
+    this.completeButtons = complete.buttons;
     this.continueButton = mountContinueButton(this.figures.root, () =>
       this.onContinue?.(),
     );
@@ -255,6 +277,11 @@ export class Hud {
   /** Кнопки сложности. Подписи берутся из списка уровней. */
   setDifficultyMenu(pick: (id: string) => void): void {
     this.difficultyPick = pick;
+  }
+
+  /** «ВЫ ПРОШЛИ ИГРУ»: в меню или новый заход. */
+  setCompleteMenu(actions: CompleteMenu): void {
+    this.completeActions = actions;
   }
 
   /** «ДАЛЬШЕ» на нуле жизней. Enter эту кнопку не жмёт. */
@@ -419,7 +446,7 @@ export class Hud {
   }
 
   setHold(
-    hold: 'pause' | 'continue' | 'over' | 'difficulty' | null,
+    hold: 'pause' | 'continue' | 'over' | 'difficulty' | 'complete' | null,
     continuesLeft = 0,
   ): void {
     const visible = hold !== null;
@@ -429,6 +456,7 @@ export class Hud {
     this.deathLabel.setVisible(dead);
     this.pauseMenu.classList.toggle('is-open', hold === 'pause');
     this.difficultyMenu.classList.toggle('is-open', hold === 'difficulty');
+    this.completeMenu.classList.toggle('is-open', hold === 'complete');
     this.continueButton.classList.toggle('is-open', dead);
     if (dead) {
       this.pauseLabel.setText(`ОСТАЛОСЬ ПОПЫТОК  ${continuesLeft}`);
@@ -444,6 +472,13 @@ export class Hud {
         this.difficultyMenu,
         this.difficultyTitle,
         this.difficultyButtons,
+      );
+    }
+    if (hold === 'complete') {
+      this.placeOverlay(
+        this.completeMenu,
+        this.completeTitle,
+        this.completeButtons,
       );
     }
   }
@@ -522,6 +557,13 @@ export class Hud {
         this.difficultyMenu,
         this.difficultyTitle,
         this.difficultyButtons,
+      );
+    }
+    if (this.completeMenu.classList.contains('is-open')) {
+      this.placeOverlay(
+        this.completeMenu,
+        this.completeTitle,
+        this.completeButtons,
       );
     }
     if (this.continueButton.classList.contains('is-open')) {
@@ -842,6 +884,45 @@ function mountPauseMenu(
     if (row.kind === 'menu' && !showMainMenu) {
       button.style.display = 'none';
     }
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      button.blur();
+      pick(row.kind);
+    });
+    menu.append(button);
+    return button;
+  });
+  root.append(menu);
+  return { menu, title, buttons };
+}
+
+type CompletePick = 'menu' | 'restart';
+
+function mountCompleteMenu(
+  root: HTMLElement,
+  pick: (kind: CompletePick) => void,
+): {
+  menu: HTMLDivElement;
+  title: HTMLParagraphElement;
+  buttons: HTMLButtonElement[];
+} {
+  const menu = document.createElement('div');
+  menu.className = 'pause-menu';
+  const title = document.createElement('p');
+  title.className = 'pause-title';
+  title.textContent = 'ВЫ ПРОШЛИ ИГРУ';
+  title.style.whiteSpace = 'nowrap';
+  menu.append(title);
+  const rows: { label: string; kind: CompletePick }[] = [
+    { label: 'В главное меню', kind: 'menu' },
+    { label: 'Новая игра', kind: 'restart' },
+  ];
+  const buttons = rows.map((row) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pause-action';
+    button.textContent = row.label;
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', (event) => {
       event.preventDefault();

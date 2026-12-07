@@ -3,6 +3,7 @@ import { storeFresh, storeKeep } from '../../keep';
 import { recallFieldKeep, noteFieldKeep } from '../../breakable';
 import type { PlayRun } from './PlayRun';
 import { syncAimStyle } from './playAim';
+import { openGameComplete, sealGameComplete } from './playComplete';
 import { holdMotion, setHelp, setPaused } from './playMenus';
 import { finishVictory } from './playVictory';
 
@@ -34,7 +35,15 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
 }
 
 export function openPlayHold(run: PlayRun): void {
-  if (run.choosing) {
+  if (run.beaten) {
+    holdMotion(run, true);
+    if (run.choosing) {
+      sealGameComplete(run);
+      run.hud.setHold('difficulty');
+    } else {
+      openGameComplete(run);
+    }
+  } else if (run.choosing) {
     run.hud.setHold('difficulty');
     holdMotion(run, true);
   } else if (run.down) {
@@ -48,7 +57,7 @@ export function openPlayHold(run: PlayRun): void {
   } else if (run.paused) {
     setPaused(run, true);
   }
-  if (run.wantHelp) {
+  if (run.wantHelp && !run.settled) {
     setHelp(run, true);
   }
 }

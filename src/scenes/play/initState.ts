@@ -22,6 +22,7 @@ export type PlayInitSlice = {
   deathSpent: boolean;
   handoff: March | null;
   settled: boolean;
+  beaten: boolean;
   seated: boolean;
   keepTimer: number;
 };
@@ -90,6 +91,7 @@ export function bootstrapPlayInit(data?: object): PlayInitSlice {
   }
   const resumeClear =
     keptRecord !== null && dead === null && keptRecord.cleared;
+  const finished = resumeClear && (keptRecord?.settled ?? false);
   return {
     march,
     picture,
@@ -110,7 +112,8 @@ export function bootstrapPlayInit(data?: object): PlayInitSlice {
     down: dead,
     deathSpent: dead !== null,
     handoff: null,
-    settled: resumeClear && (keptRecord?.settled ?? false),
+    settled: finished,
+    beaten: finished,
     seated: false,
     keepTimer: 0,
   };
