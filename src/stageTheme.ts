@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { bossTheme, stageTheme, victorySound } from './constants';
+import { pauseSoundHeld } from './pauseSound';
 import { musicLoudness } from './soundVolume';
 
 /** Какая петля должна звучать, пока идёт кадр. Меню её гасит. */
@@ -116,11 +117,18 @@ function resumeHeldTheme(scene: Phaser.Scene): void {
 function startTheme(scene: Phaser.Scene, key: string, base: number): void {
   const volume = musicLoudness(key, base);
   const theme = scene.sound.get(key);
-  if (theme) {
-    if (!theme.isPlaying) {
-      theme.play({ loop: true, volume });
+  if (theme?.isPaused) {
+    if (!pauseSoundHeld()) {
+      theme.resume();
     }
     return;
   }
-  scene.sound.play(key, { loop: true, volume });
+  if (theme?.isPlaying) {
+    return;
+  }
+  const clip = theme ?? scene.sound.add(key, { loop: true, volume });
+  clip.play({ loop: true, volume });
+  if (pauseSoundHeld()) {
+    clip.pause();
+  }
 }

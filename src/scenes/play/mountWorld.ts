@@ -41,6 +41,7 @@ import { Sparks } from '../../gfx/sparks';
 import { Stage } from '../../gfx/stage';
 import { frameLayout } from '../../layout';
 import { writeLevelSearch } from '../../levelSearch';
+import { holdPauseSound, releasePausedEffects } from '../../pauseSound';
 import { playBossTheme, playStageTheme } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { attachSoldierSheet } from './soldierSheet';
@@ -290,6 +291,10 @@ export function mountPlayWorld(run: PlayRun): void {
     writeLevelSearch(run.march.level, run.march.picture);
   }
   writePlayKeep(run);
+  run.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    releasePausedEffects(run.scene);
+  });
+  holdPauseSound(run.scene, run.paused);
   if (run.hostiles.fightingBoss()) {
     playBossTheme(run.scene);
   } else {

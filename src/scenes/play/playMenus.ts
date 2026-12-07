@@ -3,6 +3,7 @@ import { openMarch, restartLevel } from '../../campaign/march';
 import { clearKeep } from '../../keep';
 import { difficultyById } from '../../difficulty';
 import type { TouchChrome } from '../../gfx/touch';
+import { holdPauseSound } from '../../pauseSound';
 import { stopStageTheme } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { remountRangeKeep } from './playKeep';
@@ -23,6 +24,7 @@ export function touchChrome(run: PlayRun): TouchChrome {
 export function setPaused(run: PlayRun, paused: boolean): void {
   run.paused = paused;
   run.hud.setHold(paused ? 'pause' : null);
+  holdPauseSound(run.scene, paused);
   if (paused) {
     holdMotion(run, true);
   } else if (!run.cleared) {

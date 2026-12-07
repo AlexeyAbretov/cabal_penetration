@@ -62,7 +62,7 @@ export class FireLoop {
       gain.gain.linearRampToValueAtTime(0, now + release);
       source.stop(now + release);
     }
-    if (this.fallback?.isPlaying) {
+    if (this.fallback && (this.fallback.isPlaying || this.fallback.isPaused)) {
       this.fallback.stop();
     }
     this.fallbackKey = null;
