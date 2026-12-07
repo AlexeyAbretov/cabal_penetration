@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { segmentHitsBlock, type FlightBlock } from '../combat';
 
-/** Как BuggyRocket и вертолёт в tank-penetration. */
 export const heliRocketGuide = {
   turnRate: 2.4,
   climbMs: 520,

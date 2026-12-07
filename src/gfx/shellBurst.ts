@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { tankBurst } from '../tankSheet';
-import { playRocketHit } from './heliRocket';
+import { playRocketHit } from './enemyShots';
 
 /** Вспышка снаряда танка. Её же играют ракеты вертолёта и бомбы. */
 export function playShellBurst(

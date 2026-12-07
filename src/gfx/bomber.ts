@@ -33,7 +33,7 @@ import {
   playRocketShot,
   puffHeliRocketSmoke,
   spawnHeliRocketSmoke,
-} from './heliRocket';
+} from './enemyShots';
 import {
   heliRocketGuide,
   stepHeliRocket,

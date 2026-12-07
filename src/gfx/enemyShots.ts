@@ -1,5 +1,9 @@
+/**
+ * Общий выстрел техники. Ракета — у вертолёта, самолёта и босса.
+ * Записи: пуск ракеты, снаряд танка, пуля БТР, разрыв.
+ */
 import Phaser from 'phaser';
-import { rocketHit, rocketShot, tankShot } from '../constants';
+import { btrShot, rocketHit, rocketShot, tankShot } from '../constants';
 
 export const heliRocketTex = 'heli-rocket';
 export const heliRocketSmokeTex = 'heli-rocket-smoke';
@@ -7,7 +11,6 @@ export const heliRocketSmokeTex = 'heli-rocket-smoke';
 const frameW = 26;
 const frameH = 10;
 
-/** Масштаб как BuggyRocket.spriteScale. */
 export const heliRocketSpriteScale = 0.7 as const;
 
 /** Текстура как Rocket в tank-penetration. Нос справа. */
@@ -87,6 +90,14 @@ export function playTankShot(scene: Phaser.Scene): void {
     return;
   }
   scene.sound.play(tankShot.key, { volume: tankShot.volume });
+}
+
+/** Одна пуля БТР — одна запись. Следующая пуля начинает свою. */
+export function playBtrShot(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(btrShot.key)) {
+    return;
+  }
+  scene.sound.play(btrShot.key, { volume: btrShot.volume });
 }
 
 /** Один разрыв — одна запись. Два попадания рядом звучат вместе. */

@@ -133,6 +133,7 @@ const packedFiles: Packed[] = [
   ['sounds/rocket_shot.mp3', 'audio/mpeg'],
   ['sounds/rocket_hit.mp3', 'audio/mpeg'],
   ['sounds/tank_shot.mp3', 'audio/mpeg'],
+  ['sounds/mg_shot.mp3', 'audio/mpeg'],
   ['sounds/enemy_explosion.mp3', 'audio/mpeg'],
   ['sounds/chinook_dead.mp3', 'audio/mpeg'],
   ['sounds/main_sound.mp3', 'audio/mpeg'],

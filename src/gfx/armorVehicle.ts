@@ -31,7 +31,7 @@ import {
 import { palette } from '../palette';
 import { tankBurst } from '../tankSheet';
 import type { ArmorGroup, Wait } from '../wave';
-import { playRocketHit, playTankShot } from './heliRocket';
+import { playBtrShot, playRocketHit, playTankShot } from './enemyShots';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
 import { TankExhaust } from './tankExhaust';
@@ -650,6 +650,8 @@ export class ArmorVehicle {
     );
     if (hull.kind === 'tank') {
       playTankShot(this.scene);
+    } else {
+      playBtrShot(this.scene);
     }
     return true;
   }
