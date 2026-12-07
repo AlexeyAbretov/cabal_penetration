@@ -22,9 +22,9 @@ export const chinookSpec = {
   depth: 2.4,
   barDepth: 4.7,
   guns: {
-    left: { x: 107, y: 36, spread: -0.2 },
-    middle: { x: 126, y: 37 },
-    right: { x: 138, y: 36, spread: 0.2 },
+    left: { x: 97, y: 50, spread: -0.2 },
+    middle: { x: 119, y: 51 },
+    right: { x: 164, y: 51, spread: 0.2 },
   },
   /** Пауза между разрывами, пока корпус ещё цел. */
   breakGap: 150,

@@ -1,13 +1,34 @@
 /**
- * Босс-чинук. Пять кадров винта в ряд, клетка 256×62.
- * Нос на листе слева. Корпус на всех кадрах на одном месте.
+ * Босс-чинук. Пять кадров винта, каждый своим файлом.
+ * Клетка 238×79. Нос слева, корпус на всех кадрах на одном месте.
  */
+export const chinookWalk = [
+  {
+    key: 'chinook-walk-0',
+    url: 'assets/enemies/chinook/walk/chinook-walk_0001.png',
+  },
+  {
+    key: 'chinook-walk-1',
+    url: 'assets/enemies/chinook/walk/chinook-walk_0002.png',
+  },
+  {
+    key: 'chinook-walk-2',
+    url: 'assets/enemies/chinook/walk/chinook-walk_0003.png',
+  },
+  {
+    key: 'chinook-walk-3',
+    url: 'assets/enemies/chinook/walk/chinook-walk_0004.png',
+  },
+  {
+    key: 'chinook-walk-4',
+    url: 'assets/enemies/chinook/walk/chinook-walk_0005.png',
+  },
+] as const;
+
 export const chinookSheet = {
-  key: 'chinook-boss',
-  url: 'assets/enemies/chinook/chinook.png',
-  frameWidth: 256,
-  frameHeight: 62,
-  frames: 5,
+  frameWidth: 238,
+  frameHeight: 79,
+  frames: chinookWalk.length,
 } as const;
 
 /**

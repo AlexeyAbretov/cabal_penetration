@@ -14,7 +14,7 @@ import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { palette } from '../palette';
-import { chinookSheet } from '../chinookSheet';
+import { chinookWalk } from '../chinookSheet';
 import { chinookSpec } from '../chinookSpec';
 import { tankShellImage } from '../tankSheet';
 import type { Debris } from './debris';
@@ -1058,12 +1058,13 @@ export class Chinook {
     if (cached) {
       return cached;
     }
-    if (!this.scene.textures.exists(chinookSheet.key)) {
+    const sheet = chinookWalk[index];
+    if (!sheet || !this.scene.textures.exists(sheet.key)) {
       return null;
     }
-    const texture = this.scene.textures.get(chinookSheet.key);
+    const texture = this.scene.textures.get(sheet.key);
     texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    const frameCut = texture.get(index);
+    const frameCut = texture.get();
     const source = frameCut.source.image as CanvasImageSource | null;
     if (!source) {
       return null;
