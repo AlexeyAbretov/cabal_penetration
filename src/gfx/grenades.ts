@@ -7,6 +7,7 @@ import {
   type HitBox,
 } from '../hit';
 import { grenade, grenadeBoom, grenadeFly, grenadeThrow } from '../constants';
+import { effectLoudness } from '../soundVolume';
 import { palette } from '../palette';
 import {
   blastSheet,
@@ -285,7 +286,7 @@ export class Grenades {
       return;
     }
     this.scene.sound.play(grenadeThrow.key, {
-      volume: grenadeThrow.volume,
+      volume: effectLoudness(grenadeThrow.key, grenadeThrow.volume),
     });
   }
 
@@ -294,7 +295,9 @@ export class Grenades {
     if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
       return;
     }
-    this.scene.sound.play(grenadeBoom.key, { volume: grenadeBoom.volume });
+    this.scene.sound.play(grenadeBoom.key, {
+      volume: effectLoudness(grenadeBoom.key, grenadeBoom.volume),
+    });
   }
 
   private pop(item: Grenade): void {

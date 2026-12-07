@@ -8,6 +8,7 @@ import {
   type HitBox,
 } from '../hit';
 import { chinookDead, enemyBar, frame, grenade, tankShell } from '../constants';
+import { effectLoudness } from '../soundVolume';
 import type { LevelBoss } from '../campaign/level';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
@@ -67,7 +68,9 @@ function playChinookDead(scene: Phaser.Scene): void {
   if (!scene.cache.audio.exists(chinookDead.key)) {
     return;
   }
-  scene.sound.play(chinookDead.key, { volume: chinookDead.volume });
+  scene.sound.play(chinookDead.key, {
+    volume: effectLoudness(chinookDead.key, chinookDead.volume),
+  });
 }
 
 type Rocket = RocketState & {

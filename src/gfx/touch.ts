@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { touch } from '../constants';
 import { palette } from '../palette';
 import type { Rect } from '../layout';
-import { gameRuntime } from '../runtime';
 
 export type TouchChrome = 'play' | 'pause' | 'down' | 'off';
 
@@ -40,7 +39,7 @@ type Hold = 'stick' | 'aim' | 'grenade' | 'pause' | 'help' | 'settings';
  * пока солдат стоит.
  * Гранату жмут над стиком, не отпуская очередь.
  * Кнопку паузы в углу видит и мышь: щелчок по ней не ведёт крест и не стреляет.
- * Слева от неё такая же кнопка помощи. На полигоне ещё левее — настройки.
+ * Слева от неё такая же кнопка помощи, ещё левее — настройки.
  */
 export class TouchLayer {
   private readonly input: Phaser.Input.InputPlugin;
@@ -66,8 +65,6 @@ export class TouchLayer {
   private pauseBtn: Circle = { x: 0, y: 0, r: 1 };
   private helpBtn: Circle = { x: 0, y: 0, r: 1 };
   private settingsBtn: Circle = { x: 0, y: 0, r: 1 };
-  /** Кнопка настроек есть только на полигоне. */
-  private readonly showSettings: boolean;
   private nx = 0;
   private ny = 0;
   /**
@@ -108,7 +105,6 @@ export class TouchLayer {
       chrome.push(this.grenadeIcon);
     }
     this.root = scene.add.container(0, 0, chrome).setDepth(8);
-    this.showSettings = gameRuntime().isRange;
     this.coarse = window.matchMedia?.('(pointer: coarse)') ?? null;
     this.shown = !!this.coarse?.matches;
     this.coarse?.addEventListener('change', this.onCoarse);
@@ -523,11 +519,7 @@ export class TouchLayer {
   }
 
   private hitSettings(x: number, y: number): boolean {
-    return (
-      this.showSettings &&
-      this.cornerLive() &&
-      this.hit(this.settingsBtn, x, y, 1.15)
-    );
+    return this.cornerLive() && this.hit(this.settingsBtn, x, y, 1.15);
   }
 
   private cornerLive(): boolean {
@@ -618,11 +610,8 @@ export class TouchLayer {
     this.gfx.fillRect(x + Math.round(2 * scale), y - h / 2, w, h);
   }
 
-  /** Ползунки из клеток: кнопка настроек полигона. */
+  /** Ползунки из клеток: кнопка настроек. */
   private paintSettings(): void {
-    if (!this.showSettings) {
-      return;
-    }
     const { x, y, r } = this.settingsBtn;
     this.ring(x, y, r, 0.4, r < 22 ? 1 : 2);
     const cell = r < 22 ? 1 : 2;

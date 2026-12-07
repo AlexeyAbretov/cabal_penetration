@@ -8,6 +8,13 @@ import { fillHelpRows, fingerHints, rangeKeyHints } from '../helpHints';
 import type { FrameLayout, Rect } from '../layout';
 import { readRangeSettings, writeRangeSettings } from '../rangeSettings';
 import { gameRuntime } from '../runtime';
+import {
+  effectsLevel,
+  musicLevel,
+  retuneSounds,
+  setEffectsLevel,
+  setMusicLevel,
+} from '../soundVolume';
 
 const fontFamily = 'Consolas, "Courier New", monospace';
 /** Размер цифр в пикселях кадра. На экран их рисует DOM, не холст. */
@@ -40,7 +47,7 @@ type RangeDialog = {
   dialog: HTMLDivElement;
   card: HTMLDivElement;
   title: HTMLParagraphElement;
-  note: HTMLParagraphElement;
+  note: HTMLParagraphElement | null;
   close: HTMLButtonElement;
   paint: () => void;
 };
@@ -157,14 +164,13 @@ export class Hud {
     this.helpNote = help.note;
     this.helpList = help.list;
     this.helpClose = help.close;
-    if (gameRuntime().isRange) {
-      this.rangeUi = mountRangeDialog(
-        this.figures.root,
-        () => this.rangeCloseAction?.(),
-        () => performance.now() >= this.rangeGuard,
-        (on) => this.rangeEnemiesPick?.(on),
-      );
-    }
+    this.rangeUi = mountRangeDialog(
+      this.figures.root,
+      () => this.rangeCloseAction?.(),
+      () => performance.now() >= this.rangeGuard,
+      (on) => this.rangeEnemiesPick?.(on),
+      () => retuneSounds(this.scene),
+    );
     this.heart = hudIcon(scene, hudIcons.heart);
     this.livesText = scene.add
       .text(0, 0, '', font)
@@ -287,7 +293,10 @@ export class Hud {
     }
   }
 
-  /** Настройки полигона. Бой в это время стоит, как у подсказки. */
+  /**
+   * Настройки. Бой в это время стоит, как у подсказки.
+   * Сверху музыка и эффекты. На полигоне ниже — его поля.
+   */
   setRange(open: boolean): void {
     const ui = this.rangeUi;
     if (!ui) {
@@ -642,14 +651,16 @@ export class Hud {
     const card = ui.card;
     card.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
     card.style.top = `${canvas.offsetTop + (canvas.height / 2) * scaleY}px`;
-    const width = Math.min(canvas.clientWidth * 0.92, 380 * scaleX);
+    const width = Math.min(canvas.clientWidth * 0.92, 420 * scaleX);
     card.style.width = `${width}px`;
     const cross = Math.max(28, Math.round(32 * scaleY));
     card.style.gap = `${12 * scaleY}px`;
     card.style.padding = `${cross}px ${16 * scaleX}px ${14 * scaleY}px`;
     card.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
     ui.title.style.fontSize = `${28 * scaleY}px`;
-    ui.note.style.fontSize = `${15 * scaleY}px`;
+    if (ui.note) {
+      ui.note.style.fontSize = `${15 * scaleY}px`;
+    }
     const rowPx = `${18 * scaleY}px`;
     for (const row of card.querySelectorAll<HTMLElement>('.range-row')) {
       row.style.fontSize = rowPx;
@@ -962,6 +973,7 @@ function mountRangeDialog(
   close: () => void,
   scrimReady: () => boolean,
   onEnemies: (on: boolean) => void,
+  onMix: () => void,
 ): RangeDialog {
   const dialog = document.createElement('div');
   dialog.className = 'help-dialog';
@@ -970,11 +982,16 @@ function mountRangeDialog(
   const title = document.createElement('p');
   title.className = 'pause-title';
   title.textContent = 'НАСТРОЙКИ';
-  const enemies = rangeRow('Враги');
-  const immortal = rangeRow('Бессмертие');
-  const note = document.createElement('p');
-  note.className = 'help-note';
-  note.textContent = 'Смена врагов начинает картинку заново.';
+  const music = soundRow('Музыка');
+  const effects = soundRow('Эффекты');
+  const range = gameRuntime().isRange;
+  const enemies = range ? rangeRow('Враги') : null;
+  const immortal = range ? rangeRow('Бессмертие') : null;
+  const note = range ? document.createElement('p') : null;
+  if (note) {
+    note.className = 'help-note';
+    note.textContent = 'Смена врагов начинает картинку заново.';
+  }
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'help-x';
@@ -993,6 +1010,11 @@ function mountRangeDialog(
     close();
   });
   const paint = (): void => {
+    paintSlider(music, musicLevel());
+    paintSlider(effects, effectsLevel());
+    if (!enemies || !immortal) {
+      return;
+    }
     const settings = readRangeSettings();
     setSwitch(
       enemies.button,
@@ -1005,30 +1027,44 @@ function mountRangeDialog(
       settings.immortal ? 'Да' : 'Нет',
     );
   };
-  enemies.button.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    enemies.button.blur();
-    const current = readRangeSettings();
-    const next = !current.enemies;
-    writeRangeSettings({ enemies: next, immortal: current.immortal });
-    paint();
-    onEnemies(next);
-  });
-  immortal.button.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    immortal.button.blur();
-    const current = readRangeSettings();
-    writeRangeSettings({
-      enemies: current.enemies,
-      immortal: !current.immortal,
+  bindSlider(music, setMusicLevel, onMix);
+  bindSlider(effects, setEffectsLevel, onMix);
+  if (enemies && immortal) {
+    enemies.button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      enemies.button.blur();
+      const current = readRangeSettings();
+      const next = !current.enemies;
+      writeRangeSettings({ enemies: next, immortal: current.immortal });
+      paint();
+      onEnemies(next);
     });
-    paint();
-  });
-  card.append(title, enemies.row, immortal.row, note, button);
+    immortal.button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      immortal.button.blur();
+      const current = readRangeSettings();
+      writeRangeSettings({
+        enemies: current.enemies,
+        immortal: !current.immortal,
+      });
+      paint();
+    });
+  }
+  const nodes: Node[] = [title, music.row, effects.row];
+  if (enemies && immortal && note) {
+    nodes.push(enemies.row, immortal.row, note);
+  }
+  nodes.push(button);
+  card.append(...nodes);
   dialog.append(card);
-  dialog.addEventListener('mousedown', (event) => event.preventDefault());
+  dialog.addEventListener('mousedown', (event) => {
+    if (event.target instanceof HTMLInputElement) {
+      return;
+    }
+    event.preventDefault();
+  });
   dialog.addEventListener('click', (event) => {
     if (event.target !== dialog || !scrimReady()) {
       return;
@@ -1038,6 +1074,58 @@ function mountRangeDialog(
   root.append(dialog);
   paint();
   return { dialog, card, title, note, close: button, paint };
+}
+
+function soundRow(label: string): {
+  row: HTMLDivElement;
+  input: HTMLInputElement;
+  value: HTMLSpanElement;
+} {
+  const row = document.createElement('div');
+  row.className = 'range-row sound-row';
+  const name = document.createElement('span');
+  name.className = 'help-key';
+  name.textContent = label;
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.className = 'sound-slider';
+  input.min = '0';
+  input.max = '1';
+  input.step = '0.01';
+  input.setAttribute('aria-label', label);
+  const value = document.createElement('span');
+  value.className = 'sound-value';
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+    }
+  });
+  row.append(name, input, value);
+  return { row, input, value };
+}
+
+function bindSlider(
+  slider: { input: HTMLInputElement; value: HTMLSpanElement },
+  write: (level: number) => void,
+  onMix: () => void,
+): void {
+  slider.input.addEventListener('input', () => {
+    write(Number(slider.input.value));
+    slider.value.textContent = percent(Number(slider.input.value));
+    onMix();
+  });
+}
+
+function paintSlider(
+  slider: { input: HTMLInputElement; value: HTMLSpanElement },
+  level: number,
+): void {
+  slider.input.value = String(level);
+  slider.value.textContent = percent(level);
+}
+
+function percent(level: number): string {
+  return `${Math.round(level * 100)}%`;
 }
 
 function rangeRow(label: string): {

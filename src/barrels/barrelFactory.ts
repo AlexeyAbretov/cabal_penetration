@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { grenadeBoom } from '../constants';
+import { effectLoudness } from '../soundVolume';
 import { palette } from '../palette';
 import type { Cover, ShotFace } from '../cover';
 import { explosionSheet } from '../explosionSheet';
@@ -307,7 +308,9 @@ export class BarrelFactory {
     if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
       return;
     }
-    this.scene.sound.play(grenadeBoom.key, { volume: grenadeBoom.volume });
+    this.scene.sound.play(grenadeBoom.key, {
+      volume: effectLoudness(grenadeBoom.key, grenadeBoom.volume),
+    });
   }
 
   private tickBooms(delta: number): void {

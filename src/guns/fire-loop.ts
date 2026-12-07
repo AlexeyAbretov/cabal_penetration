@@ -1,4 +1,9 @@
 import Phaser from 'phaser';
+import {
+  assignClipVolume,
+  effectLoudness,
+  followEffects,
+} from '../soundVolume';
 
 /**
  * Петля автомата и пулемёта, пока кнопка зажата.
@@ -17,10 +22,27 @@ export class FireLoop {
     private readonly rate: number,
     private readonly volume: number,
   ) {
+    const forget = followEffects(() => this.applyMix());
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      forget();
       this.hush();
       this.fallback?.destroy();
     });
+  }
+
+  /** Ползунок эффектов. Живая петля берёт число сразу. */
+  private applyMix(): void {
+    const level = this.loud();
+    if (this.streamGain) {
+      this.streamGain.gain.value = level;
+    }
+    if (this.fallback) {
+      assignClipVolume(this.fallback, level);
+    }
+  }
+
+  private loud(): number {
+    return effectLoudness(this.clipKey, this.volume);
   }
 
   /**
@@ -64,7 +86,7 @@ export class FireLoop {
       source.loop = true;
       source.playbackRate.value = rate;
       const gain = sound.context.createGain();
-      gain.gain.value = this.volume;
+      gain.gain.value = this.loud();
       source.connect(gain);
       gain.connect(sound.destination);
       source.onended = () => {
@@ -93,7 +115,7 @@ export class FireLoop {
       this.fallback = sound.add(key, {
         loop: true,
         rate,
-        volume: this.volume,
+        volume: this.loud(),
       });
       this.fallbackKey = key;
     }

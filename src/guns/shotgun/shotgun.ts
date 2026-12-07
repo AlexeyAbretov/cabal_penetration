@@ -1,4 +1,5 @@
 import { autoBaseline } from '../baseline';
+import { effectLoudness } from '../../soundVolume';
 import { Weapon } from '../weapon';
 
 /**
@@ -49,6 +50,8 @@ export class Shotgun extends Weapon {
     if (!this.scene.cache.audio.exists(Shotgun.clipKey)) {
       return;
     }
-    this.scene.sound.play(Shotgun.clipKey, { volume: Shotgun.volume });
+    this.scene.sound.play(Shotgun.clipKey, {
+      volume: effectLoudness(Shotgun.clipKey, Shotgun.volume),
+    });
   }
 }

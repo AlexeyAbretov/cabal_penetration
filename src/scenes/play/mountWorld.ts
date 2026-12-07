@@ -110,16 +110,14 @@ export function mountPlayWorld(run: PlayRun): void {
       setHelp(run, false);
     }
   });
-  if (gameRuntime().isRange) {
-    run.hud.setRangeMenu({
-      close: () => {
-        if (run.rangeOpen) {
-          setRange(run, false);
-        }
-      },
-      enemies: () => remountRange(run),
-    });
-  }
+  run.hud.setRangeMenu({
+    close: () => {
+      if (run.rangeOpen) {
+        setRange(run, false);
+      }
+    },
+    enemies: () => remountRange(run),
+  });
   run.grenades = new Grenades(run.scene, run.sparks);
   run.grenades.setStock(run.march.grenades);
   run.hud.setGrenades(run.grenades.count());

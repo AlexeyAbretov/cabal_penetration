@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { enemyExplosion } from '../constants';
+import { effectLoudness } from '../soundVolume';
 import { palette } from '../palette';
 
 type BlastAt = { x: number; y: number };
@@ -35,7 +36,7 @@ function playEnemyExplosion(scene: Phaser.Scene): void {
     return;
   }
   scene.sound.play(enemyExplosion.key, {
-    volume: enemyExplosion.volume,
+    volume: effectLoudness(enemyExplosion.key, enemyExplosion.volume),
   });
 }
 
