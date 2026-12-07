@@ -610,13 +610,27 @@ export class TouchLayer {
     this.gfx.fillRect(x + Math.round(2 * scale), y - h / 2, w, h);
   }
 
-  /** Ползунки из клеток: кнопка настроек. */
+  /** Шестерёнка из клеток: кнопка настроек. */
   private paintSettings(): void {
     const { x, y, r } = this.settingsBtn;
     this.ring(x, y, r, 0.4, r < 22 ? 1 : 2);
     const cell = r < 22 ? 1 : 2;
-    const glyph = ['######', ' #    ', '######', '    # ', '######'];
-    const left = Math.round(x - (6 * cell) / 2);
+    const glyph = [
+      '.....###.....',
+      '.##..###..##.',
+      '.###.###.###.',
+      '..#########..',
+      '...##...##...',
+      '####.....####',
+      '####.....####',
+      '####.....####',
+      '...##...##...',
+      '..#########..',
+      '.###.###.###.',
+      '.##..###..##.',
+      '.....###.....',
+    ];
+    const left = Math.round(x - (13 * cell) / 2);
     const top = Math.round(y - (glyph.length * cell) / 2);
     this.gfx.fillStyle(palette.ink, 0.95);
     for (let row = 0; row < glyph.length; row += 1) {
