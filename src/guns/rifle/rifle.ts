@@ -27,6 +27,8 @@ export class Rifle extends Weapon {
   /** Петля автомата. Повтор без паузы и без щелчка на стыке. */
   static readonly clipKey = 'gun-fire';
   static readonly clipUrl = 'sounds/gun-fire-loop.wav';
+  /** Доля файла. 1 — как записано. */
+  static readonly volume = 1;
   static readonly loopRate = 1;
   static readonly casingScale = 0.6;
   static readonly casingHeft = 1;
@@ -37,7 +39,12 @@ export class Rifle extends Weapon {
 
   constructor(scene: Phaser.Scene) {
     super(scene);
-    this.loop = new FireLoop(scene, Rifle.clipKey, Rifle.loopRate);
+    this.loop = new FireLoop(
+      scene,
+      Rifle.clipKey,
+      Rifle.loopRate,
+      Rifle.volume,
+    );
   }
 
   protected hush(): void {

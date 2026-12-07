@@ -307,7 +307,7 @@ export class BarrelFactory {
     if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
       return;
     }
-    this.scene.sound.play(grenadeBoom.key);
+    this.scene.sound.play(grenadeBoom.key, { volume: grenadeBoom.volume });
   }
 
   private tickBooms(delta: number): void {

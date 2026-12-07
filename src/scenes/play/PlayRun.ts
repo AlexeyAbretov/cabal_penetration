@@ -97,6 +97,7 @@ export class PlayRun {
   rangeShotgunKey?: Phaser.Input.Keyboard.Key;
   rangeMachinegunKey?: Phaser.Input.Keyboard.Key;
   rangeBossKey?: Phaser.Input.Keyboard.Key;
+  rangeWinKey?: Phaser.Input.Keyboard.Key;
   picture!: Picture;
   bag!: DropBag;
   kept: Keep | null = null;

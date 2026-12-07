@@ -1,5 +1,6 @@
 import { gameRuntime } from '../../runtime';
 import { breakableStep } from '../../breakable';
+import { stopVictorySound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { moveAim } from './playAim';
 import {
@@ -15,7 +16,12 @@ import { spawnRangeWeaponDrop } from './playDrops';
 import { covers, drawBattle } from './playFrame';
 import { applyLevelSearch, keepStep } from './playKeep';
 import { setHelp, setPaused, setRange, touchChrome } from './playMenus';
-import { skipRangeToBoss, stepClear, stepVictoryWait } from './playVictory';
+import {
+  skipRangeToBoss,
+  stepClear,
+  stepVictoryWait,
+  winRangePicture,
+} from './playVictory';
 
 /** Один кадр боя: ввод, волна, запись вкладки. */
 export function stepPlayFrame(run: PlayRun, delta: number): void {
@@ -31,6 +37,7 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
     const next = run.handoff;
     run.handoff = null;
     run.guns.quiet();
+    stopVictorySound(run.scene);
     run.scene.scene.restart(next);
     return;
   }
@@ -95,6 +102,7 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
   spawnRangeWeaponDrop(run, run.rangeShotgunKey, 'shotgun');
   spawnRangeWeaponDrop(run, run.rangeMachinegunKey, 'machinegun');
   skipRangeToBoss(run, run.rangeBossKey);
+  winRangePicture(run, run.rangeWinKey);
   run.grenades.step(Math.min(delta, 50));
 
   const input = run.controls.sample(run.soldier.rolling);

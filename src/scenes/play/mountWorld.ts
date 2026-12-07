@@ -43,6 +43,7 @@ import { Sparks } from '../../gfx/sparks';
 import { Stage } from '../../gfx/stage';
 import { frameLayout } from '../../layout';
 import { writeLevelSearch } from '../../levelSearch';
+import { playBossTheme, playStageTheme } from '../../stageTheme';
 import { fenceKinds } from './helpers';
 import type { PlayRun } from './PlayRun';
 import { attachSoldierSheet } from './soldierSheet';
@@ -265,9 +266,11 @@ export function mountPlayWorld(run: PlayRun): void {
         Phaser.Input.Keyboard.KeyCodes.TWO,
       );
       run.rangeBossKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.B);
+      run.rangeWinKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.N);
       keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.ONE);
       keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.TWO);
       keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.B);
+      keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.N);
     }
   }
   run.hud.setQuota(run.hostiles.quota());
@@ -295,4 +298,9 @@ export function mountPlayWorld(run: PlayRun): void {
     writeLevelSearch(run.march.level, run.march.picture);
   }
   writePlayKeep(run);
+  if (run.hostiles.fightingBoss()) {
+    playBossTheme(run.scene);
+  } else {
+    playStageTheme(run.scene);
+  }
 }

@@ -21,6 +21,8 @@ export class Shotgun extends Weapon {
   /** На каждый залп своя запись, без петли. */
   static readonly clipKey = 'shotgun-fire';
   static readonly clipUrl = 'sounds/shotgun-fire.mp3';
+  /** Доля файла. 1 — как записано. */
+  static readonly volume = 0.5;
   /**
    * На дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
    * Своими пикселями.
@@ -47,6 +49,6 @@ export class Shotgun extends Weapon {
     if (!this.scene.cache.audio.exists(Shotgun.clipKey)) {
       return;
     }
-    this.scene.sound.play(Shotgun.clipKey);
+    this.scene.sound.play(Shotgun.clipKey, { volume: Shotgun.volume });
   }
 }

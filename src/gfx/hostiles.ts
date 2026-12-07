@@ -4,6 +4,7 @@ import type { Cover, ShotFace } from '../cover';
 import type { LevelBoss, Picture } from '../campaign/picture';
 import { scaleHurt, scaleWave, type Difficulty } from '../difficulty';
 import { gameRuntime } from '../runtime';
+import { playBossTheme } from '../stageTheme';
 import {
   isArmor,
   isBomber,
@@ -120,6 +121,7 @@ export abstract class Hostiles {
 
 /** Волна картинки: пехота, техника, доли дропа с убийств. */
 class WaveHostiles extends Hostiles {
+  private readonly scene: Phaser.Scene;
   private readonly spoils: EnemyBag;
   private readonly infantry: Infantry;
   private readonly armor: ArmorVehicle;
@@ -139,6 +141,7 @@ class WaveHostiles extends Hostiles {
     onBossDown: (points: number, rx: number, ry: number) => void,
   ) {
     super();
+    this.scene = scene;
     const enemies = difficulty?.enemies ?? 1;
     const hp = difficulty?.hp ?? 1;
     const wave = scaleWave(picture.wave, enemies);
@@ -316,6 +319,7 @@ class WaveHostiles extends Hostiles {
     }
     this.holdWave();
     this.chinook.wake();
+    playBossTheme(this.scene);
   }
 
   fightingBoss(): boolean {

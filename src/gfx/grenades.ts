@@ -284,7 +284,9 @@ export class Grenades {
     if (!this.scene.cache.audio.exists(grenadeThrow.key)) {
       return;
     }
-    this.scene.sound.play(grenadeThrow.key);
+    this.scene.sound.play(grenadeThrow.key, {
+      volume: grenadeThrow.volume,
+    });
   }
 
   /** Один разрыв — одна запись. Две гранаты рядом звучат вместе. */
@@ -292,7 +294,7 @@ export class Grenades {
     if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
       return;
     }
-    this.scene.sound.play(grenadeBoom.key);
+    this.scene.sound.play(grenadeBoom.key, { volume: grenadeBoom.volume });
   }
 
   private pop(item: Grenade): void {

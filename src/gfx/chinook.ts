@@ -68,7 +68,7 @@ function playChinookDead(scene: Phaser.Scene): void {
   if (!scene.cache.audio.exists(chinookDead.key)) {
     return;
   }
-  scene.sound.play(chinookDead.key);
+  scene.sound.play(chinookDead.key, { volume: chinookDead.volume });
 }
 
 type Rocket = HeliRocketState & {

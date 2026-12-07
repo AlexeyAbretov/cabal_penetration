@@ -50,9 +50,9 @@ export const motion = {
   run: 240,
   /**
    * Бег к горизонту после победы, миллисекунды.
-   * Картинка сменяется в конце пути, не по таймеру.
+   * Длина victory_sound.mp3: картинка сменяется, когда запись кончается.
    */
-  departMs: 1800,
+  departMs: 4051,
 } as const;
 
 /**
@@ -70,6 +70,8 @@ export const aimFan = {
 export const grenadeThrow = {
   key: 'grenade-throw',
   url: 'sounds/grenade_throw.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 1,
 } as const;
 
 /**
@@ -78,6 +80,8 @@ export const grenadeThrow = {
 export const grenadeBoom = {
   key: 'grenade-boom',
   url: 'sounds/grenade_explosion.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 1,
 } as const;
 
 /**
@@ -87,6 +91,8 @@ export const grenadeBoom = {
 export const rocketShot = {
   key: 'rocket-shot',
   url: 'sounds/rocket_shot.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 0.5,
 } as const;
 
 /**
@@ -96,6 +102,8 @@ export const rocketShot = {
 export const tankShot = {
   key: 'tank-shot',
   url: 'sounds/tank_shot.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 0.6,
 } as const;
 
 /**
@@ -105,6 +113,8 @@ export const tankShot = {
 export const rocketHit = {
   key: 'rocket-hit',
   url: 'sounds/rocket_hit.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 0.5,
 } as const;
 
 /**
@@ -114,6 +124,8 @@ export const rocketHit = {
 export const enemyExplosion = {
   key: 'enemy-explosion',
   url: 'sounds/enemy_explosion.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 0.5,
 } as const;
 
 /**
@@ -122,6 +134,40 @@ export const enemyExplosion = {
 export const chinookDead = {
   key: 'chinook-dead',
   url: 'sounds/chinook_dead.mp3',
+  /** Доля файла. 1 — как записано. */
+  volume: 1,
+} as const;
+
+/**
+ * Тема уровней. Петля, пока босс не вышел. Смена картинки её не сбрасывает.
+ * Громкость ниже выстрелов: файл записан почти в полную шкалу.
+ */
+export const stageTheme = {
+  key: 'stage-theme',
+  url: 'sounds/main_sound.mp3',
+  volume: 0.3,
+} as const;
+
+/**
+ * Тема босса. Петля с момента, когда чинук выходит, до следующей картинки.
+ * Громкость как у темы уровней.
+ */
+export const bossTheme = {
+  key: 'boss-theme',
+  url: 'sounds/boss_sound.mp3',
+  volume: 0.3,
+} as const;
+
+/**
+ * Победа. Один раз, когда солдат бежит к следующей картинке.
+ * Бег занимает ту же длину, что и запись: motion.departMs.
+ * На новой картинке звук обрывается, звучит тема этой картинки.
+ * Громкость как у темы: файл почти в полную шкалу.
+ */
+export const victorySound = {
+  key: 'victory-sound',
+  url: 'sounds/victory_sound.mp3',
+  volume: 0.3,
 } as const;
 
 /** Доля роста стойки. Колено — поза, попадание не меняет. */

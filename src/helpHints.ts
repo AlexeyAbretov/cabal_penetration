@@ -23,14 +23,18 @@ export const fingerHints: { key: string; act: string }[] = [
   { key: 'Наступить', act: 'Подбор' },
 ];
 
-/** На полигоне к обычным клавишам добавляется переход к боссу. */
+/** На полигоне к обычным клавишам добавляются босс и победа. */
 export function rangeKeyHints(
   range: boolean,
 ): readonly { key: string; act: string }[] {
   if (!range) {
     return keyHints;
   }
-  return [...keyHints, { key: 'B', act: 'Сразу к боссу' }];
+  return [
+    ...keyHints,
+    { key: 'B', act: 'Сразу к боссу' },
+    { key: 'N', act: 'Сразу победа' },
+  ];
 }
 
 export function fillHelpRows(

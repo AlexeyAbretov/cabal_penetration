@@ -34,7 +34,9 @@ function playEnemyExplosion(scene: Phaser.Scene): void {
   if (!scene.cache.audio.exists(enemyExplosion.key)) {
     return;
   }
-  scene.sound.play(enemyExplosion.key);
+  scene.sound.play(enemyExplosion.key, {
+    volume: enemyExplosion.volume,
+  });
 }
 
 function puff(

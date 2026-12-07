@@ -3,6 +3,7 @@ import { openMarch, restartLevel } from '../../campaign/march';
 import { clearKeep } from '../../keep';
 import { difficultyById } from '../../difficulty';
 import type { TouchChrome } from '../../gfx/touch';
+import { stopStageTheme } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { remountRangeKeep } from './playKeep';
 
@@ -55,6 +56,7 @@ export function quitToMainMenu(run: PlayRun): void {
     return;
   }
   run.guns.quiet();
+  stopStageTheme(run.scene);
   clearKeep();
   run.scene.scene.start('MainMenu');
 }

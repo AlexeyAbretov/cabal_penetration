@@ -24,6 +24,8 @@ export class Machinegun extends Weapon {
    */
   static readonly clipKey = 'machinegun-fire';
   static readonly clipUrl = 'sounds/machinegun-fire.wav';
+  /** Доля файла. 1 — как записано. */
+  static readonly volume = 0.4;
   /**
    * На дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
    * Своими пикселями.
@@ -46,7 +48,12 @@ export class Machinegun extends Weapon {
 
   constructor(scene: Phaser.Scene) {
     super(scene);
-    this.loop = new FireLoop(scene, Machinegun.clipKey, Machinegun.loopRate);
+    this.loop = new FireLoop(
+      scene,
+      Machinegun.clipKey,
+      Machinegun.loopRate,
+      Machinegun.volume,
+    );
   }
 
   protected hush(): void {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { route } from './campaign/route';
 import {
+  bossTheme,
   chinookDead,
   enemyExplosion,
   grenadeBoom,
@@ -10,8 +11,10 @@ import {
   plaqueDrop,
   rocketHit,
   rocketShot,
+  stageTheme,
   starDrop,
   tankShot,
+  victorySound,
 } from './constants';
 import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
 import { loadExplosion } from './explosionSheet';
@@ -242,4 +245,7 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.audio(tankShot.key, tankShot.url);
   scene.load.audio(enemyExplosion.key, enemyExplosion.url);
   scene.load.audio(chinookDead.key, chinookDead.url);
+  scene.load.audio(stageTheme.key, stageTheme.url);
+  scene.load.audio(bossTheme.key, bossTheme.url);
+  scene.load.audio(victorySound.key, victorySound.url);
 }

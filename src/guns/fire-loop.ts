@@ -15,6 +15,7 @@ export class FireLoop {
     private readonly scene: Phaser.Scene,
     private readonly clipKey: string,
     private readonly rate: number,
+    private readonly volume: number,
   ) {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hush();
@@ -63,11 +64,17 @@ export class FireLoop {
       source.loop = true;
       source.playbackRate.value = rate;
       const gain = sound.context.createGain();
+      gain.gain.value = this.volume;
       source.connect(gain);
       gain.connect(sound.destination);
       source.onended = () => {
         source.disconnect();
         gain.disconnect();
+        // Обрыв контекста кончает узел. Иначе спуск думает, что петля жива.
+        if (this.stream === source) {
+          this.stream = null;
+          this.streamGain = null;
+        }
       };
       source.start();
       this.stream = source;
@@ -83,7 +90,11 @@ export class FireLoop {
       this.fallbackKey = null;
     }
     if (!this.fallback) {
-      this.fallback = sound.add(key, { loop: true, rate });
+      this.fallback = sound.add(key, {
+        loop: true,
+        rate,
+        volume: this.volume,
+      });
       this.fallbackKey = key;
     }
     this.fallback.play();

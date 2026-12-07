@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { afterPicture } from '../../campaign/march';
 import { hud } from '../../constants';
+import { playVictorySound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { syncAimStyle } from './playAim';
 import { spill } from './playDrops';
@@ -55,6 +56,25 @@ export function skipRangeToBoss(
   if (run.hostiles.pendingBoss()) {
     run.hostiles.wakeBoss();
   }
+}
+
+/**
+ * Полигон, кнопка N. Полоска пустеет и кадр кончается победой:
+ * секунда, слово ПОБЕДА, солдат бежит к горизонту.
+ */
+export function winRangePicture(
+  run: PlayRun,
+  key: Phaser.Input.Keyboard.Key | undefined,
+): void {
+  if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
+    return;
+  }
+  const bar = run.hud.note();
+  const left = bar.quota - bar.slain;
+  for (let i = 0; i < left; i += 1) {
+    run.hud.eat();
+  }
+  armVictory(run);
 }
 
 /** Середина дорожки на строке: полоса, что закрывает центр кадра. */
@@ -167,4 +187,5 @@ export function finishVictory(run: PlayRun): void {
   run.drops.freeze();
   holdMotion(run, true);
   run.victoryText.setVisible(true);
+  playVictorySound(run.scene);
 }
