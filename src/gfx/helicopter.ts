@@ -19,6 +19,7 @@ import {
   ensureHeliRocket,
   heliRocketSpriteScale,
   heliRocketTex,
+  playRocketShot,
   puffHeliRocketSmoke,
   spawnHeliRocketSmoke,
 } from './heliRocket';
@@ -554,6 +555,7 @@ export class Helicopters {
       smoke,
     });
     hull.muzzle = heliSpec.flashMs;
+    playRocketShot(this.scene);
     return true;
   }
 

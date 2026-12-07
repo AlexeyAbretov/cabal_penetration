@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { tankBurst } from '../tankSheet';
+import { playRocketHit } from './heliRocket';
 
 /** Вспышка снаряда танка. Её же играют ракеты вертолёта и бомбы. */
 export function playShellBurst(
@@ -9,6 +10,7 @@ export function playShellBurst(
   depth = 4.6,
   scale = 1,
 ): void {
+  playRocketHit(scene);
   if (!scene.textures.exists(tankBurst.key)) {
     return;
   }

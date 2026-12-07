@@ -7,7 +7,7 @@ import {
   type FlightBlock,
   type HitBox,
 } from '../combat';
-import { enemyBar, frame, grenade, tankShell } from '../constants';
+import { chinookDead, enemyBar, frame, grenade, tankShell } from '../constants';
 import type { LevelBoss } from '../campaign/picture';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
@@ -16,6 +16,7 @@ import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { palette } from '../palette';
 import { chinookWalk } from '../chinookSheet';
 import { chinookSpec } from '../chinookSpec';
+import { heliSpec } from '../heliSpec';
 import { tankShellImage } from '../tankSheet';
 import type { Debris } from './debris';
 import { jetDeathBlast } from './jetBlast';
@@ -25,6 +26,8 @@ import {
   ensureHeliRocket,
   heliRocketSpriteScale,
   heliRocketTex,
+  playRocketShot,
+  playTankShot,
   puffHeliRocketSmoke,
   spawnHeliRocketSmoke,
 } from './heliRocket';
@@ -60,6 +63,14 @@ type Shell = {
   image: Phaser.GameObjects.Image;
 };
 
+/** Одна запись, когда обломки сели на землю. */
+function playChinookDead(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(chinookDead.key)) {
+    return;
+  }
+  scene.sound.play(chinookDead.key);
+}
+
 type Rocket = HeliRocketState & {
   image: Phaser.GameObjects.Image;
   smoke: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -68,7 +79,8 @@ type Rocket = HeliRocketState & {
 /**
  * Босс уровня на последней картинке.
  * Входит после пустой полоски, зависает и бьёт средней пушкой.
- * Через паузу уровня — крайними. Затем перелёт и тот же залп.
+ * Через паузу уровня крайние бьют по одной, с промежутком
+ * вертолёта. Затем перелёт и тот же заход.
  * Полоска сверху — его жизни, не ENEMY.
  * На нуле корпус остаётся: разрывы по фюзеляжу, обломки,
  * падение и огонь на земле. Обломки не пропадают.
@@ -101,7 +113,10 @@ export class Chinook {
   private y = 0;
   private gapLeft = 0;
   private anim = 0;
-  private flash: 'middle' | 'sides' | null = null;
+  private flash: 'middle' | 'left' | 'right' | null = null;
+  /** Следующая крайняя пушка. 0 — очередь не идёт. */
+  private sideNext = 0;
+  private sideWait = 0;
   private flashLeft = 0;
   private shells: Shell[] = [];
   private rockets: Rocket[] = [];
@@ -165,6 +180,8 @@ export class Chinook {
     this.anim = 0;
     this.flash = null;
     this.flashLeft = 0;
+    this.sideNext = 0;
+    this.sideWait = 0;
   }
 
   freeze(): void {
@@ -339,6 +356,8 @@ export class Chinook {
       phase: this.phase,
       gapLeft: this.gapLeft,
       anim: this.anim,
+      sideNext: this.sideNext,
+      sideWait: this.sideWait,
     };
   }
 
@@ -373,6 +392,10 @@ export class Chinook {
       row.phase === 'gap' || row.phase === 'move' ? row.phase : 'enter';
     this.gapLeft = gapLeft ?? this.boss.gapMs;
     this.anim = anim ?? 0;
+    const sideNext = readNum(row.sideNext);
+    const sideWait = readNum(row.sideWait);
+    this.sideNext = sideNext === 1 ? 1 : 0;
+    this.sideWait = sideWait !== null ? Math.max(0, sideWait) : 0;
   }
 
   private cruise(delta: number, view: FrameLayout): void {
@@ -397,16 +420,33 @@ export class Chinook {
   }
 
   private hover(delta: number): void {
+    if (this.sideNext > 0) {
+      this.sideWait -= delta;
+      if (this.sideWait > 0) {
+        return;
+      }
+      const view = this.view;
+      if (view) {
+        this.fireSide(view, this.sideNext);
+      }
+      this.sideNext = 0;
+      this.sideWait = 0;
+      this.leavePost();
+      return;
+    }
     this.gapLeft -= delta;
     if (this.gapLeft > 0) {
       return;
     }
     const view = this.view;
     if (view) {
-      this.fireSides(view);
+      this.fireSide(view, 0);
     }
-    this.flash = 'sides';
-    this.flashLeft = chinookSpec.flashMs;
+    this.sideNext = 1;
+    this.sideWait = heliSpec.shot.gapMs;
+  }
+
+  private leavePost(): void {
     this.post = this.post === 0 ? 1 : 0;
     this.target = chinookSpec.posts[this.post] ?? chinookSpec.posts[0];
     this.phase = 'move';
@@ -418,13 +458,16 @@ export class Chinook {
     this.launchShell(view, from.x, from.y);
   }
 
-  private fireSides(view: FrameLayout): void {
-    const left = chinookSpec.guns.left;
-    const right = chinookSpec.guns.right;
-    const a = this.local(left.x, left.y);
-    const b = this.local(right.x, right.y);
-    this.launchRocket(view, a.x, a.y, left.spread);
-    this.launchRocket(view, b.x, b.y, right.spread);
+  private fireSide(view: FrameLayout, index: number): void {
+    const guns = [chinookSpec.guns.left, chinookSpec.guns.right];
+    const gun = guns[index];
+    if (!gun) {
+      return;
+    }
+    const from = this.local(gun.x, gun.y);
+    this.launchRocket(view, from.x, from.y, gun.spread);
+    this.flash = index === 0 ? 'left' : 'right';
+    this.flashLeft = chinookSpec.flashMs;
   }
 
   private launchShell(view: FrameLayout, fromX: number, fromY: number): void {
@@ -452,6 +495,7 @@ export class Chinook {
       aimX: to.x,
       image,
     });
+    playTankShot(this.scene);
   }
 
   private launchRocket(
@@ -485,6 +529,7 @@ export class Chinook {
       image,
       smoke,
     });
+    playRocketShot(this.scene);
   }
 
   private stepShells(
@@ -572,6 +617,8 @@ export class Chinook {
     this.awake = false;
     this.phase = 'off';
     this.flash = null;
+    this.sideNext = 0;
+    this.sideWait = 0;
     this.corpse = 'break';
     this.burstAt = 0;
     this.burstLeft = 0;
@@ -749,6 +796,7 @@ export class Chinook {
     this.vy = 0;
     this.corpse = 'ground';
     this.lightWreck();
+    playChinookDead(this.scene);
     this.settle();
   }
 
@@ -963,20 +1011,20 @@ export class Chinook {
     if (!this.flash || this.flashLeft <= 0) {
       return;
     }
-    const guns =
+    const gun =
       this.flash === 'middle'
-        ? [chinookSpec.guns.middle]
-        : [chinookSpec.guns.left, chinookSpec.guns.right];
-    for (const gun of guns) {
-      const at = this.local(gun.x, gun.y);
-      if (pointHidden(at.x, at.y, this.y, covers)) {
-        continue;
-      }
-      gfx.fillStyle(0xff6a1a, 1);
-      gfx.fillCircle(at.x, at.y, 6);
-      gfx.fillStyle(0xffe8a0, 1);
-      gfx.fillCircle(at.x, at.y, 3);
+        ? chinookSpec.guns.middle
+        : this.flash === 'left'
+          ? chinookSpec.guns.left
+          : chinookSpec.guns.right;
+    const at = this.local(gun.x, gun.y);
+    if (pointHidden(at.x, at.y, this.y, covers)) {
+      return;
     }
+    gfx.fillStyle(0xff6a1a, 1);
+    gfx.fillCircle(at.x, at.y, 6);
+    gfx.fillStyle(0xffe8a0, 1);
+    gfx.fillCircle(at.x, at.y, 3);
   }
 
   private paintBar(): void {

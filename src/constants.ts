@@ -80,6 +80,50 @@ export const grenadeBoom = {
   url: 'sounds/grenade_explosion.mp3',
 } as const;
 
+/**
+ * Пуск ракеты: вертолёт, самолёт и боковые пушки босса.
+ * На каждый пуск своя запись.
+ */
+export const rocketShot = {
+  key: 'rocket-shot',
+  url: 'sounds/rocket_shot.mp3',
+} as const;
+
+/**
+ * Выстрел снарядом: танк и средняя пушка босса.
+ * На каждый выстрел своя запись.
+ */
+export const tankShot = {
+  key: 'tank-shot',
+  url: 'sounds/tank_shot.mp3',
+} as const;
+
+/**
+ * Разрыв ракеты, снаряда танка и босса, бомбы самолёта.
+ * На каждый разрыв своя запись.
+ */
+export const rocketHit = {
+  key: 'rocket-hit',
+  url: 'sounds/rocket_hit.mp3',
+} as const;
+
+/**
+ * Смерть техники: танк, БТР, вертолёт и самолёт.
+ * У босса — на каждый разрыв корпуса. Своя запись на каждый разрыв.
+ */
+export const enemyExplosion = {
+  key: 'enemy-explosion',
+  url: 'sounds/enemy_explosion.mp3',
+} as const;
+
+/**
+ * Падение босса. Одна запись, когда обломки сели на землю.
+ */
+export const chinookDead = {
+  key: 'chinook-dead',
+  url: 'sounds/chinook_dead.mp3',
+} as const;
+
 /** Доля роста стойки. Колено — поза, попадание не меняет. */
 export const kneelScale = 0.62;
 

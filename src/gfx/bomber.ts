@@ -21,6 +21,7 @@ import {
   type FrameLayout,
 } from '../layout';
 import { bomberCap, bomberSpec } from '../bomberSpec';
+import { heliSpec } from '../heliSpec';
 import type { BomberGroup, Wait } from '../wave';
 import type { Debris } from './debris';
 import { bomberBomb, bomberBombTex } from './bomberBomb';
@@ -29,6 +30,7 @@ import {
   ensureHeliRocket,
   heliRocketSpriteScale,
   heliRocketTex,
+  playRocketShot,
   puffHeliRocketSmoke,
   spawnHeliRocketSmoke,
 } from './heliRocket';
@@ -39,7 +41,7 @@ import {
 } from './heliRocketFlight';
 import { playShellBurst } from './shellBurst';
 
-type Phase = 'in' | 'out';
+type Phase = 'in' | 'rockets' | 'out';
 type Volley = 'bombs' | 'rockets';
 
 type Plane = {
@@ -53,6 +55,9 @@ type Plane = {
   phase: Phase;
   heading: -1 | 1;
   volley: Volley;
+  /** Следующая точка крыла. Длина bays — очередь кончилась. */
+  rocketBay: number;
+  rocketWait: number;
   x: number;
   y: number;
 };
@@ -103,7 +108,7 @@ const deathDepth = 2.2;
 /**
  * Бомбардировщик. Стартует сверху напротив солдата и идёт
  * на его X в момент вылета. У горизонта либо две бомбы, либо
- * две ракеты, как у вертолёта, и уходит за край.
+ * две ракеты с промежутком вертолёта, и уходит за край.
  * Бомбы падают отвесно от красных точек на крыльях.
  * Сбитый даёт очки и не ест полоску ENEMY.
  */
@@ -179,6 +184,8 @@ export class Bombers {
       phase: Phase;
       heading: -1 | 1;
       volley: Volley;
+      rocketBay: number;
+      rocketWait: number;
     }[];
   } {
     return {
@@ -196,6 +203,8 @@ export class Bombers {
           phase: plane.phase,
           heading: plane.heading,
           volley: plane.volley,
+          rocketBay: plane.rocketBay,
+          rocketWait: plane.rocketWait,
         })),
     };
   }
@@ -240,8 +249,16 @@ export class Bombers {
       const rx = readNum(saved.rx);
       const ry = readNum(saved.ry);
       const heading = saved.heading === -1 ? -1 : 1;
-      const phase: Phase = saved.phase === 'out' ? 'out' : 'in';
+      const phase: Phase =
+        saved.phase === 'out'
+          ? 'out'
+          : saved.phase === 'rockets'
+            ? 'rockets'
+            : 'in';
       const volley: Volley = saved.volley === 'rockets' ? 'rockets' : 'bombs';
+      const bayCount = bomberSpec.bays.length;
+      const rocketBay = readNum(saved.rocketBay);
+      const rocketWait = readNum(saved.rocketWait);
       if (hp === null || rx === null || ry === null || hp <= 0) {
         continue;
       }
@@ -254,6 +271,11 @@ export class Bombers {
         phase,
         heading,
         volley,
+        rocketBay:
+          rocketBay !== null
+            ? Math.min(bayCount, Math.max(0, Math.floor(rocketBay)))
+            : bayCount,
+        rocketWait: rocketWait !== null ? Math.max(0, rocketWait) : 0,
         x: 0,
         y: 0,
       });
@@ -512,6 +534,8 @@ export class Bombers {
       phase: 'in',
       heading,
       volley: Math.random() < 0.5 ? 'bombs' : 'rockets',
+      rocketBay: bomberSpec.bays.length,
+      rocketWait: 0,
       x: 0,
       y: 0,
     };
@@ -527,8 +551,20 @@ export class Bombers {
       }
       plane.ry = 1;
       this.place(view);
-      this.release(plane, view);
+      if (plane.volley === 'rockets') {
+        this.fireRocketBay(plane, view, 0);
+        plane.rocketBay = 1;
+        plane.rocketWait = bomberSpec.bays.length > 1 ? heliSpec.shot.gapMs : 0;
+        const more = plane.rocketBay < bomberSpec.bays.length;
+        plane.phase = more ? 'rockets' : 'out';
+        return;
+      }
+      this.releaseBombs(plane, view);
       plane.phase = 'out';
+      return;
+    }
+    if (plane.phase === 'rockets') {
+      this.holdRockets(plane, delta, view);
       return;
     }
     const step = bomberSpec.exit * (delta / 1000);
@@ -545,12 +581,24 @@ export class Bombers {
     }
   }
 
-  private release(plane: Plane, view: FrameLayout): void {
-    if (plane.volley === 'rockets') {
-      this.releaseRockets(plane, view);
+  private holdRockets(plane: Plane, delta: number, view: FrameLayout): void {
+    const bays = bomberSpec.bays.length;
+    if (plane.rocketBay >= bays) {
+      plane.phase = 'out';
       return;
     }
-    this.releaseBombs(plane, view);
+    plane.rocketWait -= delta;
+    if (plane.rocketWait > 0) {
+      return;
+    }
+    this.place(view);
+    this.fireRocketBay(plane, view, plane.rocketBay);
+    plane.rocketBay += 1;
+    if (plane.rocketBay < bays) {
+      plane.rocketWait = heliSpec.shot.gapMs;
+      return;
+    }
+    plane.phase = 'out';
   }
 
   private releaseBombs(plane: Plane, view: FrameLayout): void {
@@ -576,37 +624,40 @@ export class Bombers {
     }
   }
 
-  private releaseRockets(plane: Plane, view: FrameLayout): void {
+  private fireRocketBay(plane: Plane, view: FrameLayout, index: number): void {
+    const bay = bomberSpec.bays[index];
+    if (!bay) {
+      return;
+    }
     const to = { x: this.playerX, y: soldierBodyY(view.track) };
     const span = view.width / frame.width;
     const speed = heliRocketGuide.speed * span;
-    for (const bay of bomberSpec.bays) {
-      const from = this.bayAt(plane, bay.x, bay.y);
-      const along = Math.atan2(to.y - from.y, to.x - from.x);
-      const angle = along + bay.spread;
-      const image = this.scene.add.image(from.x, from.y, heliRocketTex);
-      image.setOrigin(0.5, 0.5);
-      image.setScale(heliRocketSpriteScale);
-      image.setRotation(angle);
-      image.setDepth(4.15);
-      image.setVisible(false);
-      const smoke = spawnHeliRocketSmoke(this.scene);
-      smoke.setDepth(4.1);
-      this.incoming.push({
-        kind: 'rocket',
-        x: from.x,
-        y: from.y,
-        angle,
-        spread: bay.spread,
-        aimX: to.x,
-        aimY: to.y,
-        speed,
-        elapsed: 0,
-        puffMs: 0,
-        image,
-        smoke,
-      });
-    }
+    const from = this.bayAt(plane, bay.x, bay.y);
+    const along = Math.atan2(to.y - from.y, to.x - from.x);
+    const angle = along + bay.spread;
+    const image = this.scene.add.image(from.x, from.y, heliRocketTex);
+    image.setOrigin(0.5, 0.5);
+    image.setScale(heliRocketSpriteScale);
+    image.setRotation(angle);
+    image.setDepth(4.15);
+    image.setVisible(false);
+    const smoke = spawnHeliRocketSmoke(this.scene);
+    smoke.setDepth(4.1);
+    this.incoming.push({
+      kind: 'rocket',
+      x: from.x,
+      y: from.y,
+      angle,
+      spread: bay.spread,
+      aimX: to.x,
+      aimY: to.y,
+      speed,
+      elapsed: 0,
+      puffMs: 0,
+      image,
+      smoke,
+    });
+    playRocketShot(this.scene);
   }
 
   private rocketBounds(): HeliRocketBounds {
@@ -727,7 +778,7 @@ export class Bombers {
   }
 
   private turns(plane: Plane): number {
-    if (plane.phase === 'in') {
+    if (plane.phase === 'in' || plane.phase === 'rockets') {
       /** Лист нарисован носом вверх; при снижении не крутим на 180°. */
       return 0;
     }

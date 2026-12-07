@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { rocketHit, rocketShot, tankShot } from '../constants';
 
 export const heliRocketTex = 'heli-rocket';
 export const heliRocketSmokeTex = 'heli-rocket-smoke';
@@ -70,4 +71,28 @@ export function puffHeliRocketSmoke(
   if (emitter.active) {
     emitter.emitParticleAt(x, y, 2);
   }
+}
+
+/** Один пуск — одна запись. Две ракеты подряд звучат вместе. */
+export function playRocketShot(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(rocketShot.key)) {
+    return;
+  }
+  scene.sound.play(rocketShot.key);
+}
+
+/** Один выстрел снарядом — одна запись. Два выстрела звучат вместе. */
+export function playTankShot(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(tankShot.key)) {
+    return;
+  }
+  scene.sound.play(tankShot.key);
+}
+
+/** Один разрыв — одна запись. Два попадания рядом звучат вместе. */
+export function playRocketHit(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(rocketHit.key)) {
+    return;
+  }
+  scene.sound.play(rocketHit.key);
 }

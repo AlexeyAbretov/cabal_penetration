@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { enemyExplosion } from '../constants';
 import { palette } from '../palette';
 
 type BlastAt = { x: number; y: number };
@@ -18,6 +19,7 @@ export function jetDeathBlast(
   scale: number,
   depth = 1.4,
 ): void {
+  playEnemyExplosion(scene);
   puff(scene, nose.x, nose.y, scale, depth);
   scene.time.delayedCall(secondPuffMs, () => {
     if (!scene.sys.isActive()) {
@@ -25,6 +27,14 @@ export function jetDeathBlast(
     }
     puff(scene, body.x, body.y, scale, depth);
   });
+}
+
+/** Один разрыв — одна запись. Два разрыва рядом звучат вместе. */
+function playEnemyExplosion(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(enemyExplosion.key)) {
+    return;
+  }
+  scene.sound.play(enemyExplosion.key);
 }
 
 function puff(

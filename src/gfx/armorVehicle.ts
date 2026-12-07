@@ -31,6 +31,7 @@ import {
 import { palette } from '../palette';
 import { tankBurst } from '../tankSheet';
 import type { ArmorGroup, Wait } from '../wave';
+import { playRocketHit, playTankShot } from './heliRocket';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
 import { TankExhaust } from './tankExhaust';
@@ -647,6 +648,9 @@ export class ArmorVehicle {
       spec.shot.casingHeft,
       spec.shot.casing,
     );
+    if (hull.kind === 'tank') {
+      playTankShot(this.scene);
+    }
     return true;
   }
 
@@ -1155,6 +1159,7 @@ export class ArmorVehicle {
   }
 
   private boom(x: number, y: number): void {
+    playRocketHit(this.scene);
     this.ensureAnim();
     if (!this.scene.anims.exists(tankBurst.anim)) {
       return;
