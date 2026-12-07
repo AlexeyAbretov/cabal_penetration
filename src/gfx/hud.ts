@@ -8,13 +8,8 @@ import { fillHelpRows, fingerHints, rangeKeyHints } from '../helpHints';
 import type { FrameLayout, Rect } from '../layout';
 import { readRangeSettings, writeRangeSettings } from '../rangeSettings';
 import { gameRuntime } from '../runtime';
-import {
-  effectsLevel,
-  musicLevel,
-  retuneSounds,
-  setEffectsLevel,
-  setMusicLevel,
-} from '../soundVolume';
+import { retuneSounds } from '../soundVolume';
+import { mountSoundSliders } from './soundSliders';
 
 const fontFamily = 'Consolas, "Courier New", monospace';
 /** Размер цифр в пикселях кадра. На экран их рисует DOM, не холст. */
@@ -982,8 +977,7 @@ function mountRangeDialog(
   const title = document.createElement('p');
   title.className = 'pause-title';
   title.textContent = 'НАСТРОЙКИ';
-  const music = soundRow('Музыка');
-  const effects = soundRow('Эффекты');
+  const sound = mountSoundSliders(onMix);
   const range = gameRuntime().isRange;
   const enemies = range ? rangeRow('Враги') : null;
   const immortal = range ? rangeRow('Бессмертие') : null;
@@ -1010,8 +1004,7 @@ function mountRangeDialog(
     close();
   });
   const paint = (): void => {
-    paintSlider(music, musicLevel());
-    paintSlider(effects, effectsLevel());
+    sound.paint();
     if (!enemies || !immortal) {
       return;
     }
@@ -1027,8 +1020,6 @@ function mountRangeDialog(
       settings.immortal ? 'Да' : 'Нет',
     );
   };
-  bindSlider(music, setMusicLevel, onMix);
-  bindSlider(effects, setEffectsLevel, onMix);
   if (enemies && immortal) {
     enemies.button.addEventListener('click', (event) => {
       event.preventDefault();
@@ -1052,7 +1043,7 @@ function mountRangeDialog(
       paint();
     });
   }
-  const nodes: Node[] = [title, music.row, effects.row];
+  const nodes: Node[] = [title, sound.music.row, sound.effects.row];
   if (enemies && immortal && note) {
     nodes.push(enemies.row, immortal.row, note);
   }
@@ -1074,58 +1065,6 @@ function mountRangeDialog(
   root.append(dialog);
   paint();
   return { dialog, card, title, note, close: button, paint };
-}
-
-function soundRow(label: string): {
-  row: HTMLDivElement;
-  input: HTMLInputElement;
-  value: HTMLSpanElement;
-} {
-  const row = document.createElement('div');
-  row.className = 'range-row sound-row';
-  const name = document.createElement('span');
-  name.className = 'help-key';
-  name.textContent = label;
-  const input = document.createElement('input');
-  input.type = 'range';
-  input.className = 'sound-slider';
-  input.min = '0';
-  input.max = '1';
-  input.step = '0.01';
-  input.setAttribute('aria-label', label);
-  const value = document.createElement('span');
-  value.className = 'sound-value';
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-    }
-  });
-  row.append(name, input, value);
-  return { row, input, value };
-}
-
-function bindSlider(
-  slider: { input: HTMLInputElement; value: HTMLSpanElement },
-  write: (level: number) => void,
-  onMix: () => void,
-): void {
-  slider.input.addEventListener('input', () => {
-    write(Number(slider.input.value));
-    slider.value.textContent = percent(Number(slider.input.value));
-    onMix();
-  });
-}
-
-function paintSlider(
-  slider: { input: HTMLInputElement; value: HTMLSpanElement },
-  level: number,
-): void {
-  slider.input.value = String(level);
-  slider.value.textContent = percent(level);
-}
-
-function percent(level: number): string {
-  return `${Math.round(level * 100)}%`;
 }
 
 function rangeRow(label: string): {

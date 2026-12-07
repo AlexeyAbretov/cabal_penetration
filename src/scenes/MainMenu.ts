@@ -5,10 +5,12 @@ import { palette } from '../palette';
 import { difficulties, difficultyById } from '../difficulty';
 import { fillHelpRows, keyHints } from '../helpHints';
 import { hideBootScreen } from '../bootScreen';
+import { mountSoundSliders } from '../gfx/soundSliders';
 import { menuSplash } from '../menuSplash';
+import { retuneSounds } from '../soundVolume';
 import { gameVersion } from '../version';
 
-type Panel = 'home' | 'difficulty' | 'help';
+type Panel = 'home' | 'difficulty' | 'help' | 'settings';
 
 /**
  * Заставка до боя. Играть ведёт в выбор сложности, затем в Game.
@@ -22,6 +24,10 @@ export class MainMenu extends Phaser.Scene {
   private helpCard!: HTMLDivElement;
   private helpTitle!: HTMLParagraphElement;
   private helpList!: HTMLDivElement;
+  private settingsDialog!: HTMLDivElement;
+  private settingsCard!: HTMLDivElement;
+  private settingsTitle!: HTMLParagraphElement;
+  private paintSettings!: () => void;
   private panel: Panel = 'home';
 
   constructor() {
@@ -52,6 +58,11 @@ export class MainMenu extends Phaser.Scene {
     this.helpCard = help.card;
     this.helpTitle = help.title;
     this.helpList = help.list;
+    const settings = this.mountSettings();
+    this.settingsDialog = settings.dialog;
+    this.settingsCard = settings.card;
+    this.settingsTitle = settings.title;
+    this.paintSettings = settings.paint;
 
     const version = document.createElement('span');
     version.className = 'menu-version';
@@ -75,6 +86,7 @@ export class MainMenu extends Phaser.Scene {
     menu.append(title);
     const rows = [
       { label: 'Играть', go: (): void => this.openPanel('difficulty') },
+      { label: 'Настройки', go: (): void => this.openPanel('settings') },
       { label: 'Помощь', go: (): void => this.openPanel('help') },
     ];
     for (const row of rows) {
@@ -169,13 +181,59 @@ export class MainMenu extends Phaser.Scene {
     return { dialog, card, title, list };
   }
 
+  /** Те же бегунки, что в бою. Поля полигона здесь не нужны. */
+  private mountSettings(): {
+    dialog: HTMLDivElement;
+    card: HTMLDivElement;
+    title: HTMLParagraphElement;
+    paint: () => void;
+  } {
+    const dialog = document.createElement('div');
+    dialog.className = 'help-dialog';
+    const card = document.createElement('div');
+    card.className = 'help-card';
+    const title = document.createElement('p');
+    title.className = 'pause-title';
+    title.textContent = 'НАСТРОЙКИ';
+    const sound = mountSoundSliders(() => retuneSounds(this));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'help-x';
+    close.textContent = '×';
+    close.setAttribute('aria-label', 'Закрыть');
+    close.addEventListener('click', (event) => {
+      event.preventDefault();
+      close.blur();
+      this.openPanel('home');
+    });
+    dialog.addEventListener('mousedown', (event) => {
+      if (event.target instanceof HTMLInputElement) {
+        return;
+      }
+      event.preventDefault();
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) {
+        this.openPanel('home');
+      }
+    });
+    card.append(title, sound.music.row, sound.effects.row, close);
+    dialog.append(card);
+    this.root.append(dialog);
+    return { dialog, card, title, paint: sound.paint };
+  }
+
   private openPanel(panel: Panel): void {
     this.panel = panel;
     this.homeMenu.classList.toggle('is-open', panel === 'home');
     this.difficultyMenu.classList.toggle('is-open', panel === 'difficulty');
     this.helpDialog.classList.toggle('is-open', panel === 'help');
+    this.settingsDialog.classList.toggle('is-open', panel === 'settings');
     if (panel === 'help') {
       fillHelpRows(this.helpList, keyHints);
+    }
+    if (panel === 'settings') {
+      this.paintSettings();
     }
     this.layout();
   }
@@ -248,6 +306,9 @@ export class MainMenu extends Phaser.Scene {
     if (this.helpDialog.classList.contains('is-open')) {
       this.placeHelp();
     }
+    if (this.settingsDialog.classList.contains('is-open')) {
+      this.placeSettings();
+    }
   }
 
   /** Карточка по центру холста, как в паузе боя. */
@@ -283,6 +344,37 @@ export class MainMenu extends Phaser.Scene {
     }
     this.helpList.style.gap = `${8 * scaleY}px`;
     const close = this.helpCard.querySelector<HTMLButtonElement>('.help-x');
+    if (close) {
+      close.style.width = `${cross}px`;
+      close.style.height = `${cross}px`;
+      close.style.fontSize = `${Math.round(cross * 0.72)}px`;
+    }
+  }
+
+  /** Карточка громкости по центру холста, как в бою. */
+  private placeSettings(): void {
+    const canvas = this.game.canvas;
+    if (canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
+    const scaleX = canvas.clientWidth / canvas.width;
+    const scaleY = canvas.clientHeight / canvas.height;
+    const card = this.settingsCard;
+    card.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
+    card.style.top = `${canvas.offsetTop + (canvas.height / 2) * scaleY}px`;
+    const width = Math.min(canvas.clientWidth * 0.92, 420 * scaleX);
+    card.style.width = `${width}px`;
+    const cross = Math.max(28, Math.round(32 * scaleY));
+    card.style.gap = `${12 * scaleY}px`;
+    card.style.padding = `${cross}px ${16 * scaleX}px ${14 * scaleY}px`;
+    card.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
+    this.settingsTitle.style.fontSize = `${28 * scaleY}px`;
+    const rowPx = `${18 * scaleY}px`;
+    for (const row of card.querySelectorAll<HTMLElement>('.range-row')) {
+      row.style.fontSize = rowPx;
+      row.style.gap = `${12 * scaleX}px`;
+    }
+    const close = card.querySelector<HTMLButtonElement>('.help-x');
     if (close) {
       close.style.width = `${cross}px`;
       close.style.height = `${cross}px`;
