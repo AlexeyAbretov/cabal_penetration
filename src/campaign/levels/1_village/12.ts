@@ -287,7 +287,6 @@ const rectFacades: readonly RectFacadeMark[] = [
  */
 export const picture: Picture = {
   id: '1-2',
-  boss: false,
   ground: approachGround(houses, stairs),
   breakables: [
     ...fieldMarks('fieldFacades', rectFacades),

@@ -7,6 +7,7 @@ export function playShellBurst(
   x: number,
   y: number,
   depth = 4.6,
+  scale = 1,
 ): void {
   if (!scene.textures.exists(tankBurst.key)) {
     return;
@@ -27,7 +28,7 @@ export function playShellBurst(
   }
   const boom = scene.add.sprite(x, y, tankBurst.key);
   boom.setOrigin(0.5, 0.5);
-  boom.setScale(1);
+  boom.setScale(scale);
   boom.setDepth(depth);
   boom.play(tankBurst.anim);
   boom.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {

@@ -50,6 +50,10 @@ export class SheetBurn {
     this.gfx = scene.add.graphics().setDepth(depth);
   }
 
+  setDepth(depth: number): void {
+    this.gfx.setDepth(depth);
+  }
+
   /** Зажечь точки или сдвинуть уже горящие. Повтор очаги не плодит. */
   light(id: number, spots: readonly Spot[]): void {
     const found = this.burns.find((burn) => burn.id === id);

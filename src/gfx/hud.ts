@@ -4,7 +4,7 @@ import { palette } from '../palette';
 import { Machinegun, Shotgun, type WeaponId } from '../guns';
 import { gameVersion } from '../version';
 import { difficulties } from '../difficulty';
-import { fillHelpRows, fingerHints, keyHints } from '../helpHints';
+import { fillHelpRows, fingerHints, rangeKeyHints } from '../helpHints';
 import type { FrameLayout, Rect } from '../layout';
 import { readRangeSettings, writeRangeSettings } from '../rangeSettings';
 import { gameRuntime } from '../runtime';
@@ -275,7 +275,10 @@ export class Hud {
   /** Подсказка. finger — жесты телефона, иначе клавиши и мышь. */
   setHelp(open: boolean, finger: boolean): void {
     this.helpNote.textContent = finger ? 'Палец' : 'Клавиатура и мышь';
-    fillHelpRows(this.helpList, finger ? fingerHints : keyHints);
+    fillHelpRows(
+      this.helpList,
+      finger ? fingerHints : rangeKeyHints(gameRuntime().isRange),
+    );
     this.helpDialog.classList.toggle('is-open', open);
     this.coverHoldMenus();
     this.helpGuard = open ? performance.now() + 400 : 0;

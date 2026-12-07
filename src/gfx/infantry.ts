@@ -179,6 +179,34 @@ export class Infantry {
     this.dropShots();
   }
 
+  /** Все живые падают, как от пули. */
+  slayAlive(): void {
+    for (const soldier of this.units) {
+      if (!soldier.alive) {
+        continue;
+      }
+      this.wound(soldier, soldier.hp);
+    }
+    this.units = this.units.filter((soldier) => soldier.alive);
+  }
+
+  /** Кто ещё не вышел. Очередь края закрыта. */
+  dropQueue(): number {
+    let left = 0;
+    for (const lane of this.lanes) {
+      while (lane.index < lane.groups.length) {
+        const group = lane.groups[lane.index];
+        if (!group) {
+          break;
+        }
+        left += Math.max(0, group.count - lane.sent);
+        lane.index += 1;
+        lane.sent = 0;
+      }
+    }
+    return left;
+  }
+
   /**
    * Глубина выпуска на отстающем краю: волна пошла или уже целиком
    * вышла на поле. Убийства и живая пехота на полосе не считаются.

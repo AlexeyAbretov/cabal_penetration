@@ -287,7 +287,6 @@ const btrWave: BtrGroup = {
 /** Картинка 1-1. Пехота, танки и один БТР. Победа, когда убиты все. */
 export const picture: Picture = {
   id: '1-1',
-  boss: false,
   ground: villageGround(houses),
   breakables: [
     ...fieldMarks('fieldFacades', [

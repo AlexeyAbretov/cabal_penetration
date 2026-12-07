@@ -170,7 +170,6 @@ const heliWave: HelicopterGroup = {
 /** Картинка 1-3. Пехота, танки, БТР и вертолёт. */
 export const picture: Picture = {
   id: '1-3',
-  boss: false,
   ground: gateGround(houses),
   breakables: [
     ...fieldMarks('fieldFacades', houseFacades(houses)),

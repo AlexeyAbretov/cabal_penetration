@@ -5,6 +5,7 @@ import {
   breakableCount,
   pictureMarks,
 } from '../../campaign/picture';
+import { route } from '../../campaign/route';
 import { cssColor } from '../../constants';
 import { palette } from '../../palette';
 import {
@@ -64,7 +65,7 @@ import {
   setRange,
   startOver,
 } from './playMenus';
-import { onKill } from './playVictory';
+import { armVictory, onKill } from './playVictory';
 
 /** Собрать объекты кадра, HUD и привязать ввод. */
 export function mountPlayWorld(run: PlayRun): void {
@@ -201,6 +202,9 @@ export function mountPlayWorld(run: PlayRun): void {
   );
   run.pickets = new Pickets(run.scene, marks.pickets, run.stage.field, scatter);
   const difficulty = difficultyById(run.march.difficulty);
+  const level = route[run.march.level];
+  const pictures = level?.pictures.length ?? 0;
+  const boss = run.march.picture + 1 >= pictures ? (level?.boss ?? null) : null;
   const hostileMount = openHostiles(
     run.scene,
     run.picture,
@@ -208,6 +212,11 @@ export function mountPlayWorld(run: PlayRun): void {
     run.debris,
     (points, rx, ry) => onKill(run, points, rx, ry),
     difficulty,
+    boss,
+    (points, rx, ry) => {
+      onKill(run, points, rx, ry, false);
+      armVictory(run);
+    },
   );
   run.hostiles = hostileMount.layer;
   run.enemyStrike = hostileMount.strike;
@@ -255,8 +264,10 @@ export function mountPlayWorld(run: PlayRun): void {
       run.rangeMachinegunKey = keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.TWO,
       );
+      run.rangeBossKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.B);
       keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.ONE);
       keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.TWO);
+      keyboard.addCapture(Phaser.Input.Keyboard.KeyCodes.B);
     }
   }
   run.hud.setQuota(run.hostiles.quota());

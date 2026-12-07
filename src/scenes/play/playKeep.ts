@@ -118,7 +118,9 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
     armor: kept.armor,
     helicopter: kept.helicopter,
     bomber: kept.bomber,
+    chinook: kept.chinook,
     slain: kept.slain,
+    settled: run.resumeClear || run.clearWait > 0,
   });
   run.drops.recall(kept.drops);
 }

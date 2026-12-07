@@ -23,6 +23,16 @@ export const fingerHints: { key: string; act: string }[] = [
   { key: 'Наступить', act: 'Подбор' },
 ];
 
+/** На полигоне к обычным клавишам добавляется переход к боссу. */
+export function rangeKeyHints(
+  range: boolean,
+): readonly { key: string; act: string }[] {
+  if (!range) {
+    return keyHints;
+  }
+  return [...keyHints, { key: 'B', act: 'Сразу к боссу' }];
+}
+
 export function fillHelpRows(
   list: HTMLElement,
   rows: readonly { key: string; act: string }[],

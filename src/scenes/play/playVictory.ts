@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { afterPicture } from '../../campaign/march';
 import { hud } from '../../constants';
 import type { PlayRun } from './PlayRun';
@@ -20,8 +21,39 @@ export function onKill(
   if (run.cleared) {
     return;
   }
-  if (run.hud.eat()) {
+  const emptied = run.hud.eat();
+  if (run.hostiles.fightingBoss()) {
+    return;
+  }
+  if (emptied && run.hostiles.pendingBoss()) {
+    run.hostiles.wakeBoss();
+    return;
+  }
+  if (emptied) {
     armVictory(run);
+  }
+}
+
+/**
+ * Полигон, кнопка B. На картинке с боссом все на поле умирают,
+ * остальные сходят с полоски, босс выходит.
+ */
+export function skipRangeToBoss(
+  run: PlayRun,
+  key: Phaser.Input.Keyboard.Key | undefined,
+): void {
+  if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
+    return;
+  }
+  const skipped = run.hostiles.skipToBoss();
+  if (skipped === null) {
+    return;
+  }
+  for (let i = 0; i < skipped; i += 1) {
+    run.hud.eat();
+  }
+  if (run.hostiles.pendingBoss()) {
+    run.hostiles.wakeBoss();
   }
 }
 

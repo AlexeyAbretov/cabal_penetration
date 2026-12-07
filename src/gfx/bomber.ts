@@ -150,6 +150,25 @@ export class Bombers {
     this.dropBombs();
   }
 
+  /** Все живые заходы падают. Полоску ENEMY это не ест. */
+  slayAlive(): void {
+    for (const plane of this.units) {
+      if (!plane.alive) {
+        continue;
+      }
+      this.wound(plane, plane.hp);
+    }
+    this.units = this.units.filter((plane) => plane.alive);
+  }
+
+  /** Кто ещё не вылетел. Очередь захода закрыта. */
+  dropQueue(): void {
+    for (const pocket of this.pockets) {
+      pocket.sent = pocket.group.count;
+      pocket.primed = true;
+    }
+  }
+
   note(): {
     clock: number;
     pockets: { sent: number; nextAt: number }[];

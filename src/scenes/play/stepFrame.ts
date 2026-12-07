@@ -15,7 +15,7 @@ import { spawnRangeWeaponDrop } from './playDrops';
 import { covers, drawBattle } from './playFrame';
 import { applyLevelSearch, keepStep } from './playKeep';
 import { setHelp, setPaused, setRange, touchChrome } from './playMenus';
-import { stepClear, stepVictoryWait } from './playVictory';
+import { skipRangeToBoss, stepClear, stepVictoryWait } from './playVictory';
 
 /** Один кадр боя: ввод, волна, запись вкладки. */
 export function stepPlayFrame(run: PlayRun, delta: number): void {
@@ -94,6 +94,7 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
   }
   spawnRangeWeaponDrop(run, run.rangeShotgunKey, 'shotgun');
   spawnRangeWeaponDrop(run, run.rangeMachinegunKey, 'machinegun');
+  skipRangeToBoss(run, run.rangeBossKey);
   run.grenades.step(Math.min(delta, 50));
 
   const input = run.controls.sample(run.soldier.rolling);

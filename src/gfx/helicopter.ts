@@ -124,6 +124,28 @@ export class Helicopters {
     this.dropRockets();
   }
 
+  /** Все живые машины падают, как от попадания. */
+  slayAlive(): void {
+    for (const hull of this.units) {
+      if (!hull.alive) {
+        continue;
+      }
+      this.wound(hull, hull.hp);
+    }
+    this.units = this.units.filter((hull) => hull.alive);
+  }
+
+  /** Кто ещё не вылетел. Очередь группы закрыта. */
+  dropQueue(): number {
+    let left = 0;
+    for (const pocket of this.pockets) {
+      left += Math.max(0, pocket.group.count - pocket.sent);
+      pocket.sent = pocket.group.count;
+      pocket.primed = true;
+    }
+    return left;
+  }
+
   note(): {
     clock: number;
     pockets: { sent: number; nextAt: number }[];

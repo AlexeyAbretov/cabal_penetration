@@ -96,6 +96,7 @@ export class PlayRun {
   march: March = marchFrom(undefined);
   rangeShotgunKey?: Phaser.Input.Keyboard.Key;
   rangeMachinegunKey?: Phaser.Input.Keyboard.Key;
+  rangeBossKey?: Phaser.Input.Keyboard.Key;
   picture!: Picture;
   bag!: DropBag;
   kept: Keep | null = null;

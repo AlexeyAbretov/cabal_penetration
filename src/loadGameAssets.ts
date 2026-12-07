@@ -12,6 +12,7 @@ import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
 import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
+import { chinookSheet, chinookWreck } from './chinookSheet';
 import { heliFire, heliWalk } from './heliSheet';
 import { isBomber, isHelicopter } from './wave';
 import { bomberBomb } from './gfx/bomberBomb';
@@ -98,6 +99,13 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   if (routePictures((pic) => pic.wave.some(isBomber))) {
     scene.load.image(bomberSheet.key, bomberSheet.url);
     scene.load.image(bomberBomb.key, bomberBomb.url);
+  }
+  if (route.some((level) => level.boss)) {
+    scene.load.spritesheet(chinookSheet.key, chinookSheet.url, {
+      frameWidth: chinookSheet.frameWidth,
+      frameHeight: chinookSheet.frameHeight,
+    });
+    scene.load.image(chinookWreck.key, chinookWreck.url);
   }
   if (routePictures((pic) => pic.wave.some(isHelicopter))) {
     scene.load.spritesheet(heliWalk.key, heliWalk.url, {

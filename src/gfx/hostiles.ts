@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { FlightArrival, FlightBlock, HitBox } from '../combat';
 import type { Cover, ShotFace } from '../cover';
-import type { Picture } from '../campaign/picture';
+import type { LevelBoss, Picture } from '../campaign/picture';
 import { scaleHurt, scaleWave, type Difficulty } from '../difficulty';
 import { gameRuntime } from '../runtime';
 import {
@@ -18,6 +18,7 @@ import { Infantry } from './infantry';
 import { ArmorVehicle } from './armorVehicle';
 import { Helicopters } from './helicopter';
 import { Bombers } from './bomber';
+import { Chinook } from './chinook';
 import type { Debris } from './debris';
 import type { Sparks } from './sparks';
 
@@ -26,6 +27,7 @@ export type HostileNote = {
   armor: unknown;
   helicopter: unknown;
   bomber: unknown;
+  chinook: unknown;
   enemyBag: DropKind[][] | null;
 };
 
@@ -34,8 +36,11 @@ export type HostileRecall = {
   armor: unknown;
   helicopter: unknown;
   bomber: unknown;
+  chinook: unknown;
   enemyBag: DropKind[][] | null;
   slain: number;
+  /** Победа уже идёт. Босса заново не будить. */
+  settled: boolean;
 };
 
 export type HostileMount = {
@@ -95,6 +100,22 @@ export abstract class Hostiles {
 
   /** Доля дропа за одно убийство. На полигоне пусто. */
   abstract takeKillDrops(): readonly DropKind[];
+
+  /** Полоска пуста, босс уровня ещё не выходил. */
+  abstract pendingBoss(): boolean;
+
+  /** Заморозить волну и вывести босса. */
+  abstract wakeBoss(): void;
+
+  /**
+   * Полигон. Кто уже на поле — умирает. Кто ещё не вышел, сходит
+   * с полоски без очков. Число — сколько сегментов снять.
+   * null — босса на картинке нет или он уже вышел.
+   */
+  abstract skipToBoss(): number | null;
+
+  /** Босс уже в небе. Лишнее убийство победу не начинает. */
+  abstract fightingBoss(): boolean;
 }
 
 /** Волна картинки: пехота, техника, доли дропа с убийств. */
@@ -104,6 +125,7 @@ class WaveHostiles extends Hostiles {
   private readonly armor: ArmorVehicle;
   private readonly helicopter: Helicopters;
   private readonly bomber: Bombers;
+  private readonly chinook: Chinook | null;
   private readonly quotaTotal: number;
 
   constructor(
@@ -113,6 +135,8 @@ class WaveHostiles extends Hostiles {
     debris: Debris,
     onKill: (points: number, rx: number, ry: number) => void,
     difficulty: Difficulty | null,
+    boss: LevelBoss | null,
+    onBossDown: (points: number, rx: number, ry: number) => void,
   ) {
     super();
     const enemies = difficulty?.enemies ?? 1;
@@ -142,6 +166,9 @@ class WaveHostiles extends Hostiles {
       hp,
     );
     this.bomber = new Bombers(scene, wave.filter(isBomber), debris, onKill, hp);
+    this.chinook = boss
+      ? new Chinook(scene, boss, debris, onBossDown, hp)
+      : null;
   }
 
   quota(): number {
@@ -153,6 +180,7 @@ class WaveHostiles extends Hostiles {
     this.armor.bind(view);
     this.helicopter.bind(view);
     this.bomber.bind(view);
+    this.chinook?.bind(view);
   }
 
   step(
@@ -167,6 +195,7 @@ class WaveHostiles extends Hostiles {
     this.armor.step(delta, view, playerX, covers);
     this.helicopter.step(delta, view, playerX, covers);
     this.bomber.step(delta, view, playerX, covers);
+    this.chinook?.step(delta, view, playerX, covers);
   }
 
   arrive(
@@ -179,6 +208,7 @@ class WaveHostiles extends Hostiles {
       ...this.armor.arrive(delta, view, blocks),
       ...this.helicopter.arrive(delta, view, blocks),
       ...this.bomber.arrive(delta, blocks),
+      ...(this.chinook?.arrive(delta, view, blocks) ?? []),
     ];
   }
 
@@ -188,6 +218,7 @@ class WaveHostiles extends Hostiles {
       ...this.armor.faces(amount, covers),
       ...this.helicopter.faces(amount, covers),
       ...this.bomber.faces(amount, covers),
+      ...(this.chinook?.faces(amount, covers) ?? []),
     ];
   }
 
@@ -196,9 +227,16 @@ class WaveHostiles extends Hostiles {
     this.armor.blast(x, y, covers);
     this.helicopter.blast(x, y, covers);
     this.bomber.blast(x, y, covers);
+    this.chinook?.blast(x, y, covers);
   }
 
   freeze(): void {
+    this.holdWave();
+    this.chinook?.freeze();
+  }
+
+  /** Волна замирает на время босса. Сам босс ещё летит. */
+  private holdWave(): void {
     this.infantry.freeze();
     this.armor.freeze();
     this.helicopter.freeze();
@@ -210,6 +248,7 @@ class WaveHostiles extends Hostiles {
     this.armor.draw(covers);
     this.helicopter.draw(covers);
     this.bomber.draw(covers);
+    this.chinook?.draw(covers);
   }
 
   drawBullets(
@@ -221,6 +260,7 @@ class WaveHostiles extends Hostiles {
     this.armor.drawBullets(gfx, view, blocks);
     this.helicopter.drawBullets(gfx, view, blocks);
     this.bomber.drawBullets();
+    this.chinook?.drawBullets(gfx, view, blocks);
   }
 
   recall(kept: HostileRecall): void {
@@ -231,6 +271,18 @@ class WaveHostiles extends Hostiles {
     this.armor.recall(kept.armor);
     this.helicopter.recall(kept.helicopter);
     this.bomber.recall(kept.bomber);
+    this.chinook?.recall(kept.chinook);
+    if (this.chinook?.fighting() || this.chinook?.downed()) {
+      this.holdWave();
+    }
+    if (
+      !kept.settled &&
+      this.chinook?.pending() &&
+      this.quotaTotal > 0 &&
+      kept.slain >= this.quotaTotal
+    ) {
+      this.wakeBoss();
+    }
   }
 
   intercept(
@@ -250,7 +302,41 @@ class WaveHostiles extends Hostiles {
       armor: this.armor.note(),
       helicopter: this.helicopter.note(),
       bomber: this.bomber.note(),
+      chinook: this.chinook?.note() ?? null,
     };
+  }
+
+  pendingBoss(): boolean {
+    return this.chinook?.pending() ?? false;
+  }
+
+  wakeBoss(): void {
+    if (!this.chinook?.pending()) {
+      return;
+    }
+    this.holdWave();
+    this.chinook.wake();
+  }
+
+  fightingBoss(): boolean {
+    return this.chinook?.fighting() ?? false;
+  }
+
+  skipToBoss(): number | null {
+    if (!this.chinook?.pending()) {
+      return null;
+    }
+    this.holdWave();
+    this.infantry.slayAlive();
+    this.armor.slayAlive();
+    this.helicopter.slayAlive();
+    this.bomber.slayAlive();
+    this.bomber.dropQueue();
+    return (
+      this.infantry.dropQueue() +
+      this.armor.dropQueue() +
+      this.helicopter.dropQueue()
+    );
   }
 
   takeKillDrops(): readonly DropKind[] {
@@ -316,7 +402,22 @@ class QuietHostiles extends Hostiles {
       armor: null,
       helicopter: null,
       bomber: null,
+      chinook: null,
     };
+  }
+
+  pendingBoss(): boolean {
+    return false;
+  }
+
+  wakeBoss(): void {}
+
+  fightingBoss(): boolean {
+    return false;
+  }
+
+  skipToBoss(): number | null {
+    return null;
   }
 
   takeKillDrops(): readonly DropKind[] {
@@ -331,13 +432,24 @@ export function openHostiles(
   debris: Debris,
   onKill: (points: number, rx: number, ry: number) => void,
   difficulty: Difficulty | null,
+  boss: LevelBoss | null,
+  onBossDown: (points: number, rx: number, ry: number) => void,
 ): HostileMount {
   if (gameRuntime().withoutEnemies) {
     return { layer: new QuietHostiles(), strike: 0 };
   }
   const strike = difficulty ? scaleHurt(difficulty.damage) : 1;
   return {
-    layer: new WaveHostiles(scene, picture, sparks, debris, onKill, difficulty),
+    layer: new WaveHostiles(
+      scene,
+      picture,
+      sparks,
+      debris,
+      onKill,
+      difficulty,
+      boss,
+      onBossDown,
+    ),
     strike,
   };
 }
