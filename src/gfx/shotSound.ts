@@ -1,8 +1,8 @@
 /**
- * Записи выстрела техники: пуск ракеты, снаряд танка, пуля БТР, разрыв.
+ * Записи выстрела: пуск ракеты, снаряд танка, пуля пехоты и БТР, разрыв.
  */
 import Phaser from 'phaser';
-import { btrShot, rocketHit, rocketShot, tankShot } from '../constants';
+import { mgShot, rocketHit, rocketShot, tankShot } from '../constants';
 
 /** Один пуск — одна запись. Две ракеты подряд звучат вместе. */
 export function playRocketShot(scene: Phaser.Scene): void {
@@ -20,12 +20,21 @@ export function playTankShot(scene: Phaser.Scene): void {
   scene.sound.play(tankShot.key, { volume: tankShot.volume });
 }
 
+/** Одна пуля пехоты — одна запись. Следующий выстрел начинает свою. */
+export function playInfantryShot(scene: Phaser.Scene): void {
+  playMgShot(scene);
+}
+
 /** Одна пуля БТР — одна запись. Следующая пуля начинает свою. */
 export function playBtrShot(scene: Phaser.Scene): void {
-  if (!scene.cache.audio.exists(btrShot.key)) {
+  playMgShot(scene);
+}
+
+function playMgShot(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(mgShot.key)) {
     return;
   }
-  scene.sound.play(btrShot.key, { volume: btrShot.volume });
+  scene.sound.play(mgShot.key, { volume: mgShot.volume });
 }
 
 /** Один разрыв — одна запись. Два попадания рядом звучат вместе. */

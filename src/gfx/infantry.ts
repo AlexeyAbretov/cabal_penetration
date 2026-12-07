@@ -31,6 +31,7 @@ import {
   type FrameLayout,
 } from '../layout';
 import type { InfantryGroup, Wait } from '../wave';
+import { playInfantryShot } from './shotSound';
 import type { Sparks } from './sparks';
 
 type Phase = 'run' | 'hold' | 'aim' | 'burst' | 'recover';
@@ -761,6 +762,7 @@ export class Infantry {
       aimX: to.x,
       image,
     });
+    playInfantryShot(this.scene);
   }
 
   /** Пуля и гильза сидят на глубине бойца, не поверх ближнего забора. */

@@ -107,11 +107,11 @@ export const tankShot = {
 } as const;
 
 /**
- * Выстрел БТР. На каждую пулю своя запись.
+ * Выстрел пехоты и пуля БТР. На каждый выстрел своя запись.
  * Файл почти в полную шкалу, поэтому доля ниже единицы.
  */
-export const btrShot = {
-  key: 'btr-shot',
+export const mgShot = {
+  key: 'mg-shot',
   url: 'sounds/mg_shot.mp3',
   /** Доля файла. 1 — как записано. */
   volume: 0.5,
