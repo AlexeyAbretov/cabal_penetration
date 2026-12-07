@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { rectsOverlap, type HitBox } from './combat';
+import { rectsOverlap, type HitBox } from './hit';
 
 /**
  * Объект сцены, который закрывает того, кто дальше от камеры. sole — ближний

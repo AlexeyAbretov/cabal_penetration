@@ -1,4 +1,4 @@
-import type { HitBox } from '../../combat';
+import type { HitBox } from '../../hit';
 import { Pix } from '../pix';
 
 export function easeIn(t: number): number {

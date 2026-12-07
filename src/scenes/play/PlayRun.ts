@@ -33,12 +33,8 @@ import { bootstrapPlayInit } from './initState';
 import { mountPlayWorld } from './mountWorld';
 import { stepPlayFrame } from './stepFrame';
 import { layoutPlayRun } from './playFrame';
-import {
-  dropPlayWindow,
-  onHidePage,
-  onPopLevelSearch,
-  pauseOnHidden,
-} from './playKeep';
+import { onPopLevelSearch } from './playRange';
+import { dropPlayWindow, onHidePage, pauseOnHidden } from './playWindow';
 
 /**
  * Состояние кадра боя. Логика — в модулях play/*.ts.

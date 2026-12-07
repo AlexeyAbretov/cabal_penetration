@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { GroundAt } from '../ground';
-import { centerBox, circleHitsRect, type HitBox } from '../combat';
+import { centerBox, circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade } from '../constants';
 import { scenery, type PropKind } from '../scenery';
@@ -28,7 +28,7 @@ import {
 } from './crates';
 import { fieldBonusAt, noteHpAlive, recallHpAlive } from './sheetBreak';
 import { Debris, onFace } from './debris';
-import { paintBush } from './plants';
+import { paintBush } from './bushDraw';
 import type { Pix } from './pix';
 import { paintSeat } from './seat';
 import type { Sparks } from './sparks';

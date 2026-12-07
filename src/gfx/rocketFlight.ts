@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { segmentHitsBlock, type FlightBlock } from '../combat';
+import { segmentHitsBlock, type FlightBlock } from '../hit';
 
-export const heliRocketGuide = {
+export const rocketGuide = {
   turnRate: 2.4,
   climbMs: 520,
   climb: 0.85,
@@ -10,7 +10,7 @@ export const heliRocketGuide = {
   hitDist: 16,
 } as const;
 
-export type HeliRocketState = {
+export type RocketState = {
   x: number;
   y: number;
   angle: number;
@@ -22,7 +22,7 @@ export type HeliRocketState = {
   puffMs: number;
 };
 
-export type HeliRocketBounds = {
+export type RocketBounds = {
   minX: number;
   maxX: number;
   minY: number;
@@ -30,7 +30,7 @@ export type HeliRocketBounds = {
   climbFloorY: number;
 };
 
-export type HeliRocketStep = {
+export type RocketStep = {
   x: number;
   y: number;
   angle: number;
@@ -38,21 +38,18 @@ export type HeliRocketStep = {
   arrived: boolean;
 };
 
-function desiredAngle(
-  state: HeliRocketState,
-  bounds: HeliRocketBounds,
-): number {
+function desiredAngle(state: RocketState, bounds: RocketBounds): number {
   const dx = state.aimX - state.x;
   const dy = state.aimY - state.y;
   const dist = Math.hypot(dx, dy) || 1;
   let aimY = dy;
   const flown = state.elapsed;
-  if (flown < heliRocketGuide.climbMs && state.y > bounds.climbFloorY) {
-    const lift = heliRocketGuide.climb * (1 - flown / heliRocketGuide.climbMs);
+  if (flown < rocketGuide.climbMs && state.y > bounds.climbFloorY) {
+    const lift = rocketGuide.climb * (1 - flown / rocketGuide.climbMs);
     aimY -= dist * lift;
   }
   const fade =
-    dist > heliRocketGuide.spreadHold ? 1 : dist / heliRocketGuide.spreadHold;
+    dist > rocketGuide.spreadHold ? 1 : dist / rocketGuide.spreadHold;
   return Math.atan2(aimY, dx) + state.spread * fade;
 }
 
@@ -61,7 +58,7 @@ function keepInside(
   x: number,
   y: number,
   targetX: number,
-  bounds: HeliRocketBounds,
+  bounds: RocketBounds,
 ): number {
   const look = 28;
   let dx = Math.cos(angle);
@@ -85,14 +82,14 @@ function keepInside(
   return Math.atan2(dy, dx);
 }
 
-export function stepHeliRocket(
-  state: HeliRocketState,
+export function stepRocket(
+  state: RocketState,
   delta: number,
   blocks: readonly FlightBlock[],
-  bounds: HeliRocketBounds,
-): HeliRocketStep {
+  bounds: RocketBounds,
+): RocketStep {
   const desired = desiredAngle(state, bounds);
-  const maxTurn = heliRocketGuide.turnRate * (delta / 1000);
+  const maxTurn = rocketGuide.turnRate * (delta / 1000);
   const turn = Phaser.Math.Clamp(
     Phaser.Math.Angle.Wrap(desired - state.angle),
     -maxTurn,
@@ -124,7 +121,7 @@ export function stepHeliRocket(
     };
   }
   const dist = Math.hypot(state.aimX - state.x, state.aimY - state.y);
-  if (dist <= heliRocketGuide.hitDist) {
+  if (dist <= rocketGuide.hitDist) {
     state.x = state.aimX;
     state.y = state.aimY;
     return {

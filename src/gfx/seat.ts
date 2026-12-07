@@ -1,14 +1,8 @@
 import Phaser from 'phaser';
-import type { GroundAt, GroundTone } from '../ground';
+import type { GroundAt } from '../ground';
 import { palette } from '../palette';
 import type { Rect } from '../layout';
 import { hash } from './pix';
-
-/** Заливка поля, когда у картинки нет своей земли. */
-export const plainAt: GroundAt = (): GroundTone => ({
-  tone: palette.field,
-  dirt: false,
-});
 
 /**
  * Подошва листа на земле. Генерация обрезает низ прямой линией,

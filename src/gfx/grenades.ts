@@ -5,7 +5,7 @@ import {
   distanceToSegment,
   rectsOverlap,
   type HitBox,
-} from '../combat';
+} from '../hit';
 import { grenade, grenadeBoom, grenadeFly, grenadeThrow } from '../constants';
 import { palette } from '../palette';
 import {

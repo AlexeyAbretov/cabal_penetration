@@ -17,7 +17,9 @@ import {
   tankShot,
   victorySound,
 } from './constants';
-import { loadFenceSheets, loadSandbag, loadShortFence } from './fenceSheet';
+import { loadFenceSheets } from './fenceSheet';
+import { loadSandbag } from './sandbagSheet';
+import { loadShortFence } from './shortFenceSheet';
 import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';

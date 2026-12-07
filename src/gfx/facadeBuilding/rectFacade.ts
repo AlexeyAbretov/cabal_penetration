@@ -3,7 +3,7 @@ import type { GroundAt } from '../../ground';
 import { grenade } from '../../constants';
 import { palette } from '../../palette';
 import { readNum, readRecord, type HpPhase } from '../../fieldSnapshot';
-import { circleHitsRect } from '../../combat';
+import { circleHitsRect } from '../../hit';
 import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { belowHorizon, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from '../blit';

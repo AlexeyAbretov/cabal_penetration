@@ -1,4 +1,4 @@
-import type { Level } from '../../picture';
+import type { Level } from '../../level';
 import { picture as opening } from './11';
 import { picture as approach } from './12';
 import { picture as airgate } from './13';

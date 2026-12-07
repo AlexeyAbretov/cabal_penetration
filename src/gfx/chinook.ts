@@ -6,9 +6,9 @@ import {
   type FlightArrival,
   type FlightBlock,
   type HitBox,
-} from '../combat';
+} from '../hit';
 import { chinookDead, enemyBar, frame, grenade, tankShell } from '../constants';
-import type { LevelBoss } from '../campaign/picture';
+import type { LevelBoss } from '../campaign/level';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
@@ -23,20 +23,19 @@ import { jetDeathBlast } from './jetBlast';
 import { playShellBurst } from './shellBurst';
 import { SheetBurn } from './sheetBurn';
 import {
-  ensureHeliRocket,
-  heliRocketSpriteScale,
-  heliRocketTex,
-  playRocketShot,
-  playTankShot,
-  puffHeliRocketSmoke,
-  spawnHeliRocketSmoke,
-} from './enemyShots';
+  ensureRocket,
+  puffRocketSmoke,
+  rocketSpriteScale,
+  rocketTex,
+  spawnRocketSmoke,
+} from './rocket';
 import {
-  heliRocketGuide,
-  stepHeliRocket,
-  type HeliRocketBounds,
-  type HeliRocketState,
-} from './heliRocketFlight';
+  rocketGuide,
+  stepRocket,
+  type RocketBounds,
+  type RocketState,
+} from './rocketFlight';
+import { playRocketShot, playTankShot } from './shotSound';
 
 type Phase = 'off' | 'enter' | 'gap' | 'move';
 
@@ -71,7 +70,7 @@ function playChinookDead(scene: Phaser.Scene): void {
   scene.sound.play(chinookDead.key, { volume: chinookDead.volume });
 }
 
-type Rocket = HeliRocketState & {
+type Rocket = RocketState & {
   image: Phaser.GameObjects.Image;
   smoke: Phaser.GameObjects.Particles.ParticleEmitter;
 };
@@ -142,7 +141,7 @@ export class Chinook {
     this.onDown = onDown;
     this.maxHp = scaleHp(boss.hp, hpMul);
     this.hp = this.maxHp;
-    ensureHeliRocket(scene);
+    ensureRocket(scene);
     this.bodies = scene.add.graphics().setDepth(chinookSpec.depth);
     this.bar = scene.add.graphics().setDepth(chinookSpec.barDepth);
     this.fire = new SheetBurn(scene, chinookSpec.depth + 0.08);
@@ -508,13 +507,13 @@ export class Chinook {
     const span = view.width / frame.width;
     const along = Math.atan2(to.y - fromY, to.x - fromX);
     const angle = along + spread;
-    const image = this.scene.add.image(fromX, fromY, heliRocketTex);
+    const image = this.scene.add.image(fromX, fromY, rocketTex);
     image.setOrigin(0.5, 0.5);
-    image.setScale(heliRocketSpriteScale);
+    image.setScale(rocketSpriteScale);
     image.setRotation(angle);
     image.setDepth(4.15);
     image.setVisible(false);
-    const smoke = spawnHeliRocketSmoke(this.scene);
+    const smoke = spawnRocketSmoke(this.scene);
     smoke.setDepth(4.1);
     this.rockets.push({
       x: fromX,
@@ -523,7 +522,7 @@ export class Chinook {
       spread,
       aimX: to.x,
       aimY: to.y,
-      speed: heliRocketGuide.speed * span,
+      speed: rocketGuide.speed * span,
       elapsed: 0,
       puffMs: 0,
       image,
@@ -570,17 +569,13 @@ export class Chinook {
     const pending: Rocket[] = [];
     const bounds = this.rocketBounds();
     for (const shot of this.rockets) {
-      const pose = stepHeliRocket(shot, delta, blocks, bounds);
+      const pose = stepRocket(shot, delta, blocks, bounds);
       shot.puffMs -= delta;
       if (shot.puffMs <= 0) {
         shot.puffMs = 22;
         const backX = -Math.cos(shot.angle);
         const backY = -Math.sin(shot.angle);
-        puffHeliRocketSmoke(
-          shot.smoke,
-          shot.x + backX * 12,
-          shot.y + backY * 12,
-        );
+        puffRocketSmoke(shot.smoke, shot.x + backX * 12, shot.y + backY * 12);
       }
       if (!pose.arrived) {
         pending.push(shot);
@@ -1180,7 +1175,7 @@ export class Chinook {
     };
   }
 
-  private rocketBounds(): HeliRocketBounds {
+  private rocketBounds(): RocketBounds {
     const view = this.view;
     const pad = 16;
     if (!view) {

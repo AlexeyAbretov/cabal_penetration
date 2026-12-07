@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { fence, sandbag, shortFence } from './constants';
-import type { FenceKind } from './types';
+import { fence } from './constants';
+import type { FenceKind, FenceMark } from './types';
 
 /**
  * Секция заграждения. Целый блок и ролик разрушения лежат отдельно:
@@ -191,6 +191,10 @@ export function loadFenceSheets(
   }
 }
 
+export function fenceKinds(marks: readonly FenceMark[]): FenceKind[] {
+  return [...new Set(marks.map((mark) => mark.kind))];
+}
+
 export function registerFenceAnims(
   scene: Phaser.Scene,
   kinds: readonly FenceKind[],
@@ -209,144 +213,4 @@ export function registerFenceAnims(
       repeat: 0,
     });
   }
-}
-
-/**
- * Короткий кирпич. Кадр 96×32, ролик в animation.
- * На переднюю стену не ставится.
- */
-const shortSheet = {
-  idle: 'assets/fence/short/fence-short.png',
-  frames: [
-    'assets/fence/short/animation/frame_000.png',
-    'assets/fence/short/animation/frame_001.png',
-    'assets/fence/short/animation/frame_002.png',
-    'assets/fence/short/animation/frame_003.png',
-    'assets/fence/short/animation/frame_004.png',
-    'assets/fence/short/animation/frame_005.png',
-    'assets/fence/short/animation/frame_006.png',
-    'assets/fence/short/animation/frame_007.png',
-    'assets/fence/short/animation/frame_008.png',
-  ],
-  ruins: ['assets/fence/short/ruin_000.png', 'assets/fence/short/ruin_001.png'],
-} as const;
-
-export function shortFenceIdleKey(): string {
-  return 'fence-short';
-}
-
-export function shortFenceFrameKey(index: number): string {
-  return `fence-short-${index}`;
-}
-
-export function shortFenceBreakKey(): string {
-  return 'fence-short-break';
-}
-
-export function shortFenceRuinKey(variant: number): string {
-  return `fence-short-ruin-${variant}`;
-}
-
-export function loadShortFence(scene: Phaser.Scene): void {
-  const idle = shortFenceIdleKey();
-  if (!scene.textures.exists(idle)) {
-    scene.load.image(idle, shortSheet.idle);
-  }
-  for (let index = 0; index < shortFence.frames; index += 1) {
-    const key = shortFenceFrameKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, shortSheet.frames[index]);
-    }
-  }
-  for (let index = 0; index < ruinVariants; index += 1) {
-    const key = shortFenceRuinKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, shortSheet.ruins[index]);
-    }
-  }
-}
-
-export function registerShortFenceAnim(scene: Phaser.Scene): void {
-  const key = shortFenceBreakKey();
-  if (scene.anims.exists(key)) {
-    return;
-  }
-  scene.anims.create({
-    key,
-    frames: Array.from({ length: shortFence.frames }, (_, index) => ({
-      key: shortFenceFrameKey(index),
-    })),
-    frameRate: shortFence.frameRate,
-    repeat: 0,
-  });
-}
-
-/** Мешки. Кадр 96×32, ролик в animation. На переднюю стену не ставится. */
-const sandbagSheet = {
-  idle: 'assets/fence/sandbag/fence-sandbag.png',
-  frames: [
-    'assets/fence/sandbag/animation/frame_000.png',
-    'assets/fence/sandbag/animation/frame_001.png',
-    'assets/fence/sandbag/animation/frame_002.png',
-    'assets/fence/sandbag/animation/frame_003.png',
-    'assets/fence/sandbag/animation/frame_004.png',
-    'assets/fence/sandbag/animation/frame_005.png',
-    'assets/fence/sandbag/animation/frame_006.png',
-    'assets/fence/sandbag/animation/frame_007.png',
-    'assets/fence/sandbag/animation/frame_008.png',
-  ],
-  ruins: [
-    'assets/fence/sandbag/ruin_000.png',
-    'assets/fence/sandbag/ruin_001.png',
-  ],
-} as const;
-
-export function sandbagIdleKey(): string {
-  return 'fence-sandbag';
-}
-
-export function sandbagFrameKey(index: number): string {
-  return `fence-sandbag-${index}`;
-}
-
-export function sandbagBreakKey(): string {
-  return 'fence-sandbag-break';
-}
-
-export function sandbagRuinKey(variant: number): string {
-  return `fence-sandbag-ruin-${variant}`;
-}
-
-export function loadSandbag(scene: Phaser.Scene): void {
-  const idle = sandbagIdleKey();
-  if (!scene.textures.exists(idle)) {
-    scene.load.image(idle, sandbagSheet.idle);
-  }
-  for (let index = 0; index < sandbag.frames; index += 1) {
-    const key = sandbagFrameKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, sandbagSheet.frames[index]);
-    }
-  }
-  for (let index = 0; index < ruinVariants; index += 1) {
-    const key = sandbagRuinKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, sandbagSheet.ruins[index]);
-    }
-  }
-}
-
-export function registerSandbagAnim(scene: Phaser.Scene): void {
-  const key = sandbagBreakKey();
-  if (scene.anims.exists(key)) {
-    return;
-  }
-  scene.anims.create({
-    key,
-    frames: Array.from({ length: sandbag.frames }, (_, index) => ({
-      key: sandbagFrameKey(index),
-    })),
-    frameRate: sandbag.frameRate,
-    repeat: 0,
-  });
 }

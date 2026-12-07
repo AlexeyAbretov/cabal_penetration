@@ -4,7 +4,7 @@ import {
   distanceToSegment,
   rectsOverlap,
   type HitBox,
-} from '../combat';
+} from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, railFence } from '../constants';
 import { palette } from '../palette';

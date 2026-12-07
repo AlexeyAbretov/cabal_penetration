@@ -6,7 +6,7 @@ import {
   type FlightArrival,
   type FlightBlock,
   type HitBox,
-} from '../combat';
+} from '../hit';
 import {
   type ArmorKind,
   type ArmorVehicleSpec,
@@ -31,7 +31,7 @@ import {
 import { palette } from '../palette';
 import { tankBurst } from '../tankSheet';
 import type { ArmorGroup, Wait } from '../wave';
-import { playBtrShot, playRocketHit, playTankShot } from './enemyShots';
+import { playBtrShot, playRocketHit, playTankShot } from './shotSound';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
 import { TankExhaust } from './tankExhaust';

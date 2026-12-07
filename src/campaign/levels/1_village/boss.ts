@@ -1,4 +1,4 @@
-import type { LevelBoss } from '../../picture';
+import type { LevelBoss } from '../../level';
 
 /**
  * Чинук на последней картинке деревни.

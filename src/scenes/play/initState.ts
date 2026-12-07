@@ -4,7 +4,6 @@ import { readLevelSearch, writeLevelSearch } from '../../levelSearch';
 import { difficultyById } from '../../difficulty';
 import type { Picture } from '../../campaign/picture';
 import { gameRuntime } from '../../runtime';
-import { deadHold, isMarch } from './helpers';
 
 export type PlayInitSlice = {
   march: March;
@@ -26,6 +25,35 @@ export type PlayInitSlice = {
   seated: boolean;
   keepTimer: number;
 };
+
+/**
+ * scene.restart приносит заход. Первый запуск страницы — нет, его читает
+ * вкладка.
+ */
+function isMarch(data: unknown): boolean {
+  if (!data || typeof data !== 'object') {
+    return false;
+  }
+  const row = data as Partial<March>;
+  return typeof row.level === 'number' && typeof row.picture === 'number';
+}
+
+/**
+ * Нуль жизней посреди падения ещё без надписи. После обновления сразу
+ * «ДАЛЬШЕ».
+ */
+function deadHold(kept: Keep | null): 'continue' | 'over' | null {
+  if (!kept) {
+    return null;
+  }
+  if (kept.down) {
+    return kept.down;
+  }
+  if (kept.cleared || kept.choosing !== null || kept.march.lives > 0) {
+    return null;
+  }
+  return kept.march.continues > 0 ? 'continue' : 'over';
+}
 
 /** Состояние кадра до create: маршрут, вкладка, пауза, смерть. */
 export function bootstrapPlayInit(data?: object): PlayInitSlice {

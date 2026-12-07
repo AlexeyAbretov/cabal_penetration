@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { circleHitsRect, type FlightBlock } from '../combat';
+import { circleHitsRect, type FlightBlock } from '../hit';
 import { shotFace, type ShotFace } from '../cover';
 import { frame, wall } from '../constants';
 import type { GroundAt } from '../ground';

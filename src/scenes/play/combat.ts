@@ -1,4 +1,4 @@
-import { circleHitsRect, hitBox } from '../../combat';
+import { circleHitsRect, hitBox } from '../../hit';
 import { grenade, soldierBloodHit, soldierBox } from '../../constants';
 import {
   coverSolidAt,
@@ -8,11 +8,17 @@ import {
 } from '../../cover';
 import { breakableFaces } from '../../breakable';
 import { guns, type ShotMark } from '../../guns';
-import { rangeImmortal } from './helpers';
+import { readRangeSettings } from '../../rangeSettings';
+import { gameRuntime } from '../../runtime';
 import type { PlayRun } from './PlayRun';
 import { moveAim, syncAimStyle } from './playAim';
 import { covers } from './playFrame';
 import { holdMotion } from './playMenus';
+
+/** Полигон с бессмертием: пуля доходит, жизни не снимает. */
+function rangeImmortal(): boolean {
+  return gameRuntime().isRange && readRangeSettings().immortal;
+}
 
 export function onRightClick(run: PlayRun): void {
   if (

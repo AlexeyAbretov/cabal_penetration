@@ -5,7 +5,7 @@ import {
   type FlightArrival,
   type FlightBlock,
   type HitBox,
-} from '../combat';
+} from '../hit';
 import { frame, grenade } from '../constants';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
@@ -16,18 +16,14 @@ import type { HelicopterGroup, Wait } from '../wave';
 import { jetDeathBlast } from './jetBlast';
 import { playShellBurst } from './shellBurst';
 import {
-  ensureHeliRocket,
-  heliRocketSpriteScale,
-  heliRocketTex,
-  playRocketShot,
-  puffHeliRocketSmoke,
-  spawnHeliRocketSmoke,
-} from './enemyShots';
-import {
-  heliRocketGuide,
-  stepHeliRocket,
-  type HeliRocketBounds,
-} from './heliRocketFlight';
+  ensureRocket,
+  puffRocketSmoke,
+  rocketSpriteScale,
+  rocketTex,
+  spawnRocketSmoke,
+} from './rocket';
+import { rocketGuide, stepRocket, type RocketBounds } from './rocketFlight';
+import { playRocketShot } from './shotSound';
 import type { Debris } from './debris';
 
 type Hull = {
@@ -107,7 +103,7 @@ export class Helicopters {
     hpMul = 1,
   ) {
     this.scene = scene;
-    ensureHeliRocket(scene);
+    ensureRocket(scene);
     this.pockets = groups.map((group) => ({
       group,
       sent: 0,
@@ -289,17 +285,13 @@ export class Helicopters {
     const pending: Rocket[] = [];
     const bounds = this.rocketBounds();
     for (const shot of this.incoming) {
-      const pose = stepHeliRocket(shot, delta, blocks, bounds);
+      const pose = stepRocket(shot, delta, blocks, bounds);
       shot.puffMs -= delta;
       if (shot.puffMs <= 0) {
         shot.puffMs = 22;
         const backX = -Math.cos(shot.angle);
         const backY = -Math.sin(shot.angle);
-        puffHeliRocketSmoke(
-          shot.smoke,
-          shot.x + backX * 12,
-          shot.y + backY * 12,
-        );
+        puffRocketSmoke(shot.smoke, shot.x + backX * 12, shot.y + backY * 12);
       }
       if (!pose.arrived) {
         pending.push(shot);
@@ -530,16 +522,16 @@ export class Helicopters {
     const from = this.tubeAt(hull, tube);
     const to = { x: this.playerX, y: soldierBodyY(view.track) };
     const span = view.width / frame.width;
-    const speed = heliRocketGuide.speed * span;
+    const speed = rocketGuide.speed * span;
     const along = Math.atan2(to.y - from.y, to.x - from.x);
     const angle = along + tube.spread;
-    const image = this.scene.add.image(from.x, from.y, heliRocketTex);
+    const image = this.scene.add.image(from.x, from.y, rocketTex);
     image.setOrigin(0.5, 0.5);
-    image.setScale(heliRocketSpriteScale);
+    image.setScale(rocketSpriteScale);
     image.setRotation(angle);
     image.setDepth(4.15);
     image.setVisible(false);
-    const smoke = spawnHeliRocketSmoke(this.scene);
+    const smoke = spawnRocketSmoke(this.scene);
     smoke.setDepth(4.1);
     this.incoming.push({
       x: from.x,
@@ -559,7 +551,7 @@ export class Helicopters {
     return true;
   }
 
-  private rocketBounds(): HeliRocketBounds {
+  private rocketBounds(): RocketBounds {
     const v = this.view;
     const pad = 16;
     if (!v) {

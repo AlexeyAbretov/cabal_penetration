@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { circleHitsRect } from '../combat';
+import { circleHitsRect } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, shortFence } from '../constants';
 import { palette } from '../palette';
@@ -10,7 +10,7 @@ import {
   shortFenceBreakKey,
   shortFenceIdleKey,
   shortFenceRuinKey,
-} from '../fenceSheet';
+} from '../shortFenceSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import { Debris, onFace } from './debris';
 import { paintSeat } from './seat';

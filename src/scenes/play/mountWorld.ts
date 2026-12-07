@@ -8,11 +8,9 @@ import {
 import { route } from '../../campaign/route';
 import { cssColor } from '../../constants';
 import { palette } from '../../palette';
-import {
-  registerFenceAnims,
-  registerSandbagAnim,
-  registerShortFenceAnim,
-} from '../../fenceSheet';
+import { fenceKinds, registerFenceAnims } from '../../fenceSheet';
+import { registerSandbagAnim } from '../../sandbagSheet';
+import { registerShortFenceAnim } from '../../shortFenceSheet';
 import { breakableBlast } from '../../breakable';
 import { BarrelFactory } from '../../barrels';
 import { Jets } from '../../gfx/jets';
@@ -28,7 +26,7 @@ import { WeaponFactory } from '../../guns';
 import { FieldFacades } from '../../gfx/fieldFacades';
 import { Hud } from '../../gfx/hud';
 import { Props } from '../../gfx/props';
-import { plainAt } from '../../gfx/seat';
+import { plainAt } from '../../ground';
 import { Pickets } from '../../gfx/pickets';
 import { Rocks } from '../../gfx/rocks';
 import { Ruins } from '../../gfx/ruins';
@@ -44,16 +42,11 @@ import { Stage } from '../../gfx/stage';
 import { frameLayout } from '../../layout';
 import { writeLevelSearch } from '../../levelSearch';
 import { playBossTheme, playStageTheme } from '../../stageTheme';
-import { fenceKinds } from './helpers';
 import type { PlayRun } from './PlayRun';
 import { attachSoldierSheet } from './soldierSheet';
 import { blastFrontWall, grenadeOnOpenGround, onRightClick } from './combat';
-import {
-  applyPlayKept,
-  bindPlayWindow,
-  openPlayHold,
-  writePlayKeep,
-} from './playKeep';
+import { onKill } from './playKill';
+import { applyPlayKept, openPlayHold, writePlayKeep } from './playKeep';
 import { spillAt, takeDrop } from './playDrops';
 import { covers, placeSoldier, wireFieldBreakables } from './playFrame';
 import {
@@ -66,7 +59,8 @@ import {
   setRange,
   startOver,
 } from './playMenus';
-import { armVictory, onKill } from './playVictory';
+import { armVictory } from './playVictory';
+import { bindPlayWindow } from './playWindow';
 
 /** Собрать объекты кадра, HUD и привязать ввод. */
 export function mountPlayWorld(run: PlayRun): void {

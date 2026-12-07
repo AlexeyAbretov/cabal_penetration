@@ -6,7 +6,7 @@ import {
   type FlightArrival,
   type FlightBlock,
   type HitBox,
-} from '../combat';
+} from '../hit';
 import { ejectCasing } from '../casing';
 import { frame, grenade, infantry, volley } from '../constants';
 import {

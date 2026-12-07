@@ -1,84 +1,12 @@
-import Phaser from 'phaser';
 import { afterPicture } from '../../campaign/march';
 import { hud } from '../../constants';
 import { playVictorySound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { syncAimStyle } from './playAim';
-import { spill } from './playDrops';
 import { holdMotion } from './playMenus';
 
-export function onKill(
-  run: PlayRun,
-  points: number,
-  rx: number,
-  ry: number,
-  bar = true,
-): void {
-  run.hud.addScore(points);
-  if (!bar) {
-    return;
-  }
-  spill(run, rx, ry);
-  if (run.cleared) {
-    return;
-  }
-  const emptied = run.hud.eat();
-  if (run.hostiles.fightingBoss()) {
-    return;
-  }
-  if (emptied && run.hostiles.pendingBoss()) {
-    run.hostiles.wakeBoss();
-    return;
-  }
-  if (emptied) {
-    armVictory(run);
-  }
-}
-
-/**
- * Полигон, кнопка B. На картинке с боссом все на поле умирают,
- * остальные сходят с полоски, босс выходит.
- */
-export function skipRangeToBoss(
-  run: PlayRun,
-  key: Phaser.Input.Keyboard.Key | undefined,
-): void {
-  if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
-    return;
-  }
-  const skipped = run.hostiles.skipToBoss();
-  if (skipped === null) {
-    return;
-  }
-  for (let i = 0; i < skipped; i += 1) {
-    run.hud.eat();
-  }
-  if (run.hostiles.pendingBoss()) {
-    run.hostiles.wakeBoss();
-  }
-}
-
-/**
- * Полигон, кнопка N. Полоска пустеет и кадр кончается победой:
- * секунда, слово ПОБЕДА, солдат бежит к горизонту.
- */
-export function winRangePicture(
-  run: PlayRun,
-  key: Phaser.Input.Keyboard.Key | undefined,
-): void {
-  if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
-    return;
-  }
-  const bar = run.hud.note();
-  const left = bar.quota - bar.slain;
-  for (let i = 0; i < left; i += 1) {
-    run.hud.eat();
-  }
-  armVictory(run);
-}
-
 /** Середина дорожки на строке: полоса, что закрывает центр кадра. */
-export function roadCenter(run: PlayRun, y: number): number {
+function roadCenter(run: PlayRun, y: number): number {
   const view = run.view;
   if (!view) {
     return 0;

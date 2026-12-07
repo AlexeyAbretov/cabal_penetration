@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { circleHitsRect, type HitBox } from '../combat';
+import { circleHitsRect, type HitBox } from '../hit';
 import { grenade } from '../constants';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import type { Rect } from '../layout';

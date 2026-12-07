@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import type { FlightArrival, FlightBlock, HitBox } from '../combat';
+import type { FlightArrival, FlightBlock, HitBox } from '../hit';
 import type { Cover, ShotFace } from '../cover';
-import type { LevelBoss, Picture } from '../campaign/picture';
+import type { LevelBoss } from '../campaign/level';
+import type { Picture } from '../campaign/picture';
 import { scaleHurt, scaleWave, type Difficulty } from '../difficulty';
 import { gameRuntime } from '../runtime';
 import { playBossTheme } from '../stageTheme';

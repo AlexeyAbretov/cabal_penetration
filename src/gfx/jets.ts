@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { circleHitsRect, type HitBox } from '../combat';
+import { circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, jet as jetStats } from '../constants';
 import { palette } from '../palette';
@@ -15,7 +15,7 @@ import { belowHorizon, type FrameLayout } from '../layout';
 import type { Debris } from './debris';
 import { jetDeathBlast } from './jetBlast';
 import { jetArt } from './jetSheet';
-import { fitJetSheet, stampJet } from './jetSkin';
+import { fitJetSheet, stampJet } from './jetTexture';
 import { SheetBurn } from './sheetBurn';
 import { copySkin, solidSeat, type Skin } from './skin';
 

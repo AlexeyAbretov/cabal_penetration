@@ -1,4 +1,5 @@
 import type { Rect } from './layout';
+import { palette } from './palette';
 import type { Pix } from './gfx/pix';
 import type { RailLayout } from './types';
 
@@ -17,6 +18,12 @@ export type GroundAt = (
   field: Rect,
   track: Rect,
 ) => GroundTone;
+
+/** Заливка поля, когда у картинки нет своей земли. */
+export const plainAt: GroundAt = (): GroundTone => ({
+  tone: palette.field,
+  dirt: false,
+});
 
 /**
  * Земля одной картинки. Папка уровня её пишет, сцена рисует.

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { circleHitsRect } from '../combat';
+import { circleHitsRect } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, picket } from '../constants';
 import { palette } from '../palette';

@@ -14,14 +14,14 @@ import {
 } from './combat';
 import { spawnRangeWeaponDrop } from './playDrops';
 import { covers, drawBattle } from './playFrame';
-import { applyLevelSearch, keepStep } from './playKeep';
+import { keepStep } from './playKeep';
 import { setHelp, setPaused, setRange, touchChrome } from './playMenus';
 import {
+  applyLevelSearch,
   skipRangeToBoss,
-  stepClear,
-  stepVictoryWait,
   winRangePicture,
-} from './playVictory';
+} from './playRange';
+import { stepClear, stepVictoryWait } from './playVictory';
 
 /** Один кадр боя: ввод, волна, запись вкладки. */
 export function stepPlayFrame(run: PlayRun, delta: number): void {
