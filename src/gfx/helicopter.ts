@@ -23,6 +23,7 @@ import {
   spawnRocketSmoke,
 } from './rocket';
 import { rocketGuide, stepRocket, type RocketBounds } from './rocketFlight';
+import { holdHeliRotor, releaseHeliRotor } from './rotorSound';
 import { playRocketShot } from './shotSound';
 import type { Debris } from './debris';
 
@@ -94,6 +95,7 @@ export class Helicopters {
   private sceneCovers: readonly Cover[] = [];
   private spawnWaveDepth = 0;
   private tubeCursor = 0;
+  private rotorOn = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -114,6 +116,9 @@ export class Helicopters {
     this.onKill = onKill;
     this.hpMul = hpMul;
     this.bodies = scene.add.graphics().setDepth(2.15);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.dropRotor();
+    });
   }
 
   freeze(): void {
@@ -130,6 +135,7 @@ export class Helicopters {
       this.wound(hull, hull.hp);
     }
     this.units = this.units.filter((hull) => hull.alive);
+    this.syncRotor();
   }
 
   /** Кто ещё не вылетел. Очередь группы закрыта. */
@@ -242,6 +248,7 @@ export class Helicopters {
       seq += 1;
     }
     this.units = units;
+    this.syncRotor();
   }
 
   bind(view: FrameLayout): void {
@@ -270,6 +277,7 @@ export class Helicopters {
       this.units = this.units.filter((hull) => hull.alive);
       this.spawn(view);
     }
+    this.syncRotor();
     this.place(view);
   }
 
@@ -402,6 +410,29 @@ export class Helicopters {
 
   private countAlive(): number {
     return this.units.filter((hull) => hull.alive).length;
+  }
+
+  /** Петля, пока хотя бы одна машина в небе. */
+  private syncRotor(): void {
+    if (this.countAlive() === 0) {
+      this.dropRotor();
+      return;
+    }
+    if (this.rotorOn) {
+      return;
+    }
+    if (!holdHeliRotor(this.scene)) {
+      return;
+    }
+    this.rotorOn = true;
+  }
+
+  private dropRotor(): void {
+    if (!this.rotorOn) {
+      return;
+    }
+    this.rotorOn = false;
+    releaseHeliRotor();
   }
 
   private spawn(view: FrameLayout): void {

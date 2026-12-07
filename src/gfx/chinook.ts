@@ -36,6 +36,7 @@ import {
   type RocketBounds,
   type RocketState,
 } from './rocketFlight';
+import { holdHeliRotor, releaseHeliRotor } from './rotorSound';
 import { playRocketShot, playTankShot } from './shotSound';
 
 type Phase = 'off' | 'enter' | 'gap' | 'move';
@@ -130,6 +131,7 @@ export class Chinook {
   private hullPops: { x: number; y: number }[] = [];
   private scored = false;
   private savedRy: number | null = null;
+  private rotorOn = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -148,6 +150,29 @@ export class Chinook {
     this.bodies = scene.add.graphics().setDepth(chinookSpec.depth);
     this.bar = scene.add.graphics().setDepth(chinookSpec.barDepth);
     this.fire = new SheetBurn(scene, chinookSpec.depth + 0.08);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.stopRotors();
+    });
+  }
+
+  /** Петля винтов, пока на кадре живой корпус. */
+  private spinRotors(): void {
+    if (this.rotorOn) {
+      return;
+    }
+    if (!holdHeliRotor(this.scene)) {
+      return;
+    }
+    this.rotorOn = true;
+  }
+
+  /** Корпус стал обломками, либо кадр закрылся. */
+  private stopRotors(): void {
+    if (!this.rotorOn) {
+      return;
+    }
+    this.rotorOn = false;
+    releaseHeliRotor();
   }
 
   /** Обломки уже лежат или ещё падают. Волна с этого боя не встаёт. */
@@ -184,6 +209,7 @@ export class Chinook {
     this.flashLeft = 0;
     this.sideNext = 0;
     this.sideWait = 0;
+    this.spinRotors();
   }
 
   freeze(): void {
@@ -398,6 +424,7 @@ export class Chinook {
     const sideWait = readNum(row.sideWait);
     this.sideNext = sideNext === 1 ? 1 : 0;
     this.sideWait = sideWait !== null ? Math.max(0, sideWait) : 0;
+    this.spinRotors();
   }
 
   private cruise(delta: number, view: FrameLayout): void {
@@ -660,6 +687,7 @@ export class Chinook {
     }
     this.corpse = 'fall';
     this.vy = 30;
+    this.stopRotors();
   }
 
   /** Два близких клуба в случайной точке плотного корпуса. */
@@ -857,6 +885,9 @@ export class Chinook {
     this.anim = anim ?? 0;
     this.scored = row.scored === true;
     this.savedRy = ry;
+    if (wreck === 'break') {
+      this.spinRotors();
+    }
   }
 
   private spark(atX: number, atY: number): void {

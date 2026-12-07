@@ -127,6 +127,7 @@ const packedFiles: Packed[] = [
   ...ruins('assets/fence/sandbag'),
   ['sounds/gun-fire-loop.wav', 'audio/wav'],
   ['sounds/machinegun-fire.wav', 'audio/wav'],
+  ['sounds/heli-rotor-sound.wav', 'audio/wav'],
   ['sounds/shotgun-fire.mp3', 'audio/mpeg'],
   ['sounds/grenade_throw.mp3', 'audio/mpeg'],
   ['sounds/grenade_explosion.mp3', 'audio/mpeg'],

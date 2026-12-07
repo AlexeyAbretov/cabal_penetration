@@ -4,6 +4,7 @@ import {
   bossTheme,
   mgShot,
   chinookDead,
+  heliRotor,
   enemyExplosion,
   grenadeBoom,
   grenadeDrop,
@@ -249,6 +250,7 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.audio(mgShot.key, mgShot.url);
   scene.load.audio(enemyExplosion.key, enemyExplosion.url);
   scene.load.audio(chinookDead.key, chinookDead.url);
+  scene.load.audio(heliRotor.key, heliRotor.url);
   scene.load.audio(stageTheme.key, stageTheme.url);
   scene.load.audio(bossTheme.key, bossTheme.url);
   scene.load.audio(victorySound.key, victorySound.url);

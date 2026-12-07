@@ -150,6 +150,17 @@ export const chinookDead = {
 } as const;
 
 /**
+ * Винты. Одна петля, пока в небе босс или обычный вертолёт.
+ * Смолкает, когда винтов больше нет.
+ */
+export const heliRotor = {
+  key: 'heli-rotor',
+  url: 'sounds/heli-rotor-sound.wav',
+  /** Доля файла. 1 — как записано. */
+  volume: 1,
+} as const;
+
+/**
  * Тема уровней. Петля, пока босс не вышел. Смена картинки её не сбрасывает.
  * Громкость ниже выстрелов: файл записан почти в полную шкалу.
  */
@@ -166,7 +177,7 @@ export const stageTheme = {
 export const bossTheme = {
   key: 'boss-theme',
   url: 'sounds/boss_sound.mp3',
-  volume: 0.3,
+  volume: 0.5,
 } as const;
 
 /**
