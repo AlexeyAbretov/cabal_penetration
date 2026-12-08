@@ -25,6 +25,9 @@ export function spillAt(
 ): void {
   const step = 0.1;
   kinds.forEach((kind, index) => {
+    if (!weaponMayDrop(run, kind)) {
+      return;
+    }
     const shift = (index - (kinds.length - 1) / 2) * step;
     run.drops.spawn(kind, Math.min(0.94, Math.max(0.06, rx + shift)), ry);
   });
@@ -74,6 +77,9 @@ export function spawnRangeWeaponDrop(
   if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
     return;
   }
+  if (!weaponMayDrop(run, kind)) {
+    return;
+  }
   const field = run.view.field;
   const rx = Phaser.Math.Clamp((run.aim.x - field.x) / field.width, 0.06, 0.94);
   const ry = Phaser.Math.Clamp(
@@ -82,4 +88,19 @@ export function spawnRangeWeaponDrop(
     0.75,
   );
   run.drops.spawn(kind, rx, ry);
+}
+
+/**
+ * Пулемёт и дробовик — один ствол на поле. Второй не сыплется, пока первый
+ * ещё падает, лежит не подобранный или уже в руках.
+ */
+function weaponMayDrop(run: PlayRun, kind: DropKind): boolean {
+  if (kind !== 'machinegun' && kind !== 'shotgun') {
+    return true;
+  }
+  const held = run.guns.note().weapon;
+  if (held === 'machinegun' || held === 'shotgun') {
+    return false;
+  }
+  return !run.drops.looseWeapon();
 }

@@ -294,6 +294,16 @@ export class Drops {
     }
   }
 
+  /**
+   * Пулемёт или дробовик уже сыплется или лежит и ещё не подобран.
+   */
+  looseWeapon(): boolean {
+    return this.items.some(
+      (item) =>
+        !item.taken && (item.kind === 'machinegun' || item.kind === 'shotgun'),
+    );
+  }
+
   spawn(kind: DropKind, rx: number, ry: number): void {
     const item: Item = {
       kind,
