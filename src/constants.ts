@@ -35,6 +35,12 @@ export const soldierBox = {
   height: 44,
 } as const;
 
+/**
+ * Высота кадра листа. Хитбокс ниже на четыре пикселя: они торчат над
+ * прямоугольником боя.
+ */
+export const soldierFrameHeight = 48;
+
 /** Брызги, когда вражеский снаряд попал в хитбокс солдата. */
 export const soldierBloodHit = {
   spray: 14,
@@ -266,6 +272,28 @@ export const grenadeDrop = {
   url: 'assets/pickup-grenade.png',
   width: 32,
   height: 32,
+} as const;
+
+/**
+ * Пулемёт на дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
+ * Своими пикселями.
+ */
+export const machinegunDrop = {
+  key: 'machinegun-drop',
+  url: 'assets/pickup-machinegun.png',
+  width: 40,
+  height: 24,
+} as const;
+
+/**
+ * Дробовик на дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
+ * Своими пикселями.
+ */
+export const shotgunDrop = {
+  key: 'shotgun-drop',
+  url: 'assets/pickup-shotgun.png',
+  width: 40,
+  height: 24,
 } as const;
 
 /**
@@ -580,6 +608,8 @@ export const volley = {
   recoverMs: 900,
   thickness: 5,
   length: 12,
+  /** Ключ текстуры пули в полёте. Пехота и БТР. */
+  bulletKey: 'volley-flight-bullet-v2',
 } as const;
 
 /** Очки за гусеничный танк, БТР и вертолёт с листами. */

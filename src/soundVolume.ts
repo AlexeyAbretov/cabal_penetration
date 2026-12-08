@@ -4,9 +4,16 @@
  */
 
 import type Phaser from 'phaser';
-import { gameRuntime, type RuntimeKind } from './runtime';
+import type { RuntimeKind } from './runtime';
 
 const DEFAULT_LEVEL = 1;
+
+let soundKind: RuntimeKind = 'battle';
+
+/** Бой и полигон зовут это сразу после выбора режима. */
+export function bindSoundKind(kind: RuntimeKind): void {
+  soundKind = kind;
+}
 
 type Kind = 'music' | 'effects';
 
@@ -35,13 +42,13 @@ export function effectsLevel(): number {
 export function setMusicLevel(level: number): void {
   const next = clamp01(level);
   bucket().music = next;
-  writeLevel(musicKey(gameRuntime().kind), next);
+  writeLevel(musicKey(soundKind), next);
 }
 
 export function setEffectsLevel(level: number): void {
   const next = clamp01(level);
   bucket().effects = next;
-  writeLevel(effectsKey(gameRuntime().kind), next);
+  writeLevel(effectsKey(soundKind), next);
   for (const listener of effectListeners) {
     listener();
   }
@@ -80,7 +87,7 @@ export function retuneSounds(scene: Phaser.Scene): void {
 }
 
 function bucket(): Slot {
-  const kind = gameRuntime().kind;
+  const kind = soundKind;
   const saved = slots[kind];
   if (saved) {
     return saved;

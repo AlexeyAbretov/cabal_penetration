@@ -21,7 +21,6 @@ import {
   type FrameLayout,
 } from '../layout';
 import { bomberCap, bomberSpec } from '../bomberSpec';
-import { heliSpec } from '../heliSpec';
 import type { BomberGroup, Wait } from '../wave';
 import type { Debris } from './debris';
 import { bomberBomb, bomberBombTex } from './bomberBomb';
@@ -546,7 +545,8 @@ export class Bombers {
       if (plane.volley === 'rockets') {
         this.fireRocketBay(plane, view, 0);
         plane.rocketBay = 1;
-        plane.rocketWait = bomberSpec.bays.length > 1 ? heliSpec.shot.gapMs : 0;
+        plane.rocketWait =
+          bomberSpec.bays.length > 1 ? bomberSpec.rocketGapMs : 0;
         const more = plane.rocketBay < bomberSpec.bays.length;
         plane.phase = more ? 'rockets' : 'out';
         return;
@@ -587,7 +587,7 @@ export class Bombers {
     this.fireRocketBay(plane, view, plane.rocketBay);
     plane.rocketBay += 1;
     if (plane.rocketBay < bays) {
-      plane.rocketWait = heliSpec.shot.gapMs;
+      plane.rocketWait = bomberSpec.rocketGapMs;
       return;
     }
     plane.phase = 'out';

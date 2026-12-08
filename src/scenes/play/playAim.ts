@@ -12,6 +12,6 @@ export function moveAim(run: PlayRun, x: number, y: number): void {
 
 export function syncAimStyle(run: PlayRun): void {
   run.aim.setStyle(
-    resolveAimStyle(run.aim.x, run.aim.y, run.guns.note().weapon, run.picture),
+    resolveAimStyle(run.aim.x, run.aim.y, run.guns.note().weapon),
   );
 }

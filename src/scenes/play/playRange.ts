@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { marchPicture } from '../../campaign/march';
 import { readLevelSearch, type LevelSlot } from '../../levelSearch';
+import { gameRuntime } from '../../runtime';
 import type { PlayRun } from './PlayRun';
 import { armVictory } from './playVictory';
 
@@ -87,5 +88,8 @@ function jumpToSlot(run: PlayRun, slot: LevelSlot): void {
 }
 
 export function onPopLevelSearch(run: PlayRun): void {
+  if (!gameRuntime().isRange) {
+    return;
+  }
   applyLevelSearch(run);
 }

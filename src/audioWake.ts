@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { reviveTheme } from './stageTheme';
 
 /**
  * Браузер глушит Web Audio, когда звук идёт в другой вкладке
@@ -16,7 +15,13 @@ type WakeSound = Phaser.Sound.WebAudioSoundManager & {
   locked: boolean;
 };
 
-export function bindAudioWake(game: Phaser.Game): void {
+let revive: (scene: Phaser.Scene) => void = () => {};
+
+export function bindAudioWake(
+  game: Phaser.Game,
+  onRevive: (scene: Phaser.Scene) => void,
+): void {
+  revive = onRevive;
   const arm = (): void => {
     const sound = wakeSound(game);
     if (!sound || armed.has(sound.context)) {
@@ -205,7 +210,7 @@ function reviveLater(game: Phaser.Game): void {
       if (!scene?.scene.isActive()) {
         return;
       }
-      reviveTheme(scene);
+      revive(scene);
     });
   });
 }

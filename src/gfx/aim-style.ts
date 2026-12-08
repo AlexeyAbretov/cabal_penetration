@@ -1,4 +1,3 @@
-import type { Picture } from '../campaign/picture';
 import { palette } from '../palette';
 import { autoBaseline, guns, type GunFace, type WeaponId } from '../guns';
 
@@ -20,13 +19,12 @@ export function aimStyleForWeapon(weapon: WeaponId): AimStyle {
 }
 
 /**
- * Точка прицела и картинка могут подменить вид. Пока — только ствол.
+ * Точка прицела может подменить вид. Пока — только ствол.
  */
 export function resolveAimStyle(
   _x: number,
   _y: number,
   weapon: WeaponId,
-  _picture: Picture,
 ): AimStyle {
   return aimStyleForWeapon(weapon);
 }

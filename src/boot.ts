@@ -8,6 +8,7 @@ import { Play } from './scenes/play';
 import { bindAudioWake } from './audioWake';
 import { cssViewportSize } from './mobile-landscape';
 import { readScreenPixel, screenPixel, setScreenPixel } from './screen';
+import { reviveTheme } from './stageTheme';
 
 export function bootGame(): Phaser.Game {
   const pixel = readScreenPixel();
@@ -32,7 +33,7 @@ export function bootGame(): Phaser.Game {
     },
     scene: [Boot, Preloader, MainMenu, Play],
   });
-  bindAudioWake(game);
+  bindAudioWake(game, reviveTheme);
 
   if (pixel > 1) {
     fitDenseScreen(game);

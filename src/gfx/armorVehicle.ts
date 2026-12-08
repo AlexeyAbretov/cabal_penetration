@@ -29,9 +29,9 @@ import {
   type FrameLayout,
 } from '../layout';
 import { palette } from '../palette';
-import { tankBurst } from '../tankSheet';
 import type { ArmorGroup, Wait } from '../wave';
-import { playBtrShot, playRocketHit, playTankShot } from './shotSound';
+import { playBtrShot, playTankShot } from './shotSound';
+import { playShellBurst } from './shellBurst';
 import { jetDeathBlast } from './jetBlast';
 import { SheetBurn } from './sheetBurn';
 import { TankExhaust } from './tankExhaust';
@@ -124,7 +124,6 @@ export class ArmorVehicle {
   private readonly debris: Debris;
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
-  private animReady = false;
   private sceneCovers: readonly Cover[] = [];
   private spawnWaveDepth = 0;
 
@@ -1161,43 +1160,7 @@ export class ArmorVehicle {
   }
 
   private boom(x: number, y: number): void {
-    playRocketHit(this.scene);
-    this.ensureAnim();
-    if (!this.scene.anims.exists(tankBurst.anim)) {
-      return;
-    }
-    const boom = this.scene.add.sprite(x, y, tankBurst.key);
-    boom.setOrigin(0.5, 0.5);
-    boom.setScale(1);
-    boom.setDepth(4.6);
-    boom.play(tankBurst.anim);
-    boom.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-      boom.destroy();
-    });
-  }
-
-  private ensureAnim(): void {
-    if (this.animReady) {
-      return;
-    }
-    if (!this.scene.textures.exists(tankBurst.key)) {
-      return;
-    }
-    this.scene.textures
-      .get(tankBurst.key)
-      .setFilter(Phaser.Textures.FilterMode.NEAREST);
-    if (!this.scene.anims.exists(tankBurst.anim)) {
-      this.scene.anims.create({
-        key: tankBurst.anim,
-        frames: this.scene.anims.generateFrameNumbers(tankBurst.key, {
-          start: 0,
-          end: tankBurst.frames - 1,
-        }),
-        frameRate: tankBurst.frameRate,
-        repeat: 0,
-      });
-    }
-    this.animReady = true;
+    playShellBurst(this.scene, x, y);
   }
 
   private dropShells(): void {

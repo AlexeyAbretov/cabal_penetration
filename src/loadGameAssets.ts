@@ -9,11 +9,13 @@ import {
   grenadeBoom,
   grenadeDrop,
   grenadeFly,
+  machinegunDrop,
   grenadeThrow,
   plaqueDrop,
   rocketHit,
   rocketShot,
   stageTheme,
+  shotgunDrop,
   starDrop,
   tankShot,
   victorySound,
@@ -29,14 +31,10 @@ import { heliFire, heliWalk } from './heliSheet';
 import { isBomber, isHelicopter } from './wave';
 import { bomberBomb } from './gfx/bomberBomb';
 import { bomberSheet } from './bomberSheet';
-import {
-  tankBurst,
-  tankFire,
-  tankShellImage,
-  tankWalk,
-  tankWreck,
-} from './tankSheet';
-import { Machinegun, Shotgun, guns } from './guns';
+import { tankFire, tankWalk, tankWreck } from './tankSheet';
+import { tankShellImage } from './tankShell';
+import { tankBurst } from './gfx/shellBurst';
+import { guns } from './guns';
 import { soldierDead, soldierDeath } from './soldierDeath';
 import { hudIcons } from './gfx/hud';
 import { touchGrenade } from './gfx/touch';
@@ -221,8 +219,8 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.image(touchGrenade.key, touchGrenade.url);
   scene.load.image(grenadeFly.key, grenadeFly.url);
   scene.load.image(grenadeDrop.key, grenadeDrop.url);
-  scene.load.image(Shotgun.drop.key, Shotgun.drop.url);
-  scene.load.image(Machinegun.drop.key, Machinegun.drop.url);
+  scene.load.image(shotgunDrop.key, shotgunDrop.url);
+  scene.load.image(machinegunDrop.key, machinegunDrop.url);
   scene.load.image(starDrop.key, starDrop.url);
   scene.load.image(plaqueDrop.key, plaqueDrop.url);
   scene.load.spritesheet(soldierDeath.key, soldierDeath.url, {

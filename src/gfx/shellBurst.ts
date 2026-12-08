@@ -1,8 +1,22 @@
 import Phaser from 'phaser';
-import { tankBurst } from '../tankSheet';
 import { playRocketHit } from './shotSound';
 
-/** Вспышка снаряда танка. Её же играют ракеты вертолёта и бомбы. */
+/**
+ * Лента разрыва снаряда: 16 кадров 102×85.
+ * В исходном ролике кадр держится 71 мс.
+ * Её же играют ракеты вертолёта и бомбы.
+ */
+export const tankBurst = {
+  key: 'tank-shell-burst',
+  url: 'assets/enemies/tank/shooting/tank-shell-explosion.png',
+  frameWidth: 102,
+  frameHeight: 85,
+  frames: 16,
+  anim: 'tank-shell-burst',
+  frameRate: 14,
+} as const;
+
+/** Вспышка снаряда. Её же играют ракеты вертолёта и бомбы. */
 export function playShellBurst(
   scene: Phaser.Scene,
   x: number,

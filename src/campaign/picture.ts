@@ -2,10 +2,10 @@ import type { DropKind } from '../constants';
 import type { Rect } from '../layout';
 import type { Ground } from '../ground';
 import type { FenceMark } from '../types';
-import { pictureBreakableTotal } from '../breakable';
 import { picketTotal } from '../types';
 import type { WaveOrder } from '../wave';
 import {
+  pictureBreakableTotal,
   splitBreakables,
   type PictureBreakable,
   type PictureFieldMarks,

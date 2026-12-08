@@ -61,7 +61,7 @@ export function bootstrapPlayInit(data?: object): PlayInitSlice {
   const handoff = isMarch(data);
   let kept = handoff ? null : readKeep();
   let march = handoff ? marchFrom(data) : kept ? kept.march : marchFrom(data);
-  const urlSlot = readLevelSearch();
+  const urlSlot = gameRuntime().isRange ? readLevelSearch() : null;
   if (urlSlot) {
     const moved =
       march.level !== urlSlot.level || march.picture !== urlSlot.picture;
@@ -72,7 +72,7 @@ export function bootstrapPlayInit(data?: object): PlayInitSlice {
       }
     }
   }
-  if (handoff) {
+  if (handoff && gameRuntime().isRange) {
     writeLevelSearch(march.level, march.picture);
   }
   const keptRecord = kept && !kept.fresh ? kept : null;

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { rollMove, soldierBox } from './constants';
+import { rollMove, soldierBox, soldierFrameHeight } from './constants';
 
 /**
  * Контракт листа. Кадр 32×48, хитбокс боя остаётся 32×44:
@@ -14,7 +14,7 @@ export const soldierSheet = {
   key: 'soldier',
   url: 'assets/soldier.png',
   frameWidth: soldierBox.width,
-  frameHeight: 48,
+  frameHeight: soldierFrameHeight,
   columns: 8,
   rows: 8,
 } as const;

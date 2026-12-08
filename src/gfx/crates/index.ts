@@ -1,9 +1,4 @@
-export {
-  crateMilitary,
-  cratePropScenery,
-  crateSupply,
-  type CratePropKind,
-} from './constants';
+export { crateMilitary, crateSupply } from './constants';
 export { applyCrateScar, paintCrate, paintCrateScrap } from './draw';
 export {
   captureCrateSheet,

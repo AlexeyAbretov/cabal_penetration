@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { crateMilitary, crateSupply, type CratePropKind } from './constants';
+import type { CratePropKind } from '../../scenery';
+import { crateMilitary, crateSupply } from './constants';
 import { crateBreakKey, crateReady, type CrateLook } from './sheet';
 
 /** Проп scenery → лист crateSheet (crate в игре — military). */

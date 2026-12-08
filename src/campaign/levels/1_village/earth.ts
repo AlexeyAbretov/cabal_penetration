@@ -1,6 +1,6 @@
 import { palette } from '../../../palette';
 import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
-import { doorPath } from '../../../gfx/buildings';
+import { doorPath } from '../../../gfx/houseDoor';
 import { disc, hash, lerpColor, Pix } from '../../../gfx/pix';
 import type { HouseMark } from '../../../types';
 

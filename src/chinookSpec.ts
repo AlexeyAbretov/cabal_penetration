@@ -17,6 +17,8 @@ export const chinookSpec = {
   lane: 0.4,
   /** Две точки зависания, доля ширины поля. */
   posts: [0.3, 0.7] as const,
+  /** Пауза между крайними пушками. */
+  sideGapMs: 420,
   flashMs: 160,
   shellScale: 0.5,
   depth: 2.4,

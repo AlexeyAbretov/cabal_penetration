@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { volley } from './constants';
 import { palette } from './palette';
 
 /**
@@ -6,7 +7,7 @@ import { palette } from './palette';
  * Базовый размер — volley.length × volley.thickness (12×5).
  */
 export const volleyFlightBullet = {
-  key: 'volley-flight-bullet-v2',
+  key: volley.bulletKey,
   width: 12,
   height: 5,
 } as const;

@@ -31,6 +31,8 @@ export const bomberSpec = {
     { x: 51, y: 88, spread: -0.26 },
     { x: 107, y: 88, spread: 0.26 },
   ] as const,
+  /** Пауза между ракетными отсеками одного захода. */
+  rocketGapMs: 420,
   bayMarker: { r: 237, g: 28, b: 36, slack: 28 },
   /** Нос листа. Вспышка гибели. */
   nose: { x: 79, y: 57 },

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { machinegunDrop } from '../../constants';
 import { autoBaseline } from '../baseline';
 import { FireLoop } from '../fire-loop';
 import { Weapon } from '../weapon';
@@ -26,16 +27,8 @@ export class Machinegun extends Weapon {
   static readonly clipUrl = 'sounds/machinegun-fire.wav';
   /** Доля файла. 1 — как записано. */
   static readonly volume = 0.4;
-  /**
-   * На дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
-   * Своими пикселями.
-   */
-  static readonly drop = {
-    key: 'machinegun-drop',
-    url: 'assets/pickup-machinegun.png',
-    width: 40,
-    height: 24,
-  } as const;
+  /** На дорожке и в рамке. Кадр задан в machinegunDrop. */
+  static readonly drop = machinegunDrop;
   /** Можно чуть поджать, если стык петли слышен. */
   static readonly loopRate = 1;
   /** У пулемёта гильза меньше и летит резче. */

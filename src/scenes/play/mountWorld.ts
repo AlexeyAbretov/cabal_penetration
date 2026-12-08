@@ -216,6 +216,8 @@ export function mountPlayWorld(run: PlayRun): void {
       onKill(run, points, rx, ry, false);
       armVictory(run);
     },
+    gameRuntime().withoutEnemies,
+    () => playBossTheme(run.scene),
   );
   run.hostiles = hostileMount.layer;
   run.enemyStrike = hostileMount.strike;

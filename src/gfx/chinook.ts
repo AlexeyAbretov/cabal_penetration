@@ -9,7 +9,6 @@ import {
 } from '../hit';
 import { chinookDead, enemyBar, frame, grenade, tankShell } from '../constants';
 import { effectLoudness } from '../soundVolume';
-import type { LevelBoss } from '../campaign/level';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
@@ -17,8 +16,7 @@ import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { palette } from '../palette';
 import { chinookWalk } from '../chinookSheet';
 import { chinookSpec } from '../chinookSpec';
-import { heliSpec } from '../heliSpec';
-import { tankShellImage } from '../tankSheet';
+import { tankShellImage } from '../tankShell';
 import type { Debris } from './debris';
 import { jetDeathBlast } from './jetBlast';
 import { playShellBurst } from './shellBurst';
@@ -82,15 +80,22 @@ type Rocket = RocketState & {
 /**
  * Босс уровня на последней картинке.
  * Входит после пустой полоски, зависает и бьёт средней пушкой.
- * Через паузу уровня крайние бьют по одной, с промежутком
- * вертолёта. Затем перелёт и тот же заход.
+ * Через паузу уровня крайние бьют по одной, со своей паузой.
+ * Затем перелёт и тот же заход.
  * Полоска сверху — его жизни, не ENEMY.
  * На нуле корпус остаётся: разрывы по фюзеляжу, обломки,
  * падение и огонь на земле. Обломки не пропадают.
  */
+type ChinookTune = {
+  hp: number;
+  score: number;
+  gapMs: number;
+  grenade: number;
+};
+
 export class Chinook {
   private readonly scene: Phaser.Scene;
-  private readonly boss: LevelBoss;
+  private readonly boss: ChinookTune;
   private readonly debris: Debris;
   private readonly onDown: (points: number, rx: number, ry: number) => void;
   private readonly bodies: Phaser.GameObjects.Graphics;
@@ -135,7 +140,7 @@ export class Chinook {
 
   constructor(
     scene: Phaser.Scene,
-    boss: LevelBoss,
+    boss: ChinookTune,
     debris: Debris,
     onDown: (points: number, rx: number, ry: number) => void,
     hpMul = 1,
@@ -472,7 +477,7 @@ export class Chinook {
       this.fireSide(view, 0);
     }
     this.sideNext = 1;
-    this.sideWait = heliSpec.shot.gapMs;
+    this.sideWait = chinookSpec.sideGapMs;
   }
 
   private leavePost(): void {

@@ -1,3 +1,5 @@
+import { scaleCount } from './difficulty';
+
 /** Случайная пауза, миллисекунды от и до. */
 export type Wait = {
   min: number;
@@ -109,4 +111,21 @@ export function waveQuota(wave: readonly WaveOrder[]): number {
     }
     return sum + group.count;
   }, 0);
+}
+
+/**
+ * Волна с новым числом бойцов. Записи картинки не меняет.
+ * У каждой группы растёт поле count.
+ */
+export function scaleWave(
+  wave: readonly WaveOrder[],
+  enemies: number,
+): readonly WaveOrder[] {
+  if (enemies === 1) {
+    return wave;
+  }
+  return wave.map((group) => ({
+    ...group,
+    count: scaleCount(group.count, enemies),
+  }));
 }

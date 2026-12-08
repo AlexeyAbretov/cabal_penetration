@@ -15,10 +15,4 @@ export {
   type FieldKeepSlot,
 } from './keep';
 export { fieldFacadeBreakable, sheetMetalBreakable } from './adapters';
-export {
-  PICTURE_BREAKABLE_KEYS,
-  pictureBreakableCounts,
-  pictureBreakableTotal,
-  type PictureBreakableKey,
-} from './pictureMarks';
 export { wireFieldHosts, type FieldHosts, type FieldWiring } from './wiring';

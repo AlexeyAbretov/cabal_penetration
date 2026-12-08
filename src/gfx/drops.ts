@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import {
   grenadeDrop,
+  machinegunDrop,
   pickup,
   plaqueDrop,
+  shotgunDrop,
   soldierBox,
   starDrop,
   type DropKind,
 } from '../constants';
 import { palette } from '../palette';
-import { Machinegun, Shotgun } from '../guns';
 import { readNum, readRecord, type DropRow } from '../fieldSnapshot';
 import { soldierFeetY, type FrameLayout } from '../layout';
 import type { Sparks } from './sparks';
@@ -414,10 +415,10 @@ function iconBox(kind: DropKind): {
     return grenadeDrop;
   }
   if (kind === 'machinegun') {
-    return Machinegun.drop;
+    return machinegunDrop;
   }
   if (kind === 'shotgun') {
-    return Shotgun.drop;
+    return shotgunDrop;
   }
   if (kind === 'star') {
     return starDrop;

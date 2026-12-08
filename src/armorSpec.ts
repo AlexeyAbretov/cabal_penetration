@@ -1,13 +1,7 @@
 import { tank, tankShell, tracked, volley } from './constants';
-import { volleyFlightBullet } from './volleyFlightBullet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
-import {
-  tankBurst,
-  tankFire,
-  tankShellImage,
-  tankWalk,
-  tankWreck,
-} from './tankSheet';
+import { tankFire, tankWalk, tankWreck } from './tankSheet';
+import { tankShellImage } from './tankShell';
 
 export type ArmorKind = 'tank' | 'btr';
 
@@ -48,7 +42,6 @@ export type ArmorVehicleSpec = {
   wreckFlames: readonly { x: number; y: number }[];
   deathNose: { x: number; y: number };
   deathBody: { x: number; y: number };
-  burstAnim: typeof tankBurst | null;
   /** Пиксели метки дула на кадре выстрела — в прозрачность. */
   muzzleMarker: { r: number; g: number; b: number; slack: number } | null;
   /** Лист нарисован носом влево — в игре кладётся вправо. */
@@ -107,7 +100,6 @@ export const armorSpecs: Record<ArmorKind, ArmorVehicleSpec> = {
     wreckFlames: tankFlames,
     deathNose: { x: 104, y: 40 },
     deathBody: { x: 62, y: 46 },
-    burstAnim: tankBurst,
     muzzleMarker: null,
     facesLeft: false,
     displayScale: 1,
@@ -138,7 +130,7 @@ export const armorSpecs: Record<ArmorKind, ArmorVehicleSpec> = {
       speed: volley.speed,
       minTravelMs: volley.minTravelMs,
       heavy: false,
-      shellKey: volleyFlightBullet.key,
+      shellKey: volley.bulletKey,
       shellScale: 1,
       casing: 'rifle',
       casingScale: 0.75,
@@ -147,7 +139,6 @@ export const armorSpecs: Record<ArmorKind, ArmorVehicleSpec> = {
     wreckFlames: btrFlames,
     deathNose: { x: 29, y: 52 },
     deathBody: { x: 69, y: 58 },
-    burstAnim: null,
     muzzleMarker: { r: 165, g: 10, b: 10, slack: 28 },
     facesLeft: true,
     /** Выше танка по листу — на поле ближе к гусеничному. */

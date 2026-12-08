@@ -1,8 +1,7 @@
 /**
  * Гусеничный танк. Кадры хода смотрят вправо, клетка 128×128.
- * Снаряд — уменьшенный кадр тяжёлого снаряда, нос влево.
- * Взрыв снаряда — лента tank-shell-explosion, 16 кадров 102×85.
  * Остов — та же клетка, нос вправо. В игре всё своими пикселями.
+ * Снаряд — в tankShell, вспышка разрыва — в shellBurst.
  */
 export const tankWalk = [
   {
@@ -33,26 +32,8 @@ export const tankFire = {
   url: 'assets/enemies/tank/shooting/tank-shooting.png',
 } as const;
 
-export const tankShellImage = {
-  key: 'tank-shell',
-  url: 'assets/enemies/tank/shooting/tank-shell.png',
-  width: 48,
-  height: 24,
-} as const;
-
 /** Остов после гибели. Клетка 128×128, нос вправо, как кадры хода. */
 export const tankWreck = {
   key: 'tank-wreck',
   url: 'assets/enemies/tank/tank-wreck.png',
-} as const;
-
-export const tankBurst = {
-  key: 'tank-shell-burst',
-  url: 'assets/enemies/tank/shooting/tank-shell-explosion.png',
-  frameWidth: 102,
-  frameHeight: 85,
-  frames: 16,
-  anim: 'tank-shell-burst',
-  /** В исходном ролике кадр держится 71 мс. */
-  frameRate: 14,
 } as const;

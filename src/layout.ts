@@ -1,6 +1,12 @@
-import { bands, depth, frame, soldierBox, wall } from './constants';
+import {
+  bands,
+  depth,
+  frame,
+  soldierBox,
+  soldierFrameHeight,
+  wall,
+} from './constants';
 import { screenPixel } from './screen';
-import { soldierSheet } from './soldierSheet';
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
@@ -162,7 +168,7 @@ export function wallBottomY(track: Rect): number {
 
 /** Верх забора: кадр солдата и небольшой запас над шлемом. */
 export function wallTopY(track: Rect): number {
-  return soldierFeetY(track) - soldierSheet.frameHeight - wall.aboveHead;
+  return soldierFeetY(track) - soldierFrameHeight - wall.aboveHead;
 }
 
 /** Середина хитбокса стойки. Искра, когда секции уже нет. */

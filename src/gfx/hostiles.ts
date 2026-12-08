@@ -3,14 +3,13 @@ import type { FlightArrival, FlightBlock, HitBox } from '../hit';
 import type { Cover, ShotFace } from '../cover';
 import type { LevelBoss } from '../campaign/level';
 import type { Picture } from '../campaign/picture';
-import { scaleHurt, scaleWave, type Difficulty } from '../difficulty';
-import { gameRuntime } from '../runtime';
-import { playBossTheme } from '../stageTheme';
+import { scaleHurt, type Difficulty } from '../difficulty';
 import {
   isArmor,
   isBomber,
   isHelicopter,
   isInfantry,
+  scaleWave,
   waveQuota,
 } from '../wave';
 import type { DropKind } from '../constants';
@@ -122,13 +121,13 @@ export abstract class Hostiles {
 
 /** Волна картинки: пехота, техника, доли дропа с убийств. */
 class WaveHostiles extends Hostiles {
-  private readonly scene: Phaser.Scene;
   private readonly spoils: EnemyBag;
   private readonly infantry: Infantry;
   private readonly armor: ArmorVehicle;
   private readonly helicopter: Helicopters;
   private readonly bomber: Bombers;
   private readonly chinook: Chinook | null;
+  private readonly onBossWake: () => void;
   private readonly quotaTotal: number;
 
   constructor(
@@ -140,9 +139,10 @@ class WaveHostiles extends Hostiles {
     difficulty: Difficulty | null,
     boss: LevelBoss | null,
     onBossDown: (points: number, rx: number, ry: number) => void,
+    onBossWake: () => void,
   ) {
     super();
-    this.scene = scene;
+    this.onBossWake = onBossWake;
     const enemies = difficulty?.enemies ?? 1;
     const hp = difficulty?.hp ?? 1;
     const wave = scaleWave(picture.wave, enemies);
@@ -171,7 +171,18 @@ class WaveHostiles extends Hostiles {
     );
     this.bomber = new Bombers(scene, wave.filter(isBomber), debris, onKill, hp);
     this.chinook = boss
-      ? new Chinook(scene, boss, debris, onBossDown, hp)
+      ? new Chinook(
+          scene,
+          {
+            hp: boss.hp,
+            score: boss.score,
+            gapMs: boss.gapMs,
+            grenade: boss.grenade,
+          },
+          debris,
+          onBossDown,
+          hp,
+        )
       : null;
   }
 
@@ -320,7 +331,7 @@ class WaveHostiles extends Hostiles {
     }
     this.holdWave();
     this.chinook.wake();
-    playBossTheme(this.scene);
+    this.onBossWake();
   }
 
   fightingBoss(): boolean {
@@ -439,8 +450,10 @@ export function openHostiles(
   difficulty: Difficulty | null,
   boss: LevelBoss | null,
   onBossDown: (points: number, rx: number, ry: number) => void,
+  quiet: boolean,
+  onBossWake: () => void,
 ): HostileMount {
-  if (gameRuntime().withoutEnemies) {
+  if (quiet) {
     return { layer: new QuietHostiles(), strike: 0 };
   }
   const strike = difficulty ? scaleHurt(difficulty.damage) : 1;
@@ -454,6 +467,7 @@ export function openHostiles(
       difficulty,
       boss,
       onBossDown,
+      onBossWake,
     ),
     strike,
   };

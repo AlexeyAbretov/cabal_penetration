@@ -1,5 +1,3 @@
-import type { WaveOrder } from './wave';
-
 /**
  * Сложность захода.
  * Новый уровень — объект в `difficulties`, кнопка на старте появится сама.
@@ -65,21 +63,4 @@ export function scaleHurt(multiplier: number): number {
     return 0;
   }
   return Math.max(1, Math.round(multiplier));
-}
-
-/**
- * Волна с новым числом бойцов. Записи картинки не меняет.
- * У каждой группы растёт поле count.
- */
-export function scaleWave(
-  wave: readonly WaveOrder[],
-  enemies: number,
-): readonly WaveOrder[] {
-  if (enemies === 1) {
-    return wave;
-  }
-  return wave.map((group) => ({
-    ...group,
-    count: scaleCount(group.count, enemies),
-  }));
 }

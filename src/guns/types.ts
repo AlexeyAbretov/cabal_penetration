@@ -1,7 +1,7 @@
-export type WeaponId = 'rifle' | 'machinegun' | 'shotgun';
+import type { CasingKind } from '../casing';
 
-/** Картинка гильзы: латунь автомата или красный дробовой корпус. */
-export type CasingKind = 'rifle' | 'shell';
+export type { CasingKind };
+export type WeaponId = 'rifle' | 'machinegun' | 'shotgun';
 
 /** Числа ствола. Живут статическими свойствами его класса. */
 export type GunFace = {

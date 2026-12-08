@@ -1,3 +1,4 @@
+import { shotgunDrop } from '../../constants';
 import { autoBaseline } from '../baseline';
 import { effectLoudness } from '../../soundVolume';
 import { Weapon } from '../weapon';
@@ -24,16 +25,8 @@ export class Shotgun extends Weapon {
   static readonly clipUrl = 'sounds/shotgun-fire.mp3';
   /** Доля файла. 1 — как записано. */
   static readonly volume = 0.5;
-  /**
-   * На дорожке и в рамке. Кадр 40×24, третий в первом ряду листа.
-   * Своими пикселями.
-   */
-  static readonly drop = {
-    key: 'shotgun-drop',
-    url: 'assets/pickup-shotgun.png',
-    width: 40,
-    height: 24,
-  } as const;
+  /** На дорожке и в рамке. Кадр задан в shotgunDrop. */
+  static readonly drop = shotgunDrop;
   static readonly casingScale = 1;
   static readonly casingHeft = 2;
   static readonly casingKind = 'shell' as const;
