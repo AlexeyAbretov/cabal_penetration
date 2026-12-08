@@ -11,7 +11,8 @@ export type DebrisKind =
   | 'plaster'
   | 'stucco'
   | 'tile'
-  | 'concrete';
+  | 'concrete'
+  | 'earth';
 
 type DebrisLayer = 'field' | 'wall';
 
@@ -89,13 +90,15 @@ const concretes = [
   palette.concreteMid,
   palette.concreteDark,
 ] as const;
+const earths = [palette.woodDark, palette.dirtDark, palette.sandDark] as const;
 
-type ChunkKind = 'stone' | 'brick' | 'plaster' | 'stucco' | 'tile' | 'concrete';
+type ChunkKind =
+  'stone' | 'brick' | 'plaster' | 'stucco' | 'tile' | 'concrete' | 'earth';
 
 /**
  * Ошметки удара. Летят так же, как щепа жердей и бочек: дуга и падение.
  * Песок — пыль, камень и кирпич — крошка, штукатурка и черепица — дом,
- * ржавое железо — искры, деревянный ящик — щепки.
+ * ржавое железо — искры, деревянный ящик — щепки, насыпь — охристая крошка.
  * Поле рисуется перед мешками и кирпичом, стена — перед листом у ног.
  */
 export class Debris {
@@ -352,6 +355,13 @@ function chunkLook(kind: ChunkKind): {
       colors: concretes,
       body: palette.concrete,
       rim: palette.concreteLite,
+    };
+  }
+  if (kind === 'earth') {
+    return {
+      colors: earths,
+      body: palette.dirtDark,
+      rim: palette.sandDark,
     };
   }
   return { colors: stones, body: palette.stone, rim: palette.stoneLite };

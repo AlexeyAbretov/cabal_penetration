@@ -46,6 +46,10 @@ CONC_L = (101, 106, 89, 255)
 CONC_M = (84, 89, 74, 255)
 CONC_D = (62, 65, 53, 255)
 
+BERM_L = (160, 140, 100, 255)
+BERM = (141, 106, 50, 255)
+BERM_D = (90, 58, 30, 255)
+
 
 def hash2(x: int, y: int) -> int:
     n = (x * 374761393 + y * 668265263) & 0xFFFFFFFF
@@ -443,6 +447,42 @@ def conc_chunk(
             put(im, xx, yy, color)
 
 
+def berm_heap(
+    im: Image.Image, cx: int, base: int, rx: int, ry: int, x0: int, x1: int
+) -> None:
+    """Низкая охристая куча. Верх светлее, низ в тени листа насыпи."""
+    cy = base - ry
+    for y in range(base - ry * 2, base + 1):
+        for x in range(cx - rx, cx + rx + 1):
+            if x < x0 or x > x1 or y > base:
+                continue
+            nx = (x - cx) / rx
+            ny = (y - cy) / ry
+            if nx * nx + ny * ny > 1:
+                continue
+            n = hash2(x, y)
+            if ny < -0.25:
+                color = BERM_L if n % 3 else BERM
+            elif ny < 0.25:
+                color = BERM if n % 4 else BERM_D
+            else:
+                color = BERM_D if n % 2 else BERM
+            put(im, x, y, color)
+
+
+def berm(variant: int) -> Image.Image:
+    im = blank(96, 48)
+    # Кладка x 13..82, подошва y 41. Три кучи на ширине насыпи.
+    if variant == 0:
+        heaps = [(24, 8, 5), (48, 9, 6), (70, 8, 5)]
+    else:
+        heaps = [(20, 7, 5), (40, 8, 6), (60, 9, 5), (76, 6, 4)]
+    for cx, rx, ry in heaps:
+        berm_heap(im, cx, 41, rx, ry, 13, 82)
+    outline(im)
+    return im
+
+
 def concrete(variant: int) -> Image.Image:
     im = blank(96, 48)
     # Кладка x 33..60, подошва y 41. Куча ниже трети трубы.
@@ -478,6 +518,7 @@ def save_all() -> None:
         "square": square,
         "wooden": wooden,
         "concrete": concrete,
+        "berm": berm,
     }
     for name, writer in writers.items():
         folder = ROOT / name

@@ -14,7 +14,7 @@ import {
 } from '../fenceSheet';
 import { wallBottomY, wallTopY, type FrameLayout } from '../layout';
 import { readNum } from '../fieldSnapshot';
-import { Debris, onFace } from './debris';
+import { Debris, onFace, type DebrisKind } from './debris';
 import {
   inkLeft as sheetInkLeft,
   inkRect as scaleInk,
@@ -190,16 +190,7 @@ export class Fences {
     if (!piece || piece.gone) {
       return;
     }
-    const kind =
-      piece.kind === 'rust'
-        ? 'spark'
-        : piece.kind === 'brick'
-          ? 'brick'
-          : piece.kind === 'wooden'
-            ? 'wood'
-            : piece.kind === 'concrete'
-              ? 'concrete'
-              : 'stone';
+    const kind = chipKind(piece.kind);
     const spot = onFace(piece.hit, x, y);
     this.debris.burst(spot.x, spot.y, kind, heavy, 'wall');
     const hit = piece.hit;
@@ -379,6 +370,26 @@ export class Fences {
     }
     return runs;
   }
+}
+
+/** Крошка того же материала, что лист. Квадрат сыплет камнем. */
+function chipKind(kind: Piece['kind']): DebrisKind {
+  if (kind === 'rust') {
+    return 'spark';
+  }
+  if (kind === 'brick') {
+    return 'brick';
+  }
+  if (kind === 'wooden') {
+    return 'wood';
+  }
+  if (kind === 'concrete') {
+    return 'concrete';
+  }
+  if (kind === 'berm') {
+    return 'earth';
+  }
+  return 'stone';
 }
 
 /**
