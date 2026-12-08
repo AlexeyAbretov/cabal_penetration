@@ -5,7 +5,8 @@ import type { FenceKind, FenceMark } from './types';
 /**
  * Секция заграждения. Целый блок и ролик разрушения лежат отдельно:
  * у камня кадры в animate, у остальных в animation.
- * Камень, ржавчина, кирпич и квадрат — 96×48. Ящик 1-4 — 64×48.
+ * Камень, ржавчина, кирпич, квадрат и бетон — 96×48.
+ * Ящик 1-4 — 64×48. У бетона кладка узкая: две трубы в середине кадра.
  * Прозрачный фон. Ролик играется один раз.
  * После него на той же ширине остаётся куча: два рисунка,
  * соседние секции чередуют их.
@@ -101,6 +102,24 @@ const sheets = {
       'assets/fence/wooden/ruin_001.png',
     ],
   },
+  concrete: {
+    idle: 'assets/fence/concrete/fence-concrete.png',
+    frames: [
+      'assets/fence/concrete/animation/frame_000.png',
+      'assets/fence/concrete/animation/frame_001.png',
+      'assets/fence/concrete/animation/frame_002.png',
+      'assets/fence/concrete/animation/frame_003.png',
+      'assets/fence/concrete/animation/frame_004.png',
+      'assets/fence/concrete/animation/frame_005.png',
+      'assets/fence/concrete/animation/frame_006.png',
+      'assets/fence/concrete/animation/frame_007.png',
+      'assets/fence/concrete/animation/frame_008.png',
+    ],
+    ruins: [
+      'assets/fence/concrete/ruin_000.png',
+      'assets/fence/concrete/ruin_001.png',
+    ],
+  },
 } as const;
 
 /** Две раскладки кучи, чтобы длинный забор не повторял один штамп. */
@@ -117,6 +136,7 @@ const ink = {
   brick: { x: 22, y: 9, w: 52, h: 30 },
   square: { x: 28, y: 14, w: 42, h: 24 },
   wooden: { x: 14, y: 3, w: 36, h: 44 },
+  concrete: { x: 33, y: 11, w: 28, h: 31 },
 } as const;
 
 const wide = { width: fence.width, height: fence.height } as const;
@@ -128,6 +148,7 @@ const frame = {
   brick: wide,
   square: wide,
   wooden: { width: 64, height: fence.height },
+  concrete: wide,
 } as const;
 
 export function fenceFrame(kind: FenceKind): {

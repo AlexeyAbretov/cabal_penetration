@@ -227,8 +227,8 @@ function spill(
 }
 
 /**
- * Тёмные крапины газона или дороги. Пустые места оставляют уже нарисованную
- * землю.
+ * Тёмные крапины той земли, что под листом: газон, дорога или песок.
+ * Пустые места оставляют уже нарисованную землю.
  */
 function shade(
   gfx: Phaser.GameObjects.Graphics,
@@ -252,12 +252,24 @@ function shade(
       continue;
     }
     const sample = at(x, py, field, track);
-    const deep = sample.dirt
-      ? palette.dirtDark
-      : roll === 0
-        ? palette.grassDeep
-        : palette.grassDark;
+    const deep = shadowTone(sample.tone, sample.dirt, roll);
     gfx.fillStyle(deep, 1);
     gfx.fillRect(x, py, 1, 1);
   }
+}
+
+/** Тень перед подошвой. Песок не красится газоном. */
+function shadowTone(tone: number, dirt: boolean, roll: number): number {
+  if (dirt) {
+    return palette.dirtDark;
+  }
+  if (
+    tone === palette.sand ||
+    tone === palette.sandLite ||
+    tone === palette.sandDark ||
+    tone === palette.sandWet
+  ) {
+    return roll === 0 ? palette.sandWet : palette.sandDark;
+  }
+  return roll === 0 ? palette.grassDeep : palette.grassDark;
 }

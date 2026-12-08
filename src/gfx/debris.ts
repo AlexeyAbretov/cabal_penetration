@@ -3,7 +3,15 @@ import { palette } from '../palette';
 import { flyingChip, paintFlyingChips } from './chipPaint';
 
 export type DebrisKind =
-  'sand' | 'stone' | 'brick' | 'wood' | 'spark' | 'plaster' | 'stucco' | 'tile';
+  | 'sand'
+  | 'stone'
+  | 'brick'
+  | 'wood'
+  | 'spark'
+  | 'plaster'
+  | 'stucco'
+  | 'tile'
+  | 'concrete';
 
 type DebrisLayer = 'field' | 'wall';
 
@@ -75,8 +83,14 @@ const woods = [
   palette.woodDark,
   palette.bark,
 ] as const;
+const concretes = [
+  palette.concrete,
+  palette.concreteLite,
+  palette.concreteMid,
+  palette.concreteDark,
+] as const;
 
-type ChunkKind = 'stone' | 'brick' | 'plaster' | 'stucco' | 'tile';
+type ChunkKind = 'stone' | 'brick' | 'plaster' | 'stucco' | 'tile' | 'concrete';
 
 /**
  * Ошметки удара. Летят так же, как щепа жердей и бочек: дуга и падение.
@@ -332,6 +346,13 @@ function chunkLook(kind: ChunkKind): {
   }
   if (kind === 'tile') {
     return { colors: tiles, body: palette.roof, rim: palette.roofLite };
+  }
+  if (kind === 'concrete') {
+    return {
+      colors: concretes,
+      body: palette.concrete,
+      rim: palette.concreteLite,
+    };
   }
   return { colors: stones, body: palette.stone, rim: palette.stoneLite };
 }

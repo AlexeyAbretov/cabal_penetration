@@ -41,6 +41,11 @@ WOOD = (196, 152, 96, 255)
 WOOD_M = (138, 98, 52, 255)
 WOOD_D = (90, 58, 30, 255)
 
+CONC = (107, 112, 94, 255)
+CONC_L = (101, 106, 89, 255)
+CONC_M = (84, 89, 74, 255)
+CONC_D = (62, 65, 53, 255)
+
 
 def hash2(x: int, y: int) -> int:
     n = (x * 374761393 + y * 668265263) & 0xFFFFFFFF
@@ -409,6 +414,60 @@ def wooden(variant: int) -> Image.Image:
     return im
 
 
+def conc_chunk(
+    im: Image.Image,
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    x0: int,
+    x1: int,
+    base: int,
+) -> None:
+    """Обломок трубы. y — верх, низ не уходит ниже подошвы кладки."""
+    for yy in range(y, y + h):
+        if yy > base:
+            continue
+        for xx in range(x, x + w):
+            if xx < x0 or xx > x1:
+                continue
+            n = hash2(xx, yy)
+            if yy == y:
+                color = CONC_L
+            elif yy >= base - 1:
+                color = CONC_D
+            elif xx == x:
+                color = CONC if n % 2 == 0 else CONC_M
+            else:
+                color = CONC if n % 3 else CONC_M
+            put(im, xx, yy, color)
+
+
+def concrete(variant: int) -> Image.Image:
+    im = blank(96, 48)
+    # Кладка x 33..60, подошва y 41. Куча ниже трети трубы.
+    x0, x1, base = 33, 60, 41
+    if variant == 0:
+        chunks = [
+            (33, 38, 8, 4),
+            (42, 37, 7, 5),
+            (50, 39, 8, 3),
+            (36, 34, 6, 3),
+            (48, 35, 7, 3),
+        ]
+    else:
+        chunks = [
+            (34, 39, 7, 3),
+            (41, 36, 9, 6),
+            (51, 38, 8, 4),
+            (37, 33, 5, 3),
+        ]
+    for x, y, w, h in chunks:
+        conc_chunk(im, x, y, w, h, x0, x1, base)
+    outline(im)
+    return im
+
+
 def save_all() -> None:
     writers = {
         "sandbag": sandbag,
@@ -418,6 +477,7 @@ def save_all() -> None:
         "rust": rust,
         "square": square,
         "wooden": wooden,
+        "concrete": concrete,
     }
     for name, writer in writers.items():
         folder = ROOT / name

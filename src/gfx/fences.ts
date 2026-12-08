@@ -48,7 +48,7 @@ type Piece = {
  * Когда жизни кончаются, секция играет ролик и оставляет кучу на
  * ширине кладки.
  * Куча пулю не держит. У картинки свой список секций.
- * Удар по камню сыплет осколки, по ржавому железу — искры,
+ * Удар по камню и бетону сыплет осколки, по ржавому железу — искры,
  * по деревянному ящику — щепки.
  */
 export class Fences {
@@ -197,7 +197,9 @@ export class Fences {
           ? 'brick'
           : piece.kind === 'wooden'
             ? 'wood'
-            : 'stone';
+            : piece.kind === 'concrete'
+              ? 'concrete'
+              : 'stone';
     const spot = onFace(piece.hit, x, y);
     this.debris.burst(spot.x, spot.y, kind, heavy, 'wall');
     const hit = piece.hit;

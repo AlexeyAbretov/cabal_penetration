@@ -63,6 +63,11 @@ export const palette = {
   leafDark: 0x0c3018,
   iron: 0x6e6c66,
   ironLite: 0xc8c4b4,
+  /** Трубы 2-1. Крошка берёт те же краски, что лист. */
+  concrete: 0x6b705e,
+  concreteLite: 0x656a59,
+  concreteMid: 0x54594a,
+  concreteDark: 0x3e4135,
   /** Щит знака: белая эмаль, скол у отверстия, красная черта. */
   signFace: 0xf5f7f4,
   signShade: 0xb7bbb4,

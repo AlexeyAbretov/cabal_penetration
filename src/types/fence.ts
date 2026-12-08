@@ -1,5 +1,6 @@
 /** Какой лист секции. Новая картинка выбирает свои. */
-export type FenceKind = 'stone' | 'rust' | 'brick' | 'square' | 'wooden';
+export type FenceKind =
+  'stone' | 'rust' | 'brick' | 'square' | 'wooden' | 'concrete';
 
 /**
  * Одна секция передней стены.
