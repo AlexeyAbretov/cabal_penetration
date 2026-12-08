@@ -13,7 +13,7 @@ import type { JetKind, JetMark } from '../types/index';
 import { jetPlaneSpec } from './jets/specs';
 import { belowHorizon, type FrameLayout } from '../layout';
 import type { Debris } from './debris';
-import { jetDeathBlast } from './jetBlast';
+import { deathBlast } from './deathBlast';
 import { jetArt } from './jetSheet';
 import { fitJetSheet, stampJet } from './jetTexture';
 import { SheetBurn } from './sheetBurn';
@@ -364,7 +364,7 @@ export class Jets {
     const mid = plane.mark.face === 'right' ? -0.08 : 0.08;
     const y = plane.sole - plane.h * 0.46;
     const scale = Math.max(0.7, plane.w / 150);
-    jetDeathBlast(
+    deathBlast(
       this.scene,
       { x: plane.x + plane.w * nose, y },
       { x: plane.x + plane.w * mid, y },

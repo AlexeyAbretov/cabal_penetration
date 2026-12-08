@@ -30,11 +30,11 @@ import {
 } from '../layout';
 import { palette } from '../palette';
 import type { ArmorGroup, Wait } from '../wave';
-import { playBtrShot, playTankShot } from './shotSound';
-import { playShellBurst } from './shellBurst';
-import { jetDeathBlast } from './jetBlast';
+import { playBtrShot, playHeavyShot } from './shotSound';
+import { playBurst } from './burst';
+import { deathBlast } from './deathBlast';
 import { SheetBurn } from './sheetBurn';
-import { TankExhaust } from './tankExhaust';
+import { ArmorExhaust } from './armorExhaust';
 import type { Debris } from './debris';
 
 type Hull = {
@@ -120,7 +120,7 @@ export class ArmorVehicle {
   private readonly scene: Phaser.Scene;
   private readonly bodies: Phaser.GameObjects.Graphics;
   private readonly fire: SheetBurn;
-  private readonly exhaust: TankExhaust;
+  private readonly exhaust: ArmorExhaust;
   private readonly debris: Debris;
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
@@ -146,7 +146,7 @@ export class ArmorVehicle {
     this.onKill = onKill;
     this.hpMul = hpMul;
     this.bodies = scene.add.graphics().setDepth(3);
-    this.exhaust = new TankExhaust(scene, 3.06);
+    this.exhaust = new ArmorExhaust(scene, 3.06);
     this.fire = new SheetBurn(scene, 3.12);
   }
 
@@ -648,7 +648,7 @@ export class ArmorVehicle {
       spec.shot.casing,
     );
     if (hull.kind === 'tank') {
-      playTankShot(this.scene);
+      playHeavyShot(this.scene);
     } else {
       playBtrShot(this.scene);
     }
@@ -682,7 +682,7 @@ export class ArmorVehicle {
     const spec = this.spec(hull);
     const nose = this.local(hull, spec.deathNose.x, spec.deathNose.y);
     const body = this.local(hull, spec.deathBody.x, spec.deathBody.y);
-    jetDeathBlast(
+    deathBlast(
       this.scene,
       nose,
       body,
@@ -987,7 +987,7 @@ export class ArmorVehicle {
   /** Вспышка по центру среза. Координата — пиксель кадра выстрела. */
   private flash(gfx: Phaser.GameObjects.Graphics, hull: Hull): void {
     const at = this.muzzleAt(hull);
-    gfx.fillStyle(palette.tankBullet, 1);
+    gfx.fillStyle(palette.muzzleRing, 1);
     gfx.fillCircle(at.x, at.y, 7);
     gfx.fillStyle(palette.star, 1);
     gfx.fillCircle(at.x, at.y, 4);
@@ -1160,7 +1160,7 @@ export class ArmorVehicle {
   }
 
   private boom(x: number, y: number): void {
-    playShellBurst(this.scene, x, y);
+    playBurst(this.scene, x, y);
   }
 
   private dropShells(): void {

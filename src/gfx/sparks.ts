@@ -86,9 +86,9 @@ export class Sparks {
               : 5;
       const color =
         spark.kind === 'chip'
-          ? palette.wallHurt
+          ? palette.chip
           : spark.kind === 'puff'
-            ? palette.enemyBullet
+            ? palette.puff
             : spark.kind === 'blood'
               ? palette.blood
               : palette.explosion;

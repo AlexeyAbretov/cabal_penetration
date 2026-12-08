@@ -3,26 +3,26 @@
  * Второй держатель не поднимает вторую запись.
  */
 import type Phaser from 'phaser';
-import { heliRotor } from '../constants';
+import { rotorLoop } from '../constants';
 import { pauseSoundHeld } from '../pauseSound';
 import { effectLoudness } from '../soundVolume';
 
 let clip: Phaser.Sound.BaseSound | null = null;
 let depth = 0;
 
-/** Держать петлю, пока эта машина в небе. Пара к releaseHeliRotor. */
-export function holdHeliRotor(scene: Phaser.Scene): boolean {
-  if (!scene.cache.audio.exists(heliRotor.key)) {
+/** Держать петлю, пока эта машина в небе. Пара к releaseRotor. */
+export function holdRotor(scene: Phaser.Scene): boolean {
+  if (!scene.cache.audio.exists(rotorLoop.key)) {
     return false;
   }
   depth += 1;
   if (clip && (clip.isPlaying || clip.isPaused)) {
     return true;
   }
-  const volume = effectLoudness(heliRotor.key, heliRotor.volume);
+  const volume = effectLoudness(rotorLoop.key, rotorLoop.volume);
   const next =
     clip ??
-    scene.sound.add(heliRotor.key, {
+    scene.sound.add(rotorLoop.key, {
       loop: true,
       volume,
     });
@@ -42,7 +42,7 @@ export function holdHeliRotor(scene: Phaser.Scene): boolean {
 }
 
 /** Машина ушла из неба. Петля живёт, пока держит кто-то ещё. */
-export function releaseHeliRotor(): void {
+export function releaseRotor(): void {
   if (depth === 0) {
     return;
   }

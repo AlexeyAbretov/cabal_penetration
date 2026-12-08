@@ -316,7 +316,7 @@ function paintGroundStairs(
       y - stepH,
       stepW,
       stepH,
-      i % 2 === 0 ? palette.pebble : palette.wallLite,
+      i % 2 === 0 ? palette.pebble : palette.stoneLite,
     );
     pix.fill(x, y - stepH, stepW, 1, palette.creamLite);
     pix.fill(x, y - 1, stepW, 1, palette.dirtDark);

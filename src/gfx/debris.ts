@@ -32,9 +32,9 @@ const sands = [
   palette.joint,
 ] as const;
 const stones = [
-  palette.wall,
-  palette.wallLite,
-  palette.wallBand,
+  palette.stone,
+  palette.stoneLite,
+  palette.stoneBand,
   palette.pebble,
   palette.mortar,
 ] as const;
@@ -351,7 +351,7 @@ function chunkLook(kind: ChunkKind): {
   if (kind === 'tile') {
     return { colors: tiles, body: palette.roof, rim: palette.roofLite };
   }
-  return { colors: stones, body: palette.wall, rim: palette.wallLite };
+  return { colors: stones, body: palette.stone, rim: palette.stoneLite };
 }
 
 function pick(colors: readonly number[]): number {

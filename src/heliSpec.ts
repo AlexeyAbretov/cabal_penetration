@@ -1,4 +1,4 @@
-import { helicopter, tracked } from './constants';
+import { helicopter } from './constants';
 import { heliFire, heliWalk } from './heliSheet';
 
 /** Живых вертолётов на сцене, как armorCap у гусеничной брони. */
@@ -7,10 +7,14 @@ export const heliCap = 1 as const;
 export const heliSpec = {
   hp: helicopter.hp,
   score: helicopter.score,
-  /** Доля ширины поля в секунду. */
-  speed: tracked.speed * 1.35,
-  shotSpan: tracked.shotSpan,
-  holdMs: tracked.holdMs,
+  /**
+   * Темп гусеничной брони, записанный отдельно,
+   * чтобы правка танка не двигала вертолёт.
+   * speed — доля ширины поля в секунду.
+   */
+  speed: 0.108,
+  shotSpan: 0.2,
+  holdMs: 1000,
   frameW: 192,
   frameH: 96,
   /** Меньше брони на поле: профиль с длинным винтом. */
@@ -25,7 +29,7 @@ export const heliSpec = {
   walkFrames: heliWalk.frames,
   fireFrames: heliFire.frames,
   animMs: 75,
-  flashMs: tracked.flashMs,
+  flashMs: 160,
   /** Ходовой лист нарисован носом влево — в игре едет вправо. */
   facesLeft: true,
   /** Красные точки на кадре heli-shooting. Игра их вырезает. */

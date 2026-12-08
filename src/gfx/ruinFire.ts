@@ -4,8 +4,8 @@ import { palette } from '../palette';
 type Focus = { dx: number; dy: number; power: number };
 
 /**
- * Очаги танка над обломками, сдвинутые к своему центру.
- * На куче множатся на ширину лома: у танка это около 80 пикселей.
+ * Очаги над обломками, сдвинутые к своему центру.
+ * На куче множатся на ширину лома. Опора — 80 пикселей.
  */
 const foci: readonly Focus[] = [
   { dx: -7, dy: -6, power: 1.15 },
@@ -14,7 +14,7 @@ const foci: readonly Focus[] = [
   { dx: 9, dy: 6, power: 0.55 },
 ];
 
-const tankSpan = 80;
+const hearthSpan = 80;
 
 type Jet = {
   emitter: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -46,7 +46,7 @@ type Wisp = {
 };
 
 const smokeTones = [
-  palette.wallGone,
+  palette.smoke,
   palette.mount,
   palette.cloudShade,
   palette.mountFar,
@@ -54,7 +54,7 @@ const smokeTones = [
 
 /**
  * Дым и огонь на куче после обрушения.
- * Дым — клубы над гребнем. Огонь — те же очаги, что у танка над обломками.
+ * Дым — клубы над гребнем. Огонь — те же очаги на любой куче.
  * Пыль падения сюда не входит.
  */
 export class RuinFire {
@@ -74,7 +74,7 @@ export class RuinFire {
    * Зажечь кучу или сдвинуть уже горящую. Повтор не плодит новый столб дыма.
    */
   light(id: number, x: number, y: number, span: number): void {
-    const scale = Math.max(0.28, span / tankSpan);
+    const scale = Math.max(0.28, span / hearthSpan);
     const found = this.hearths.find((hearth) => hearth.id === id);
     if (found) {
       const resized = Math.abs(found.scale - scale) > 0.04;
@@ -289,7 +289,7 @@ function drawSmoke(
   alpha: number,
 ): void {
   const lobes: readonly [number, number, number, number][] = [
-    [0, r * 0.2, 0.92, palette.wallGone],
+    [0, r * 0.2, 0.92, palette.smoke],
     [-r * 0.4, r * 0.02, 0.6, tone],
     [r * 0.38, 0, 0.56, tone],
     [0, -r * 0.36, 0.62, palette.mount],

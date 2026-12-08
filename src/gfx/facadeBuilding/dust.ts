@@ -17,7 +17,7 @@ export type DustPuff = {
 
 export const dustTones = [
   palette.cream,
-  palette.wallLite,
+  palette.stoneLite,
   palette.mortar,
   palette.pebble,
 ] as const;
@@ -148,7 +148,7 @@ function drawCloud(
     [-r * 0.5, r * 0.06, 0.64, tone],
     [r * 0.52, r * 0.02, 0.6, tone],
     [0, -r * 0.06, 0.86, tone],
-    [0, -r * 0.48, 0.52, palette.wallLite],
+    [0, -r * 0.48, 0.52, palette.stoneLite],
     [-r * 0.16, -r * 0.52, 0.3, palette.creamLite],
   ];
   for (const [dx, dy, scale, color] of lobes) {

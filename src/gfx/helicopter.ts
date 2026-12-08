@@ -13,8 +13,8 @@ import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { heliCap, heliSpec } from '../heliSpec';
 import type { HelicopterGroup, Wait } from '../wave';
-import { jetDeathBlast } from './jetBlast';
-import { playShellBurst } from './shellBurst';
+import { deathBlast } from './deathBlast';
+import { playBurst } from './burst';
 import {
   ensureRocket,
   puffRocketSmoke,
@@ -23,7 +23,7 @@ import {
   spawnRocketSmoke,
 } from './rocket';
 import { rocketGuide, stepRocket, type RocketBounds } from './rocketFlight';
-import { holdHeliRotor, releaseHeliRotor } from './rotorSound';
+import { holdRotor, releaseRotor } from './rotorSound';
 import { playRocketShot } from './shotSound';
 import type { Debris } from './debris';
 
@@ -304,7 +304,7 @@ export class Helicopters {
       if (!pose.arrived) {
         pending.push(shot);
       } else {
-        playShellBurst(this.scene, pose.x, pose.y);
+        playBurst(this.scene, pose.x, pose.y);
         shot.smoke.stop();
         this.scene.time.delayedCall(700, () => {
           shot.smoke.destroy();
@@ -421,7 +421,7 @@ export class Helicopters {
     if (this.rotorOn) {
       return;
     }
-    if (!holdHeliRotor(this.scene)) {
+    if (!holdRotor(this.scene)) {
       return;
     }
     this.rotorOn = true;
@@ -432,7 +432,7 @@ export class Helicopters {
       return;
     }
     this.rotorOn = false;
-    releaseHeliRotor();
+    releaseRotor();
   }
 
   private spawn(view: FrameLayout): void {
@@ -623,7 +623,7 @@ export class Helicopters {
   private burst(hull: Hull): void {
     const nose = this.local(hull, heliSpec.deathNose.x, heliSpec.deathNose.y);
     const body = this.local(hull, heliSpec.deathBody.x, heliSpec.deathBody.y);
-    jetDeathBlast(this.scene, nose, body, 0.85, deathDepth);
+    deathBlast(this.scene, nose, body, 0.85, deathDepth);
   }
 
   private podsOpen(hull: Hull, covers: readonly Cover[]): boolean {

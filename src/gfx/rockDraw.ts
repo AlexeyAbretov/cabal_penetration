@@ -201,7 +201,7 @@ function seam(pix: Pix, pts: readonly [number, number][]): void {
     }
     pix.px(x, y, palette.line);
     if (stoneAt(pix, x + 1, y)) {
-      pix.px(x + 1, y, palette.wallBand);
+      pix.px(x + 1, y, palette.stoneBand);
     }
   });
 }
@@ -239,7 +239,7 @@ function bite(pix: Pix, pts: readonly [number, number][]): void {
       if (!stoneAt(pix, x, y) || !besideHole(pix, x, y)) {
         continue;
       }
-      pix.px(x, y, hash(x, y) % 3 === 0 ? palette.line : palette.wallBand);
+      pix.px(x, y, hash(x, y) % 3 === 0 ? palette.line : palette.stoneBand);
     }
   }
 }
@@ -272,18 +272,18 @@ function shade(x: number, y: number, w: number, h: number, kind: Kind): number {
     if (v < 0.34) {
       return speck ? palette.cream : palette.creamLite;
     }
-    return speck ? palette.wall : palette.wallLite;
+    return speck ? palette.stone : palette.stoneLite;
   }
   if (plane === 2) {
     if (v > 0.72) {
-      return speck ? palette.joint : palette.wallBand;
+      return speck ? palette.joint : palette.stoneBand;
     }
     return speck ? palette.mount : palette.pebble;
   }
   if (speck) {
-    return hash(y, x) % 2 === 0 ? palette.wallLite : palette.wallBand;
+    return hash(y, x) % 2 === 0 ? palette.stoneLite : palette.stoneBand;
   }
-  return v < 0.45 ? palette.pebble : palette.wall;
+  return v < 0.45 ? palette.pebble : palette.stone;
 }
 
 /** 0 — светлая грань, 1 — лоб, 2 — тень. Границы прямые, не по радиусу. */

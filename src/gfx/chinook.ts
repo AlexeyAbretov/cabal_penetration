@@ -7,7 +7,13 @@ import {
   type FlightBlock,
   type HitBox,
 } from '../hit';
-import { chinookDead, enemyBar, frame, grenade, tankShell } from '../constants';
+import {
+  chinookDead,
+  enemyBar,
+  frame,
+  grenade,
+  heavyShell,
+} from '../constants';
 import { effectLoudness } from '../soundVolume';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
@@ -16,10 +22,10 @@ import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { palette } from '../palette';
 import { chinookWalk } from '../chinookSheet';
 import { chinookSpec } from '../chinookSpec';
-import { tankShellImage } from '../tankShell';
+import { heavyShellImage } from '../heavyShell';
 import type { Debris } from './debris';
-import { jetDeathBlast } from './jetBlast';
-import { playShellBurst } from './shellBurst';
+import { deathBlast } from './deathBlast';
+import { playBurst } from './burst';
 import { SheetBurn } from './sheetBurn';
 import {
   ensureRocket,
@@ -34,8 +40,8 @@ import {
   type RocketBounds,
   type RocketState,
 } from './rocketFlight';
-import { holdHeliRotor, releaseHeliRotor } from './rotorSound';
-import { playRocketShot, playTankShot } from './shotSound';
+import { holdRotor, releaseRotor } from './rotorSound';
+import { playHeavyShot, playRocketShot } from './shotSound';
 
 type Phase = 'off' | 'enter' | 'gap' | 'move';
 
@@ -165,7 +171,7 @@ export class Chinook {
     if (this.rotorOn) {
       return;
     }
-    if (!holdHeliRotor(this.scene)) {
+    if (!holdRotor(this.scene)) {
       return;
     }
     this.rotorOn = true;
@@ -177,7 +183,7 @@ export class Chinook {
       return;
     }
     this.rotorOn = false;
-    releaseHeliRotor();
+    releaseRotor();
   }
 
   /** Обломки уже лежат или ещё падают. Волна с этого боя не встаёт. */
@@ -509,16 +515,16 @@ export class Chinook {
     const dist = Math.hypot(to.x - fromX, to.y - fromY);
     const span = view.width / frame.width;
     const travelMs = Math.max(
-      tankShell.minTravelMs,
-      (dist / (tankShell.speed * span)) * 1000,
+      heavyShell.minTravelMs,
+      (dist / (heavyShell.speed * span)) * 1000,
     );
-    const image = this.scene.add.image(fromX, fromY, tankShellImage.key);
+    const image = this.scene.add.image(fromX, fromY, heavyShellImage.key);
     image.setScale(chinookSpec.shellScale);
     image.setDepth(4.2);
     image.setVisible(false);
-    if (this.scene.textures.exists(tankShellImage.key)) {
+    if (this.scene.textures.exists(heavyShellImage.key)) {
       this.scene.textures
-        .get(tankShellImage.key)
+        .get(heavyShellImage.key)
         .setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
     this.shells.push({
@@ -529,7 +535,7 @@ export class Chinook {
       aimX: to.x,
       image,
     });
-    playTankShot(this.scene);
+    playHeavyShot(this.scene);
   }
 
   private launchRocket(
@@ -588,7 +594,7 @@ export class Chinook {
         pending.push(shot);
         continue;
       }
-      playShellBurst(this.scene, pose.x, pose.y);
+      playBurst(this.scene, pose.x, pose.y);
       shot.image.destroy();
       landed.push(pose);
     }
@@ -616,7 +622,7 @@ export class Chinook {
         pending.push(shot);
         continue;
       }
-      playShellBurst(this.scene, pose.x, pose.y);
+      playBurst(this.scene, pose.x, pose.y);
       shot.smoke.stop();
       this.scene.time.delayedCall(700, () => {
         shot.smoke.destroy();
@@ -701,7 +707,7 @@ export class Chinook {
     const first = this.pickHull(spots);
     const second = this.nearHull(spots, first);
     this.hullPops.push(first);
-    jetDeathBlast(
+    deathBlast(
       this.scene,
       this.local(first.x, first.y),
       this.local(second.x, second.y),

@@ -24,7 +24,7 @@ import { bomberCap, bomberSpec } from '../bomberSpec';
 import type { BomberGroup, Wait } from '../wave';
 import type { Debris } from './debris';
 import { bomberBomb, bomberBombTex } from './bomberBomb';
-import { jetDeathBlast } from './jetBlast';
+import { deathBlast } from './deathBlast';
 import {
   ensureRocket,
   puffRocketSmoke,
@@ -34,7 +34,7 @@ import {
 } from './rocket';
 import { rocketGuide, stepRocket, type RocketBounds } from './rocketFlight';
 import { playRocketShot } from './shotSound';
-import { playShellBurst } from './shellBurst';
+import { playBurst } from './burst';
 
 type Phase = 'in' | 'rockets' | 'out';
 type Volley = 'bombs' | 'rockets';
@@ -349,7 +349,7 @@ export class Bombers {
       if (!pose.arrived) {
         pending.push(shot);
       } else {
-        playShellBurst(this.scene, pose.x, pose.y);
+        playBurst(this.scene, pose.x, pose.y);
         shot.smoke.stop();
         this.scene.time.delayedCall(700, () => {
           shot.smoke.destroy();
@@ -742,7 +742,7 @@ export class Bombers {
     plane.alive = false;
     const nose = this.bayAt(plane, bomberSpec.nose.x, bomberSpec.nose.y);
     const body = this.bayAt(plane, bomberSpec.body.x, bomberSpec.body.y);
-    jetDeathBlast(this.scene, nose, body, 0.75, deathDepth);
+    deathBlast(this.scene, nose, body, 0.75, deathDepth);
     this.fell(plane.score, x, y);
   }
 
@@ -757,7 +757,7 @@ export class Bombers {
   }
 
   private boom(x: number, y: number): void {
-    playShellBurst(this.scene, x, y);
+    playBurst(this.scene, x, y);
   }
 
   private place(view: FrameLayout): void {

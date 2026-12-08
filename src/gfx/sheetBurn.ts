@@ -27,7 +27,7 @@ type Wisp = {
 };
 
 const smokeTones = [
-  palette.wallGone,
+  palette.smoke,
   palette.mount,
   palette.cloudShade,
   palette.mountFar,

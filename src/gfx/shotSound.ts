@@ -1,8 +1,9 @@
 /**
- * Записи выстрела: пуск ракеты, снаряд танка, пуля пехоты и БТР, разрыв.
+ * Записи выстрела: пуск ракеты, тяжёлый снаряд, пуля пехоты и БТР,
+ * разрыв.
  */
 import Phaser from 'phaser';
-import { mgShot, rocketHit, rocketShot, tankShot } from '../constants';
+import { burstSound, heavyShot, mgShot, rocketShot } from '../constants';
 import { effectLoudness } from '../soundVolume';
 
 /** Один пуск — одна запись. Две ракеты подряд звучат вместе. */
@@ -16,12 +17,12 @@ export function playRocketShot(scene: Phaser.Scene): void {
 }
 
 /** Один выстрел снарядом — одна запись. Два выстрела звучат вместе. */
-export function playTankShot(scene: Phaser.Scene): void {
-  if (!scene.cache.audio.exists(tankShot.key)) {
+export function playHeavyShot(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(heavyShot.key)) {
     return;
   }
-  scene.sound.play(tankShot.key, {
-    volume: effectLoudness(tankShot.key, tankShot.volume),
+  scene.sound.play(heavyShot.key, {
+    volume: effectLoudness(heavyShot.key, heavyShot.volume),
   });
 }
 
@@ -45,11 +46,11 @@ function playMgShot(scene: Phaser.Scene): void {
 }
 
 /** Один разрыв — одна запись. Два попадания рядом звучат вместе. */
-export function playRocketHit(scene: Phaser.Scene): void {
-  if (!scene.cache.audio.exists(rocketHit.key)) {
+export function playBurstSound(scene: Phaser.Scene): void {
+  if (!scene.cache.audio.exists(burstSound.key)) {
     return;
   }
-  scene.sound.play(rocketHit.key, {
-    volume: effectLoudness(rocketHit.key, rocketHit.volume),
+  scene.sound.play(burstSound.key, {
+    volume: effectLoudness(burstSound.key, burstSound.volume),
   });
 }

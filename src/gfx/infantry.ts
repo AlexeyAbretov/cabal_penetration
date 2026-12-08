@@ -36,7 +36,7 @@ import type { Sparks } from './sparks';
 
 type Phase = 'run' | 'hold' | 'aim' | 'burst' | 'recover';
 
-type Soldier = {
+type Grunt = {
   alive: boolean;
   hp: number;
   score: number;
@@ -137,7 +137,7 @@ type SideLane = {
  */
 export class Infantry {
   private readonly lanes: SideLane[];
-  private units: Soldier[] = [];
+  private units: Grunt[] = [];
   private corpses: Corpse[] = [];
   private limbs: Limb[] = [];
   private incoming: Shot[] = [];
@@ -182,13 +182,13 @@ export class Infantry {
 
   /** Все живые падают, как от пули. */
   slayAlive(): void {
-    for (const soldier of this.units) {
-      if (!soldier.alive) {
+    for (const grunt of this.units) {
+      if (!grunt.alive) {
         continue;
       }
-      this.wound(soldier, soldier.hp);
+      this.wound(grunt, grunt.hp);
     }
-    this.units = this.units.filter((soldier) => soldier.alive);
+    this.units = this.units.filter((grunt) => grunt.alive);
   }
 
   /** Кто ещё не вышел. Очередь края закрыта. */
@@ -244,19 +244,19 @@ export class Infantry {
         nextAt: lane.nextAt,
       })),
       units: this.units
-        .filter((soldier) => soldier.alive)
-        .map((soldier) => ({
-          hp: soldier.hp,
-          lane: soldier.lane,
-          heading: soldier.heading,
-          sx: soldier.sx,
-          tx: soldier.tx,
-          moveT: soldier.moveT,
-          runMs: soldier.runMs,
-          phase: soldier.phase,
-          wait: soldier.wait,
-          anim: soldier.anim,
-          look: soldier.look,
+        .filter((grunt) => grunt.alive)
+        .map((grunt) => ({
+          hp: grunt.hp,
+          lane: grunt.lane,
+          heading: grunt.heading,
+          sx: grunt.sx,
+          tx: grunt.tx,
+          moveT: grunt.moveT,
+          runMs: grunt.runMs,
+          phase: grunt.phase,
+          wait: grunt.wait,
+          anim: grunt.anim,
+          look: grunt.look,
         })),
     };
   }
@@ -301,7 +301,7 @@ export class Infantry {
     if (!Array.isArray(row.units)) {
       return;
     }
-    const units: Soldier[] = [];
+    const units: Grunt[] = [];
     for (const item of row.units) {
       if (units.length >= infantry.cap) {
         break;
@@ -369,10 +369,10 @@ export class Infantry {
     this.playerX = playerX;
     if (!this.frozen) {
       this.clock += delta;
-      for (const soldier of this.units) {
-        this.advance(soldier, delta, covers);
+      for (const grunt of this.units) {
+        this.advance(grunt, delta, covers);
       }
-      this.units = this.units.filter((soldier) => soldier.alive);
+      this.units = this.units.filter((grunt) => grunt.alive);
       this.corpses = this.corpses.filter(
         (corpse) => this.clock - corpse.born < infantry.corpseMs,
       );
@@ -425,22 +425,22 @@ export class Infantry {
    */
   faces(amount: number, covers: readonly Cover[]): ShotFace[] {
     const out: ShotFace[] = [];
-    for (const soldier of this.units) {
-      if (!soldier.alive) {
+    for (const grunt of this.units) {
+      if (!grunt.alive) {
         continue;
       }
-      const body = this.bodyBox(soldier);
-      const foot = this.foot(soldier);
+      const body = this.bodyBox(grunt);
+      const foot = this.foot(grunt);
       out.push(
         shotFace(
           this.bodies,
           body,
           (x, y) => !pointHidden(x, y, foot, covers),
           (x, y) => {
-            this.wound(soldier, amount, undefined, x, y);
+            this.wound(grunt, amount, undefined, x, y);
             this.units = this.units.filter((unit) => unit.alive);
           },
-          soldier.y,
+          grunt.y,
         ),
       );
     }
@@ -449,33 +449,33 @@ export class Infantry {
 
   blast(x: number, y: number, covers: readonly Cover[]): void {
     const radius = grenade.blastRadius;
-    for (const soldier of this.units) {
-      if (!soldier.alive) {
+    for (const grunt of this.units) {
+      if (!grunt.alive) {
         continue;
       }
-      const body = this.bodyBox(soldier);
+      const body = this.bodyBox(grunt);
       if (!circleHitsRect(x, y, radius, body)) {
         continue;
       }
       const cx = (body.left + body.right) / 2;
       const cy = (body.top + body.bottom) / 2;
-      if (pointHidden(cx, cy, this.foot(soldier), covers)) {
+      if (pointHidden(cx, cy, this.foot(grunt), covers)) {
         continue;
       }
-      this.wound(soldier, soldier.hp, { x, y });
+      this.wound(grunt, grunt.hp, { x, y });
     }
-    this.units = this.units.filter((soldier) => soldier.alive);
+    this.units = this.units.filter((grunt) => grunt.alive);
   }
 
   draw(covers: readonly Cover[]): void {
     const gfx = this.bodies;
     gfx.clear();
     const marks: (
-      | { y: number; soldier: Soldier }
+      | { y: number; grunt: Grunt }
       | { y: number; corpse: Corpse }
       | { y: number; limb: Limb }
     )[] = [
-      ...this.units.map((soldier) => ({ y: soldier.y, soldier })),
+      ...this.units.map((grunt) => ({ y: grunt.y, grunt })),
       ...this.corpses.map((corpse) => ({ y: corpse.y, corpse })),
       ...this.limbs.map((limb) => ({ y: limb.sortY, limb })),
     ];
@@ -495,11 +495,11 @@ export class Infantry {
           this.fallbackCorpse(gfx, mark.corpse, covers);
         }
       } else {
-        const sheet = this.sheet(mark.soldier.look);
+        const sheet = this.sheet(mark.grunt.look);
         if (sheet) {
-          this.stamp(gfx, sheet, mark.soldier, covers);
+          this.stamp(gfx, sheet, mark.grunt, covers);
         } else {
-          this.fallback(gfx, mark.soldier, covers);
+          this.fallback(gfx, mark.grunt, covers);
         }
       }
     }
@@ -562,7 +562,7 @@ export class Infantry {
     lane.nextAt = this.clock + waitMs(next.gap);
   }
 
-  private birth(group: InfantryGroup): Soldier {
+  private birth(group: InfantryGroup): Grunt {
     const lane =
       group.band.far + Math.random() * (group.band.near - group.band.far);
     const heading: -1 | 1 = group.from === 'left' ? 1 : -1;
@@ -590,83 +590,79 @@ export class Infantry {
     };
   }
 
-  private advance(
-    soldier: Soldier,
-    delta: number,
-    covers: readonly Cover[],
-  ): void {
-    if (soldier.phase === 'run') {
-      soldier.anim += delta;
-      soldier.moveT = Math.min(1, soldier.moveT + delta / soldier.runMs);
-      if (soldier.moveT >= 1) {
-        soldier.phase = 'hold';
-        soldier.wait = infantry.holdMs;
+  private advance(grunt: Grunt, delta: number, covers: readonly Cover[]): void {
+    if (grunt.phase === 'run') {
+      grunt.anim += delta;
+      grunt.moveT = Math.min(1, grunt.moveT + delta / grunt.runMs);
+      if (grunt.moveT >= 1) {
+        grunt.phase = 'hold';
+        grunt.wait = infantry.holdMs;
       }
       return;
     }
-    soldier.wait -= delta;
-    if (soldier.wait > 0) {
+    grunt.wait -= delta;
+    if (grunt.wait > 0) {
       return;
     }
-    if (soldier.phase === 'hold') {
-      if (!this.figureVisible(soldier, covers)) {
-        this.resumeRun(soldier);
+    if (grunt.phase === 'hold') {
+      if (!this.figureVisible(grunt, covers)) {
+        this.resumeRun(grunt);
         return;
       }
-      soldier.phase = 'aim';
-      soldier.wait = volley.leadMs;
+      grunt.phase = 'aim';
+      grunt.wait = volley.leadMs;
       return;
     }
-    if (soldier.phase === 'aim') {
+    if (grunt.phase === 'aim') {
       const view = this.view;
       if (!view) {
         return;
       }
-      if (this.figureVisible(soldier, covers)) {
-        this.launch(soldier, view);
-        soldier.phase = 'burst';
-        soldier.wait = infantry.muzzleMs;
+      if (this.figureVisible(grunt, covers)) {
+        this.launch(grunt, view);
+        grunt.phase = 'burst';
+        grunt.wait = infantry.muzzleMs;
         return;
       }
-      this.resumeRun(soldier);
+      this.resumeRun(grunt);
       return;
     }
-    if (soldier.phase === 'burst') {
-      soldier.phase = 'recover';
-      soldier.wait = volley.recoverMs;
+    if (grunt.phase === 'burst') {
+      grunt.phase = 'recover';
+      grunt.wait = volley.recoverMs;
       return;
     }
-    this.resumeRun(soldier);
+    this.resumeRun(grunt);
   }
 
   /** После залпа или без него — снова выбрать участок бега. */
-  private resumeRun(soldier: Soldier): void {
+  private resumeRun(grunt: Grunt): void {
     const leg = this.pickLeg(
-      soldier.tx,
-      Math.random() < 0.5 ? soldier.heading : this.flip(soldier.heading),
+      grunt.tx,
+      Math.random() < 0.5 ? grunt.heading : this.flip(grunt.heading),
     );
-    soldier.sx = soldier.tx;
-    soldier.tx = leg.to;
-    soldier.heading = leg.heading;
-    soldier.moveT = 0;
-    soldier.runMs = this.legMs(Math.abs(leg.to - soldier.sx));
-    soldier.phase = 'run';
-    soldier.anim = 0;
+    grunt.sx = grunt.tx;
+    grunt.tx = leg.to;
+    grunt.heading = leg.heading;
+    grunt.moveT = 0;
+    grunt.runMs = this.legMs(Math.abs(leg.to - grunt.sx));
+    grunt.phase = 'run';
+    grunt.anim = 0;
   }
 
   /**
    * Хотя бы один пиксель стойки не закрыт ближним зданием. Иначе залпа нет.
    */
-  private figureVisible(soldier: Soldier, covers: readonly Cover[]): boolean {
-    const spec = this.look(soldier.look);
-    const sheet = this.sheet(soldier.look);
-    const foot = this.foot(soldier);
+  private figureVisible(grunt: Grunt, covers: readonly Cover[]): boolean {
+    const spec = this.look(grunt.look);
+    const sheet = this.sheet(grunt.look);
+    const foot = this.foot(grunt);
     const fw = spec.frameWidth;
     const fh = spec.frameHeight;
-    const left = Math.round(soldier.x - fw / 2);
+    const left = Math.round(grunt.x - fw / 2);
     const top = foot - fh;
     if (!sheet) {
-      return !pointHidden(soldier.x, soldier.y, foot, covers);
+      return !pointHidden(grunt.x, grunt.y, foot, covers);
     }
     const frame = spec.aim;
     const sheetW = sheet.width;
@@ -719,37 +715,33 @@ export class Infantry {
     return Math.max(280, (distance / infantry.speed) * 1000);
   }
 
-  private launch(soldier: Soldier, view: FrameLayout): void {
-    const fromY = soldier.y - soldier.h * 0.15;
+  private launch(grunt: Grunt, view: FrameLayout): void {
+    const fromY = grunt.y - grunt.h * 0.15;
     const to = { x: this.playerX, y: soldierBodyY(view.track) };
-    const dist = Math.hypot(to.x - soldier.x, to.y - fromY);
+    const dist = Math.hypot(to.x - grunt.x, to.y - fromY);
     const span = view.width / frame.width;
     const travelMs = Math.max(
       volley.minTravelMs,
       (dist / (volley.speed * span)) * 1000,
     );
-    const angle = Math.atan2(to.y - fromY, to.x - soldier.x);
+    const angle = Math.atan2(to.y - fromY, to.x - grunt.x);
     ensureVolleyFlightBullet(this.scene);
     const bulletScaleX = infantry.bullet.length / volleyFlightBullet.width;
     const bulletScaleY = infantry.bullet.thickness / volleyFlightBullet.height;
-    const image = this.scene.add.image(
-      soldier.x,
-      fromY,
-      volleyFlightBullet.key,
-    );
+    const image = this.scene.add.image(grunt.x, fromY, volleyFlightBullet.key);
     image.setScale(bulletScaleX, bulletScaleY);
-    image.setDepth(this.shotDepth(soldier, view));
+    image.setDepth(this.shotDepth(grunt, view));
     image.setVisible(false);
     const casingAt = {
-      x: soldier.x - Math.cos(angle) * soldier.h * 0.04,
-      y: fromY - Math.sin(angle) * soldier.h * 0.04,
+      x: grunt.x - Math.cos(angle) * grunt.h * 0.04,
+      y: fromY - Math.sin(angle) * grunt.h * 0.04,
     };
     ejectCasing(
       this.scene,
       casingAt.x,
       casingAt.y,
       angle,
-      this.shotDepth(soldier, view),
+      this.shotDepth(grunt, view),
       infantry.bullet.casingScale,
       1,
       'rifle',
@@ -757,7 +749,7 @@ export class Infantry {
     this.incoming.push({
       elapsed: 0,
       travelMs,
-      fromX: soldier.x,
+      fromX: grunt.x,
       fromY,
       aimX: to.x,
       image,
@@ -766,9 +758,9 @@ export class Infantry {
   }
 
   /** Пуля и гильза сидят на глубине бойца, не поверх ближнего забора. */
-  private shotDepth(soldier: Soldier, view: FrameLayout): number {
-    const foot = this.foot(soldier);
-    const share = fieldShare(view.field, soldier.x, foot);
+  private shotDepth(grunt: Grunt, view: FrameLayout): number {
+    const foot = this.foot(grunt);
+    const share = fieldShare(view.field, grunt.x, foot);
     return 3.05 + share.ry * 0.95;
   }
 
@@ -787,33 +779,33 @@ export class Infantry {
   }
 
   private wound(
-    soldier: Soldier,
+    grunt: Grunt,
     amount: number,
     blast?: { x: number; y: number },
     atX?: number,
     atY?: number,
   ): void {
-    if (!soldier.alive || amount <= 0) {
+    if (!grunt.alive || amount <= 0) {
       return;
     }
-    const mark = this.bodyBox(soldier);
+    const mark = this.bodyBox(grunt);
     const x = atX ?? blast?.x ?? (mark.left + mark.right) / 2;
     const y = atY ?? blast?.y ?? (mark.top + mark.bottom) / 2;
-    soldier.hp -= amount;
-    if (soldier.hp > 0) {
-      this.bloodHit(soldier, x, y);
+    grunt.hp -= amount;
+    if (grunt.hp > 0) {
+      this.bloodHit(grunt, x, y);
       return;
     }
-    soldier.alive = false;
-    this.corpses.push(this.remains(soldier, blast !== undefined));
+    grunt.alive = false;
+    this.corpses.push(this.remains(grunt, blast !== undefined));
     if (blast) {
-      this.tear(soldier, blast);
+      this.tear(grunt, blast);
     } else {
-      const foot = this.foot(soldier);
+      const foot = this.foot(grunt);
       this.sparks.add(x, y, infantry.bloodHit.sparkMs, 'blood');
-      this.spray(x, y, foot, soldier.y, infantry.bloodHit.sprayKill);
+      this.spray(x, y, foot, grunt.y, infantry.bloodHit.sprayKill);
     }
-    this.fell(soldier.score, x, y);
+    this.fell(grunt.score, x, y);
   }
 
   /** Доля поля, откуда бонус падает на дорожку. */
@@ -827,18 +819,17 @@ export class Infantry {
     this.onKill(points, share.rx, share.ry);
   }
 
-  private remains(soldier: Soldier, torn: boolean): Corpse {
-    const u =
-      soldier.moveT >= 1 ? 1 : 1 - (1 - soldier.moveT) * (1 - soldier.moveT);
+  private remains(grunt: Grunt, torn: boolean): Corpse {
+    const u = grunt.moveT >= 1 ? 1 : 1 - (1 - grunt.moveT) * (1 - grunt.moveT);
     return {
-      lane: soldier.lane,
-      rx: soldier.sx + (soldier.tx - soldier.sx) * u,
-      flip: soldier.heading < 0,
-      x: soldier.x,
-      y: soldier.y,
-      w: soldier.w,
-      h: soldier.h,
-      look: soldier.look,
+      lane: grunt.lane,
+      rx: grunt.sx + (grunt.tx - grunt.sx) * u,
+      flip: grunt.heading < 0,
+      x: grunt.x,
+      y: grunt.y,
+      w: grunt.w,
+      h: grunt.h,
+      look: grunt.look,
       born: this.clock,
       torn,
     };
@@ -848,35 +839,35 @@ export class Infantry {
    * Живая клетка рвётся по телу. Вспышка у дула в куски не входит: берётся
    * стойка.
    */
-  private tear(soldier: Soldier, blast: { x: number; y: number }): void {
-    const spec = this.look(soldier.look);
-    const sheet = this.sheet(soldier.look);
-    const pose = this.pose(soldier);
-    const frame = soldier.phase === 'burst' ? spec.aim : pose.frame;
+  private tear(grunt: Grunt, blast: { x: number; y: number }): void {
+    const spec = this.look(grunt.look);
+    const sheet = this.sheet(grunt.look);
+    const pose = this.pose(grunt);
+    const frame = grunt.phase === 'burst' ? spec.aim : pose.frame;
     const dots = sheet
-      ? this.frameDots(sheet, spec, frame, pose.flip, soldier)
-      : this.blockDots(soldier);
-    const foot = this.foot(soldier);
+      ? this.frameDots(sheet, spec, frame, pose.flip, grunt)
+      : this.blockDots(grunt);
+    const foot = this.foot(grunt);
     for (const part of carve(dots)) {
-      this.limbs.push(limbOf(part, blast, foot, soldier.y, infantry.corpseMs));
+      this.limbs.push(limbOf(part, blast, foot, grunt.y, infantry.corpseMs));
     }
     this.spray(
-      soldier.x,
-      (this.bodyBox(soldier).top + foot) / 2,
+      grunt.x,
+      (this.bodyBox(grunt).top + foot) / 2,
       foot,
-      soldier.y,
+      grunt.y,
       14,
     );
   }
 
   /** Кровь из точки пули, без вспышки фигуры. */
-  private bloodHit(soldier: Soldier, x: number, y: number): void {
-    const foot = this.foot(soldier);
-    const mark = this.bodyBox(soldier);
+  private bloodHit(grunt: Grunt, x: number, y: number): void {
+    const foot = this.foot(grunt);
+    const mark = this.bodyBox(grunt);
     const atX = Math.min(mark.right, Math.max(mark.left, x));
     const atY = Math.min(mark.bottom, Math.max(mark.top, y));
     this.sparks.add(atX, atY, infantry.bloodHit.sparkMs, 'blood');
-    this.spray(atX, atY, foot, soldier.y, infantry.bloodHit.sprayGraze);
+    this.spray(atX, atY, foot, grunt.y, infantry.bloodHit.sprayGraze);
   }
 
   private frameDots(
@@ -884,12 +875,12 @@ export class Infantry {
     spec: InfantryLook,
     frame: number,
     flip: boolean,
-    soldier: Soldier,
+    grunt: Grunt,
   ): Pix[] {
     const fw = spec.frameWidth;
     const fh = spec.frameHeight;
-    const foot = Math.round(this.foot(soldier));
-    const left = Math.round(soldier.x - fw / 2);
+    const foot = Math.round(this.foot(grunt));
+    const left = Math.round(grunt.x - fw / 2);
     const top = foot - fh;
     const dots: Pix[] = [];
     for (let dy = 0; dy < fh; dy += 1) {
@@ -910,12 +901,12 @@ export class Infantry {
   }
 
   /** Нет листа — зелёный прямоугольник режется теми же долями. */
-  private blockDots(soldier: Soldier): Pix[] {
-    const spec = this.look(soldier.look);
+  private blockDots(grunt: Grunt): Pix[] {
+    const spec = this.look(grunt.look);
     const fw = spec.frameWidth;
     const fh = spec.frameHeight;
-    const foot = Math.round(this.foot(soldier));
-    const left = Math.round(soldier.x - fw / 2);
+    const foot = Math.round(this.foot(grunt));
+    const left = Math.round(grunt.x - fw / 2);
     const top = foot - fh;
     const bodyLeft = left + Math.round(fw * 0.28);
     const bodyRight = left + Math.round(fw * 0.72);
@@ -1075,23 +1066,23 @@ export class Infantry {
   private place(view: FrameLayout): void {
     const field = view.field;
     const ceiling = wallTopY(view.track);
-    for (const soldier of this.units) {
+    for (const grunt of this.units) {
       const u =
-        soldier.moveT >= 1 ? 1 : 1 - (1 - soldier.moveT) * (1 - soldier.moveT);
-      const rx = soldier.sx + (soldier.tx - soldier.sx) * u;
+        grunt.moveT >= 1 ? 1 : 1 - (1 - grunt.moveT) * (1 - grunt.moveT);
+      const rx = grunt.sx + (grunt.tx - grunt.sx) * u;
       // Та же шкала, что у домов: доля опорного поля от горизонта.
       // Лишняя высота окна остаётся впереди и полосу не опускает.
-      let y = field.y + belowHorizon(soldier.lane, field);
+      let y = field.y + belowHorizon(grunt.lane, field);
       let scale = fieldScale(y, field);
       const maxY = ceiling - (infantry.height * scale) / 2 - 6;
       if (y > maxY) {
         y = maxY;
         scale = fieldScale(y, field);
       }
-      soldier.x = field.x + rx * field.width;
-      soldier.y = y;
-      soldier.w = infantry.width * scale;
-      soldier.h = infantry.height * scale;
+      grunt.x = field.x + rx * field.width;
+      grunt.y = y;
+      grunt.w = infantry.width * scale;
+      grunt.h = infantry.height * scale;
     }
     for (const corpse of this.corpses) {
       this.placeCorpse(corpse, field, ceiling);
@@ -1116,26 +1107,26 @@ export class Infantry {
     corpse.h = infantry.height * scale;
   }
 
-  private foot(soldier: Soldier): number {
-    return soldier.y + soldier.h / 2;
+  private foot(grunt: Grunt): number {
+    return grunt.y + grunt.h / 2;
   }
 
   /**
    * Прямоугольник непрозрачных пикселей текущей клетки. Пустая кромка кадра
    * удар не берёт.
    */
-  private bodyBox(soldier: Soldier): HitBox {
-    const pose = this.pose(soldier);
-    const look = this.look(soldier.look);
-    const sheet = this.sheet(soldier.look);
+  private bodyBox(grunt: Grunt): HitBox {
+    const pose = this.pose(grunt);
+    const look = this.look(grunt.look);
+    const sheet = this.sheet(grunt.look);
     const dh = look.frameHeight;
     const dw = look.frameWidth;
-    const foot = this.foot(soldier);
-    const left = soldier.x - dw / 2;
+    const foot = this.foot(grunt);
+    const left = grunt.x - dw / 2;
     const top = foot - dh;
-    const ink = sheet ? this.frameInk(sheet, soldier.look, pose.frame) : null;
+    const ink = sheet ? this.frameInk(sheet, grunt.look, pose.frame) : null;
     if (!ink) {
-      return centerBox(soldier.x, soldier.y, soldier.w, soldier.h);
+      return centerBox(grunt.x, grunt.y, grunt.w, grunt.h);
     }
     const fw = look.frameWidth;
     const x0 = pose.flip ? fw - 1 - ink.x1 : ink.x0;
@@ -1198,16 +1189,16 @@ export class Infantry {
     return infantryLooks[index] ?? infantrySheet;
   }
 
-  private pose(soldier: Soldier): { frame: number; flip: boolean } {
-    const spec = this.look(soldier.look);
-    if (soldier.phase === 'run') {
+  private pose(grunt: Grunt): { frame: number; flip: boolean } {
+    const spec = this.look(grunt.look);
+    if (grunt.phase === 'run') {
       return {
-        frame: Math.floor(soldier.anim / 120) % spec.run,
-        flip: soldier.heading < 0,
+        frame: Math.floor(grunt.anim / 120) % spec.run,
+        flip: grunt.heading < 0,
       };
     }
     return {
-      frame: soldier.phase === 'burst' ? spec.fire : spec.aim,
+      frame: grunt.phase === 'burst' ? spec.fire : spec.aim,
       flip: false,
     };
   }
@@ -1247,19 +1238,19 @@ export class Infantry {
   private stamp(
     gfx: Phaser.GameObjects.Graphics,
     sheet: ImageData,
-    soldier: Soldier,
+    grunt: Grunt,
     covers: readonly Cover[],
   ): void {
-    const pose = this.pose(soldier);
-    const spec = this.look(soldier.look);
+    const pose = this.pose(grunt);
+    const spec = this.look(grunt.look);
     this.paint(
       gfx,
       sheet,
       spec,
       pose.frame,
       pose.flip,
-      soldier.x,
-      this.foot(soldier),
+      grunt.x,
+      this.foot(grunt),
       covers,
     );
   }
@@ -1324,15 +1315,15 @@ export class Infantry {
 
   private fallback(
     gfx: Phaser.GameObjects.Graphics,
-    soldier: Soldier,
+    grunt: Grunt,
     covers: readonly Cover[],
   ): void {
-    const body = centerBox(soldier.x, soldier.y, soldier.w, soldier.h);
-    if (pointHidden(soldier.x, soldier.y, this.foot(soldier), covers)) {
+    const body = centerBox(grunt.x, grunt.y, grunt.w, grunt.h);
+    if (pointHidden(grunt.x, grunt.y, this.foot(grunt), covers)) {
       return;
     }
     gfx.fillStyle(palette.enemy, 1);
-    gfx.fillRect(body.left, body.top, soldier.w, soldier.h);
+    gfx.fillRect(body.left, body.top, grunt.w, grunt.h);
   }
 
   private stampCorpse(

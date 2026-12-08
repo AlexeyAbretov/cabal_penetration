@@ -223,7 +223,7 @@ function paintPipe(
         : dx < 0
           ? palette.ironLite
           : dx > 0
-            ? palette.tankShade
+            ? palette.pipeShade
             : palette.iron;
       pix.px(x + dx, y, color);
     }

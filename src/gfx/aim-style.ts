@@ -9,7 +9,7 @@ export const defaultAimStyle: AimStyle = {
   reach: autoBaseline.reach,
   reachY: autoBaseline.reachY,
   gap: autoBaseline.gap,
-  mark: palette.enemyLane,
+  mark: palette.aimMark,
 };
 
 /** Вид креста у ствола в руках. */

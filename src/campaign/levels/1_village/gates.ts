@@ -115,7 +115,7 @@ function concreteTone(x: number, y: number): number {
     return palette.pebble;
   }
   if (n % 19 === 0) {
-    return palette.wallLite;
+    return palette.stoneLite;
   }
   if (n % 13 === 0) {
     return palette.mortar;
@@ -136,7 +136,7 @@ function asphaltTone(
     n % 23 === 0
       ? palette.pebble
       : n % 17 === 0
-        ? palette.wallLite
+        ? palette.stoneLite
         : palette.ironLite;
   if (stripe && hash(x, y + 3) % 4 !== 0) {
     return palette.ink;

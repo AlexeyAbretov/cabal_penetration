@@ -818,7 +818,7 @@ function stoop(
       sy,
       sw,
       sh,
-      wood ? palette.wood : i === 1 ? palette.pebble : palette.wallLite,
+      wood ? palette.wood : i === 1 ? palette.pebble : palette.stoneLite,
     );
     pix.fill(sx, sy, sw, 1, wood ? palette.woodLite : palette.creamLite);
     if (sh > 2) {

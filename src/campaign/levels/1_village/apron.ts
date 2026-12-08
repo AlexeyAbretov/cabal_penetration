@@ -87,7 +87,7 @@ function fieldTone(
 function apronTone(x: number, y: number): number {
   const n = hash(x, y);
   if (n % 53 === 0) {
-    return palette.wall;
+    return palette.stone;
   }
   if (n % 37 === 0) {
     return palette.pebble;
@@ -96,7 +96,7 @@ function apronTone(x: number, y: number): number {
     return palette.cream;
   }
   if (n % 17 === 0) {
-    return palette.wallLite;
+    return palette.stoneLite;
   }
   return palette.ironLite;
 }
@@ -337,7 +337,7 @@ function shed(
     top,
     width,
     5 * s,
-    palette.wall,
+    palette.stone,
     palette.cream,
     palette.creamLite,
   );

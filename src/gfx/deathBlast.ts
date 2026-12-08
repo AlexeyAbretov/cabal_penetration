@@ -6,14 +6,14 @@ import { palette } from '../palette';
 type BlastAt = { x: number; y: number };
 
 const secondPuffMs = 90;
-const dotKey = 'jet-blast-dot';
+const dotKey = 'death-blast-dot';
 
 /**
- * Два клуба, второй чуть позже. Сначала нос, потом фюзеляж.
+ * Два клуба, второй чуть позже. Сначала нос, потом корпус.
  * Остов уже под вспышкой: она гаснет, корпус остаётся.
- * depth — слой осколков. У самолёта это над полем.
+ * depth — слой осколков.
  */
-export function jetDeathBlast(
+export function deathBlast(
   scene: Phaser.Scene,
   nose: BlastAt,
   body: BlastAt,

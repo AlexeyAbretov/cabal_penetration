@@ -23,7 +23,7 @@ type Wisp = {
 };
 
 const smokeTones = [
-  palette.wallGone,
+  palette.smoke,
   palette.mount,
   palette.cloudShade,
   palette.mountFar,
@@ -32,10 +32,10 @@ const smokeTones = [
 const puffGap = 130;
 
 /**
- * Клубы из трубы на корме. Только пока танк идёт.
+ * Клубы из трубы на корме, пока едут танк и БТР.
  * Дрейф назад относительно хода и чуть вниз.
  */
-export class TankExhaust {
+export class ArmorExhaust {
   private spouts: Spout[] = [];
   private wisps: Wisp[] = [];
   private readonly gfx: Phaser.GameObjects.Graphics;

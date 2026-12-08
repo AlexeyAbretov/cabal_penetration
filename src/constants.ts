@@ -81,9 +81,10 @@ export const grenadeThrow = {
 } as const;
 
 /**
- * Разрыв гранаты о землю. На каждый разрыв своя запись. Сбитая в полёте молчит.
+ * Разрыв гранаты и взрыв бочки.
+ * На каждый разрыв своя запись. Сбитая в полёте граната молчит.
  */
-export const grenadeBoom = {
+export const blastSound = {
   key: 'grenade-boom',
   url: 'sounds/grenade_explosion.mp3',
   /** Доля файла. 1 — как записано. */
@@ -102,10 +103,10 @@ export const rocketShot = {
 } as const;
 
 /**
- * Выстрел снарядом: танк и средняя пушка босса.
+ * Выстрел тяжёлым снарядом: танк и средняя пушка босса.
  * На каждый выстрел своя запись.
  */
-export const tankShot = {
+export const heavyShot = {
   key: 'tank-shot',
   url: 'sounds/tank_shot.mp3',
   /** Доля файла. 1 — как записано. */
@@ -127,7 +128,7 @@ export const mgShot = {
  * Разрыв ракеты, снаряда танка и босса, бомбы самолёта.
  * На каждый разрыв своя запись.
  */
-export const rocketHit = {
+export const burstSound = {
   key: 'rocket-hit',
   url: 'sounds/rocket_hit.mp3',
   /** Доля файла. 1 — как записано. */
@@ -159,7 +160,7 @@ export const chinookDead = {
  * Винты. Одна петля, пока в небе босс или обычный вертолёт.
  * Смолкает, когда винтов больше нет.
  */
-export const heliRotor = {
+export const rotorLoop = {
   key: 'heli-rotor',
   url: 'sounds/heli-rotor-sound.wav',
   /** Доля файла. 1 — как записано. */
@@ -613,8 +614,27 @@ export const volley = {
 } as const;
 
 /** Очки за гусеничный танк, БТР и вертолёт с листами. */
-export const tank = {
+export const sheetScore = {
   score: 5000,
+} as const;
+
+/**
+ * Вертолёт. Летает только в небе, едет поперёк, как танк.
+ * Каждые 20% ширины зависает и пускает две ракеты.
+ * На нуле — вспышка без остова.
+ */
+export const helicopter = {
+  hp: 22,
+  score: sheetScore.score,
+} as const;
+
+/**
+ * Бомбардировщик. Заход в небе на запомненный X солдата,
+ * две бомбы и уход за край. Убийство полоску ENEMY не ест.
+ */
+export const bomber = {
+  hp: 15,
+  score: 10000,
 } as const;
 
 /**
@@ -628,28 +648,9 @@ export const tank = {
  * Остов живёт wreckMs и пулю не держит.
  * muzzle — срез ствола на кадре выстрела.
  */
-/**
- * Вертолёт. Летает только в небе, едет поперёк, как танк.
- * Каждые 20% ширины зависает и пускает две ракеты.
- * На нуле — вспышка без остова.
- */
-export const helicopter = {
-  hp: 22,
-  score: tank.score,
-} as const;
-
-/**
- * Бомбардировщик. Заход в небе на запомненный X солдата,
- * две бомбы и уход за край. Убийство полоску ENEMY не ест.
- */
-export const bomber = {
-  hp: 15,
-  score: 10000,
-} as const;
-
 export const tracked = {
   hp: 50,
-  score: tank.score,
+  score: sheetScore.score,
   /** Живых на сцене. */
   cap: 2,
   /** Доля ширины поля в секунду. */
@@ -673,8 +674,11 @@ export const tracked = {
   gap: { min: 1400, max: 2600 },
 } as const;
 
-/** Снаряд гусеничного. Скорость — пиксели в секунду на ширине frame.width. */
-export const tankShell = {
+/**
+ * Тяжёлый снаряд: танк и средняя пушка босса.
+ * Скорость — пиксели в секунду на ширине frame.width.
+ */
+export const heavyShell = {
   speed: 460,
   minTravelMs: 220,
 } as const;

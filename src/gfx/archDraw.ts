@@ -147,7 +147,11 @@ function scratch(
       if (e > 1) {
         continue;
       }
-      pix.px(x, y, hash(x, y) % 2 === 0 ? palette.brickDark : palette.wallBand);
+      pix.px(
+        x,
+        y,
+        hash(x, y) % 2 === 0 ? palette.brickDark : palette.stoneBand,
+      );
     }
   }
 }

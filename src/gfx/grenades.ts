@@ -6,7 +6,7 @@ import {
   rectsOverlap,
   type HitBox,
 } from '../hit';
-import { grenade, grenadeBoom, grenadeFly, grenadeThrow } from '../constants';
+import { blastSound, grenade, grenadeFly, grenadeThrow } from '../constants';
 import { effectLoudness } from '../soundVolume';
 import { palette } from '../palette';
 import {
@@ -292,11 +292,11 @@ export class Grenades {
 
   /** Один разрыв — одна запись. Две гранаты рядом звучат вместе. */
   private playBoom(): void {
-    if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
+    if (!this.scene.cache.audio.exists(blastSound.key)) {
       return;
     }
-    this.scene.sound.play(grenadeBoom.key, {
-      volume: effectLoudness(grenadeBoom.key, grenadeBoom.volume),
+    this.scene.sound.play(blastSound.key, {
+      volume: effectLoudness(blastSound.key, blastSound.volume),
     });
   }
 

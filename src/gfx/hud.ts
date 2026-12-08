@@ -805,7 +805,7 @@ export class Hud {
     );
     this.grenadeText.setText(String(this.grenades));
     this.grenadeText.setColor(
-      cssColor(this.grenades > 0 ? palette.ink : palette.wallCrit),
+      cssColor(this.grenades > 0 ? palette.ink : palette.hudEmpty),
     );
     this.grenadeText.setPosition(grenadeRight + 6, mid);
   }

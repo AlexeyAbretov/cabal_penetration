@@ -1,7 +1,7 @@
-import { tank, tankShell, tracked, volley } from './constants';
+import { heavyShell, sheetScore, tracked, volley } from './constants';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import { tankFire, tankWalk, tankWreck } from './tankSheet';
-import { tankShellImage } from './tankShell';
+import { heavyShellImage } from './heavyShell';
 
 export type ArmorKind = 'tank' | 'btr';
 
@@ -87,10 +87,10 @@ export const armorSpecs: Record<ArmorKind, ArmorVehicleSpec> = {
     shot: {
       burst: 1,
       gapMs: 0,
-      speed: tankShell.speed,
-      minTravelMs: tankShell.minTravelMs,
+      speed: heavyShell.speed,
+      minTravelMs: heavyShell.minTravelMs,
       heavy: true,
-      shellKey: tankShellImage.key,
+      shellKey: heavyShellImage.key,
       shellScale: 0.5,
       /** rifle — латунь автомата; shell в игре — только дробовик. */
       casing: 'rifle',
@@ -107,7 +107,7 @@ export const armorSpecs: Record<ArmorKind, ArmorVehicleSpec> = {
   btr: {
     kind: 'btr',
     hp: 42,
-    score: tank.score,
+    score: sheetScore.score,
     speed: 0.1,
     shotSpan: tracked.shotSpan,
     frame: 128,

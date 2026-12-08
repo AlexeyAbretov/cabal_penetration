@@ -4,20 +4,20 @@ import {
   bossTheme,
   mgShot,
   chinookDead,
-  heliRotor,
+  rotorLoop,
   enemyExplosion,
-  grenadeBoom,
+  blastSound,
   grenadeDrop,
   grenadeFly,
   machinegunDrop,
   grenadeThrow,
   plaqueDrop,
-  rocketHit,
+  burstSound,
   rocketShot,
   stageTheme,
   shotgunDrop,
   starDrop,
-  tankShot,
+  heavyShot,
   victorySound,
 } from './constants';
 import { loadFenceSheets } from './fenceSheet';
@@ -32,8 +32,8 @@ import { isBomber, isHelicopter } from './wave';
 import { bomberBomb } from './gfx/bomberBomb';
 import { bomberSheet } from './bomberSheet';
 import { tankFire, tankWalk, tankWreck } from './tankSheet';
-import { tankShellImage } from './tankShell';
-import { tankBurst } from './gfx/shellBurst';
+import { heavyShellImage } from './heavyShell';
+import { burstSheet } from './gfx/burst';
 import { guns } from './guns';
 import { soldierDead, soldierDeath } from './soldierDeath';
 import { hudIcons } from './gfx/hud';
@@ -105,7 +105,7 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.image(btrFire.key, btrFire.url);
   scene.load.image(tankWreck.key, tankWreck.url);
   scene.load.image(btrWreck.key, btrWreck.url);
-  scene.load.image(tankShellImage.key, tankShellImage.url);
+  scene.load.image(heavyShellImage.key, heavyShellImage.url);
   if (routePictures((pic) => pic.wave.some(isBomber))) {
     scene.load.image(bomberSheet.key, bomberSheet.url);
     scene.load.image(bomberBomb.key, bomberBomb.url);
@@ -126,9 +126,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
       frameHeight: heliFire.frameHeight,
     });
   }
-  scene.load.spritesheet(tankBurst.key, tankBurst.url, {
-    frameWidth: tankBurst.frameWidth,
-    frameHeight: tankBurst.frameHeight,
+  scene.load.spritesheet(burstSheet.key, burstSheet.url, {
+    frameWidth: burstSheet.frameWidth,
+    frameHeight: burstSheet.frameHeight,
   });
   scene.load.image(treeWoodAsset.key, treeWoodAsset.url);
   scene.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
@@ -241,14 +241,14 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     scene.load.audio(gun.clipKey, gun.clipUrl);
   }
   scene.load.audio(grenadeThrow.key, grenadeThrow.url);
-  scene.load.audio(grenadeBoom.key, grenadeBoom.url);
+  scene.load.audio(blastSound.key, blastSound.url);
   scene.load.audio(rocketShot.key, rocketShot.url);
-  scene.load.audio(rocketHit.key, rocketHit.url);
-  scene.load.audio(tankShot.key, tankShot.url);
+  scene.load.audio(burstSound.key, burstSound.url);
+  scene.load.audio(heavyShot.key, heavyShot.url);
   scene.load.audio(mgShot.key, mgShot.url);
   scene.load.audio(enemyExplosion.key, enemyExplosion.url);
   scene.load.audio(chinookDead.key, chinookDead.url);
-  scene.load.audio(heliRotor.key, heliRotor.url);
+  scene.load.audio(rotorLoop.key, rotorLoop.url);
   scene.load.audio(stageTheme.key, stageTheme.url);
   scene.load.audio(bossTheme.key, bossTheme.url);
   scene.load.audio(victorySound.key, victorySound.url);

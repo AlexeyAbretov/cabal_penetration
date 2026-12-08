@@ -57,7 +57,7 @@ export function paintCrateScrap(look: CrateLook = 'military'): Pix | null {
         pix.px(
           x,
           y,
-          hash(x, y) % 2 === 0 ? palette.wheelShade : palette.shutterDark,
+          hash(x, y) % 2 === 0 ? palette.plankShade : palette.shutterDark,
         );
       }
     }
@@ -77,7 +77,7 @@ export function paintCrateScrap(look: CrateLook = 'military'): Pix | null {
       if (yy < 0) {
         continue;
       }
-      let tone: number = palette.tankTurret;
+      let tone: number = palette.splinter;
       if (k === n) {
         tone = palette.glassLite;
       } else if (hash(x, k) % 2 === 0) {
@@ -197,11 +197,7 @@ function scratch(
       if (e > 1) {
         continue;
       }
-      pix.px(
-        x,
-        y,
-        hash(x, y) % 2 === 0 ? palette.wheelShade : palette.barTrack,
-      );
+      pix.px(x, y, hash(x, y) % 2 === 0 ? palette.plankShade : palette.stone);
     }
   }
 }

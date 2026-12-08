@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { grenadeBoom } from '../constants';
+import { blastSound } from '../constants';
 import { effectLoudness } from '../soundVolume';
 import { palette } from '../palette';
 import type { Cover, ShotFace } from '../cover';
@@ -305,11 +305,11 @@ export class BarrelFactory {
       .setScale(explosionSheet.scale)
       .setDepth(4.4);
     this.booms.push({ sprite, life: 0 });
-    if (!this.scene.cache.audio.exists(grenadeBoom.key)) {
+    if (!this.scene.cache.audio.exists(blastSound.key)) {
       return;
     }
-    this.scene.sound.play(grenadeBoom.key, {
-      volume: effectLoudness(grenadeBoom.key, grenadeBoom.volume),
+    this.scene.sound.play(blastSound.key, {
+      volume: effectLoudness(blastSound.key, blastSound.volume),
     });
   }
 
