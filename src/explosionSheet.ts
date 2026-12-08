@@ -40,7 +40,26 @@ export const groundBlastSheet = {
   scale: explosionSheet.inkRadius / 82,
 } as const;
 
-export type BlastSheet = typeof explosionSheet | typeof groundBlastSheet;
+/**
+ * Фонтан, когда граната падает в море или пруд.
+ * Девять кадров 106×167. Пустые кадры гифки в начале и конце не кладём.
+ * Кольцо воды — середина кадра, ряд 78. Это точка падения.
+ */
+export const waterBlastSheet = {
+  key: 'explosion-water',
+  url: 'assets/water-blast.png',
+  frameWidth: 106,
+  frameHeight: 167,
+  frames: 9,
+  frameMs: 50,
+  inkRadius: 45,
+  originX: 0.5,
+  originY: 78 / 167,
+  scale: 0.5,
+} as const;
+
+export type BlastSheet =
+  typeof explosionSheet | typeof groundBlastSheet | typeof waterBlastSheet;
 
 function groundLandBlastSheet(): BlastSheet {
   return grenadeBlast === 'ground' ? groundBlastSheet : explosionSheet;
@@ -67,7 +86,7 @@ export function grenadeLandBlastSheet(openGround: boolean): BlastSheet {
 }
 
 export function loadExplosion(scene: Phaser.Scene): void {
-  for (const sheet of [explosionSheet, groundBlastSheet]) {
+  for (const sheet of [explosionSheet, groundBlastSheet, waterBlastSheet]) {
     if (scene.textures.exists(sheet.key)) {
       continue;
     }

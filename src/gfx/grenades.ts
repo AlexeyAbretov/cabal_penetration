@@ -6,16 +6,24 @@ import {
   rectsOverlap,
   type HitBox,
 } from '../hit';
-import { blastSound, grenade, grenadeFly, grenadeThrow } from '../constants';
+import {
+  blastSound,
+  grenade,
+  grenadeFly,
+  grenadeThrow,
+  waterBlast,
+} from '../constants';
 import { effectLoudness } from '../soundVolume';
 import { palette } from '../palette';
 import {
   blastSheet,
   grenadeLandBlastSheet,
+  waterBlastSheet,
   type BlastSheet,
 } from '../explosionSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import type { Sparks } from './sparks';
+import { WaterFountains } from './waterFountain';
 
 type Grenade = {
   t: number;
@@ -57,6 +65,9 @@ export class Grenades {
   private readonly sparks: Sparks;
   private boom: ((x: number, y: number) => void) | null = null;
   private groundProbe: ((x: number, y: number) => boolean) | null = null;
+  private waterProbe: ((x: number, y: number) => boolean) | null = null;
+  private splashScale: ((x: number, y: number) => number) | null = null;
+  private readonly fountains = new WaterFountains();
 
   constructor(scene: Phaser.Scene, sparks: Sparks) {
     this.scene = scene;
@@ -111,8 +122,19 @@ export class Grenades {
     this.groundProbe = probe;
   }
 
+  /** true — море или пруд. Тогда играет фонтан, не вспышка. */
+  setWaterProbe(probe: (x: number, y: number) => boolean): void {
+    this.waterProbe = probe;
+  }
+
+  /** Множитель фонтана. Нет пробы — полный размер. */
+  setSplashScale(probe: (x: number, y: number) => number): void {
+    this.splashScale = probe;
+  }
+
   /** Кадры разрыва. На паузе и на экране смерти сцена этот шаг не зовёт. */
   step(delta: number): void {
+    this.fountains.step(delta);
     this.blasts = this.blasts.filter((blast) => {
       blast.life += delta;
       const frameMs = blast.sheet.frameMs;
@@ -249,6 +271,7 @@ export class Grenades {
       gfx.fillStyle(palette.grenadeArc, 1);
       gfx.fillRect(Math.round(body.x - 1), Math.round(body.y - size / 2), 2, 2);
     }
+    this.fountains.draw(gfx);
   }
 
   private land(item: Grenade): void {
@@ -269,12 +292,25 @@ export class Grenades {
     const view = this.view;
     const openGround =
       this.groundProbe?.(x, y) ?? (view !== null ? y >= view.field.y : true);
-    const sheet =
-      view !== null ? grenadeLandBlastSheet(openGround) : blastSheet();
+    const onWater = this.waterProbe?.(x, y) ?? false;
+    const splash = onWater ? (this.splashScale?.(x, y) ?? 1) : 1;
+    if (onWater && waterBlast === 'code') {
+      this.fountains.add(x, y, splash);
+      this.playBoom();
+      return;
+    }
+    let sheet: BlastSheet;
+    if (onWater) {
+      sheet = waterBlastSheet;
+    } else if (view !== null) {
+      sheet = grenadeLandBlastSheet(openGround);
+    } else {
+      sheet = blastSheet();
+    }
     const sprite = this.scene.add
       .sprite(x, y, sheet.key, 0)
       .setOrigin(sheet.originX, sheet.originY)
-      .setScale(sheet.scale)
+      .setScale(sheet.scale * splash)
       .setDepth(4.4);
     this.blasts.push({ sprite, life: 0, sheet });
     this.playBoom();

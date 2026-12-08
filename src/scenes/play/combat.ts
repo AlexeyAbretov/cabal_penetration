@@ -67,6 +67,26 @@ export function grenadeOnOpenGround(
   return true;
 }
 
+/** Фонтан: голая вода. Скала, дом и небо остаются прежним разрывом. */
+export function grenadeOnWater(run: PlayRun, x: number, y: number): boolean {
+  const view = run.view;
+  const water = run.picture.ground?.water;
+  if (!view || !water || !grenadeOnOpenGround(run, x, y)) {
+    return false;
+  }
+  return water(x, y, view.field, view.track);
+}
+
+/** 1 — полный фонтан. Море 2-1 у горизонта отдаёт меньший множитель. */
+export function grenadeSplashScale(run: PlayRun, x: number, y: number): number {
+  const view = run.view;
+  const scale = run.picture.ground?.waterScale;
+  if (!view || !scale) {
+    return 1;
+  }
+  return scale(x, y, view.field, view.track);
+}
+
 export function blastFrontWall(run: PlayRun, x: number, y: number): void {
   for (const id of run.fences.blastIds(x, y, grenade.blastRadius)) {
     breakCover(run, id, x, y);

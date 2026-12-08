@@ -325,6 +325,12 @@ export const plaqueDrop = {
  */
 export const grenadeBlast: 'ring' | 'ground' = 'ground';
 
+/**
+ * Водяной разрыв. Один переключатель.
+ * `sheet` — лист фонтана. `code` — столп и капли из палитры.
+ */
+export const waterBlast: 'sheet' | 'code' = 'code';
+
 /** Падение на дорожку — твин. Подбор телом, когда предмет уже лёг. */
 export const pickup = {
   fallMs: 480,

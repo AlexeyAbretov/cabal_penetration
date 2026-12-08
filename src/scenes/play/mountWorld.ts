@@ -45,7 +45,13 @@ import { holdPauseSound, releasePausedEffects } from '../../pauseSound';
 import { playBossTheme, playStageTheme } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { attachSoldierSheet } from './soldierSheet';
-import { blastFrontWall, grenadeOnOpenGround, onRightClick } from './combat';
+import {
+  blastFrontWall,
+  grenadeOnOpenGround,
+  grenadeOnWater,
+  grenadeSplashScale,
+  onRightClick,
+} from './combat';
 import { onKill } from './playKill';
 import { applyPlayKept, openPlayHold, writePlayKeep } from './playKeep';
 import { spillAt, takeDrop } from './playDrops';
@@ -249,6 +255,8 @@ export function mountPlayWorld(run: PlayRun): void {
   run.fences = new Fences(run.scene, run.picture.fences, run.debris, earth);
   wireFieldBreakables(run);
   run.grenades.setGroundProbe((x, y) => grenadeOnOpenGround(run, x, y));
+  run.grenades.setWaterProbe((x, y) => grenadeOnWater(run, x, y));
+  run.grenades.setSplashScale((x, y) => grenadeSplashScale(run, x, y));
   run.grenades.onLand((x, y) => {
     if (run.cleared) {
       return;

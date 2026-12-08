@@ -39,5 +39,12 @@ export type Ground = {
   front?(width: number, skyH: number, fieldH: number): Pix;
   track(width: number, height: number, fieldH: number): Pix;
   at: GroundAt;
+  /**
+   * Открытая вода в точке кадра: море или пруд, вместе с пеной.
+   * Нет метода — воды нет, граната рвётся как на земле.
+   */
+  water?(x: number, y: number, field: Rect, track: Rect): boolean;
+  /** Множитель всплеска на этой воде. Нет метода — полный размер. */
+  waterScale?(x: number, y: number, field: Rect, track: Rect): number;
   rails(width: number, height: number): RailLayout;
 };
