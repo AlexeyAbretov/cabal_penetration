@@ -15,7 +15,7 @@ import {
 import type { DropKind } from '../constants';
 import type { FrameLayout } from '../layout';
 import { EnemyBag } from './drops';
-import { Infantry } from './infantry';
+import { Infantry } from '../infantry';
 import { ArmorVehicle } from './armorVehicle';
 import { Helicopters } from './helicopter';
 import { Bombers } from './bomber';

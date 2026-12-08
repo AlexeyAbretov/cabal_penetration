@@ -1,0 +1,1 @@
+export { Infantry } from './infantry';
