@@ -4,6 +4,7 @@ import { belowHorizon, fitScale, sceneDepth, type Rect } from '../../../layout';
 import type { HouseMark } from '../../../types';
 import { paintKeepOutSign } from '../../../gfx/keepOutSign';
 import { hash, Pix, stamp } from '../../../gfx/pix';
+import { fillRoad, roadGroundAt, wornAtDoor } from './roadPaint';
 import { controlTower, hangarDome, steelHangar } from './airport';
 import {
   fillSky,
@@ -11,7 +12,6 @@ import {
   paintMountains,
   sandyGrassTone,
   yard,
-  yardTone,
   type YardSpec,
 } from './earth';
 
@@ -51,35 +51,23 @@ function paintBackdrop(
 }
 
 function paintTrack(w: number, h: number, fieldH: number): Pix {
-  const pix = new Pix(w, h);
-  for (let y = 0; y < h; y += 1) {
-    const gy = fieldH + y;
-    const edges = gateEdges(gy, w, fieldH, true);
-    for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right) {
-        pix.px(x, y, asphaltTone(x, y, edges));
-      } else {
-        pix.px(x, y, sandyGrassTone(x, gy));
-      }
-    }
-  }
-  return pix;
+  return fillRoad(
+    w,
+    h,
+    (y) => gateEdges(fieldH + y, w, fieldH, true),
+    (x, y, on, edges) =>
+      on && edges ? asphaltTone(x, y, edges) : sandyGrassTone(x, fieldH + y),
+  ).pix;
 }
 
 function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
-  const pix = new Pix(w, h);
-  const road = new Uint8Array(w * h);
-  for (let y = 0; y < h; y += 1) {
-    const edges = gateEdges(y, w, h);
-    for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right) {
-        road[y * w + x] = 1;
-        pix.px(x, y, asphaltTone(x, y, edges));
-      } else {
-        pix.px(x, y, sandyGrassTone(x, y));
-      }
-    }
-  }
+  const { pix, road } = fillRoad(
+    w,
+    h,
+    (y) => gateEdges(y, w, h),
+    (x, y, on, edges) =>
+      on && edges ? asphaltTone(x, y, edges) : sandyGrassTone(x, y),
+  );
   const field: Rect = { x: 0, y: 0, width: w, height: h };
   const fit = fitScale(field);
   scatterGrass(pix, road, w, h, fit);
@@ -226,13 +214,7 @@ function toneOffRoad(tx: number, gy: number, w: number, h: number): number {
 let doorYards: YardSpec[] = [];
 
 function wornTone(x: number, y: number): number | null {
-  for (const spec of doorYards) {
-    const tone = yardTone(x, y, spec);
-    if (tone !== null) {
-      return tone;
-    }
-  }
-  return null;
+  return wornAtDoor(doorYards, x, y);
 }
 
 function groundAt(
@@ -241,41 +223,23 @@ function groundAt(
   field: Rect,
   track: Rect,
 ): { tone: number; dirt: boolean } {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  if (yi < track.y) {
-    const worn = wornTone(xi - field.x, yi - field.y);
-    if (worn !== null) {
-      return { tone: worn, dirt: true };
-    }
-  }
-  if (yi >= track.y) {
-    const gy = field.height + (yi - track.y);
-    const tx = xi - track.x;
-    const edges = gateEdges(gy, track.width, field.height, true);
-    const onRoad = tx >= edges.left && tx <= edges.right;
-    const apron = airbaseBehindFence(tx, gy, track.width, field.height);
-    return {
-      tone: onRoad
+  return roadGroundAt(
+    x,
+    y,
+    field,
+    track,
+    wornTone,
+    (tx, gy, w, h, foreground) => {
+      const edges = gateEdges(gy, w, h, foreground);
+      const onRoad = tx >= edges.left && tx <= edges.right;
+      const apron = airbaseBehindFence(tx, gy, w, h);
+      const tone = onRoad
         ? asphaltTone(tx, gy, edges)
-        : toneOffRoad(tx, gy, track.width, field.height),
-      dirt: onRoad || apron,
-    };
-  }
-  const gy = yi - field.y;
-  const tx = xi - field.x;
-  if (gy < 0) {
-    return { tone: palette.dirtLite, dirt: false };
-  }
-  const edges = gateEdges(gy, field.width, field.height);
-  const onRoad = tx >= edges.left && tx <= edges.right;
-  const apron = airbaseBehindFence(tx, gy, field.width, field.height);
-  return {
-    tone: onRoad
-      ? asphaltTone(tx, gy, edges)
-      : toneOffRoad(tx, gy, field.width, field.height),
-    dirt: onRoad || apron,
-  };
+        : toneOffRoad(tx, gy, w, h);
+      return { tone, dirt: onRoad || apron };
+    },
+    palette.dirtLite,
+  );
 }
 
 /** Бетон за сеткой. Дорога по центру остаётся асфальтом. */

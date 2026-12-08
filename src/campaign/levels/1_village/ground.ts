@@ -3,6 +3,7 @@ import type { Ground } from '../../../ground';
 import { belowHorizon, fitScale, type Rect } from '../../../layout';
 import type { RailPost, RailLayout, HouseMark } from '../../../types';
 import { hash, Pix, stamp } from '../../../gfx/pix';
+import { fillRoad, roadGroundAt, wornAtDoor } from './roadPaint';
 import {
   dirtTone,
   fillSky,
@@ -12,7 +13,6 @@ import {
   roadEdges,
   sow,
   yard,
-  yardTone,
   type YardSpec,
 } from './earth';
 
@@ -61,36 +61,26 @@ function paintSky(w: number, h: number): Pix {
  * кромки.
  */
 function paintTrack(w: number, h: number, fieldH: number): Pix {
-  const pix = new Pix(w, h);
   const groundH = Math.max(1, fieldH);
-  for (let y = 0; y < h; y += 1) {
-    const gy = fieldH + y;
-    const edges = roadEdges(gy, w, groundH, true);
-    for (let x = 0; x < w; x += 1) {
-      if (x >= edges.left && x <= edges.right) {
-        pix.px(x, y, dirtTone(x, gy, edges));
-      } else {
-        pix.px(x, y, grassTone(x, gy));
-      }
-    }
-  }
-  return pix;
+  return fillRoad(
+    w,
+    h,
+    (y) => roadEdges(fieldH + y, w, groundH, true),
+    (x, y, on, edges) => {
+      const gy = fieldH + y;
+      return on && edges ? dirtTone(x, gy, edges) : grassTone(x, gy);
+    },
+  ).pix;
 }
 
 function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
-  const pix = new Pix(w, h);
-  const dirt = new Uint8Array(w * h);
-  for (let y = 0; y < h; y += 1) {
-    const edges = roadEdges(y, w, h);
-    for (let x = 0; x < w; x += 1) {
-      if (edges && x >= edges.left && x <= edges.right) {
-        dirt[y * w + x] = 1;
-        pix.px(x, y, dirtTone(x, y, edges));
-      } else {
-        pix.px(x, y, grassTone(x, y));
-      }
-    }
-  }
+  const { pix, road: dirt } = fillRoad(
+    w,
+    h,
+    (y) => roadEdges(y, w, h),
+    (x, y, on, edges) =>
+      on && edges ? dirtTone(x, y, edges) : grassTone(x, y),
+  );
 
   const field: Rect = { x: 0, y: 0, width: w, height: h };
   const fit = fitScale(field);
@@ -107,13 +97,7 @@ function paintField(houses: readonly HouseMark[], w: number, h: number): Pix {
 let doorYards: YardSpec[] = [];
 
 function wornTone(x: number, y: number): number | null {
-  for (const spec of doorYards) {
-    const tone = yardTone(x, y, spec);
-    if (tone !== null) {
-      return tone;
-    }
-  }
-  return null;
+  return wornAtDoor(doorYards, x, y);
 }
 
 /**
@@ -127,29 +111,20 @@ function groundAt(
   field: Rect,
   track: Rect,
 ): { tone: number; dirt: boolean } {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  if (yi < track.y) {
-    const worn = wornTone(xi - field.x, yi - field.y);
-    if (worn !== null) {
-      return { tone: worn, dirt: true };
-    }
-  }
-  if (yi >= track.y) {
-    const gy = field.height + (yi - track.y);
-    const tx = xi - track.x;
-    const edges = roadEdges(gy, track.width, field.height, true);
-    const dirt = tx >= edges.left && tx <= edges.right;
-    return { tone: dirt ? dirtTone(tx, gy, edges) : grassTone(tx, gy), dirt };
-  }
-  const gy = yi - field.y;
-  const tx = xi - field.x;
-  if (gy < 0) {
-    return { tone: palette.grass, dirt: false };
-  }
-  const edges = roadEdges(gy, field.width, field.height);
-  const dirt = tx >= edges.left && tx <= edges.right;
-  return { tone: dirt ? dirtTone(tx, gy, edges) : grassTone(tx, gy), dirt };
+  return roadGroundAt(
+    x,
+    y,
+    field,
+    track,
+    wornTone,
+    (tx, gy, w, h, foreground) => {
+      const edges = roadEdges(gy, w, h, foreground);
+      const dirt = tx >= edges.left && tx <= edges.right;
+      const tone = dirt ? dirtTone(tx, gy, edges) : grassTone(tx, gy);
+      return { tone, dirt };
+    },
+    palette.grass,
+  );
 }
 
 /**

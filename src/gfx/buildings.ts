@@ -2,6 +2,11 @@ import { hangar, house } from '../constants';
 import { palette } from '../palette';
 import type { BuildingKind } from '../types';
 import { hash, inkOutline, Pix } from './pix';
+import {
+  crack as crackLine,
+  gouge as gougeOval,
+  scratch as scratchOval,
+} from './crack';
 import { foundation, planDoor, type DoorPlan } from './houseDoor';
 import { stampHangarCornerSheet } from './hangarCornerSheet';
 import { stampHangarFrontSheet } from './hangarFrontSheet';
@@ -386,22 +391,10 @@ function scar(pix: Pix, stage: number): void {
 }
 
 function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  if (steps < 1) {
-    return;
-  }
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const x = Math.round(x0 + (x1 - x0) * t + ((hash(i, x0) % 3) - 1));
-    const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, i) % 3) - 1));
-    if (!opaque(pix, x, y)) {
-      continue;
-    }
-    pix.px(x, y, palette.line);
-    if (opaque(pix, x + 1, y) && hash(x, y) % 2 === 0) {
-      pix.px(x + 1, y, palette.brickDark);
-    }
-  }
+  crackLine(pix, x0, y0, x1, y1, opaque, {
+    line: palette.line,
+    across: palette.brickDark,
+  });
 }
 
 /** Тёмный вмятинный пятно по металлу — без выреза прозрачности. */
@@ -412,42 +405,11 @@ function hangarScratch(
   rw: number,
   rh: number,
 ): void {
-  for (let dy = -rh; dy <= rh; dy += 1) {
-    for (let dx = -rw; dx <= rw; dx += 1) {
-      const x = cx + dx;
-      const y = cy + dy;
-      if (!opaque(pix, x, y)) {
-        continue;
-      }
-      const e = (dx * dx) / (rw * rw) + (dy * dy) / (rh * rh);
-      if (e > 1) {
-        continue;
-      }
-      pix.px(x, y, hash(x, y) % 2 === 0 ? palette.brickDark : palette.ink);
-    }
-  }
+  scratchOval(pix, cx, cy, rw, rh, opaque, palette.brickDark, palette.ink);
 }
 
 function gouge(pix: Pix, cx: number, cy: number, rx: number, ry: number): void {
-  if (!opaque(pix, Math.round(cx), Math.round(cy))) {
-    return;
-  }
-  const rx2 = rx * rx;
-  const ry2 = ry * ry;
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) {
-    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      const e = (dx * dx) / rx2 + (dy * dy) / ry2;
-      if (e > 1) {
-        continue;
-      }
-      if (e > 0.72 && hash(x, y) % 3 === 0) {
-        continue;
-      }
-      pix.erase(x, y);
-    }
-  }
+  gougeOval(pix, cx, cy, rx, ry, opaque, false);
 }
 
 function opaque(pix: Pix, x: number, y: number): boolean {

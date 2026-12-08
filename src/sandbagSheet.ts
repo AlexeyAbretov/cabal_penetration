@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { sandbag } from './constants';
+import { loadBreakSheet, registerBreakAnim } from './breakSheetLoad';
 
 /**
  * Мешки. Кадр 96×32, ролик в animation.
@@ -46,35 +47,23 @@ export function sandbagRuinKey(variant: number): string {
 }
 
 export function loadSandbag(scene: Phaser.Scene): void {
-  const idle = sandbagIdleKey();
-  if (!scene.textures.exists(idle)) {
-    scene.load.image(idle, sandbagSheet.idle);
-  }
-  for (let index = 0; index < sandbag.frames; index += 1) {
-    const key = sandbagFrameKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, sandbagSheet.frames[index]);
-    }
-  }
-  for (let index = 0; index < ruinVariants; index += 1) {
-    const key = sandbagRuinKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, sandbagSheet.ruins[index]);
-    }
-  }
+  loadBreakSheet(
+    scene,
+    sandbagIdleKey(),
+    sandbagSheet.idle,
+    sandbagFrameKey,
+    sandbagSheet.frames,
+    sandbagRuinKey,
+    sandbagSheet.ruins,
+  );
 }
 
 export function registerSandbagAnim(scene: Phaser.Scene): void {
-  const key = sandbagBreakKey();
-  if (scene.anims.exists(key)) {
-    return;
-  }
-  scene.anims.create({
-    key,
-    frames: Array.from({ length: sandbag.frames }, (_, index) => ({
-      key: sandbagFrameKey(index),
-    })),
-    frameRate: sandbag.frameRate,
-    repeat: 0,
-  });
+  registerBreakAnim(
+    scene,
+    sandbagBreakKey(),
+    sandbagFrameKey,
+    sandbag.frames,
+    sandbag.frameRate,
+  );
 }

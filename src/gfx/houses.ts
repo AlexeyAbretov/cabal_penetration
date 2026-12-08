@@ -6,7 +6,11 @@ import type { Cover, ShotFace } from '../cover';
 import type { FrameLayout } from '../layout';
 import type { Debris } from './debris';
 import { hangarScrapHeight, isHangarKind, scrapHeight } from './buildings';
-import { RectFacadeBuildings, type RectFacadeUnit } from './facadeBuilding';
+import {
+  RectFacadeBuildings,
+  tweenFacadeFall,
+  type RectFacadeUnit,
+} from './facadeBuilding';
 import { houseRectSpec } from './rectFacades';
 import { RuinFire } from './ruinFire';
 
@@ -78,14 +82,7 @@ export class Houses {
 
   fall(): void {
     this.host.fallRoot((index, root) => {
-      this.scene.tweens.add({
-        targets: root,
-        y: root.y + 180,
-        angle: index % 2 === 0 ? 10 : -8,
-        duration: 680,
-        delay: index * 100,
-        ease: 'Quad.easeIn',
-      });
+      tweenFacadeFall(this.scene, index, root);
     });
   }
 

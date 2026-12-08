@@ -13,6 +13,12 @@ import type { RailLayout, RailMark } from '../types/index';
 import type { RailPost } from '../types';
 import type { FrameLayout } from '../layout';
 import { blit, ensureCanvas } from './blit';
+import {
+  flyingChip as chip,
+  paintFlyingChips,
+  wideRim,
+  type FlyingChip,
+} from './chipPaint';
 import { fieldBonusAt } from './sheetBreak';
 import { hash, Pix } from './pix';
 
@@ -48,18 +54,7 @@ type Burst = {
   delay: number;
 };
 
-type Chip = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  w: number;
-  h: number;
-  color: number;
-  life: number;
-  max: number;
-  spin: boolean;
-};
+type Chip = FlyingChip;
 
 const woods = [palette.wood, palette.woodLite, palette.woodDark] as const;
 
@@ -229,25 +224,7 @@ export class Rails {
   draw(): void {
     const gfx = this.chipsGfx;
     gfx.clear();
-    for (const chip of this.chips) {
-      const k = chip.life / chip.max;
-      if (k <= 0) {
-        continue;
-      }
-      const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun =
-        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
-      const w = spun ? chip.h : chip.w;
-      const h = spun ? chip.w : chip.h;
-      const x = Math.round(chip.x);
-      const y = Math.round(chip.y);
-      gfx.fillStyle(chip.color, alpha);
-      gfx.fillRect(x, y, w, h);
-      if (w >= 5 && h >= 2) {
-        gfx.fillStyle(palette.woodLite, alpha);
-        gfx.fillRect(x, y, w, 1);
-      }
-    }
+    paintFlyingChips(this.chips, () => gfx, wideRim(palette.woodLite));
   }
 
   private place(): void {
@@ -590,31 +567,6 @@ export class Rails {
       y: (a.y - a.ph * 0.55 + (b.y - b.ph * 0.55)) / 2,
     };
   }
-}
-
-function chip(
-  x: number,
-  y: number,
-  vx: number,
-  vy: number,
-  w: number,
-  h: number,
-  color: number,
-  life: number,
-  spin: boolean,
-): Chip {
-  return {
-    x: x - w / 2,
-    y: y - h / 2,
-    vx,
-    vy,
-    w,
-    h,
-    color,
-    life,
-    max: life,
-    spin,
-  };
 }
 
 type Line = { x0: number; y0: number; x1: number; y1: number };

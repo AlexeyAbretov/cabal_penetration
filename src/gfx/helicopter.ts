@@ -12,8 +12,9 @@ import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { heliCap, heliSpec } from '../heliSpec';
-import type { HelicopterGroup, Wait } from '../wave';
+import { waitMs, type HelicopterGroup } from '../wave';
 import { deathBlast } from './deathBlast';
+import { frameInk } from './frameInk';
 import { playBurst } from './burst';
 import {
   ensureRocket,
@@ -951,28 +952,16 @@ export class Helicopters {
     if (cached) {
       return cached;
     }
-    const fw = heliSpec.frameW;
-    const fh = heliSpec.frameH;
-    let x0: number = fw;
-    let y0: number = fh;
-    let x1 = -1;
-    let y1 = -1;
-    for (let y = 0; y < fh; y += 1) {
-      for (let x = 0; x < fw; x += 1) {
-        const i = (y * fw + x) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) {
-          continue;
-        }
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-    }
-    if (x1 < 0) {
+    const ink = frameInk(
+      sheet.data,
+      heliSpec.frameW,
+      heliSpec.frameH,
+      heliSpec.frameW,
+      0,
+    );
+    if (!ink) {
       return null;
     }
-    const ink = { x0, y0, x1, y1 };
     this.ink.set(index, ink);
     return ink;
   }
@@ -992,8 +981,4 @@ export class Helicopters {
     }
     this.incoming.length = 0;
   }
-}
-
-function waitMs(gap: Wait): number {
-  return gap.min + Math.random() * Math.max(0, gap.max - gap.min);
 }

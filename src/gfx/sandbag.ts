@@ -13,6 +13,7 @@ import {
 } from '../sandbagSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import { Debris, onFace } from './debris';
+import { inkRect as scaleInk } from './inkBox';
 import { paintSeat } from './seat';
 import {
   fieldBonusAt,
@@ -274,13 +275,13 @@ function inkRect(
   displayW: number,
   displayH: number,
 ): InkRect {
-  const box = sandbag.ink;
-  const scaleX = displayW / sandbag.width;
-  const scaleY = displayH / sandbag.height;
-  return {
-    left: center + (box.x - sandbag.width / 2) * scaleX,
-    right: center + (box.x + box.w - sandbag.width / 2) * scaleX,
-    top: ground - (sandbag.height - box.y) * scaleY,
-    bottom: ground - (sandbag.height - box.y - box.h) * scaleY,
-  };
+  return scaleInk(
+    center,
+    ground,
+    displayW,
+    displayH,
+    sandbag.width,
+    sandbag.height,
+    sandbag.ink,
+  );
 }

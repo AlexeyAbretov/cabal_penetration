@@ -6,6 +6,7 @@ import { palette } from '../../palette';
 import { readNum, readRecord } from '../../fieldSnapshot';
 import { belowHorizon, fieldShare, type FrameLayout } from '../../layout';
 import { blit } from '../blit';
+import { cropCell, fling, sheetPixels } from '../sheetCell';
 import type { Debris } from '../debris';
 import { cropOpaque, hash, Pix } from '../pix';
 import { SheetBurn } from '../sheetBurn';
@@ -273,7 +274,7 @@ export class SheetMetalRigs {
    * Нижние 30% остаются на листе, подошва не прыгает.
    */
   private shatter(unit: Unit): void {
-    const src = this.sheetPixels(unit.skinKey);
+    const src = sheetPixels(this.scene, unit.skinKey);
     if (!src || unit.w < 2 || unit.h < 2) {
       return;
     }
@@ -291,7 +292,7 @@ export class SheetMetalRigs {
         const y = row * cell;
         const cw = Math.min(cell, unit.w - x);
         const ch = Math.min(cell, keep - y, unit.h - y);
-        const pix = this.cropCell(src, x, y, cw, ch);
+        const pix = cropCell(src, x, y, cw, ch);
         if (!pix) {
           continue;
         }
@@ -300,7 +301,7 @@ export class SheetMetalRigs {
         blit(this.scene, piece, pix);
         const px = left + x + cw / 2;
         const py = top + y + ch / 2;
-        const kick = this.fling(px - cx, py - cy);
+        const kick = fling(px - cx, py - cy, 140, 180, 70, 110);
         const life = 520 + Math.random() * 260;
         const image = this.scene.add
           .image(px, py, piece)
@@ -451,68 +452,6 @@ export class SheetMetalRigs {
       }
     }
     return false;
-  }
-
-  private sheetPixels(key: string): ImageData | null {
-    if (!this.scene.textures.exists(key)) {
-      return null;
-    }
-    const image = this.scene.textures
-      .get(key)
-      .getSourceImage() as HTMLCanvasElement;
-    if (typeof image.getContext !== 'function') {
-      return null;
-    }
-    const ctx = image.getContext('2d');
-    if (!ctx || image.width < 2 || image.height < 2) {
-      return null;
-    }
-    return ctx.getImageData(0, 0, image.width, image.height);
-  }
-
-  /** Клетка листа. Почти пустая в полёт не идёт. */
-  private cropCell(
-    src: ImageData,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-  ): Pix | null {
-    if (w < 1 || h < 1 || x + w > src.width || y + h > src.height) {
-      return null;
-    }
-    const pix = new Pix(w, h);
-    let solidCount = 0;
-    const row = src.width * 4;
-    for (let yy = 0; yy < h; yy += 1) {
-      for (let xx = 0; xx < w; xx += 1) {
-        const from = (y + yy) * row + (x + xx) * 4;
-        const i = (yy * w + xx) * 4;
-        pix.data[i] = src.data[from] ?? 0;
-        pix.data[i + 1] = src.data[from + 1] ?? 0;
-        pix.data[i + 2] = src.data[from + 2] ?? 0;
-        pix.data[i + 3] = src.data[from + 3] ?? 0;
-        if ((src.data[from + 3] ?? 0) > 20) {
-          solidCount += 1;
-        }
-      }
-    }
-    if (solidCount < 4) {
-      return null;
-    }
-    return pix;
-  }
-
-  /** Скорость от середины. Середина берёт случайный угол, край — свой. */
-  private fling(dx: number, dy: number): { vx: number; vy: number } {
-    const reach = Math.hypot(dx, dy);
-    let ang = reach < 3 ? Math.random() * Math.PI * 2 : Math.atan2(dy, dx);
-    ang += (Math.random() - 0.5) * 0.8;
-    const kick = 140 + Math.random() * 180;
-    return {
-      vx: Math.cos(ang) * kick,
-      vy: Math.sin(ang) * kick - 70 - Math.random() * 110,
-    };
   }
 
   private readCanvas(key: string): Pix {

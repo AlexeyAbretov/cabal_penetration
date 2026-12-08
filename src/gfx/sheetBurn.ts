@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { palette } from '../palette';
+import { fillDisc } from './fillDisc';
 
 type Spot = { x: number; y: number };
 
@@ -184,35 +185,5 @@ export class SheetBurn {
       wisp.y += wisp.vy * dt;
     }
     this.wisps.push(wisp);
-  }
-}
-
-function fillDisc(
-  gfx: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-  r: number,
-  color: number,
-  alpha: number,
-): void {
-  if (r < 1.5) {
-    return;
-  }
-  const r2 = r * r;
-  const y0 = Math.floor(cy - r);
-  const y1 = Math.ceil(cy + r);
-  gfx.fillStyle(color, alpha);
-  for (let y = y0; y <= y1; y += 1) {
-    const dy = y + 0.5 - cy;
-    const span = r2 - dy * dy;
-    if (span <= 0) {
-      continue;
-    }
-    const half = Math.sqrt(span);
-    const x0 = Math.ceil(cx - half);
-    const x1 = Math.floor(cx + half);
-    if (x1 >= x0) {
-      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
-    }
   }
 }

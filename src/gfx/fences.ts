@@ -15,6 +15,11 @@ import {
 import { wallBottomY, wallTopY, type FrameLayout } from '../layout';
 import { readNum } from '../fieldSnapshot';
 import { Debris, onFace } from './debris';
+import {
+  inkLeft as sheetInkLeft,
+  inkRect as scaleInk,
+  inkRight as sheetInkRight,
+} from './inkBox';
 import { paintSeat } from './seat';
 
 type InkRect = {
@@ -503,23 +508,23 @@ function inkRect(
 ): InkRect {
   const box = fenceInk(kind);
   const sheet = fenceFrame(kind);
-  const scaleX = displayW / sheet.width;
-  const scaleY = displayH / sheet.height;
-  return {
-    left: center + (box.x - sheet.width / 2) * scaleX,
-    right: center + (box.x + box.w - sheet.width / 2) * scaleX,
-    top: bottom - (sheet.height - box.y) * scaleY,
-    bottom: bottom - (sheet.height - box.y - box.h) * scaleY,
-  };
+  return scaleInk(
+    center,
+    bottom,
+    displayW,
+    displayH,
+    sheet.width,
+    sheet.height,
+    box,
+  );
 }
 
 function inkLeft(kind: Piece['kind'], displayW: number): number {
   const sheet = fenceFrame(kind);
-  return ((fenceInk(kind).x - sheet.width / 2) * displayW) / sheet.width;
+  return sheetInkLeft(fenceInk(kind), sheet.width, displayW / sheet.width);
 }
 
 function inkRight(kind: Piece['kind'], displayW: number): number {
-  const box = fenceInk(kind);
   const sheet = fenceFrame(kind);
-  return ((box.x + box.w - sheet.width / 2) * displayW) / sheet.width;
+  return sheetInkRight(fenceInk(kind), sheet.width, displayW / sheet.width);
 }

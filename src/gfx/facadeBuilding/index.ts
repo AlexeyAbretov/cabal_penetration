@@ -10,6 +10,7 @@ export {
   type RectFacadeSpec,
   type RectFacadeUnit,
 } from './rectFacade';
+export { tweenFacadeFall } from './phase';
 export {
   drawDustClouds,
   spawnFacadeCollapseDust,

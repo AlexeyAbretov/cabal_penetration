@@ -3,15 +3,21 @@ import type { GroundAt } from '../../ground';
 import { circleHitsRect, type HitBox } from '../../hit';
 import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade } from '../../constants';
-import { palette } from '../../palette';
-import { readNum, readRecord, type HpPhase } from '../../fieldSnapshot';
+import { type HpPhase } from '../../fieldSnapshot';
 import { fitScale, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from '../blit';
 import { Debris, onFace, type DebrisKind } from '../debris';
 import { paintSeat } from '../seat';
 import { fieldBonusAt } from '../sheetBreak';
 import { Pix } from '../pix';
-import { woundStage } from '../woundStage';
+import {
+  advanceCollapse,
+  applyWound,
+  fallStanding,
+  notePhases,
+  recallPhases,
+  tickFlash,
+} from './phase';
 import {
   drawDustClouds,
   spawnFacadeCollapseDust,
@@ -140,46 +146,11 @@ export class DomeFacadeBuildings<M extends DomeMark> {
   }
 
   note(): HpPhase[] {
-    return this.units.map((unit) => ({
-      hp: unit.hp,
-      phase:
-        unit.phase === 'down' ? 'down' : unit.phase === 'up' ? 'up' : 'scrap',
-    }));
+    return notePhases(this.units);
   }
 
   recall(data: unknown): void {
-    if (!Array.isArray(data)) {
-      return;
-    }
-    data.forEach((item, index) => {
-      const unit = this.units[index];
-      const row = readRecord(item);
-      if (!unit || !row) {
-        return;
-      }
-      const phase = row.phase;
-      if (phase === 'down') {
-        unit.phase = 'down';
-        unit.hp = 0;
-        return;
-      }
-      if (phase === 'scrap') {
-        unit.phase = 'scrap';
-        unit.hp = 0;
-        unit.stage = this.spec.blasts - 1;
-        return;
-      }
-      if (phase !== 'up') {
-        return;
-      }
-      const hp = readNum(row.hp);
-      if (hp === null) {
-        return;
-      }
-      unit.phase = 'up';
-      unit.hp = Math.min(unit.maxHp, Math.max(0, hp));
-      unit.stage = woundStage(unit.hp, unit.maxHp, this.spec.blasts);
-    });
+    recallPhases(this.units, data, this.spec.blasts);
   }
 
   place(view: FrameLayout): void {
@@ -234,14 +205,7 @@ export class DomeFacadeBuildings<M extends DomeMark> {
 
   step(delta: number): void {
     for (const unit of this.units) {
-      unit.flash = Math.max(0, unit.flash - delta);
-      if (unit.phase === 'up' || unit.phase === 'collapse') {
-        if (unit.flash > 0) {
-          unit.image.setTint(palette.ink);
-        } else {
-          unit.image.clearTint();
-        }
-      }
+      tickFlash(unit, delta);
       if (unit.phase === 'collapse') {
         this.advance(unit, delta);
       }
@@ -299,13 +263,7 @@ export class DomeFacadeBuildings<M extends DomeMark> {
   fallRoot(
     sink: (index: number, root: Phaser.GameObjects.Container) => void,
   ): void {
-    this.units.forEach((unit, index) => {
-      if (unit.phase !== 'up') {
-        return;
-      }
-      unit.phase = 'down';
-      sink(index, unit.root);
-    });
+    fallStanding(this.units, sink);
     this.refreshSeats();
   }
 
@@ -346,23 +304,20 @@ export class DomeFacadeBuildings<M extends DomeMark> {
     y: number,
     heavy: boolean,
   ): void {
-    if (unit.phase !== 'up' || amount <= 0) {
-      return;
-    }
-    unit.hp -= amount;
-    unit.flash = 80;
-    const killing = unit.hp <= 0;
-    this.spray(unit, x, y, heavy, killing);
-    if (killing) {
-      this.beginCollapse(unit);
-      return;
-    }
-    const stage = woundStage(unit.hp, unit.maxHp, this.spec.blasts);
-    if (stage === unit.stage) {
-      return;
-    }
-    unit.stage = stage;
-    this.paintStanding(unit);
+    applyWound(
+      unit,
+      amount,
+      this.spec.blasts,
+      (killing) => {
+        this.spray(unit, x, y, heavy, killing);
+      },
+      () => {
+        this.beginCollapse(unit);
+      },
+      () => {
+        this.paintStanding(unit);
+      },
+    );
   }
 
   private spray(
@@ -419,32 +374,23 @@ export class DomeFacadeBuildings<M extends DomeMark> {
   }
 
   private advance(unit: DomeUnit<M>, delta: number): void {
-    unit.clock += delta;
-    unit.collapse += delta / this.spec.collapseMs;
-    unit.dust += delta;
-    const t = Math.min(1, unit.collapse);
-    const amp = Math.max(1, Math.round(unit.w * 0.018));
-    const fade = 1 - easeIn(t);
-    unit.image.x = Math.round(Math.sin(unit.clock * 0.046) * amp * fade);
-    unit.image.y = Math.round(
-      Math.sin(unit.clock * 0.037) * Math.max(1, amp * 0.5) * fade,
+    advanceCollapse(
+      unit,
+      delta,
+      this.spec.collapseMs,
+      0.018,
+      () => {
+        this.sink(unit);
+      },
+      () => {
+        this.spawnDust(unit);
+      },
+      () => {
+        unit.scrap.setVisible(true);
+        this.spec.onScrap?.(unit);
+        this.refreshSeats();
+      },
     );
-    this.sink(unit);
-    while (unit.dust >= 100) {
-      unit.dust -= 100;
-      this.spawnDust(unit);
-    }
-    if (unit.collapse < 1) {
-      return;
-    }
-    unit.phase = 'scrap';
-    unit.image.clearTint();
-    unit.image.setVisible(false);
-    unit.image.x = 0;
-    unit.image.y = 0;
-    unit.scrap.setVisible(true);
-    this.spec.onScrap?.(unit);
-    this.refreshSeats();
   }
 
   private sink(unit: DomeUnit<M>): void {

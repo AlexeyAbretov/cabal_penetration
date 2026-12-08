@@ -7,7 +7,13 @@ import { explosionSheet } from '../explosionSheet';
 import type { FrameLayout } from '../layout';
 import type { Debris } from '../gfx/debris';
 import { blit } from '../gfx/blit';
-import { Pix } from '../gfx/pix';
+import {
+  flyingChip as chip,
+  paintFlyingChips,
+  wideRim,
+  type FlyingChip,
+} from '../gfx/chipPaint';
+import { cropCell, fling, sheetPixels } from '../gfx/sheetCell';
 import { SheetBurn } from '../gfx/sheetBurn';
 import type { BarrelMark } from './barrels.types';
 import { readRecord } from '../fieldSnapshot';
@@ -16,18 +22,7 @@ import { FuelBarrel } from './fuelBarrel';
 import { IbcBarrel } from './ibcBarrel';
 import { WoodBarrel } from './woodBarrel';
 
-type Chip = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  w: number;
-  h: number;
-  color: number;
-  life: number;
-  max: number;
-  spin: boolean;
-};
+type Chip = FlyingChip;
 
 type Boom = {
   sprite: Phaser.GameObjects.Sprite;
@@ -187,25 +182,7 @@ export class BarrelFactory {
   draw(): void {
     const gfx = this.chipsGfx;
     gfx.clear();
-    for (const chip of this.chips) {
-      const k = chip.life / chip.max;
-      if (k <= 0) {
-        continue;
-      }
-      const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun =
-        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
-      const w = spun ? chip.h : chip.w;
-      const h = spun ? chip.w : chip.h;
-      const x = Math.round(chip.x);
-      const y = Math.round(chip.y);
-      gfx.fillStyle(chip.color, alpha);
-      gfx.fillRect(x, y, w, h);
-      if (w >= 5 && h >= 2) {
-        gfx.fillStyle(palette.woodLite, alpha);
-        gfx.fillRect(x, y, w, 1);
-      }
-    }
+    paintFlyingChips(this.chips, () => gfx, wideRim(palette.woodLite));
     this.fire.draw();
   }
 
@@ -257,7 +234,7 @@ export class BarrelFactory {
         blit(this.scene, piece, pix);
         const px = left + x + cw / 2;
         const py = top + y + ch / 2;
-        const kick = fling(px - cx, py - cy);
+        const kick = fling(px - cx, py - cy, 120, 160, 50, 90);
         const life = 520 + Math.random() * 260;
         const image = this.scene.add
           .image(px, py, piece)
@@ -384,89 +361,4 @@ export class BarrelFactory {
       );
     }
   }
-}
-
-function sheetPixels(scene: Phaser.Scene, key: string): ImageData | null {
-  if (!scene.textures.exists(key)) {
-    return null;
-  }
-  const image = scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
-  if (typeof image.getContext !== 'function') {
-    return null;
-  }
-  const ctx = image.getContext('2d');
-  if (!ctx || image.width < 2 || image.height < 2) {
-    return null;
-  }
-  return ctx.getImageData(0, 0, image.width, image.height);
-}
-
-/** Клетка листа. Почти пустая в полёт не идёт. */
-function cropCell(
-  src: ImageData,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-): Pix | null {
-  if (w < 1 || h < 1 || x + w > src.width || y + h > src.height) {
-    return null;
-  }
-  const pix = new Pix(w, h);
-  let solid = 0;
-  const row = src.width * 4;
-  for (let yy = 0; yy < h; yy += 1) {
-    for (let xx = 0; xx < w; xx += 1) {
-      const from = (y + yy) * row + (x + xx) * 4;
-      const i = (yy * w + xx) * 4;
-      pix.data[i] = src.data[from] ?? 0;
-      pix.data[i + 1] = src.data[from + 1] ?? 0;
-      pix.data[i + 2] = src.data[from + 2] ?? 0;
-      pix.data[i + 3] = src.data[from + 3] ?? 0;
-      if ((src.data[from + 3] ?? 0) > 20) {
-        solid += 1;
-      }
-    }
-  }
-  if (solid < 4) {
-    return null;
-  }
-  return pix;
-}
-
-/** Скорость от середины. Середина берёт случайный угол, край — свой. */
-function fling(dx: number, dy: number): { vx: number; vy: number } {
-  const reach = Math.hypot(dx, dy);
-  let ang = reach < 3 ? Math.random() * Math.PI * 2 : Math.atan2(dy, dx);
-  ang += (Math.random() - 0.5) * 0.8;
-  const kick = 120 + Math.random() * 160;
-  return {
-    vx: Math.cos(ang) * kick,
-    vy: Math.sin(ang) * kick - 50 - Math.random() * 90,
-  };
-}
-
-function chip(
-  x: number,
-  y: number,
-  vx: number,
-  vy: number,
-  w: number,
-  h: number,
-  color: number,
-  life: number,
-  spin: boolean,
-): Chip {
-  return {
-    x: x - w / 2,
-    y: y - h / 2,
-    vx,
-    vy,
-    w,
-    h,
-    color,
-    life,
-    max: life,
-    spin,
-  };
 }

@@ -4,7 +4,8 @@ import { belowHorizon, type Rect } from '../layout';
 import type { BarrelMark } from './barrels.types';
 import { hash } from '../gfx/pix';
 import { copySkin, mix, oval, solidSeat, type Skin } from '../gfx/skin';
-import { readNum, readRecord } from '../fieldSnapshot';
+import { clamp01 } from '../clamp';
+import { readHits, readShots } from '../fieldSnapshot';
 import {
   barrelBlast,
   barrelBox,
@@ -110,7 +111,7 @@ export class LiquidBarrel implements Barrel, BarrelPose {
     const life = takeLife(row, this.hp, this.maxHp, this.whole);
     this.hp = life.hp;
     this.whole = life.whole;
-    this.hits = readHits(row.hits);
+    this.hits = readHits(row.hits, 48, (_row, hit) => hit);
     this.shots = readShots(row.shots);
     this.replay();
   }
@@ -330,40 +331,6 @@ function texelOf(keg: BarrelPose, x: number, y: number): BarrelHit | null {
   };
 }
 
-function readShots(value: unknown): number {
-  const n = readNum(value);
-  if (n === null || n < 0) {
-    return 0;
-  }
-  return Math.floor(n);
-}
-
-function readHits(value: unknown): BarrelHit[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const out: BarrelHit[] = [];
-  for (const item of value) {
-    const row = readRecord(item);
-    if (!row) {
-      continue;
-    }
-    const u = readNum(row.u);
-    const v = readNum(row.v);
-    if (u === null || v === null) {
-      continue;
-    }
-    if (u < 0 || u > 1 || v < 0 || v > 1) {
-      continue;
-    }
-    out.push({ u, v });
-    if (out.length >= 48) {
-      break;
-    }
-  }
-  return out;
-}
-
 /** Кромка темнит металл. Середина отверстия сквозная. */
 function punchHole(
   scene: Phaser.Scene,
@@ -438,8 +405,4 @@ function cutStub(
   ctx.putImageData(image, 0, 0);
   tex.refresh();
   tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
-}
-
-function clamp01(n: number): number {
-  return Math.min(1, Math.max(0, n));
 }

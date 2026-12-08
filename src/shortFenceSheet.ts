@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { shortFence } from './constants';
+import { loadBreakSheet, registerBreakAnim } from './breakSheetLoad';
 
 /**
  * Короткий кирпич. Кадр 96×32, ролик в animation.
@@ -43,35 +44,23 @@ export function shortFenceRuinKey(variant: number): string {
 }
 
 export function loadShortFence(scene: Phaser.Scene): void {
-  const idle = shortFenceIdleKey();
-  if (!scene.textures.exists(idle)) {
-    scene.load.image(idle, shortSheet.idle);
-  }
-  for (let index = 0; index < shortFence.frames; index += 1) {
-    const key = shortFenceFrameKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, shortSheet.frames[index]);
-    }
-  }
-  for (let index = 0; index < ruinVariants; index += 1) {
-    const key = shortFenceRuinKey(index);
-    if (!scene.textures.exists(key)) {
-      scene.load.image(key, shortSheet.ruins[index]);
-    }
-  }
+  loadBreakSheet(
+    scene,
+    shortFenceIdleKey(),
+    shortSheet.idle,
+    shortFenceFrameKey,
+    shortSheet.frames,
+    shortFenceRuinKey,
+    shortSheet.ruins,
+  );
 }
 
 export function registerShortFenceAnim(scene: Phaser.Scene): void {
-  const key = shortFenceBreakKey();
-  if (scene.anims.exists(key)) {
-    return;
-  }
-  scene.anims.create({
-    key,
-    frames: Array.from({ length: shortFence.frames }, (_, index) => ({
-      key: shortFenceFrameKey(index),
-    })),
-    frameRate: shortFence.frameRate,
-    repeat: 0,
-  });
+  registerBreakAnim(
+    scene,
+    shortFenceBreakKey(),
+    shortFenceFrameKey,
+    shortFence.frames,
+    shortFence.frameRate,
+  );
 }

@@ -21,10 +21,11 @@ import {
   type FrameLayout,
 } from '../layout';
 import { bomberCap, bomberSpec } from '../bomberSpec';
-import type { BomberGroup, Wait } from '../wave';
+import { waitMs, type BomberGroup, type Wait } from '../wave';
 import type { Debris } from './debris';
 import { bomberBomb, bomberBombTex } from './bomberBomb';
 import { deathBlast } from './deathBlast';
+import { frameInk } from './frameInk';
 import {
   ensureRocket,
   puffRocketSmoke,
@@ -979,28 +980,10 @@ export class Bombers {
     if (cached) {
       return cached;
     }
-    const fw = sheet.width;
-    const fh = sheet.height;
-    let x0 = fw;
-    let y0 = fh;
-    let x1 = -1;
-    let y1 = -1;
-    for (let y = 0; y < fh; y += 1) {
-      for (let x = 0; x < fw; x += 1) {
-        const i = (y * fw + x) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) {
-          continue;
-        }
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-    }
-    if (x1 < 0) {
+    const ink = frameInk(sheet.data, sheet.width, sheet.height, sheet.width, 0);
+    if (!ink) {
       return null;
     }
-    const ink = { x0, y0, x1, y1 };
     this.ink.set(turns, ink);
     return ink;
   }
@@ -1015,10 +998,6 @@ export class Bombers {
     }
     this.incoming.length = 0;
   }
-}
-
-function waitMs(gap: Wait): number {
-  return gap.min + Math.random() * Math.max(0, gap.max - gap.min);
 }
 
 /** Пиксель листа после поворотов на 90° по часовой. */

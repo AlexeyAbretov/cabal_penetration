@@ -25,6 +25,7 @@ import { chinookSpec } from '../chinookSpec';
 import { heavyShellImage } from '../heavyShell';
 import type { Debris } from './debris';
 import { deathBlast } from './deathBlast';
+import { frameInk } from './frameInk';
 import { playBurst } from './burst';
 import { SheetBurn } from './sheetBurn';
 import {
@@ -1186,28 +1187,16 @@ export class Chinook {
     if (cached) {
       return cached;
     }
-    const fw = chinookSpec.frameW;
-    const fh = chinookSpec.frameH;
-    let x0: number = fw;
-    let y0: number = fh;
-    let x1 = -1;
-    let y1 = -1;
-    for (let y = 0; y < fh; y += 1) {
-      for (let x = 0; x < fw; x += 1) {
-        const i = (y * fw + x) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) {
-          continue;
-        }
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-    }
-    if (x1 < 0) {
+    const mark = frameInk(
+      sheet.data,
+      chinookSpec.frameW,
+      chinookSpec.frameH,
+      chinookSpec.frameW,
+      0,
+    );
+    if (!mark) {
       return null;
     }
-    const mark = { x0, y0, x1, y1 };
     this.ink.set(index, mark);
     return mark;
   }

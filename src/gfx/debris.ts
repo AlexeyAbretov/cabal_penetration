@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { palette } from '../palette';
+import { flyingChip, paintFlyingChips } from './chipPaint';
 
 export type DebrisKind =
   'sand' | 'stone' | 'brick' | 'wood' | 'spark' | 'plaster' | 'stucco' | 'tile';
@@ -112,30 +113,11 @@ export class Debris {
   draw(): void {
     this.fieldGfx.clear();
     this.wallGfx.clear();
-    for (const chip of this.chips) {
-      const k = chip.life / chip.max;
-      if (k <= 0) {
-        continue;
-      }
-      const alpha = k > 0.4 ? 1 : k / 0.4;
-      const spun =
-        chip.spin && Math.floor((chip.max - chip.life) / 80) % 2 === 1;
-      const w = spun ? chip.h : chip.w;
-      const h = spun ? chip.w : chip.h;
-      const x = Math.round(chip.x);
-      const y = Math.round(chip.y);
-      const gfx = chip.layer === 'wall' ? this.wallGfx : this.fieldGfx;
-      gfx.fillStyle(chip.color, alpha);
-      gfx.fillRect(x, y, w, h);
-      if (chip.rim) {
-        gfx.fillStyle(chip.rim, alpha);
-        if (w >= 5 && h >= 2) {
-          gfx.fillRect(x, y, w, 1);
-        } else {
-          gfx.fillRect(x, y, 1, 1);
-        }
-      }
-    }
+    paintFlyingChips(
+      this.chips,
+      (chip) => (chip.layer === 'wall' ? this.wallGfx : this.fieldGfx),
+      (chip) => (chip.rim ? chip.rim : null),
+    );
   }
 
   /** Лёгкий удар или обрушение. heavy сыплет гуще и крупнее. */
@@ -372,17 +354,8 @@ function chip(
   layer: DebrisLayer,
 ): Chip {
   return {
-    x: x - w / 2,
-    y: y - h / 2,
-    vx,
-    vy,
-    w,
-    h,
-    color,
+    ...flyingChip(x, y, vx, vy, w, h, color, life, spin),
     rim,
-    life,
-    max: life,
-    spin,
     layer,
   };
 }

@@ -29,10 +29,11 @@ import {
   type FrameLayout,
 } from '../layout';
 import { palette } from '../palette';
-import type { ArmorGroup, Wait } from '../wave';
+import { waitMs, type ArmorGroup } from '../wave';
 import { playBtrShot, playHeavyShot } from './shotSound';
 import { playBurst } from './burst';
 import { deathBlast } from './deathBlast';
+import { frameInk } from './frameInk';
 import { SheetBurn } from './sheetBurn';
 import { ArmorExhaust } from './armorExhaust';
 import type { Debris } from './debris';
@@ -1135,26 +1136,10 @@ export class ArmorVehicle {
       return cached;
     }
     const fw = armorSpecs[kind].frame;
-    let x0: number = fw;
-    let y0: number = fw;
-    let x1 = -1;
-    let y1 = -1;
-    for (let y = 0; y < fw; y += 1) {
-      for (let x = 0; x < fw; x += 1) {
-        const i = (y * fw + x) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) {
-          continue;
-        }
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-    }
-    if (x1 < 0) {
+    const ink = frameInk(sheet.data, fw, fw, fw, 0);
+    if (!ink) {
       return null;
     }
-    const ink = { x0, y0, x1, y1 };
     this.ink.set(inkKey, ink);
     return ink;
   }
@@ -1176,8 +1161,4 @@ function armorWaveGate(group: ArmorGroup): number {
     return Math.max(0, Math.floor(group.afterWaves));
   }
   return group.kind === 'btr' ? 1 : 3;
-}
-
-function waitMs(gap: Wait): number {
-  return gap.min + Math.random() * Math.max(0, gap.max - gap.min);
 }

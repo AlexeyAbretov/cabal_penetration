@@ -13,6 +13,11 @@ import {
 } from '../shortFenceSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import { Debris, onFace } from './debris';
+import {
+  inkLeft as sheetInkLeft,
+  inkRect as scaleInk,
+  inkRight as sheetInkRight,
+} from './inkBox';
 import { paintSeat } from './seat';
 import {
   fieldBonusAt,
@@ -318,24 +323,23 @@ function inkRect(
   displayW: number,
   displayH: number,
 ): InkRect {
-  const box = shortFence.ink;
-  const scaleX = displayW / shortFence.width;
-  const scaleY = displayH / shortFence.height;
-  return {
-    left: center + (box.x - shortFence.width / 2) * scaleX,
-    right: center + (box.x + box.w - shortFence.width / 2) * scaleX,
-    top: ground - (shortFence.height - box.y) * scaleY,
-    bottom: ground - (shortFence.height - box.y - box.h) * scaleY,
-  };
+  return scaleInk(
+    center,
+    ground,
+    displayW,
+    displayH,
+    shortFence.width,
+    shortFence.height,
+    shortFence.ink,
+  );
 }
 
 function inkLeft(scaleX: number): number {
-  return (shortFence.ink.x - shortFence.width / 2) * scaleX;
+  return sheetInkLeft(shortFence.ink, shortFence.width, scaleX);
 }
 
 function inkRight(scaleX: number): number {
-  const box = shortFence.ink;
-  return (box.x + box.w - shortFence.width / 2) * scaleX;
+  return sheetInkRight(shortFence.ink, shortFence.width, scaleX);
 }
 
 /**

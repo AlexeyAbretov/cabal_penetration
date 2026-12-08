@@ -1,4 +1,5 @@
 import { palette } from '../../palette';
+import { crack as crackLine, scratch as scratchOval } from '../crack';
 import { hash, Pix } from '../pix';
 import { crateMilitary, crateSupply } from './constants';
 import { copyCrateSheet, type CrateLook } from './sheet';
@@ -161,22 +162,20 @@ function inkFlash(pix: Pix): void {
 }
 
 function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-  for (let s = 0; s <= steps; s += 1) {
-    const t = s / steps;
-    const x = Math.round(x0 + (x1 - x0) * t + ((hash(s, x0) % 3) - 1));
-    const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, s) % 3) - 1));
-    if (!solid(pix, x, y)) {
-      continue;
-    }
-    pix.px(x, y, palette.line);
-    if (solid(pix, x + 1, y) && hash(x, y) % 2 === 0) {
-      pix.px(x + 1, y, palette.joint);
-    }
-    if (solid(pix, x, y + 1) && hash(y, x) % 3 === 0) {
-      pix.px(x, y + 1, palette.crateCrit);
-    }
-  }
+  crackLine(
+    pix,
+    x0,
+    y0,
+    x1,
+    y1,
+    solid,
+    {
+      line: palette.line,
+      across: palette.joint,
+      below: palette.crateCrit,
+    },
+    1,
+  );
 }
 
 function scratch(
@@ -186,20 +185,7 @@ function scratch(
   rw: number,
   rh: number,
 ): void {
-  for (let dy = -rh; dy <= rh; dy += 1) {
-    for (let dx = -rw; dx <= rw; dx += 1) {
-      const x = cx + dx;
-      const y = cy + dy;
-      if (!solid(pix, x, y)) {
-        continue;
-      }
-      const e = (dx * dx) / (rw * rw) + (dy * dy) / (rh * rh);
-      if (e > 1) {
-        continue;
-      }
-      pix.px(x, y, hash(x, y) % 2 === 0 ? palette.plankShade : palette.stone);
-    }
-  }
+  scratchOval(pix, cx, cy, rw, rh, solid, palette.plankShade, palette.stone);
 }
 
 function solid(pix: Pix, x: number, y: number): boolean {

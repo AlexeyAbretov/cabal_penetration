@@ -30,8 +30,9 @@ import {
   wallTopY,
   type FrameLayout,
 } from '../layout';
-import type { InfantryGroup, Wait } from '../wave';
+import { waitMs, type InfantryGroup } from '../wave';
 import { playInfantryShot } from './shotSound';
+import { frameInk } from './frameInk';
 import type { Sparks } from './sparks';
 
 type Phase = 'run' | 'hold' | 'aim' | 'burst' | 'recover';
@@ -1153,34 +1154,10 @@ export class Infantry {
     const fw = spec.frameWidth;
     const fh = spec.frameHeight;
     const origin = frame * fw;
-    let x0: number = fw;
-    let y0: number = fh;
-    let x1 = -1;
-    let y1 = -1;
-    for (let y = 0; y < fh; y += 1) {
-      for (let x = 0; x < fw; x += 1) {
-        const i = (y * sheet.width + origin + x) * 4;
-        if ((sheet.data[i + 3] ?? 0) < 16) {
-          continue;
-        }
-        if (x < x0) {
-          x0 = x;
-        }
-        if (y < y0) {
-          y0 = y;
-        }
-        if (x > x1) {
-          x1 = x;
-        }
-        if (y > y1) {
-          y1 = y;
-        }
-      }
-    }
-    if (x1 < 0) {
+    const box = frameInk(sheet.data, fw, fh, sheet.width, origin);
+    if (!box) {
       return null;
     }
-    const box = { x0, y0, x1, y1 };
     this.ink.set(key, box);
     return box;
   }
@@ -1706,8 +1683,4 @@ function sideLanes(groups: readonly InfantryGroup[]): SideLane[] {
     }
     return [{ groups: side, index: 0, sent: 0, nextAt: waitMs(first.gap) }];
   });
-}
-
-function waitMs(span: Wait): number {
-  return span.min + Math.random() * (span.max - span.min);
 }

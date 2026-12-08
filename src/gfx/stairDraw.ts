@@ -1,7 +1,8 @@
 import { stair } from '../constants';
 import { palette } from '../palette';
 import { drawFacadeRemains, remainsHeight } from './buildings';
-import { hash, Pix } from './pix';
+import { crack as crackLine, scratch as scratchOval } from './crack';
+import { Pix } from './pix';
 import { stampStairSheet } from './stairSheet';
 
 /** Лист и трещины. */
@@ -99,25 +100,11 @@ export function applyStairScar(pix: Pix, stage: number): void {
 }
 
 function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  if (steps < 1) {
-    return;
-  }
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const x = Math.round(x0 + (x1 - x0) * t + ((hash(i, x0) % 3) - 1));
-    const y = Math.round(y0 + (y1 - y0) * t + ((hash(y0, i) % 3) - 1));
-    if (!stone(pix, x, y)) {
-      continue;
-    }
-    pix.px(x, y, palette.line);
-    if (stone(pix, x + 1, y) && hash(x, y) % 2 === 0) {
-      pix.px(x + 1, y, palette.brickDark);
-    }
-    if (stone(pix, x, y + 1) && hash(y, x) % 3 === 0) {
-      pix.px(x, y + 1, palette.joint);
-    }
-  }
+  crackLine(pix, x0, y0, x1, y1, stone, {
+    line: palette.line,
+    across: palette.brickDark,
+    below: palette.joint,
+  });
 }
 
 /** Тёмные сколы на поверхности, без erase. */
@@ -128,24 +115,7 @@ function scratch(
   rw: number,
   rh: number,
 ): void {
-  for (let dy = -rh; dy <= rh; dy += 1) {
-    for (let dx = -rw; dx <= rw; dx += 1) {
-      const x = cx + dx;
-      const y = cy + dy;
-      if (!stone(pix, x, y)) {
-        continue;
-      }
-      const e = (dx * dx) / (rw * rw) + (dy * dy) / (rh * rh);
-      if (e > 1) {
-        continue;
-      }
-      pix.px(
-        x,
-        y,
-        hash(x, y) % 2 === 0 ? palette.brickDark : palette.stoneBand,
-      );
-    }
-  }
+  scratchOval(pix, cx, cy, rw, rh, stone, palette.brickDark, palette.stoneBand);
 }
 
 function stone(pix: Pix, x: number, y: number): boolean {

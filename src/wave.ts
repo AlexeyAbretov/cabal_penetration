@@ -6,6 +6,11 @@ export type Wait = {
   max: number;
 };
 
+/** Случай внутри паузы. Если верх меньше низа, пауза нулевая. */
+export function waitMs(gap: Wait): number {
+  return gap.min + Math.random() * Math.max(0, gap.max - gap.min);
+}
+
 /**
  * Группа пехоты. Входит с края поля и бегает по своей полосе глубины.
  * far ближе к горизонту, near ближе к камере.

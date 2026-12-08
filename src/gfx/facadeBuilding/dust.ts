@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { palette } from '../../palette';
+import { fillDisc } from '../fillDisc';
 
 export type DustPuff = {
   x: number;
@@ -46,28 +47,19 @@ export function spawnFacadeCollapseDust(
   bottom: number,
   width: number,
 ): void {
-  const count = Math.max(4, Math.round(width / 26));
-  const spanX = right - left;
-  for (let i = 0; i < count; i += 1) {
-    const r = Math.max(8, Math.round(width * (0.09 + Math.random() * 0.06)));
-    const inset = Math.min(r * 0.35, spanX * 0.12);
-    const ox = left + inset + Math.random() * Math.max(0, spanX - inset * 2);
-    const oy = bottom - r * (0.18 + Math.random() * 0.14);
-    const life = 520 + Math.random() * 220;
-    puffs.push({
-      x: ox,
-      y: oy,
-      ox,
-      oy,
-      r,
-      life,
-      max: life,
-      spin: Math.random() * Math.PI * 2,
-      tone: dustTones[Math.floor(Math.random() * dustTones.length)]!,
-      left,
-      right,
-    });
-  }
+  spawnDust(puffs, left, right, bottom, width, {
+    countMin: 4,
+    countDiv: 26,
+    rMin: 8,
+    rBase: 0.09,
+    rSpan: 0.06,
+    insetR: 0.35,
+    insetSpan: 0.12,
+    lift: 0.18,
+    liftSpan: 0.14,
+    life: 520,
+    lifeSpan: 220,
+  });
 }
 
 export function spawnPlinthDust(
@@ -77,14 +69,54 @@ export function spawnPlinthDust(
   bottom: number,
   width: number,
 ): void {
-  const count = Math.max(2, Math.round(width / 52));
+  spawnDust(puffs, left, right, bottom, width, {
+    countMin: 2,
+    countDiv: 52,
+    rMin: 6,
+    rBase: 0.07,
+    rSpan: 0.04,
+    insetR: 0.4,
+    insetSpan: 0.15,
+    lift: 0.22,
+    liftSpan: 0,
+    life: 440,
+    lifeSpan: 160,
+  });
+}
+
+type DustSpawn = {
+  countMin: number;
+  countDiv: number;
+  rMin: number;
+  rBase: number;
+  rSpan: number;
+  insetR: number;
+  insetSpan: number;
+  lift: number;
+  liftSpan: number;
+  life: number;
+  lifeSpan: number;
+};
+
+function spawnDust(
+  puffs: DustPuff[],
+  left: number,
+  right: number,
+  bottom: number,
+  width: number,
+  spec: DustSpawn,
+): void {
+  const count = Math.max(spec.countMin, Math.round(width / spec.countDiv));
   const spanX = right - left;
   for (let i = 0; i < count; i += 1) {
-    const r = Math.max(6, Math.round(width * (0.07 + Math.random() * 0.04)));
-    const inset = Math.min(r * 0.4, spanX * 0.15);
+    const r = Math.max(
+      spec.rMin,
+      Math.round(width * (spec.rBase + Math.random() * spec.rSpan)),
+    );
+    const inset = Math.min(r * spec.insetR, spanX * spec.insetSpan);
     const ox = left + inset + Math.random() * Math.max(0, spanX - inset * 2);
-    const oy = bottom - r * 0.22;
-    const life = 440 + Math.random() * 160;
+    const oy = bottom - r * (spec.lift + Math.random() * spec.liftSpan);
+    const life = spec.life + Math.random() * spec.lifeSpan;
     puffs.push({
       x: ox,
       y: oy,
@@ -153,36 +185,5 @@ function drawCloud(
   ];
   for (const [dx, dy, scale, color] of lobes) {
     fillDisc(gfx, cx + dx, cy + dy, r * scale, color, alpha);
-  }
-}
-
-function fillDisc(
-  gfx: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-  r: number,
-  color: number,
-  alpha: number,
-): void {
-  if (r < 1.5) {
-    return;
-  }
-  const rad = r;
-  const r2 = rad * rad;
-  const y0 = Math.floor(cy - rad);
-  const y1 = Math.ceil(cy + rad);
-  gfx.fillStyle(color, alpha);
-  for (let y = y0; y <= y1; y += 1) {
-    const dy = y + 0.5 - cy;
-    const span = r2 - dy * dy;
-    if (span <= 0) {
-      continue;
-    }
-    const half = Math.sqrt(span);
-    const x0 = Math.ceil(cx - half);
-    const x1 = Math.floor(cx + half);
-    if (x1 >= x0) {
-      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
-    }
   }
 }

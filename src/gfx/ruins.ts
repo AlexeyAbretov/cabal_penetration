@@ -14,6 +14,7 @@ import {
 import type { RuinMark } from '../types';
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
+import { fillDisc } from './fillDisc';
 import { paintRuinFacade, paintRuinStub, sliceRuin } from './ruinDraw';
 import { paintSeat } from './seat';
 import { Pix } from './pix';
@@ -731,20 +732,8 @@ function puffDisc(
   color: number,
   alpha: number,
 ): void {
-  if (r < 1.5 || alpha <= 0) {
+  if (alpha <= 0) {
     return;
   }
-  const r2 = r * r;
-  const y0 = Math.floor(cy - r);
-  const y1 = Math.ceil(cy + r);
-  gfx.fillStyle(color, alpha);
-  for (let y = y0; y <= y1; y += 1) {
-    const dy = y + 0.5 - cy;
-    const half = Math.sqrt(Math.max(0, r2 - dy * dy));
-    const x0 = Math.floor(cx - half);
-    const x1 = Math.ceil(cx + half);
-    if (x1 > x0) {
-      gfx.fillRect(x0, y, x1 - x0, 1);
-    }
-  }
+  fillDisc(gfx, cx, cy, r, color, alpha, 1.5, 'out');
 }

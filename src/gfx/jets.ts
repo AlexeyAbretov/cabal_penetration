@@ -2,10 +2,13 @@ import Phaser from 'phaser';
 import { circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, jet as jetStats } from '../constants';
+import { clamp01 } from '../clamp';
 import { palette } from '../palette';
 import {
+  readHits,
   readNum,
   readRecord,
+  readShots,
   type JetHit,
   type JetRow,
 } from '../fieldSnapshot';
@@ -147,14 +150,20 @@ export class Jets {
       if (row.up === false || (hp !== null && hp <= 0)) {
         plane.up = false;
         plane.hp = 0;
-        plane.hits = readHits(row.hits);
+        plane.hits = readHits(row.hits, 240, (hitRow, hit) => ({
+          ...hit,
+          hole: hitRow.hole === true,
+        }));
         plane.shots = readShots(row.shots);
         return;
       }
       plane.up = true;
       plane.hp =
         hp === null ? plane.maxHp : Math.min(plane.maxHp, Math.max(0, hp));
-      plane.hits = readHits(row.hits);
+      plane.hits = readHits(row.hits, 240, (hitRow, hit) => ({
+        ...hit,
+        hole: hitRow.hole === true,
+      }));
       plane.shots = readShots(row.shots);
       this.replay(plane);
     });
@@ -392,40 +401,6 @@ function hearthSpots(plane: Plane): { x: number; y: number }[] {
   }));
 }
 
-function readShots(value: unknown): number {
-  const n = readNum(value);
-  if (n === null || n < 0) {
-    return 0;
-  }
-  return Math.floor(n);
-}
-
-function readHits(value: unknown): JetHit[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const out: JetHit[] = [];
-  for (const item of value) {
-    const row = readRecord(item);
-    if (!row) {
-      continue;
-    }
-    const u = readNum(row.u);
-    const v = readNum(row.v);
-    if (u === null || v === null) {
-      continue;
-    }
-    if (u < 0 || u > 1 || v < 0 || v > 1) {
-      continue;
-    }
-    out.push({ u, v, hole: row.hole === true });
-    if (out.length >= 240) {
-      break;
-    }
-  }
-  return out;
-}
-
 function body(plane: Plane): HitBox {
   return {
     left: plane.x - plane.w / 2,
@@ -485,10 +460,6 @@ function worldOf(plane: Plane, u: number, v: number): { x: number; y: number } {
     x: plane.x - plane.w / 2 + u * plane.w,
     y: plane.sole - plane.h + v * plane.h,
   };
-}
-
-function clamp01(n: number): number {
-  return Math.min(1, Math.max(0, n));
 }
 
 /** Транспорт на листе с пустым полем: подошва садится на колёса. */

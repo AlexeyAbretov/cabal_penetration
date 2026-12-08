@@ -1,37 +1,5 @@
 import { Pix } from './pix';
-
-type OpaqueBox = { x: number; y: number; w: number; h: number };
-
-/** Непрозрачный bbox. Низ совпадает с подошвой здания. */
-function opaqueBox(pix: Pix): OpaqueBox | null {
-  let minX = pix.w;
-  let minY = pix.h;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < pix.h; y += 1) {
-    for (let x = 0; x < pix.w; x += 1) {
-      if (pix.data[(y * pix.w + x) * 4 + 3]! < 128) {
-        continue;
-      }
-      if (x < minX) {
-        minX = x;
-      }
-      if (y < minY) {
-        minY = y;
-      }
-      if (x > maxX) {
-        maxX = x;
-      }
-      if (y > maxY) {
-        maxY = y;
-      }
-    }
-  }
-  if (maxX < minX || maxY < minY) {
-    return null;
-  }
-  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
-}
+import { opaqueBox } from './sheetPix';
 
 /**
  * Масштаб листа под марк w×h. Низ bbox — строка h−1, без масштаба по соседу.

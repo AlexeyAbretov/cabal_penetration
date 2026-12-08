@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { palette } from '../palette';
+import { fillDisc } from './fillDisc';
 
 type Mount = {
   id: number;
@@ -92,7 +93,7 @@ export class ArmorExhaust {
         continue;
       }
       const r = wisp.r + wisp.grow * age;
-      fillDisc(gfx, wisp.x, wisp.y, r, wisp.tone, alpha);
+      fillDisc(gfx, wisp.x, wisp.y, r, wisp.tone, alpha, 1.2);
       fillDisc(
         gfx,
         wisp.x,
@@ -100,6 +101,7 @@ export class ArmorExhaust {
         r * 0.55,
         palette.cloudShade,
         alpha * 0.75,
+        1.2,
       );
     }
   }
@@ -118,35 +120,5 @@ export class ArmorExhaust {
       max: life,
       tone: smokeTones[Math.floor(Math.random() * smokeTones.length)]!,
     });
-  }
-}
-
-function fillDisc(
-  gfx: Phaser.GameObjects.Graphics,
-  cx: number,
-  cy: number,
-  r: number,
-  color: number,
-  alpha: number,
-): void {
-  if (r < 1.2) {
-    return;
-  }
-  const r2 = r * r;
-  const y0 = Math.floor(cy - r);
-  const y1 = Math.ceil(cy + r);
-  gfx.fillStyle(color, alpha);
-  for (let y = y0; y <= y1; y += 1) {
-    const dy = y + 0.5 - cy;
-    const span = r2 - dy * dy;
-    if (span <= 0) {
-      continue;
-    }
-    const half = Math.sqrt(span);
-    const x0 = Math.ceil(cx - half);
-    const x1 = Math.floor(cx + half);
-    if (x1 >= x0) {
-      gfx.fillRect(x0, y, x1 - x0 + 1, 1);
-    }
   }
 }
