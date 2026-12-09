@@ -9,7 +9,12 @@ import {
   soldierBox,
 } from '../constants';
 import { palette } from '../palette';
-import { soldierFeetY, wallTopY, type FrameLayout } from '../layout';
+import {
+  fieldScale,
+  soldierFeetY,
+  wallTopY,
+  type FrameLayout,
+} from '../layout';
 import {
   aimSideFrame,
   soldierAnimKey,
@@ -334,7 +339,8 @@ export class Soldier {
 
   /**
    * Ступни едут к верхнему краю поля. По дороге фигура сходится к её
-   * середине и мельчает. Короткий подскок держит шаг без нового ролика.
+   * середине и мельчает шкалой поля: низ полный рост, горизонт — дальний
+   * масштаб. Короткий подскок держит шаг без нового ролика.
    */
   private poseDepart(): void {
     const view = this.view;
@@ -353,7 +359,7 @@ export class Soldier {
     const u = Math.min(1, t / 0.3);
     const pull = u * u * (3 - 2 * u);
     this.soldierX = fromX + (center - fromX) * pull;
-    this.departScale = 1 - t * 0.84;
+    this.departScale = fieldScale(this.feetY, view.field);
     const wave = Math.abs(Math.sin(t * Math.PI * 14));
     this.departBob = Math.round(wave * 3 * this.departScale);
     this.cx = Math.round(this.soldierX);
