@@ -3,6 +3,15 @@ import { palette } from './palette';
 import type { Pix } from './gfx/pix';
 import type { RailLayout } from './types';
 
+/**
+ * Отрезок пробежки, который нельзя проскочить за долю секунды.
+ * from ближе к камере, to ближе к горизонту.
+ */
+export type DepartLinger = {
+  from: number;
+  to: number;
+};
+
 export type GroundTone = {
   tone: number;
   dirt: boolean;
@@ -46,5 +55,16 @@ export type Ground = {
   water?(x: number, y: number, field: Rect, track: Rect): boolean;
   /** Множитель всплеска на этой воде. Нет метода — полный размер. */
   waterScale?(x: number, y: number, field: Rect, track: Rect): number;
+  /**
+   * Ступни пробежки победы на этой строке кадра.
+   * Нет метода — середина дороги.
+   */
+  depart?(y: number, field: Rect): number;
+  /**
+   * Дальний участок пробежки. from — ещё прямая, to — сдвиг кончен.
+   * Между ними ступни идут со скоростью бега к горизонту.
+   * Нет метода — путь ровный и укладывается в запись победы.
+   */
+  departLinger?(field: Rect): DepartLinger | null;
   rails(width: number, height: number): RailLayout;
 };

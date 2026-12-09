@@ -121,7 +121,12 @@ const btrWave: BtrGroup = {
  * Три ветки: слева высокая, справа короткая и ещё одна у ствола.
  * Папоротники на песке. Очередь рвёт перья, затем остаются стержни.
  * Граната валит сразу. Рисунок берётся из места метки.
+ * Две дальние у скал: пробежка идёт между стволами, не по правой кроне.
  */
+const cliffPalmY = 0.1;
+const cliffPalmL = 0.8;
+const cliffPalmR = 0.85;
+
 const props: readonly PropMark[] = [
   { kind: 'palm', x: 0.1, y: 0.9, w: 200, h: 176, lean: 'left' },
   { kind: 'palm', x: 0.9, y: 0.5, w: 200, h: 176, lean: 'right' },
@@ -129,8 +134,8 @@ const props: readonly PropMark[] = [
   { kind: 'palm', x: 0.4, y: 0.1, w: 200, h: 176, lean: 'left', bow: 4 },
   { kind: 'palm', x: 0.08, y: 0.1, w: 200, h: 176, lean: 'left' },
   { kind: 'palm', x: 0.6, y: 0.1, w: 200, h: 176, lean: 'right' },
-  { kind: 'palm', x: 0.8, y: 0.1, w: 200, h: 176, lean: 'left' },
-  { kind: 'palm', x: 0.85, y: 0.1, w: 200, h: 176, lean: 'right' },
+  { kind: 'palm', x: cliffPalmL, y: cliffPalmY, w: 200, h: 176, lean: 'left' },
+  { kind: 'palm', x: cliffPalmR, y: cliffPalmY, w: 200, h: 176, lean: 'right' },
   { kind: 'fern', x: 0.4, y: 0.2, w: 100, h: 70 },
   { kind: 'fern', x: 0.9, y: 0.62, w: 100, h: 70 },
   { kind: 'fern', x: 0.16, y: 0.82, w: 100, h: 70 },
@@ -157,13 +162,18 @@ const rocks: readonly RockMark[] = [
 ];
 
 /**
- * Забор из веток на дальнем песке слева.
+ * Забор из веток на дальнем песке.
  * Секция ломается сама: трава остаётся, ветки становятся третью.
  * Бонус не роняет.
+ * Подошва одна. Вправо солдат сворачивает только после верхушек,
+ * иначе путь от пруда упирается в ветки.
  */
+const farFence = 0.2;
+const rightFenceX = 0.52;
+
 const stakes: readonly StakeMark[] = [
-  { x: 0.02, y: 0.2, span: 0.22 },
-  { x: 0.52, y: 0.2, span: 0.4 },
+  { x: 0.02, y: farFence, span: 0.22 },
+  { x: rightFenceX, y: farFence, span: 0.4 },
 ];
 
 /**
@@ -192,7 +202,12 @@ const heliFlight: HelicopterGroup = {
 
 export const picture: Picture = {
   id: '2-1',
-  ground: lagoonGround(),
+  ground: lagoonGround({
+    fenceX: rightFenceX,
+    fenceY: farFence,
+    palmY: cliffPalmY,
+    gapX: (cliffPalmL + cliffPalmR) / 2,
+  }),
   breakables: [
     ...fieldMarks('props', props),
     ...fieldMarks('stakes', stakes),

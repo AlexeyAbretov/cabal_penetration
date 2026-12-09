@@ -1,7 +1,15 @@
+import { soldierBox } from '../../../constants';
 import { hash, Pix, stamp } from '../../../gfx/pix';
-import type { Ground } from '../../../ground';
-import { fieldScale, fitScale, sceneDepth, type Rect } from '../../../layout';
+import type { DepartLinger, Ground } from '../../../ground';
+import {
+  belowHorizon,
+  fieldScale,
+  fitScale,
+  sceneDepth,
+  type Rect,
+} from '../../../layout';
 import { palette } from '../../../palette';
+import { stakeFrame } from '../../../types';
 import { cliffTone, paintRidge, ridgeFoot, type RidgeView } from './headland';
 import {
   beachLocal,
@@ -33,13 +41,32 @@ const farRidge: RidgeView = {
   foot: 0.05,
 };
 
-export function lagoonGround(): Ground {
+/**
+ * Правый забор и просвет у скал. Доли поля, как у меток 2-1.
+ * fenceY — подошва, доля высоты. fenceX — левый край, доля ширины.
+ * palmY — подошва пальм, доля опорной глубины. gapX — середина просвета.
+ */
+type DepartLane = {
+  fenceX: number;
+  fenceY: number;
+  palmY: number;
+  gapX: number;
+};
+
+/**
+ * Середина пруда, затем левее правого забора.
+ * Вправо только после верхушек: сразу за прудом диагональ упирается в ветки.
+ * Дальше просвет между пальмами, не крона и не море.
+ */
+export function lagoonGround(lane: DepartLane): Ground {
   return {
     backdrop: (width, skyH, fieldH) => paintBackdrop(width, skyH, fieldH),
     track: paintTrack,
     at: groundAt,
     water: waterAt,
     waterScale: splashScale,
+    depart: (y, field) => departAt(y, field, lane),
+    departLinger: (field) => departLinger(field, lane),
     rails: () => ({ left: [], right: [], fit: 1 }),
   };
 }
@@ -81,6 +108,58 @@ function groundAt(
 
 function depthOf(w: number, h: number): number {
   return sceneDepth({ x: 0, y: 0, width: w, height: h });
+}
+
+/** Кончик ветки рисуется на пару пикселей выше самой длинной. */
+const stakeTip = 2;
+
+type LaneCourse = {
+  hold: number;
+  gap: number;
+  tip: number;
+  join: number;
+};
+
+/**
+ * До верхушек веток — левее забора, сквозь пруд.
+ * Поворот начинается за ветками и к подошве пальм уже стоит в просвете.
+ * Если пальмы ближе веток, дуга тянется до горизонта: кроны выше забора.
+ */
+function departAt(y: number, field: Rect, lane: DepartLane): number {
+  const course = laneCourse(field, lane);
+  const down = y - field.y;
+  if (course.tip <= 0 || down >= course.tip) {
+    return course.hold;
+  }
+  if (down <= course.join) {
+    return course.gap;
+  }
+  const t = (course.tip - down) / (course.tip - course.join);
+  const bend = t * t * (3 - 2 * t);
+  return course.hold + (course.gap - course.hold) * bend;
+}
+
+/** Верхушки веток и конец поворота. Здесь пробежка не быстрее бега вглубь. */
+function departLinger(field: Rect, lane: DepartLane): DepartLinger | null {
+  const course = laneCourse(field, lane);
+  if (course.tip <= 0) {
+    return null;
+  }
+  return { from: field.y + course.tip, to: field.y + course.join };
+}
+
+function laneCourse(field: Rect, lane: DepartLane): LaneCourse {
+  const mid = field.x + field.width * 0.5;
+  const gap = field.x + field.width * lane.gapX;
+  const fence = stakeFrame({ x: lane.fenceX, y: lane.fenceY, span: 0 }, field);
+  const scale = fieldScale(fence.feet, field) * fitScale(field);
+  const half = Math.ceil((soldierBox.width / 2) * scale) + stakeTip;
+  const clear = Math.min(mid, fence.x0 - half);
+  const hold = Math.max(field.x, clear);
+  const tip = fence.feet - field.y - fence.height - stakeTip;
+  const palms = belowHorizon(lane.palmY, field);
+  const join = tip > 0 && palms < tip - 1 ? palms : 0;
+  return { hold, gap, tip, join };
 }
 
 function waterAt(x: number, y: number, field: Rect, track: Rect): boolean {

@@ -8,6 +8,7 @@ import {
   rollMove,
   soldierBox,
 } from '../constants';
+import type { DepartLinger } from '../ground';
 import { palette } from '../palette';
 import {
   fieldScale,
@@ -29,6 +30,8 @@ import {
   soldierDeath,
 } from '../soldierDeath';
 import type { MoveInput } from './input';
+import { clearWade, paintWade, wadeCrop } from './wade';
+import { WaterWake } from './waterWake';
 
 type Roll = {
   dir: -1 | 1;
@@ -102,17 +105,27 @@ export class Soldier {
   private pose: Pose = 'stand';
   private roll: Roll | null = null;
   /**
-   * Победа. Доля пути к горизонту, 1 — ступни уже там.
+   * Победа. Доля времени обычной пробежки. Дальний участок может увести
+   * её за 1: кадр ждёт ступни, не конец записи.
    * Стойка спиной: отдельного бега вглубь на листе нет.
    */
   private departing = false;
   private departT = 0;
+  /** Дальний участок этой картинки. Нет — путь равномерный. */
+  private lingerAt: (() => DepartLinger | null) | null = null;
   /** Доля дорожки в момент победы. Ресайз не сбивает старт. */
   private departRatio = 0.5;
   private departScale = 1;
   private departBob = 0;
   /** Середина дороги на строке ступней. Задаёт сцена. */
   private roadX: ((y: number) => number) | null = null;
+  /** Открытая вода кадра. Нет пробы — солдат не заходит в воду. */
+  private waterAt: ((x: number, y: number) => boolean) | null = null;
+  /** Поясница уже под кромкой. Пока ступни мокрые, остаётся в воде. */
+  private wading = false;
+  private readonly wake = new WaterWake();
+  /** Кадр пробежки уже прошёл: можно поставить новую метку следа. */
+  private wakeDue = false;
   private view: FrameLayout | null = null;
 
   constructor(scene: Phaser.Scene) {
@@ -314,10 +327,17 @@ export class Soldier {
 
   /**
    * Победа. Бег по середине дороги к горизонту, спиной в поле.
+   * На открытой воде видна верхняя половина, по кромке остаётся след.
    * true — ступни на горизонте, картинку можно сменить.
    */
-  depart(delta: number, roadX: (y: number) => number): boolean {
-    if (!this.view) {
+  depart(
+    delta: number,
+    roadX: (y: number) => number,
+    waterAt?: (x: number, y: number) => boolean,
+    lingerAt?: () => DepartLinger | null,
+  ): boolean {
+    const view = this.view;
+    if (!view) {
       return false;
     }
     if (!this.departing) {
@@ -331,10 +351,13 @@ export class Soldier {
       this.clip = '';
     }
     this.roadX = roadX;
-    const step = delta / motion.departMs;
-    this.departT = Math.min(1, this.departT + step);
+    this.waterAt = waterAt ?? null;
+    this.lingerAt = lingerAt ?? null;
+    this.departT += delta / motion.departMs;
     this.poseDepart();
-    return this.departT >= 1;
+    this.wake.step(delta);
+    this.wakeDue = true;
+    return this.feetY <= view.field.y;
   }
 
   /**
@@ -351,7 +374,7 @@ export class Soldier {
     const t = this.departT;
     const startY = soldierFeetY(view.track);
     const horizon = view.field.y;
-    this.feetY = startY + (horizon - startY) * t;
+    this.feetY = Math.max(horizon, this.departFeet(startY, horizon));
     const { min, max } = this.walkSpan(view);
     const fromX = min + (max - min) * this.departRatio;
     const mid = view.field.x + view.field.width / 2;
@@ -365,6 +388,38 @@ export class Soldier {
     this.cx = Math.round(this.soldierX);
     const h = this.bodyH * this.departScale;
     this.cy = Math.round(this.feetY - h / 2);
+    this.senseWater();
+  }
+
+  /**
+   * До дальнего участка — прежняя скорость, весь путь за время записи.
+   * На участке боковой сдвиг занимает столько же, сколько бег на его ширину.
+   * После него снова прежняя скорость до горизонта.
+   */
+  private departFeet(start: number, horizon: number): number {
+    const span = Math.max(1, start - horizon);
+    const speed = span / motion.departMs;
+    const elapsed = this.departT * motion.departMs;
+    const linger = this.lingerAt?.() ?? null;
+    const from = linger
+      ? Math.min(start, Math.max(horizon, linger.from))
+      : horizon;
+    const to = linger ? Math.min(from, Math.max(horizon, linger.to)) : horizon;
+    const approach = start - from;
+    const slide = from - to;
+    const approachMs = approach / speed;
+    if (slide <= 0 || elapsed <= approachMs) {
+      return start - Math.min(span, speed * elapsed);
+    }
+    const road = this.roadX;
+    const side = road ? Math.abs(road(to) - road(from)) : 0;
+    const slideMs = Math.max(slide, side) / speed;
+    if (elapsed <= approachMs + slideMs) {
+      const slideSpeed = slide / slideMs;
+      return from - slideSpeed * (elapsed - approachMs);
+    }
+    const rest = speed * (elapsed - approachMs - slideMs);
+    return to - rest;
   }
 
   step(
@@ -464,8 +519,10 @@ export class Soldier {
       sprite.setPosition(this.cx, Math.round(this.feetY - bob));
       if (this.departing) {
         this.showDepart(sprite);
+        this.paintDepartWater(sprite);
         return;
       }
+      this.dropWater(sprite);
       if (this.firing) {
         this.showAim(sprite);
         return;
@@ -489,7 +546,18 @@ export class Soldier {
       const bob = this.departing ? this.departBob : 0;
       const w = this.bodyW * scale;
       const h = this.bodyH * scale;
-      gfx.fillRect(this.cx - w / 2, this.feetY - bob - h, w, h);
+      const sunk = this.departing && this.wading;
+      const shown = sunk ? h * 0.5 : h;
+      const top = this.feetY - bob - h;
+      if (this.departing) {
+        if (sunk && this.wakeDue) {
+          this.wake.touch(this.cx, top + shown + bob, scale);
+        }
+        this.wake.paint(gfx);
+        this.wakeDue = false;
+      }
+      gfx.fillStyle(this.fill, this.alpha);
+      gfx.fillRect(this.cx - w / 2, top, w, shown);
       return;
     }
     gfx.save();
@@ -506,6 +574,11 @@ export class Soldier {
     if (!fall || !sprite) {
       return;
     }
+    if (this.sprite) {
+      clearWade(this.sprite);
+    }
+    this.wake.clear();
+    this.wakeDue = false;
     this.sprite?.setVisible(false);
     this.gfx.clear();
     this.gfx.setVisible(false);
@@ -882,6 +955,83 @@ export class Soldier {
       ? Math.min(1, this.roll.elapsed / this.roll.duration)
       : 0;
     this.angle = this.roll ? this.roll.dir * t * 360 : 0;
+  }
+
+  /**
+   * В воде — срез по пояс и след. На суше след ещё догорает.
+   * Фигура следа чуть выше солдата, чтобы кромка легла на тело.
+   */
+  private paintDepartWater(sprite: Phaser.GameObjects.Sprite): void {
+    const gfx = this.gfx;
+    const line = this.wading ? wadeCrop(sprite) : null;
+    if (!line) {
+      clearWade(sprite);
+    }
+    if (!line && !this.wake.alive) {
+      gfx.clear();
+      gfx.setVisible(false);
+      this.wakeDue = false;
+      return;
+    }
+    gfx.setVisible(true);
+    gfx.setPosition(0, 0);
+    gfx.setDepth(sprite.depth + 0.01);
+    gfx.clear();
+    if (line && this.wakeDue) {
+      this.wake.touch(line.x, line.y + this.departBob, sprite.scaleY);
+    }
+    this.wake.paint(gfx);
+    if (line) {
+      paintWade(gfx, sprite, this.alpha);
+    }
+    this.wakeDue = false;
+  }
+
+  /** Срез и след не остаются на следующей стойке. */
+  private dropWater(sprite: Phaser.GameObjects.Sprite): void {
+    if (!sprite.isCropped && !this.gfx.visible) {
+      return;
+    }
+    clearWade(sprite);
+    this.wake.clear();
+    this.gfx.clear();
+    this.gfx.setVisible(false);
+    this.wakeDue = false;
+  }
+
+  /**
+   * Вход, когда и ступни, и поясница уже в воде.
+   * Выход — когда ступни снова на суше.
+   */
+  private senseWater(): void {
+    if (!this.waterAt) {
+      this.wading = false;
+      return;
+    }
+    const rise = soldierSheet.frameHeight * this.departScale * 0.5;
+    const feet = this.wetAt(this.feetY);
+    const waist = this.wetAt(this.feetY - rise);
+    if (this.wading) {
+      this.wading = feet;
+    } else {
+      this.wading = feet && waist;
+    }
+  }
+
+  /** Большинство проб в ряду — вода, берег с рваным краем не мигает. */
+  private wetAt(y: number): boolean {
+    const probe = this.waterAt;
+    if (!probe) {
+      return false;
+    }
+    let wet = 0;
+    const x = this.soldierX;
+    for (const dx of [-4, 0, 4]) {
+      if (probe(x + dx, y)) {
+        wet += 1;
+      }
+    }
+    return wet >= 2;
   }
 
   private walkSpan(view: FrameLayout): { min: number; max: number } {

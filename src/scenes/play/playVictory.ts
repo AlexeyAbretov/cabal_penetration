@@ -6,6 +6,19 @@ import { syncAimStyle } from './playAim';
 import { openGameComplete } from './playComplete';
 import { holdMotion } from './playMenus';
 
+/** Ряд пробежки: своя земля или середина дороги. */
+function departX(run: PlayRun, y: number): number {
+  const view = run.view;
+  if (!view) {
+    return 0;
+  }
+  const depart = run.picture.ground?.depart;
+  if (depart) {
+    return depart(y, view.field);
+  }
+  return roadCenter(run, y);
+}
+
 /** Середина дорожки на строке: полоса, что закрывает центр кадра. */
 function roadCenter(run: PlayRun, y: number): number {
   const view = run.view;
@@ -63,6 +76,16 @@ function roadCenter(run: PlayRun, y: number): number {
   return (bestL + bestR) / 2;
 }
 
+/** Ступни на открытой воде этой картинки. Суши и неба здесь нет. */
+function feetWet(run: PlayRun, x: number, y: number): boolean {
+  const view = run.view;
+  const water = run.picture.ground?.water;
+  if (!view || !water) {
+    return false;
+  }
+  return water(x, y, view.field, view.track);
+}
+
 /** Полоска пуста. Секунда на вспышку и щепу, потом кадр замирает. */
 export function armVictory(run: PlayRun): void {
   if (run.cleared || run.clearWait > 0) {
@@ -88,7 +111,20 @@ export function stepClear(run: PlayRun, delta: number): void {
   if (run.settled) {
     return;
   }
-  if (!run.soldier.depart(delta, (y) => roadCenter(run, y))) {
+  const arrived = run.soldier.depart(
+    delta,
+    (y) => departX(run, y),
+    (x, y) => feetWet(run, x, y),
+    () => {
+      const view = run.view;
+      const linger = run.picture.ground?.departLinger;
+      if (!view || !linger) {
+        return null;
+      }
+      return linger(view.field);
+    },
+  );
+  if (!arrived) {
     return;
   }
   run.march.lives = run.hud.livesLeft;
