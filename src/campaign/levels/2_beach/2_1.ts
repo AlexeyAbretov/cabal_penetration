@@ -151,9 +151,9 @@ const props: readonly PropMark[] = [
  * Рисунок берётся из места метки, камни не повторяют друг друга.
  */
 const rocks: readonly RockMark[] = [
-  { kind: 'beach', x: 0.46, y: 0.88 },
+  { kind: 'beach', x: 0.36, y: 0.88 },
   { kind: 'beach', x: 0.78, y: 0.86 },
-  { kind: 'beach', x: 0.5, y: 0.22 },
+  { kind: 'beach', x: 0.3, y: 0.22 },
 ];
 
 /**
