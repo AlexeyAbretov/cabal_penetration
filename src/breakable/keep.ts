@@ -15,7 +15,8 @@ export type FieldKeepKey =
   | 'shorts'
   | 'bags'
   | 'rails'
-  | 'pickets';
+  | 'pickets'
+  | 'stakes';
 
 export type FieldKeepSlot = {
   key: FieldKeepKey;

@@ -13,6 +13,7 @@ export type FieldHosts = {
   barrels: Parameters<typeof asFieldBreakable>[0];
   trees: Parameters<typeof asFieldBreakable>[0];
   pickets: Parameters<typeof asFieldBreakable>[0];
+  stakes: Parameters<typeof asFieldBreakable>[0];
   fieldFacades: FieldFacades;
   rocks: Parameters<typeof asFieldBreakable>[0];
   ruins: Parameters<typeof asFieldBreakable>[0];
@@ -46,6 +47,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.barrels),
     wrap(hosts.trees),
     wrap(hosts.pickets),
+    wrap(hosts.stakes),
     facade,
     wrap(hosts.rocks),
     wrap(hosts.ruins),
@@ -67,6 +69,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.bags),
     wrap(hosts.rails),
     wrap(hosts.pickets),
+    wrap(hosts.stakes),
   ];
   const forStep = [...forShots];
   const forLayout = [
@@ -83,6 +86,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.barrels),
     wrap(hosts.trees),
     wrap(hosts.pickets),
+    wrap(hosts.stakes),
   ];
   const forDraw = [
     wrap(hosts.props),
@@ -90,6 +94,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.barrels),
     wrap(hosts.trees),
     wrap(hosts.pickets),
+    wrap(hosts.stakes),
     facade,
     wrap(hosts.ruins),
     wrap(hosts.jets),
@@ -109,6 +114,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     { key: 'bags', system: wrap(hosts.bags) },
     { key: 'rails', system: wrap(hosts.rails) },
     { key: 'pickets', system: wrap(hosts.pickets) },
+    { key: 'stakes', system: wrap(hosts.stakes), empty: [] },
   ];
   return { forShots, forCover, forStep, forLayout, forDraw, keepSlots };
 }

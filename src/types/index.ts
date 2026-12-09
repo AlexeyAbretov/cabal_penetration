@@ -24,4 +24,5 @@ export {
   type PicketMark,
   picketTotal,
 } from './picket';
+export { stakeBays, stakeFrame, stakeStep, type StakeMark } from './stake';
 export type { BuildingKind } from './house';

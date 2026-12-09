@@ -7,6 +7,7 @@ import {
   type JetMark,
   type PicketMark,
   type PropMark,
+  type StakeMark,
   type RailMark,
   type RockMark,
   type RuinMark,
@@ -31,6 +32,8 @@ export type PictureFieldMarkMap = {
   jets: JetMark;
   sheetMetal: SheetMetalMark;
   pickets: PicketMark;
+  /** Забор из веток. В список бонусов не входит. */
+  stakes: StakeMark;
 };
 
 export type PictureFieldMarkKey = keyof PictureFieldMarkMap;
@@ -77,6 +80,7 @@ const emptyBuckets = (): PictureFieldMarks => ({
   jets: [],
   sheetMetal: [],
   pickets: [],
+  stakes: [],
 });
 
 /** Раскладывает единый список по типам для сцены и земли. */

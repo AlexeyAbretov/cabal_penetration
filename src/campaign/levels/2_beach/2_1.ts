@@ -7,7 +7,7 @@ import type {
   TankGroup,
 } from '../../../wave';
 import { lagoonGround } from './lagoon';
-import { PropMark } from '../../../types';
+import { PropMark, type StakeMark } from '../../../types';
 
 /**
  * Картинка 2-1. Пляж, небо, пруд и море слева от скалы.
@@ -106,9 +106,33 @@ const btrWave: BtrGroup = {
   afterWaves: 1,
 };
 
+/**
+ * Коряги в открытой воде пруда. Рисунок берётся из места метки,
+ * поэтому три коряги не повторяют друг друга.
+ * y — подошва. Верхняя коряга мельче и ближе к дальнему берегу.
+ * Толстое дерево лежит ниже, ближе к камере.
+ * Три ветки: слева высокая, справа короткая и ещё одна у ствола.
+ */
 const props: readonly PropMark[] = [
   { kind: 'bush', x: 0.4, y: 0.2, w: 100, h: 70 },
   { kind: 'bush', x: 0.9, y: 0.62, w: 100, h: 70 },
+  { kind: 'snag', x: 0.42, y: 0.48, w: 80, h: 50 },
+  { kind: 'snag', x: 0.3, y: 0.62, w: 100, h: 60 },
+  { kind: 'snag', x: 0.56, y: 0.64, w: 92, h: 56 },
+  { kind: 'log', x: 0.65, y: 0.62, w: 150, h: 86 },
+  { kind: 'stick', x: 0.22, y: 0.5, w: 10, h: 56 },
+  { kind: 'stick', x: 0.6, y: 0.43, w: 10, h: 52 },
+  { kind: 'stick', x: 0.73, y: 0.48, w: 10, h: 48 },
+];
+
+/**
+ * Забор из веток на дальнем песке слева.
+ * Секция ломается сама: трава остаётся, ветки становятся третью.
+ * Бонус не роняет.
+ */
+const stakes: readonly StakeMark[] = [
+  { x: 0.02, y: 0.2, span: 0.22 },
+  { x: 0.52, y: 0.2, span: 0.4 },
 ];
 
 /**
@@ -138,7 +162,7 @@ const heliFlight: HelicopterGroup = {
 export const picture: Picture = {
   id: '2-1',
   ground: lagoonGround(),
-  breakables: [...fieldMarks('props', props)],
+  breakables: [...fieldMarks('props', props), ...fieldMarks('stakes', stakes)],
   fences: [
     { kind: 'concrete', x: 0.1 },
     { kind: 'concrete', x: 0.15 },

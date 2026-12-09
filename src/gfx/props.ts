@@ -12,6 +12,7 @@ import {
   fitScale,
   wallTopY,
   type FrameLayout,
+  type Rect,
 } from '../layout';
 import { blit, ensureCanvas } from './blit';
 import {
@@ -29,7 +30,11 @@ import {
 import { fieldBonusAt, noteHpAlive, recallHpAlive } from './sheetBreak';
 import { Debris, onFace } from './debris';
 import { paintBush } from './bushDraw';
+import { hash, type Pix } from './pix';
 import { shade } from './shade';
+import { paintLog } from './logDraw';
+import { paintSnag } from './snagDraw';
+import { paintStick } from './stickDraw';
 import { paintSeat } from './seat';
 import type { Sparks } from './sparks';
 
@@ -66,16 +71,22 @@ type Prop = {
   mask: Uint8Array | null;
   maskW: number;
   maskH: number;
+  /** Место метки. Коряга, дерево и ветка берут отсюда рисунок. */
+  seed: number;
 };
 
 /**
- * Куст, военный ящик и жёлтая стопка. Куст — пиксели, глубина его уменьшает.
+ * Куст, коряга, сломанное дерево, ветка, военный ящик и жёлтая стопка.
+ * Куст, коряга, дерево и ветка — пиксели, глубина их уменьшает.
+ * Коряга, дерево и ветка стоят подошвой на доле поля: их место — вода.
  * Ящик — лист своими пикселями, глубина его не уменьшает.
  * w и h метки задают ящик в пикселях. Нет — кадр листа.
  * Хитбокс со стадией не сжимается.
- * Разрушение берёт долю из списка картинки. Граната сносит куст и тоже
- * роняет. Ящик она только колет.
- * С первой раны у куста на земле листья. Снесённый ящик оставляет низ.
+ * Разрушение берёт долю из списка картинки. Граната сносит куст,
+ * корягу, дерево и ветку и тоже роняет. Ящик она только колет.
+ * С первой раны у куста на земле листья, у коряги — листья на воде.
+ * Снесённый ящик оставляет низ. Сломанное дерево оставляет обломок.
+ * Ветка стоит целой и оставляет короткий торчок.
  * Подошва ящика сажается на газон.
  */
 export class Props {
@@ -147,6 +158,7 @@ export class Props {
         mask: null,
         maskW: 0,
         maskH: 0,
+        seed: hash(Math.round(mark.x * 10000), Math.round(mark.y * 10000)),
       };
     });
   }
@@ -178,7 +190,7 @@ export class Props {
     this.place();
   }
 
-  /** Куст и ящик — плотный пиксель. Ближний силуэт закрывает. */
+  /** Куст, коряга и ящик — плотный пиксель. Ближний силуэт закрывает. */
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const prop of this.props) {
@@ -186,14 +198,14 @@ export class Props {
       if (!prop.alive || !sprite) {
         continue;
       }
-      const bush = prop.kind === 'bush';
+      const grown = isFoliage(prop.kind);
       const crate = isCrateKind(prop.kind);
-      const face = bush
+      const face = grown
         ? bushBox(prop)
         : crate && prop.paintedW > 0
           ? crateCoverBox(prop)
           : centerBox(prop.x, prop.y, prop.w, prop.h);
-      const masked = (bush || crate) && prop.mask;
+      const masked = (grown || crate) && prop.mask;
       const solid = masked
         ? (x: number, y: number) => propOpaque(prop, x, y, crate)
         : () => true;
@@ -207,14 +219,14 @@ export class Props {
     return out;
   }
 
-  /** Живой куст и ящик закрывают пехоту плотным пикселем. */
+  /** Живой куст, коряга и ящик закрывают пехоту плотным пикселем. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
       if (!prop.alive) {
         continue;
       }
-      if (prop.kind === 'bush') {
+      if (isFoliage(prop.kind)) {
         if (!prop.mask || prop.paintedW < 1) {
           continue;
         }
@@ -245,7 +257,8 @@ export class Props {
   }
 
   /**
-   * Куст берётся по листве: круг задел прямоугольник кроны. Ящик — по центру.
+   * Куст и коряга берутся по листве: круг задел прямоугольник.
+   * Ящик — по центру.
    */
   blast(x: number, y: number): void {
     for (const prop of this.props) {
@@ -253,14 +266,13 @@ export class Props {
         continue;
       }
       const foliage = centerBox(prop.x, prop.y, prop.w, prop.h);
-      const hit =
-        prop.kind === 'bush'
-          ? circleHitsRect(x, y, grenade.blastRadius, foliage)
-          : Math.hypot(prop.x - x, prop.y - y) <= grenade.blastRadius;
+      const hit = isFoliage(prop.kind)
+        ? circleHitsRect(x, y, grenade.blastRadius, foliage)
+        : Math.hypot(prop.x - x, prop.y - y) <= grenade.blastRadius;
       if (!hit) {
         continue;
       }
-      const amount = prop.kind === 'bush' ? prop.hp : grenade.propHits;
+      const amount = isFoliage(prop.kind) ? prop.hp : grenade.propHits;
       this.wound(prop, amount, x, y);
     }
     this.bury();
@@ -270,13 +282,13 @@ export class Props {
     const view = this.view;
     const ordered = this.props
       .filter(
-        (prop) => prop.alive || prop.kind === 'bush' || isCrateKind(prop.kind),
+        (prop) => prop.alive || isFoliage(prop.kind) || isCrateKind(prop.kind),
       )
       .sort((a, b) => a.y - b.y);
     this.seatGfx.clear();
     for (const prop of ordered) {
-      if (prop.kind === 'bush') {
-        this.drawBush(prop);
+      if (isFoliage(prop.kind)) {
+        this.drawFoliage(prop);
       } else {
         this.drawCrate(prop);
       }
@@ -294,7 +306,7 @@ export class Props {
     const field = view.field;
     const ceiling = wallTopY(view.track);
     for (const prop of this.props) {
-      if (!prop.alive && prop.kind !== 'bush' && !isCrateKind(prop.kind)) {
+      if (!prop.alive && !isFoliage(prop.kind) && !isCrateKind(prop.kind)) {
         continue;
       }
       if (isCrateKind(prop.kind)) {
@@ -311,6 +323,10 @@ export class Props {
         prop.w = w;
         prop.h = h;
         prop.y = sole - h / 2;
+        continue;
+      }
+      if (inWater(prop.kind)) {
+        this.placeSnag(prop, field, ceiling);
         continue;
       }
       let y = field.y + prop.ry * field.height;
@@ -335,7 +351,7 @@ export class Props {
       return;
     }
     prop.hp -= amount;
-    if (prop.kind === 'bush') {
+    if (isFoliage(prop.kind)) {
       prop.flash = 70;
     }
     const killing = prop.hp <= 0;
@@ -344,8 +360,14 @@ export class Props {
       const spot = onFace(face, x, y);
       this.debris.burst(spot.x, spot.y, 'spark', killing, 'field');
     }
+    if (inWater(prop.kind)) {
+      const spot = onFace(bushBox(prop), x, y);
+      this.debris.burst(spot.x, spot.y, 'wood', killing, 'field');
+    }
     if (!killing) {
-      this.sparks.add(prop.x, prop.y, 80, 'chip');
+      if (!inWater(prop.kind)) {
+        this.sparks.add(prop.x, prop.y, 80, 'chip');
+      }
       return;
     }
     prop.alive = false;
@@ -359,7 +381,9 @@ export class Props {
         this.paintCrateRuin(prop, look);
       });
     }
-    this.sparks.add(prop.x, prop.y, 160, 'land');
+    if (!inWater(prop.kind)) {
+      this.sparks.add(prop.x, prop.y, 160, 'land');
+    }
     const { rx, ry } = fieldBonusAt(
       this.view?.field,
       prop.x,
@@ -373,11 +397,29 @@ export class Props {
   /** Мёртвый ящик остаётся кучей. Куст — листья на земле. */
   private bury(): void {
     this.props = this.props.filter(
-      (prop) => prop.alive || prop.kind === 'bush' || isCrateKind(prop.kind),
+      (prop) => prop.alive || isFoliage(prop.kind) || isCrateKind(prop.kind),
     );
   }
 
-  private drawBush(prop: Prop): void {
+  /** Подошва на доле опорного поля. Глубина уменьшает кадр. */
+  private placeSnag(prop: Prop, field: Rect, ceiling: number): void {
+    let sole = Math.round(field.y + belowHorizon(prop.ry, field));
+    let scale = fieldScale(sole, field) * fitScale(field);
+    let h = prop.baseH * scale;
+    const maxSole = ceiling - 4;
+    if (sole > maxSole) {
+      sole = maxSole;
+      scale = fieldScale(sole, field) * fitScale(field);
+      h = prop.baseH * scale;
+    }
+    prop.sole = sole;
+    prop.x = field.x + prop.rx * field.width;
+    prop.y = sole - h / 2;
+    prop.w = prop.baseW * scale;
+    prop.h = h;
+  }
+
+  private drawFoliage(prop: Prop): void {
     const sprite = prop.sprite;
     if (!sprite) {
       return;
@@ -392,7 +434,7 @@ export class Props {
       stage !== prop.paintedStage ||
       flash !== prop.paintedFlash
     ) {
-      const art = paintBush(w, h, stage, flash);
+      const art = paintGrown(prop, w, h, stage, flash);
       blit(this.scene, prop.key, art);
       sprite.setTexture(prop.key);
       prop.mask = shade(art);
@@ -624,6 +666,35 @@ function crateBox(
     w: prop.fixedW ? prop.w : nativeW,
     h: prop.fixedH ? prop.h : nativeH,
   };
+}
+
+function paintGrown(
+  prop: Prop,
+  w: number,
+  h: number,
+  stage: number,
+  flash: boolean,
+): Pix {
+  if (prop.kind === 'snag') {
+    return paintSnag(w, h, stage, flash, prop.seed);
+  }
+  if (prop.kind === 'log') {
+    return paintLog(w, h, stage, flash, prop.seed);
+  }
+  if (prop.kind === 'stick') {
+    return paintStick(w, h, stage, flash, prop.seed);
+  }
+  return paintBush(w, h, stage, flash);
+}
+
+function isFoliage(kind: PropKind): boolean {
+  return (
+    kind === 'bush' || kind === 'snag' || kind === 'log' || kind === 'stick'
+  );
+}
+
+function inWater(kind: PropKind): boolean {
+  return kind === 'snag' || kind === 'log' || kind === 'stick';
 }
 
 function stageOf(kind: PropKind, hp: number): number {

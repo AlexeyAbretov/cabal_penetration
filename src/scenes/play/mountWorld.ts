@@ -28,6 +28,7 @@ import { Hud } from '../../gfx/hud';
 import { Props } from '../../gfx/props';
 import { plainAt } from '../../ground';
 import { Pickets } from '../../gfx/pickets';
+import { Stakes } from '../../gfx/stakes';
 import { Rocks } from '../../gfx/rocks';
 import { Ruins } from '../../gfx/ruins';
 import { TownSigns } from '../../gfx/townSigns';
@@ -206,6 +207,9 @@ export function mountPlayWorld(run: PlayRun): void {
     scatter,
   );
   run.pickets = new Pickets(run.scene, marks.pickets, run.stage.field, scatter);
+  run.stakes = new Stakes(run.scene, marks.stakes, run.stage.field, (score) => {
+    run.hud.addScore(score);
+  });
   const difficulty = difficultyById(run.march.difficulty);
   const level = route[run.march.level];
   const pictures = level?.pictures.length ?? 0;

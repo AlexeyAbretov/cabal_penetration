@@ -21,6 +21,7 @@ import { Sandbags } from '../../gfx/sandbag';
 import { ShortFences } from '../../gfx/shortFence';
 import { Rails } from '../../gfx/rails';
 import { Pickets } from '../../gfx/pickets';
+import { Stakes } from '../../gfx/stakes';
 import { BarrelFactory } from '../../barrels';
 import { Trees } from '../../gfx/trees';
 import { Jets } from '../../gfx/jets';
@@ -61,6 +62,7 @@ export class PlayRun {
   bags!: Sandbags;
   rails!: Rails;
   pickets!: Pickets;
+  stakes!: Stakes;
   barrels!: BarrelFactory;
   trees!: Trees;
   jets!: Jets;

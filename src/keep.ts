@@ -129,6 +129,7 @@ export type Keep = {
   bags: GoneRow[];
   rails: RailRow[];
   pickets: boolean[][];
+  stakes: boolean[][];
   drops: DropRow[];
   /**
    * Хвост долей с объектов, включая пустые.
@@ -212,6 +213,7 @@ export function readKeep(): Keep | null {
       bags: Array.isArray(data.bags) ? (data.bags as GoneRow[]) : [],
       rails: Array.isArray(data.rails) ? (data.rails as RailRow[]) : [],
       pickets: Array.isArray(data.pickets) ? (data.pickets as boolean[][]) : [],
+      stakes: Array.isArray(data.stakes) ? (data.stakes as boolean[][]) : [],
       drops: Array.isArray(data.drops) ? (data.drops as DropRow[]) : [],
       bag: Array.isArray(data.bag)
         ? (data.bag as DropKind[] | DropKind[][])
@@ -266,6 +268,7 @@ function blank(march: March, fresh: boolean): Keep {
     bags: [],
     rails: [],
     pickets: [],
+    stakes: [],
     drops: [],
     bag: [],
     enemyBag: null,
