@@ -7,7 +7,7 @@ import type {
   TankGroup,
 } from '../../../wave';
 import { lagoonGround } from './lagoon';
-import { PropMark, type StakeMark } from '../../../types';
+import { PropMark, type RockMark, type StakeMark } from '../../../types';
 
 /**
  * Картинка 2-1. Пляж, небо, пруд и море слева от скалы.
@@ -15,6 +15,7 @@ import { PropMark, type StakeMark } from '../../../types';
  * Скала на правом горизонте — тот же мыс, что на 2-2 станет ближе.
  * Дома сюда не входят. На ближнем песке слева стоит пальма.
  * Перед солдатом — короткая стена из труб.
+ * На сухом песке лежат большие окатанные камни.
  * Волна: восемнадцать пехотинцев, четыре водолаза, четыре танка,
  * два БТР, пять вертолётов.
  */
@@ -144,6 +145,18 @@ const props: readonly PropMark[] = [
 ];
 
 /**
+ * Большие окатанные камни на сухом песке.
+ * Два ближних стоят перед прудом, дальний — выше воды.
+ * Очередь колет, граната разбивает сразу. Остаётся низкая куча.
+ * Рисунок берётся из места метки, камни не повторяют друг друга.
+ */
+const rocks: readonly RockMark[] = [
+  { kind: 'beach', x: 0.46, y: 0.88 },
+  { kind: 'beach', x: 0.78, y: 0.86 },
+  { kind: 'beach', x: 0.5, y: 0.22 },
+];
+
+/**
  * Забор из веток на дальнем песке слева.
  * Секция ломается сама: трава остаётся, ветки становятся третью.
  * Бонус не роняет.
@@ -180,7 +193,11 @@ const heliFlight: HelicopterGroup = {
 export const picture: Picture = {
   id: '2-1',
   ground: lagoonGround(),
-  breakables: [...fieldMarks('props', props), ...fieldMarks('stakes', stakes)],
+  breakables: [
+    ...fieldMarks('props', props),
+    ...fieldMarks('stakes', stakes),
+    ...fieldMarks('rocks', rocks),
+  ],
   fences: [
     { kind: 'concrete', x: 0.1 },
     { kind: 'concrete', x: 0.15 },

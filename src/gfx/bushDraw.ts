@@ -5,6 +5,7 @@ import { hash, Pix } from './pix';
  * Куст. Стадия 0 целый, 1 половина листвы, 2 голые ветки, 3 только листья на
  * земле.
  * Листья ложатся с первой раны и не сдвигаются, когда куст исчезает.
+ * Низ ствола к земле короче по краям, без прямой подошвы.
  * Удар цвет не меняет.
  */
 export function paintBush(w: number, h: number, stage: number): Pix {
@@ -16,13 +17,7 @@ export function paintBush(w: number, h: number, stage: number): Pix {
       branches(pix, w, h);
       leaves(pix, w, h, true);
     } else {
-      pix.fill(
-        Math.round(w * 0.42),
-        Math.round(h * 0.72),
-        Math.max(2, Math.round(w * 0.16)),
-        Math.round(h * 0.28),
-        palette.bushStump,
-      );
+      stump(pix, w, h);
       leaves(pix, w, h, false);
     }
   }
@@ -30,6 +25,27 @@ export function paintBush(w: number, h: number, stage: number): Pix {
     fallen(pix, w, h);
   }
   return pix;
+}
+
+/**
+ * Края ствола короче середины. Подошва ступеньками, грунт заходит с боков.
+ */
+function stump(pix: Pix, w: number, h: number): void {
+  const x0 = Math.round(w * 0.42);
+  const bw = Math.max(3, Math.round(w * 0.16));
+  const y0 = Math.round(h * 0.72);
+  const span = Math.max(4, h - y0);
+  const mid = (bw - 1) / 2;
+  for (let i = 0; i < bw; i += 1) {
+    const belly = 1 - Math.min(1, Math.abs(i - mid) / Math.max(1, mid));
+    const n = hash(x0 + i, y0);
+    const grown = Math.round(span * (0.4 + 0.6 * belly));
+    const rows = Math.max(2, grown - (n % 3));
+    for (let k = 0; k < rows; k += 1) {
+      const tip = k + 1 === rows;
+      pix.px(x0 + i, y0 + k, tip ? palette.barkDark : palette.bushStump);
+    }
+  }
 }
 
 /** Нижняя половина кроны. Верх и правый бок остаются веткам. */

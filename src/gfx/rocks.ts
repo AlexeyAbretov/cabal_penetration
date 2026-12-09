@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { GroundAt } from '../ground';
 import { circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
-import { grenade, rock as rockStats } from '../constants';
+import { beachRock, grenade, rock as rockStats } from '../constants';
 import { readNum, readRecord, type RockRow } from '../fieldSnapshot';
 import {
   belowHorizon,
@@ -11,6 +11,12 @@ import {
   type FrameLayout,
 } from '../layout';
 import type { RockMark } from '../types/index';
+import {
+  beachContains,
+  beachOval,
+  paintBeachRock,
+  paintBeachRockRuin,
+} from './beachRockDraw';
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
 import { fieldBonusAt } from './sheetBreak';
@@ -26,6 +32,7 @@ type Stone = {
   key: string;
   scrapKey: string;
   mark: RockMark;
+  seed: number;
   sole: number;
   w: number;
   h: number;
@@ -38,7 +45,8 @@ type Stone = {
 /**
  * Камни картинки. Очередь колет, граната разбивает сразу.
  * Попадание сыплет каменной крошкой с места удара. Слом сыплет гуще.
- * Остаётся низкая куча. Прямой низ закрывает газон.
+ * Остаётся низкая куча. Подошву закрывает та же земля.
+ * facet — валун с гранями. beach — большой окатанный камень.
  * Бонус берётся из списка картинки.
  */
 export class Rocks {
@@ -65,6 +73,7 @@ export class Rocks {
     // подошву.
     this.seatGfx = scene.add.graphics().setDepth(0.5);
     this.stones = marks.map((mark, index) => {
+      const stats = rockStatsOf(mark);
       const key = ensureCanvas(scene, `rock-${index}`);
       const scrapKey = ensureCanvas(scene, `rock-ruin-${index}`);
       const image = scene.add
@@ -85,11 +94,12 @@ export class Rocks {
         key,
         scrapKey,
         mark,
+        seed: markSeed(mark),
         sole: 0,
         w: 0,
         h: 0,
-        hp: rockStats.hp,
-        maxHp: rockStats.hp,
+        hp: stats.hp,
+        maxHp: stats.hp,
         stage: 0,
         phase: 'up',
       };
@@ -138,8 +148,9 @@ export class Rocks {
     for (const stone of this.stones) {
       const sole = Math.round(field.y + belowHorizon(stone.mark.y, field));
       const scale = fieldScale(sole, field) * fit;
-      const w = Math.max(16, Math.round(rockStats.width * scale));
-      const h = Math.max(12, Math.round(rockStats.height * scale));
+      const stats = rockStatsOf(stone.mark);
+      const w = Math.max(16, Math.round(stats.width * scale));
+      const h = Math.max(12, Math.round(stats.height * scale));
       const resized = w !== stone.w || h !== stone.h;
       stone.sole = sole;
       stone.root.setPosition(field.x + stone.mark.x * field.width, sole);
@@ -297,7 +308,7 @@ export class Rocks {
       stone.mark.x,
       stone.mark.y,
     );
-    this.onBreak(rockStats.score, rx, ry);
+    this.onBreak(rockStatsOf(stone.mark).score, rx, ry);
     this.refreshSeats();
   }
 
@@ -305,7 +316,11 @@ export class Rocks {
     if (stone.w < 1 || stone.h < 1) {
       return;
     }
-    blit(this.scene, stone.key, paintRock(stone.w, stone.h, stone.stage));
+    const pix =
+      stone.mark.kind === 'beach'
+        ? paintBeachRock(stone.w, stone.h, stone.stage, stone.seed)
+        : paintRock(stone.w, stone.h, stone.stage);
+    blit(this.scene, stone.key, pix);
     stone.image.setTexture(stone.key);
     stone.image.setDisplaySize(stone.w, stone.h);
     stone.image.setVisible(true);
@@ -313,8 +328,13 @@ export class Rocks {
   }
 
   private paintRuin(stone: Stone): void {
-    const h = Math.max(8, Math.round(stone.h * rockStats.ruin));
-    blit(this.scene, stone.scrapKey, paintRockRuin(stone.w, h));
+    const stats = rockStatsOf(stone.mark);
+    const h = Math.max(8, Math.round(stone.h * stats.ruin));
+    const pix =
+      stone.mark.kind === 'beach'
+        ? paintBeachRockRuin(stone.w, h, stone.seed)
+        : paintRockRuin(stone.w, h);
+    blit(this.scene, stone.scrapKey, pix);
     stone.scrap.setTexture(stone.scrapKey);
     stone.scrap.setDisplaySize(stone.w, h);
     stone.scrap.setVisible(true);
@@ -328,6 +348,15 @@ export class Rocks {
 }
 
 function stoneSolid(stone: Stone, x: number, y: number): boolean {
+  if (stone.mark.kind === 'beach') {
+    return beachContains(
+      stone.w,
+      stone.h,
+      stone.seed,
+      x - (stone.root.x - stone.w / 2),
+      y - (stone.sole - stone.h),
+    );
+  }
   const rx = stone.w * 0.48;
   const ry = stone.h * 0.46;
   if (rx <= 0 || ry <= 0) {
@@ -339,12 +368,43 @@ function stoneSolid(stone: Stone, x: number, y: number): boolean {
 }
 
 function bounds(stone: Stone): HitBox {
+  if (stone.mark.kind === 'beach') {
+    const oval = beachOval(stone.w, stone.h, stone.seed);
+    const pad = 1.05;
+    const cx = stone.root.x - stone.w / 2 + oval.cx;
+    const cy = stone.sole - stone.h + oval.cy;
+    return {
+      left: cx - oval.rx * pad,
+      right: cx + oval.rx * pad,
+      top: Math.max(stone.sole - stone.h, cy - oval.ry * pad),
+      bottom: stone.sole - 1,
+    };
+  }
   return {
     left: stone.root.x - stone.w * 0.48,
     right: stone.root.x + stone.w * 0.48,
     top: stone.sole - stone.h * 0.92,
     bottom: stone.sole - 1,
   };
+}
+
+type RockStats = {
+  readonly hp: number;
+  readonly score: number;
+  readonly width: number;
+  readonly height: number;
+  readonly ruin: number;
+};
+
+function rockStatsOf(mark: RockMark): RockStats {
+  if (mark.kind === 'beach') {
+    return beachRock;
+  }
+  return rockStats;
+}
+
+function markSeed(mark: RockMark): number {
+  return Math.round(mark.x * 1000) * 13 + Math.round(mark.y * 1000);
 }
 
 function rockCrackStage(hp: number, maxHp: number): number {

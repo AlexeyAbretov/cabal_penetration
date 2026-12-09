@@ -80,6 +80,9 @@ type Prop = {
   lean?: 'left' | 'right';
   /** Сила дуги пальмы. 1 — прежний наклон, больше 1 сильнее. */
   bow?: number;
+  /** Посадка низа ствола. Своя, чтобы лечь сразу над этим спрайтом. */
+  seat: Phaser.GameObjects.Graphics | null;
+  seatSig: string;
 };
 
 /**
@@ -98,7 +101,8 @@ type Prop = {
  * у коряги — на воде.
  * Снесённый ящик оставляет низ. Сломанное дерево оставляет обломок.
  * Ветка стоит целой и оставляет короткий торчок.
- * Подошва ящика сажается на газон.
+ * Подошва ящика сажается на газон. Низ ствола пальмы и куста тоже:
+ * земля картинки закрывает срез и кладёт короткую тень.
  */
 export class Props {
   private props: Prop[];
@@ -129,6 +133,7 @@ export class Props {
       const key = `prop-${index}`;
       ensureCanvas(scene, key);
       const look = isCrateKind(mark.kind) ? crateLookOf(mark.kind) : null;
+      const trunk = mark.kind === 'palm' || mark.kind === 'bush';
       const sprite =
         look && crateReady(scene, look)
           ? scene.add
@@ -172,6 +177,8 @@ export class Props {
         seed: hash(Math.round(mark.x * 10000), Math.round(mark.y * 10000)),
         lean: mark.kind === 'palm' ? mark.lean : undefined,
         bow: mark.kind === 'palm' ? mark.bow : undefined,
+        seat: trunk ? scene.add.graphics().setDepth(2.51) : null,
+        seatSig: '',
       };
     });
   }
@@ -299,6 +306,7 @@ export class Props {
     for (const prop of ordered) {
       if (isFoliage(prop.kind)) {
         this.drawFoliage(prop);
+        this.paintTrunkSeat(prop);
       } else {
         this.drawCrate(prop);
       }
@@ -452,6 +460,57 @@ export class Props {
     sprite.setPosition(Math.round(prop.x), Math.round(prop.y));
     sprite.setDepth(2.5 + prop.y / 10000);
     sprite.setVisible(true);
+  }
+
+  /**
+   * Прямой срез ствола закрывает земля картинки.
+   * Сажается только кромка у подошвы.
+   */
+  private paintTrunkSeat(prop: Prop): void {
+    const gfx = prop.seat;
+    if (!gfx) {
+      return;
+    }
+    const view = this.view;
+    const sprite = prop.sprite;
+    if (!view || !sprite?.visible) {
+      gfx.clear();
+      prop.seatSig = '';
+      return;
+    }
+    const bottom = sprite.y + sprite.displayHeight / 2;
+    const sig = [
+      sprite.x,
+      bottom,
+      sprite.displayWidth,
+      sprite.displayHeight,
+      prop.paintedStage,
+    ].join(',');
+    if (sig === prop.seatSig) {
+      return;
+    }
+    gfx.clear();
+    gfx.setDepth(sprite.depth + 0.002);
+    const ready = paintSeat(
+      gfx,
+      this.scene,
+      {
+        x: sprite.x,
+        y: bottom,
+        displayWidth: sprite.displayWidth,
+        displayHeight: sprite.displayHeight,
+        texture: sprite.texture,
+      },
+      view.field,
+      view.track,
+      3,
+      { left: true, right: true, tuft: true },
+      this.at,
+      4,
+    );
+    if (ready) {
+      prop.seatSig = sig;
+    }
   }
 
   private drawCrate(prop: Prop): void {

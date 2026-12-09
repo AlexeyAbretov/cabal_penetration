@@ -6,7 +6,7 @@ export type { JetFace, JetKind, JetMark } from './jet';
 export type { KilnMark } from './kiln';
 export type { PalmLean, PropMark } from './prop';
 export type { RailLayout, RailMark } from './rail';
-export type { RockMark } from './rock';
+export type { RockKind, RockMark } from './rock';
 export type { RuinMark } from './ruins';
 export type { SandbagMark } from './sandbag';
 export type { ShortMark } from './shortFence';

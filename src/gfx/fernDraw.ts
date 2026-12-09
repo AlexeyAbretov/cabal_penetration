@@ -16,6 +16,7 @@ type Pt = {
  * 1 — часть перьев сорвана, у подошвы уже лежат вайи.
  * 2 — голые стержни. 3 — только перья на земле.
  * Число вай и наклон берутся из seed и не прыгают между стадиями.
+ * Низ ствола рваный: колонки разной длины, между ними виден грунт.
  * Удар цвет не меняет.
  */
 export function paintFern(
@@ -69,7 +70,7 @@ function clump(
     }
     stand(pix, cx, cy, ang, len, mode);
   }
-  caudex(pix, cx, cy);
+  caudex(pix, cx, cy, seed);
   if (stage === 0) {
     fiddle(pix, cx - 4, h * 0.3, seed);
     fiddle(pix, cx + 5, h * 0.36, seed + 1);
@@ -196,12 +197,25 @@ function pinna(
   }
 }
 
-function caudex(pix: Pix, cx: number, cy: number): void {
+/** Колонки короче к краям. Общей подошвы нет, грунт заходит в промежутки. */
+function caudex(pix: Pix, cx: number, cy: number, seed: number): void {
   const x = Math.round(cx) - 2;
-  const y = Math.round(cy) - 1;
-  pix.fill(x, y, 5, 3, palette.bushStump);
-  pix.px(x, y + 1, palette.barkDark);
-  pix.px(x + 4, y + 2, palette.barkDark);
+  const top = Math.round(cy) - 1;
+  const down = [2, 4, 6, 5, 3];
+  for (let i = 0; i < down.length; i += 1) {
+    const rows = (down[i] ?? 3) + (hash(seed, 40 + i) % 2);
+    for (let k = 0; k < rows; k += 1) {
+      const tip = k + 1 === rows;
+      const shade = tip || (i === 0 && k > 0);
+      pix.px(x + i, top + k, shade ? palette.barkDark : palette.bushStump);
+    }
+  }
+  if (hash(seed, 47) % 3 !== 0) {
+    pix.px(x - 1, top + 4, palette.barkDark);
+  }
+  if (hash(seed, 48) % 3 !== 0) {
+    pix.px(x + 5, top + 3, palette.barkDark);
+  }
 }
 
 /** Молодой лист улиткой. На раненой стадии их уже нет. */
