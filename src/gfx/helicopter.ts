@@ -12,7 +12,7 @@ import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
 import { heliCap, heliSpec } from '../heliSpec';
-import { waitMs, type HelicopterGroup } from '../wave';
+import { waitMs, type HelicopterGroup, type Wait } from '../wave';
 import { deathBlast } from './deathBlast';
 import { frameInk } from './frameInk';
 import { playBurst } from './burst';
@@ -45,6 +45,8 @@ type Hull = {
   muzzle: number;
   /** Какой подвес дал последний выстрел — для вспышки. */
   flashPod: number;
+  /** Индекс группы в карманах. Звено считает только своих. */
+  pocket: number;
   x: number;
   y: number;
 };
@@ -77,6 +79,8 @@ const deathDepth = 2.05;
 /**
  * Вертолёт в полосе неба. Едет поперёк, как танк: каждые 20% ширины
  * зависает, пускает две ракеты и снова едет. На нуле — вспышка без остова.
+ * Без flight на сцене один такой вертолёт. Звено не выходит, пока
+ * жив чужой или одиночки ещё не выпущены. Пауза gap держит дистанцию.
  */
 export class Helicopters {
   private readonly pockets: Pocket[];
@@ -160,6 +164,7 @@ export class Helicopters {
       rx: number;
       since: number;
       anim: number;
+      pocket: number;
     }[];
   } {
     return {
@@ -177,6 +182,7 @@ export class Helicopters {
           rx: hull.rx,
           since: hull.since,
           anim: hull.anim,
+          pocket: hull.pocket,
         })),
     };
   }
@@ -224,6 +230,7 @@ export class Helicopters {
       const since = readNum(saved.since);
       const anim = readNum(saved.anim);
       const heading = saved.heading === -1 ? -1 : 1;
+      const pocket = readNum(saved.pocket);
       if (hp === null || lane === null || rx === null || hp <= 0) {
         continue;
       }
@@ -243,6 +250,7 @@ export class Helicopters {
         anim: anim ?? 0,
         muzzle: 0,
         flashPod: 0,
+        pocket: pocket === null ? 0 : Math.max(0, Math.floor(pocket)),
         x: 0,
         y: 0,
       });
@@ -437,35 +445,158 @@ export class Helicopters {
   }
 
   private spawn(view: FrameLayout): void {
-    for (const pocket of this.pockets) {
+    for (let index = 0; index < this.pockets.length; index += 1) {
+      const pocket = this.pockets[index];
+      if (!pocket) {
+        continue;
+      }
       const gate = pocket.group.afterWaves ?? 2;
       if (this.spawnWaveDepth < gate) {
         continue;
       }
+      if (pocket.group.hold && !this.earlierSent(index)) {
+        continue;
+      }
       if (!pocket.primed) {
-        pocket.nextAt = this.clock + waitMs(pocket.group.gap);
+        pocket.nextAt = this.clock + waitMs(this.opening(pocket.group));
         pocket.primed = true;
       }
       if (pocket.sent >= pocket.group.count) {
         continue;
       }
-      if (this.countAlive() >= heliCap) {
-        return;
-      }
       if (this.clock < pocket.nextAt) {
         continue;
       }
-      this.units.push(this.hull(pocket.group, view));
+      if (!this.roomFor(index)) {
+        continue;
+      }
+      this.units.push(this.hull(index, view));
       pocket.sent += 1;
       pocket.nextAt = this.clock + waitMs(pocket.group.gap);
     }
   }
 
-  private hull(group: HelicopterGroup, view: FrameLayout): Hull {
+  /** Предыдущая группа списка уже вылетела. */
+  private earlierSent(index: number): boolean {
+    const prev = this.pockets[index - 1];
+    if (!prev) {
+      return true;
+    }
+    return prev.sent >= prev.group.count;
+  }
+
+  /** Первый вылет волны: hold, если задан, иначе gap. */
+  private opening(group: HelicopterGroup): Wait {
+    return group.hold ?? group.gap;
+  }
+
+  /**
+   * Одиночка — пока на сцене нет другого без звена и нет звена.
+   * Звено — когда чужих уже нет и одиночки выпущены.
+   */
+  private roomFor(index: number): boolean {
+    const group = this.pockets[index]?.group;
+    if (!group) {
+      return false;
+    }
+    if (!this.grouped(group)) {
+      return this.soloAlive() < heliCap && this.flightAlive() === 0;
+    }
+    if (this.outsiders(index) > 0 || this.soloLeft(index)) {
+      return false;
+    }
+    return this.aliveOf(index) < this.capOf(group);
+  }
+
+  /** Своих в небе. */
+  private aliveOf(index: number): number {
+    let alive = 0;
+    for (const hull of this.units) {
+      if (hull.alive && hull.pocket === index) {
+        alive += 1;
+      }
+    }
+    return alive;
+  }
+
+  /** Живые без звена, со всех групп. */
+  private soloAlive(): number {
+    let alive = 0;
+    for (const hull of this.units) {
+      if (hull.alive && !this.pocketGrouped(hull.pocket)) {
+        alive += 1;
+      }
+    }
+    return alive;
+  }
+
+  /** Живые из любого звена. */
+  private flightAlive(): number {
+    let alive = 0;
+    for (const hull of this.units) {
+      if (hull.alive && this.pocketGrouped(hull.pocket)) {
+        alive += 1;
+      }
+    }
+    return alive;
+  }
+
+  /** Живые не из этой группы. */
+  private outsiders(index: number): number {
+    let alive = 0;
+    for (const hull of this.units) {
+      if (hull.alive && hull.pocket !== index) {
+        alive += 1;
+      }
+    }
+    return alive;
+  }
+
+  /** Одиночки, которые ещё не вышли. Звено их не обгоняет. */
+  private soloLeft(index: number): boolean {
+    for (let i = 0; i < this.pockets.length; i += 1) {
+      if (i === index) {
+        continue;
+      }
+      const pocket = this.pockets[i];
+      if (!pocket || this.grouped(pocket.group)) {
+        continue;
+      }
+      if (pocket.sent < pocket.group.count) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private pocketGrouped(index: number): boolean {
+    const group = this.pockets[index]?.group;
+    return group ? this.grouped(group) : false;
+  }
+
+  /** Звено — несколько своих сразу. Один и без поля — одиночка. */
+  private grouped(group: HelicopterGroup): boolean {
+    const flight = group.flight;
+    return flight !== undefined && Math.floor(flight) > 1;
+  }
+
+  /** Сколько звено держит сразу. Одиночке потолок не нужен. */
+  private capOf(group: HelicopterGroup): number {
+    const flight = group.flight;
+    if (flight === undefined) {
+      return heliCap;
+    }
+    const asked = Math.floor(flight);
+    return asked > 0 ? asked : heliCap;
+  }
+
+  private hull(index: number, view: FrameLayout): Hull {
+    const group = this.pockets[index]?.group;
+    const band = group?.band ?? { far: 0, near: 1 };
     const heading: -1 | 1 = Math.random() < 0.5 ? 1 : -1;
     const half = this.margin(view);
-    const span = Math.max(0, group.band.near - group.band.far);
-    const lane = group.band.far + Math.random() * span;
+    const span = Math.max(0, band.near - band.far);
+    const lane = band.far + Math.random() * span;
     return {
       id: this.units.length + 1,
       alive: true,
@@ -482,6 +613,7 @@ export class Helicopters {
       anim: 0,
       muzzle: 0,
       flashPod: 0,
+      pocket: index,
       x: 0,
       y: 0,
     };
@@ -680,10 +812,20 @@ export class Helicopters {
   private place(view: FrameLayout): void {
     const field = view.field;
     const sky = view.sky;
+    const roof = sky.y + this.rotorClearance();
+    const floor = sky.y + sky.height;
     for (const hull of this.units) {
       hull.x = Math.round(field.x + hull.rx * field.width);
-      hull.y = Math.round(sky.y + hull.lane * sky.height);
+      const y = sky.y + hull.lane * sky.height;
+      hull.y = Math.round(Math.min(floor, Math.max(roof, y)));
     }
+  }
+
+  /** Винт выше полозьев. Выше этой точки верх кадра его срезает. */
+  private rotorClearance(): number {
+    const walk = heliSpec.walkSole * heliSpec.walkScale;
+    const aim = heliSpec.fireSole * heliSpec.fireScale;
+    return Math.ceil(Math.max(walk, aim));
   }
 
   private syncHull(_hull: Hull, view: FrameLayout): void {

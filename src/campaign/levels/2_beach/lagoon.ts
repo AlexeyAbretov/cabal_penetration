@@ -193,7 +193,7 @@ function horizonSea(x: number, y: number, w: number, depth: number): Pond {
 
 function pondAt(x: number, y: number, w: number, depth: number): Pond {
   const cx = w * 0.44;
-  const cy = depth * 0.44;
+  const cy = depth * 0.55;
   const rx = Math.max(8, w * 0.34);
   const ry = Math.max(6, depth * 0.26);
   const nx = (x + 0.5 - cx) / rx;

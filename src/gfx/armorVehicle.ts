@@ -29,7 +29,7 @@ import {
   type FrameLayout,
 } from '../layout';
 import { palette } from '../palette';
-import { waitMs, type ArmorGroup } from '../wave';
+import { waitMs, type ArmorGroup, type Wait } from '../wave';
 import { playBtrShot, playHeavyShot } from './shotSound';
 import { playBurst } from './burst';
 import { deathBlast } from './deathBlast';
@@ -487,12 +487,19 @@ export class ArmorVehicle {
   }
 
   private spawn(view: FrameLayout): void {
-    for (const pocket of this.pockets) {
+    for (let index = 0; index < this.pockets.length; index += 1) {
+      const pocket = this.pockets[index];
+      if (!pocket) {
+        continue;
+      }
       if (this.spawnWaveDepth < armorWaveGate(pocket.group)) {
         continue;
       }
+      if (pocket.group.hold && !this.earlierSent(index)) {
+        continue;
+      }
       if (!pocket.primed) {
-        pocket.nextAt = this.clock + waitMs(pocket.group.gap);
+        pocket.nextAt = this.clock + waitMs(this.opening(pocket.group));
         pocket.primed = true;
       }
       if (pocket.sent >= pocket.group.count) {
@@ -508,6 +515,20 @@ export class ArmorVehicle {
       pocket.sent += 1;
       pocket.nextAt = this.clock + waitMs(pocket.group.gap);
     }
+  }
+
+  /** Предыдущая группа списка уже выехала. */
+  private earlierSent(index: number): boolean {
+    const prev = this.pockets[index - 1];
+    if (!prev) {
+      return true;
+    }
+    return prev.sent >= prev.group.count;
+  }
+
+  /** Первая машина волны: hold, если задан, иначе gap. */
+  private opening(group: ArmorGroup): Wait {
+    return group.hold ?? group.gap;
   }
 
   private hull(group: ArmorGroup, view: FrameLayout): Hull {
