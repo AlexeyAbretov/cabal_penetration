@@ -80,7 +80,7 @@ const infantryWave: readonly InfantryGroup[] = [
  */
 const diverWave: DiverGroup = {
   kind: 'diver',
-  count: 4,
+  count: 8,
   band: inPond,
   step: { min: 900, max: 1600 },
   gap: { min: 1400, max: 2400 },
