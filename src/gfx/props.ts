@@ -30,6 +30,7 @@ import {
 import { fieldBonusAt, noteHpAlive, recallHpAlive } from './sheetBreak';
 import { Debris, onFace } from './debris';
 import { paintBush } from './bushDraw';
+import { paintFern } from './fernDraw';
 import { hash, type Pix } from './pix';
 import { shade } from './shade';
 import { paintLog } from './logDraw';
@@ -82,16 +83,19 @@ type Prop = {
 };
 
 /**
- * Куст, пальма, коряга, сломанное дерево, ветка, военный ящик и стопка.
- * Куст, пальма, коряга, дерево и ветка — пиксели, глубина их уменьшает.
+ * Куст, папоротник, пальма, коряга, сломанное дерево, ветка, ящик и стопка.
+ * Куст, папоротник, пальма, коряга, дерево и ветка — пиксели,
+ * глубина их уменьшает.
  * Пальма, коряга, дерево и ветка стоят подошвой на доле поля.
  * Коряга, дерево и ветка стоят в воде.
  * Ящик — лист своими пикселями, глубина его не уменьшает.
  * w и h метки задают ящик в пикселях. Нет — кадр листа.
  * Хитбокс со стадией не сжимается.
  * Разрушение берёт долю из списка картинки. Граната сносит куст,
- * пальму, корягу, дерево и ветку и тоже роняет. Ящик она только колет.
- * С первой раны у куста и пальмы на земле листья, у коряги — на воде.
+ * папоротник, пальму, корягу, дерево и ветку и тоже роняет.
+ * Ящик она только колет.
+ * С первой раны у куста, папоротника и пальмы на земле листья,
+ * у коряги — на воде.
  * Снесённый ящик оставляет низ. Сломанное дерево оставляет обломок.
  * Ветка стоит целой и оставляет короткий торчок.
  * Подошва ящика сажается на газон.
@@ -196,7 +200,7 @@ export class Props {
     this.place();
   }
 
-  /** Куст, коряга и ящик — плотный пиксель. Ближний силуэт закрывает. */
+  /** Куст, папоротник, коряга и ящик — плотный пиксель. */
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const prop of this.props) {
@@ -225,7 +229,7 @@ export class Props {
     return out;
   }
 
-  /** Живой куст, коряга и ящик закрывают пехоту плотным пикселем. */
+  /** Живой куст, папоротник, коряга и ящик закрывают пехоту. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
@@ -263,7 +267,7 @@ export class Props {
   }
 
   /**
-   * Куст и коряга берутся по листве: круг задел прямоугольник.
+   * Куст, папоротник и коряга берутся по листве: круг задел прямоугольник.
    * Ящик — по центру.
    */
   blast(x: number, y: number): void {
@@ -676,6 +680,9 @@ function paintGrown(prop: Prop, w: number, h: number, stage: number): Pix {
   if (prop.kind === 'palm') {
     return paintPalm(w, h, stage, prop.seed, prop.lean, prop.bow ?? 1);
   }
+  if (prop.kind === 'fern') {
+    return paintFern(w, h, stage, prop.seed);
+  }
   if (prop.kind === 'snag') {
     return paintSnag(w, h, stage, prop.seed);
   }
@@ -691,6 +698,7 @@ function paintGrown(prop: Prop, w: number, h: number, stage: number): Pix {
 function isFoliage(kind: PropKind): boolean {
   return (
     kind === 'bush' ||
+    kind === 'fern' ||
     kind === 'palm' ||
     kind === 'snag' ||
     kind === 'log' ||
