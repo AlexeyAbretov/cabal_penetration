@@ -45,7 +45,7 @@ const props: readonly PropMark[] = [
   { kind: 'crate', x: 0.7, y: 0.35 },
 ];
 
-/** Два ангара и четыре ящика — шесть записей. */
+/** Два ангара и четыре ящика. Слом роняет одну, лишние не выпадают. */
 const drops: readonly DropKind[] = [
   'machinegun',
   'shotgun',

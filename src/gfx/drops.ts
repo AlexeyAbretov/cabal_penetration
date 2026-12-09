@@ -34,9 +34,8 @@ type Body = {
 /**
  * Мешок бонусов картинки. Длина списка любая: ноль, меньше объектов или
  * больше них.
- * Слом забирает следующую долю. Пустая доля ничего не роняет.
- * Если записей больше, чем объектов, в одной доле несколько: все записи
- * выходят.
+ * Слом забирает следующую долю и роняет не больше одного бонуса.
+ * Пустая доля ничего не роняет. Лишние записи не выпадают.
  * Доля берётся по порядку сломов.
  */
 export class DropBag {
@@ -48,12 +47,9 @@ export class DropBag {
   }
 
   take(): readonly DropKind[] {
-    const slot = this.slots[this.next];
-    if (slot === undefined) {
-      return [];
-    }
-    this.next += 1;
-    return slot;
+    const step = takeOne(this.slots, this.next);
+    this.next = step.next;
+    return step.kinds;
   }
 
   /**
@@ -141,7 +137,8 @@ function readFlatRemainder(data: unknown[]): DropKind[][] | null {
  * Бонусы с врагов. Список картинки любой длины.
  * Ноль записей — никто ничего не роняет. Меньше, чем врагов — часть убийств
  * пустая.
- * Больше, чем врагов — с одного падает несколько, и все записи выходят.
+ * Больше, чем врагов — лишние записи не выпадают.
+ * С одного убийства падает не больше одного бонуса.
  * Доля берётся по порядку убийств.
  */
 export class EnemyBag {
@@ -153,12 +150,9 @@ export class EnemyBag {
   }
 
   take(): readonly DropKind[] {
-    const slot = this.slots[this.next];
-    if (slot === undefined) {
-      return [];
-    }
-    this.next += 1;
-    return slot;
+    const step = takeOne(this.slots, this.next);
+    this.next = step.next;
+    return step.kinds;
   }
 
   /**
@@ -203,8 +197,9 @@ export class EnemyBag {
 
 /**
  * Раскладывает записи по долям. Ноль долей — пусто, бонусам некуда падать.
+ * В доле не больше одной записи.
  * Записей меньше, чем долей — часть долей пустая.
- * Записей больше — в части долей несколько, и все записи выходят.
+ * Записей больше — лишние не выпадают.
  */
 function dealShares(kinds: readonly DropKind[], shares: number): DropKind[][] {
   const count = Math.max(0, Math.floor(shares));
@@ -214,13 +209,31 @@ function dealShares(kinds: readonly DropKind[], shares: number): DropKind[][] {
   }
   const order = shuffle([...kinds]);
   const seat = shuffle(slots.map((_, index) => index));
-  order.forEach((kind, index) => {
-    const at = seat[index % seat.length];
-    if (at !== undefined) {
+  const n = Math.min(order.length, count);
+  for (let index = 0; index < n; index += 1) {
+    const at = seat[index];
+    const kind = order[index];
+    if (at !== undefined && kind !== undefined) {
       slots[at].push(kind);
     }
-  });
+  }
   return slots;
+}
+
+/** Слом и убийство забирают свою долю и роняют из неё один бонус. */
+function takeOne(
+  slots: readonly DropKind[][],
+  next: number,
+): { next: number; kinds: readonly DropKind[] } {
+  const slot = slots[next];
+  if (slot === undefined) {
+    return { next, kinds: [] };
+  }
+  const kind = slot[0];
+  if (kind === undefined) {
+    return { next: next + 1, kinds: [] };
+  }
+  return { next: next + 1, kinds: [kind] };
 }
 
 function shuffle<T>(items: T[]): T[] {

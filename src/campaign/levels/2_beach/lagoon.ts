@@ -1,6 +1,7 @@
 import { hash, Pix, stamp } from '../../../gfx/pix';
 import type { Ground } from '../../../ground';
 import { fieldScale, fitScale, sceneDepth, type Rect } from '../../../layout';
+import { palette } from '../../../palette';
 import { cliffTone, paintRidge, ridgeFoot, type RidgeView } from './headland';
 import {
   beachLocal,
@@ -13,10 +14,12 @@ import {
   sandTone,
   waterTone,
   wetTone,
+  type WaterKind,
 } from './shore';
 
 /**
  * Земля 2-1. Пляж, пруд и море у горизонта слева от мыса.
+ * Вокруг пруда тонкая трава.
  * Мыс справа — левый подъём той же гряды, что на 2-2 уже близко.
  * Деревьев, домов и стены на этом слое нет.
  */
@@ -114,8 +117,6 @@ function splashScale(x: number, y: number, field: Rect, track: Rect): number {
   return fieldScale(y, field) * fitScale(field);
 }
 
-type Pond = 'deep' | 'shallow' | 'foam' | 'wet' | null;
-
 function cell(x: number, y: number, w: number, depth: number): number {
   if (ridgeFoot(x, y, w, depth, farRidge)) {
     return cliffTone(x, y);
@@ -124,6 +125,9 @@ function cell(x: number, y: number, w: number, depth: number): number {
   if (pond !== null) {
     return pond;
   }
+  if (grassAt(x, y, w, depth)) {
+    return grassRimTone(x, y);
+  }
   const sea = waterColor(horizonSea(x, y, w, depth), x, y);
   if (sea !== null) {
     return sea;
@@ -131,7 +135,7 @@ function cell(x: number, y: number, w: number, depth: number): number {
   return sandTone(x, y, false, false);
 }
 
-function waterColor(kind: Pond, x: number, y: number): number | null {
+function waterColor(kind: WaterKind, x: number, y: number): number | null {
   if (kind === 'deep' || kind === 'shallow') {
     return waterTone(x, y, kind === 'shallow');
   }
@@ -144,11 +148,23 @@ function waterColor(kind: Pond, x: number, y: number): number | null {
   return null;
 }
 
+/** Клочок травы: тёмный или светлый стежок, не ровная заливка. */
+function grassRimTone(x: number, y: number): number {
+  const n = hash(x, y);
+  if (n % 7 === 0) {
+    return palette.grassDark;
+  }
+  if (n % 11 === 0) {
+    return palette.grassLite;
+  }
+  return palette.grass;
+}
+
 function openSand(x: number, y: number, w: number, depth: number): boolean {
   if (ridgeFoot(x, y, w, depth, farRidge)) {
     return false;
   }
-  if (pondAt(x, y, w, depth) !== null) {
+  if (pondAt(x, y, w, depth) !== null || grassBand(x, y, w, depth)) {
     return false;
   }
   return horizonSea(x, y, w, depth) === null;
@@ -159,7 +175,7 @@ function openSand(x: number, y: number, w: number, depth: number): boolean {
  * и встречается с подошвой, без вертикального среза.
  * На 2-2 этот же берег уже близко.
  */
-function horizonSea(x: number, y: number, w: number, depth: number): Pond {
+function horizonSea(x: number, y: number, w: number, depth: number): WaterKind {
   const toe = farRidge.from * w;
   const face = w * 0.74;
   if (x > face) {
@@ -191,7 +207,56 @@ function horizonSea(x: number, y: number, w: number, depth: number): Pond {
   return 'deep';
 }
 
-function pondAt(x: number, y: number, w: number, depth: number): Pond {
+/** Толщина травы снаружи пены, пиксели земли. */
+const rimPx = 4;
+
+/**
+ * Пруд. Снаружи пены тонкая трава одной толщины в пикселях:
+ * на плоском овале бока не толще верха. Клочки редкие, трава — не вода.
+ */
+function pondAt(x: number, y: number, w: number, depth: number): WaterKind {
+  const spot = pondSpot(x, y, w, depth);
+  if (!spot || spot.r > spot.limit) {
+    return null;
+  }
+  if (spot.r <= spot.limit * 0.7) {
+    return 'deep';
+  }
+  if (spot.r <= spot.limit * 0.92) {
+    return 'shallow';
+  }
+  return 'foam';
+}
+
+function grassAt(x: number, y: number, w: number, depth: number): boolean {
+  return grassBand(x, y, w, depth) && hash(x >> 1, y >> 1) % 4 === 0;
+}
+
+function grassBand(x: number, y: number, w: number, depth: number): boolean {
+  const spot = pondSpot(x, y, w, depth);
+  if (!spot || spot.r <= spot.limit) {
+    return false;
+  }
+  const grad =
+    Math.hypot(spot.nx / spot.rx, spot.ny / spot.ry) / Math.max(spot.r, 1e-4);
+  return (spot.r - spot.limit) / grad <= rimPx;
+}
+
+type PondSpot = {
+  nx: number;
+  ny: number;
+  r: number;
+  limit: number;
+  rx: number;
+  ry: number;
+};
+
+function pondSpot(
+  x: number,
+  y: number,
+  w: number,
+  depth: number,
+): PondSpot | null {
   const cx = w * 0.44;
   const cy = depth * 0.55;
   const rx = Math.max(8, w * 0.34);
@@ -199,23 +264,10 @@ function pondAt(x: number, y: number, w: number, depth: number): Pond {
   const nx = (x + 0.5 - cx) / rx;
   const ny = (y + 0.5 - cy) / ry;
   const r = Math.hypot(nx, ny);
-  if (r > 1.4) {
+  if (r > 1.8) {
     return null;
   }
-  const limit = pondLimit(nx, ny);
-  if (r <= limit * 0.7) {
-    return 'deep';
-  }
-  if (r <= limit * 0.92) {
-    return 'shallow';
-  }
-  if (r <= limit) {
-    return 'foam';
-  }
-  if (r <= limit + 0.09) {
-    return 'wet';
-  }
-  return null;
+  return { nx, ny, r, limit: pondLimit(nx, ny), rx, ry };
 }
 
 const pondSteps = 18;

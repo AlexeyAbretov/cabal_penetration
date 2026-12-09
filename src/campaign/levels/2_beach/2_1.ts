@@ -1,4 +1,4 @@
-import type { Picture } from '../../picture';
+import { fieldMarks, type Picture } from '../../picture';
 import type {
   BtrGroup,
   DiverGroup,
@@ -7,9 +7,11 @@ import type {
   TankGroup,
 } from '../../../wave';
 import { lagoonGround } from './lagoon';
+import { PropMark } from '../../../types';
 
 /**
  * Картинка 2-1. Пляж, небо, пруд и море слева от скалы.
+ * Вокруг пруда тонкая трава.
  * Скала на правом горизонте — тот же мыс, что на 2-2 станет ближе.
  * Дома и деревья сюда не входят. Перед солдатом — короткая стена из труб.
  * Волна: восемнадцать пехотинцев, четыре водолаза, четыре танка,
@@ -104,6 +106,11 @@ const btrWave: BtrGroup = {
   afterWaves: 1,
 };
 
+const props: readonly PropMark[] = [
+  { kind: 'bush', x: 0.4, y: 0.2, w: 100, h: 70 },
+  { kind: 'bush', x: 0.9, y: 0.62, w: 100, h: 70 },
+];
+
 /**
  * Двое по одному. На сцене один, пока это не звено.
  */
@@ -131,7 +138,7 @@ const heliFlight: HelicopterGroup = {
 export const picture: Picture = {
   id: '2-1',
   ground: lagoonGround(),
-  breakables: [],
+  breakables: [...fieldMarks('props', props)],
   fences: [
     { kind: 'concrete', x: 0.1 },
     { kind: 'concrete', x: 0.15 },
