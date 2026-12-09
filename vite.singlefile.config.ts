@@ -22,6 +22,12 @@ function png(relativePath: string): Packed {
  * Девять кадров ролика. Число совпадает с fence.frames, shortFence.frames и
  * sandbag.frames.
  */
+function clip(folder: string, count: number): Packed[] {
+  return Array.from({ length: count }, (_, index) =>
+    png(`${folder}/frame_${index.toString().padStart(3, '0')}.png`),
+  );
+}
+
 function frames(folder: string): Packed[] {
   return Array.from({ length: 9 }, (_, index) =>
     png(`${folder}/frame_${index.toString().padStart(3, '0')}.png`),
@@ -41,6 +47,10 @@ const packedFiles: Packed[] = [
   png('assets/soldier-dead.png'),
   png('assets/infantry.png'),
   png('assets/infantry2.png'),
+  png('assets/enemies/diver/diver.png'),
+  ...clip('assets/enemies/diver/running', 6),
+  ...clip('assets/enemies/diver/shooting', 5),
+  ...clip('assets/enemies/diver/dead', 7),
   png('assets/enemies/tank/walk/frame_000.png'),
   png('assets/enemies/tank/walk/frame_001.png'),
   png('assets/enemies/tank/walk/frame_002.png'),

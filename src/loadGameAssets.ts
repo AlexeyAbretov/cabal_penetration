@@ -28,7 +28,8 @@ import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import { chinookWalk, chinookWreck } from './chinookSheet';
 import { heliFire, heliWalk } from './heliSheet';
-import { isBomber, isHelicopter } from './wave';
+import { isBomber, isDiver, isHelicopter } from './wave';
+import { diverAssets } from './diverSheet';
 import { bomberBomb } from './gfx/bomberBomb';
 import { bomberSheet } from './bomberSheet';
 import { tankFire, tankWalk, tankWreck } from './tankSheet';
@@ -94,6 +95,11 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.image(menuSplash.key, menuSplash.url);
   for (const look of infantryLooks) {
     scene.load.image(look.key, look.url);
+  }
+  if (routePictures((pic) => pic.wave.some(isDiver))) {
+    for (const frame of diverAssets()) {
+      scene.load.image(frame.key, frame.url);
+    }
   }
   for (const frame of tankWalk) {
     scene.load.image(frame.key, frame.url);

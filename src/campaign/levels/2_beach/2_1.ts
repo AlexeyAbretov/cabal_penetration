@@ -1,6 +1,7 @@
 import type { Picture } from '../../picture';
 import type {
   BtrGroup,
+  DiverGroup,
   HelicopterGroup,
   InfantryGroup,
   TankGroup,
@@ -11,7 +12,8 @@ import { lagoonGround } from './lagoon';
  * Картинка 2-1. Пляж, небо, пруд и море слева от скалы.
  * Скала на правом горизонте — тот же мыс, что на 2-2 станет ближе.
  * Дома и деревья сюда не входят. Перед солдатом — короткая стена из труб.
- * Волна: восемнадцать пехотинцев, четыре танка, два БТР, пять вертолётов.
+ * Волна: восемнадцать пехотинцев, четыре водолаза, четыре танка,
+ * два БТР, пять вертолётов.
  */
 
 /**
@@ -19,6 +21,12 @@ import { lagoonGround } from './lagoon';
  * вода пруда начинается около 0.29. Ступни остаются на сухом песке.
  */
 const abovePond = { far: 0.14, near: 0.25 };
+
+/**
+ * Открытая вода пруда. Море у горизонта мельче 0.11,
+ * песок выше пруда кончается около 0.29.
+ */
+const inPond = { far: 0.4, near: 0.62 };
 
 /**
  * Небо над морем. 0 у верха кадра, 1 у горизонта.
@@ -65,6 +73,18 @@ const infantryWave: readonly InfantryGroup[] = [
     gap: { min: 2600, max: 4200 },
   },
 ];
+
+/**
+ * Четыре водолаза в пруду. На воде не больше двух.
+ * Та же пуля, что у пехоты. Ищут открытую воду сами.
+ */
+const diverWave: DiverGroup = {
+  kind: 'diver',
+  count: 4,
+  band: inPond,
+  step: { min: 900, max: 1600 },
+  gap: { min: 1400, max: 2400 },
+};
 
 /** Четыре гусеничных на том же песке, вместе со второй волной пехоты. */
 const tankWave: TankGroup = {
@@ -159,5 +179,5 @@ export const picture: Picture = {
     'bonus',
     'ton',
   ],
-  wave: [...infantryWave, tankWave, btrWave, heliPair, heliFlight],
+  wave: [...infantryWave, diverWave, tankWave, btrWave, heliPair, heliFlight],
 };

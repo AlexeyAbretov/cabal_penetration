@@ -29,32 +29,54 @@ export function launchShot(
   playerX: number,
   incoming: Shot[],
 ): void {
-  const fromY = grunt.y - grunt.h * 0.15;
+  launchRifle(
+    scene,
+    grunt.x,
+    grunt.y - grunt.h * 0.15,
+    footOf(grunt),
+    grunt.h * 0.04,
+    view,
+    playerX,
+    incoming,
+  );
+}
+
+/**
+ * Пуля пехоты из точки. soleY — глубина стрелка, не высота дула.
+ * Её же берёт водолаз: ствол у кромки воды.
+ */
+export function launchRifle(
+  scene: Phaser.Scene,
+  fromX: number,
+  fromY: number,
+  soleY: number,
+  casing: number,
+  view: FrameLayout,
+  playerX: number,
+  incoming: Shot[],
+): void {
   const to = { x: playerX, y: soldierBodyY(view.track) };
-  const dist = Math.hypot(to.x - grunt.x, to.y - fromY);
+  const dist = Math.hypot(to.x - fromX, to.y - fromY);
   const span = view.width / frame.width;
   const travelMs = Math.max(
     volley.minTravelMs,
     (dist / (volley.speed * span)) * 1000,
   );
-  const angle = Math.atan2(to.y - fromY, to.x - grunt.x);
+  const angle = Math.atan2(to.y - fromY, to.x - fromX);
   ensureVolleyFlightBullet(scene);
   const bulletScaleX = infantry.bullet.length / volleyFlightBullet.width;
   const bulletScaleY = infantry.bullet.thickness / volleyFlightBullet.height;
-  const image = scene.add.image(grunt.x, fromY, volleyFlightBullet.key);
+  const image = scene.add.image(fromX, fromY, volleyFlightBullet.key);
   image.setScale(bulletScaleX, bulletScaleY);
-  image.setDepth(shotDepth(grunt, view));
+  const depth = shotDepth(fromX, soleY, view);
+  image.setDepth(depth);
   image.setVisible(false);
-  const casingAt = {
-    x: grunt.x - Math.cos(angle) * grunt.h * 0.04,
-    y: fromY - Math.sin(angle) * grunt.h * 0.04,
-  };
   ejectCasing(
     scene,
-    casingAt.x,
-    casingAt.y,
+    fromX - Math.cos(angle) * casing,
+    fromY - Math.sin(angle) * casing,
     angle,
-    shotDepth(grunt, view),
+    depth,
     infantry.bullet.casingScale,
     1,
     'rifle',
@@ -62,7 +84,7 @@ export function launchShot(
   incoming.push({
     elapsed: 0,
     travelMs,
-    fromX: grunt.x,
+    fromX,
     fromY,
     aimX: to.x,
     image,
@@ -131,9 +153,8 @@ export function drawShots(
 }
 
 /** Пуля и гильза сидят на глубине бойца, не поверх ближнего забора. */
-function shotDepth(grunt: Grunt, view: FrameLayout): number {
-  const foot = footOf(grunt);
-  const share = fieldShare(view.field, grunt.x, foot);
+function shotDepth(x: number, soleY: number, view: FrameLayout): number {
+  const share = fieldShare(view.field, x, soleY);
   return 3.05 + share.ry * 0.95;
 }
 

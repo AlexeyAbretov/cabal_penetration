@@ -24,6 +24,7 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
   run.hostiles.recall({
     enemyBag: kept.enemyBag,
     infantry: kept.infantry,
+    diver: kept.diver,
     armor: kept.armor,
     helicopter: kept.helicopter,
     bomber: kept.bomber,

@@ -100,12 +100,32 @@ export type BomberGroup = {
   gap?: Wait;
 };
 
+/**
+ * Водолаз. Полоса — глубина воды, как у пехоты: 0 у горизонта,
+ * 1 у ближнего края. По горизонтали сам ищет открытую воду.
+ */
+export type DiverGroup = {
+  kind: 'diver';
+  count: number;
+  band: { far: number; near: number };
+  /** Пауза между всплытиями. */
+  step: Wait;
+  /**
+   * Пауза перед группой. У первой — от старта картинки.
+   */
+  gap: Wait;
+};
+
 /** Описание волны картинки: пехота, броня, вертолёт или бомбардировщик. */
 export type WaveOrder =
-  InfantryGroup | ArmorGroup | HelicopterGroup | BomberGroup;
+  InfantryGroup | DiverGroup | ArmorGroup | HelicopterGroup | BomberGroup;
 
 export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return group.kind === 'infantry';
+}
+
+export function isDiver(group: WaveOrder): group is DiverGroup {
+  return group.kind === 'diver';
 }
 
 function isTank(group: WaveOrder): group is TankGroup {
