@@ -267,7 +267,8 @@ export class Props {
   }
 
   /**
-   * Куст, папоротник и коряга берутся по листве: круг задел прямоугольник.
+   * Куст, папоротник, пальма и коряга: круг задел плотный пиксель.
+   * Пустой край кадра не считается: иначе разрыв у стены берёт крону.
    * Ящик — по центру.
    */
   blast(x: number, y: number): void {
@@ -275,14 +276,8 @@ export class Props {
       if (!prop.alive) {
         continue;
       }
-      const foliage = centerBox(
-        prop.x,
-        prop.y,
-        Math.max(prop.w, prop.paintedW),
-        Math.max(prop.h, prop.paintedH),
-      );
       const hit = isFoliage(prop.kind)
-        ? circleHitsRect(x, y, grenade.blastRadius, foliage)
+        ? blastHitsFoliage(prop, x, y)
         : Math.hypot(prop.x - x, prop.y - y) <= grenade.blastRadius;
       if (!hit) {
         continue;
@@ -590,6 +585,47 @@ export class Props {
       );
     }
   }
+}
+
+/**
+ * Разрыв берёт лист только там, где есть рисунок.
+ * Прямоугольник пальмы шире ствола и ниже кроны: пустая клетка
+ * дальнее дерево не валит. Радиус тот же, что у вспышки.
+ */
+function blastHitsFoliage(prop: Prop, x: number, y: number): boolean {
+  const box =
+    prop.paintedW > 0 && prop.paintedH > 0
+      ? bushBox(prop)
+      : centerBox(prop.x, prop.y, prop.w, prop.h);
+  if (!circleHitsRect(x, y, grenade.blastRadius, box)) {
+    return false;
+  }
+  if (!prop.mask || prop.maskW < 1 || prop.paintedW < 1) {
+    return true;
+  }
+  const radius = grenade.blastRadius;
+  const r2 = radius * radius;
+  const x0 = Math.floor(x - radius);
+  const x1 = Math.ceil(x + radius);
+  const y0 = Math.floor(y - radius);
+  const y1 = Math.ceil(y + radius);
+  for (let py = y0; py <= y1; py += 1) {
+    const dy = py + 0.5 - y;
+    const dy2 = dy * dy;
+    if (dy2 > r2) {
+      continue;
+    }
+    for (let px = x0; px <= x1; px += 1) {
+      const dx = px + 0.5 - x;
+      if (dx * dx + dy2 > r2) {
+        continue;
+      }
+      if (propOpaque(prop, px + 0.5, py + 0.5, false)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function bushBox(prop: Prop): HitBox {
