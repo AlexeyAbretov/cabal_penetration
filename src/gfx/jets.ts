@@ -3,7 +3,6 @@ import { circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, jet as jetStats } from '../constants';
 import { clamp01 } from '../clamp';
-import { palette } from '../palette';
 import {
   readHits,
   readNum,
@@ -35,7 +34,6 @@ type Plane = {
   score: number;
   maxHp: number;
   hp: number;
-  flash: number;
   up: boolean;
   x: number;
   sole: number;
@@ -111,7 +109,6 @@ export class Jets {
         score: mark.score ?? spec.score,
         maxHp: spec.hp,
         hp: spec.hp,
-        flash: 0,
         up: true,
         x: 0,
         sole: 0,
@@ -184,17 +181,6 @@ export class Jets {
   }
 
   step(delta: number): void {
-    for (const plane of this.planes) {
-      plane.flash = Math.max(0, plane.flash - delta);
-      if (!plane.up) {
-        continue;
-      }
-      if (plane.flash > 0) {
-        plane.image.setTint(palette.sparkLite);
-      } else {
-        plane.image.clearTint();
-      }
-    }
     this.fire.step(delta);
   }
 
@@ -283,14 +269,12 @@ export class Jets {
       return;
     }
     plane.hp -= amount;
-    plane.flash = 70;
     if (plane.hp > 0) {
       this.scar(plane, x, y, amount >= jetStats.blast);
       return;
     }
     plane.hp = 0;
     plane.up = false;
-    plane.image.clearTint();
     this.fit(plane);
     this.boom(plane);
     this.light(plane);

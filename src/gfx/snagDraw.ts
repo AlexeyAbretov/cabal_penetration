@@ -24,29 +24,28 @@ export function paintSnag(
   w: number,
   h: number,
   stage: number,
-  flash: boolean,
   seed: number,
 ): Pix {
   const pix = new Pix(w, h);
-  const wood = flash ? palette.ink : palette.wood;
-  const lite = flash ? palette.ink : palette.woodLite;
-  const dark = flash ? palette.ink : palette.woodDark;
+  const wood = palette.wood;
+  const lite = palette.woodLite;
+  const dark = palette.woodDark;
   const segs = layout(w, h, seed);
   if (stage < 3) {
     for (const seg of segs) {
       limb(pix, seg, h, wood, lite, dark, 1);
     }
     if (stage < 2) {
-      foliage(pix, segs, w, h, stage, flash, seed);
+      foliage(pix, segs, w, h, stage, seed);
     }
     const spine = segs[0];
     if (spine) {
       limb(pix, spine, h, wood, lite, dark, 0.34);
     }
-    meetWater(pix, seed, flash);
+    meetWater(pix, seed);
   }
   if (stage >= 1) {
-    floaters(pix, w, h, flash, seed);
+    floaters(pix, w, h, seed);
   }
   return pix;
 }
@@ -189,7 +188,7 @@ function dipped(y: number, h: number, r: number): number {
  * Кромка у воды волнистая и темнее. Столбец обрывается
  * на своей строке, ствол посредине не дырявится.
  */
-function meetWater(pix: Pix, seed: number, flash: boolean): void {
+function meetWater(pix: Pix, seed: number): void {
   const band = Math.max(4, Math.round(pix.h * 0.2));
   const top = pix.h - band;
   for (let x = 0; x < pix.w; x += 1) {
@@ -208,7 +207,7 @@ function meetWater(pix: Pix, seed: number, flash: boolean): void {
         pix.erase(x, y);
         continue;
       }
-      if (flash || depth <= 0.28) {
+      if (depth <= 0.28) {
         continue;
       }
       const color =
@@ -253,12 +252,11 @@ function foliage(
   w: number,
   h: number,
   stage: number,
-  flash: boolean,
   seed: number,
 ): void {
-  const leaf = flash ? palette.ink : palette.leaf;
-  const lite = flash ? palette.ink : palette.leafLite;
-  const dark = flash ? palette.ink : palette.leafDark;
+  const leaf = palette.leaf;
+  const lite = palette.leafLite;
+  const dark = palette.leafDark;
   let n = 0;
   for (let i = 0; i < segs.length; i += 1) {
     const seg = segs[i]!;
@@ -336,16 +334,10 @@ function clump(
   }
 }
 
-function floaters(
-  pix: Pix,
-  w: number,
-  h: number,
-  flash: boolean,
-  seed: number,
-): void {
-  const leaf = flash ? palette.ink : palette.leaf;
-  const lite = flash ? palette.ink : palette.leafLite;
-  const dark = flash ? palette.ink : palette.leafDark;
+function floaters(pix: Pix, w: number, h: number, seed: number): void {
+  const leaf = palette.leaf;
+  const lite = palette.leafLite;
+  const dark = palette.leafDark;
   const count = 6 + (hash(seed, 9) % 5);
   const band = Math.max(2, Math.round(h * 0.14));
   for (let i = 0; i < count; i += 1) {

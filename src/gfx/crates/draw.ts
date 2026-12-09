@@ -7,7 +7,6 @@ import { copyCrateSheet, type CrateLook } from './sheet';
 /** Лист и трещины. */
 export function paintCrate(
   stage: number,
-  flash: boolean,
   look: CrateLook = 'military',
 ): Pix | null {
   const pix = copyCrateSheet(look);
@@ -16,9 +15,6 @@ export function paintCrate(
   }
   if (stage > 0) {
     applyCrateScar(pix, stage);
-  }
-  if (flash) {
-    inkFlash(pix);
   }
   return pix;
 }
@@ -144,21 +140,6 @@ export function applyCrateScar(pix: Pix, stage: number): void {
   scratch(pix, Math.round(w * 0.2), Math.round(h * 0.62), 3, 2);
   scratch(pix, Math.round(w * 0.78), Math.round(h * 0.36), 3, 2);
   scratch(pix, Math.round(w * 0.5), Math.round(h * 0.22), 2, 3);
-}
-
-function inkFlash(pix: Pix): void {
-  const d = pix.data;
-  const r = (palette.ink >> 16) & 255;
-  const g = (palette.ink >> 8) & 255;
-  const b = palette.ink & 255;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3]! < 128) {
-      continue;
-    }
-    d[i] = r;
-    d[i + 1] = g;
-    d[i + 2] = b;
-  }
 }
 
 function crack(pix: Pix, x0: number, y0: number, x1: number, y1: number): void {

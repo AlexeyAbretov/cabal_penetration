@@ -19,11 +19,10 @@ export function paintStick(
   w: number,
   h: number,
   stage: number,
-  flash: boolean,
   seed: number,
 ): Pix {
   const pix = new Pix(w, h);
-  const ink = colors(flash);
+  const ink = colors();
   const bot = h - 1;
   const band = Math.max(4, Math.round(h * 0.16));
   const nub = Math.max(4, Math.round(h * 0.1));
@@ -35,15 +34,11 @@ export function paintStick(
   const leanAmp = Math.min(3, room);
   const thick = Math.max(2, w - leanAmp * 2);
   shaft(pix, w, top, bot, thick, leanAmp, ink, seed);
-  waterline(pix, seed, flash);
+  waterline(pix, seed);
   return pix;
 }
 
-function colors(flash: boolean): Ink {
-  if (flash) {
-    const ink = palette.ink;
-    return { face: ink, mid: ink, shade: ink, bark: ink, meat: ink };
-  }
+function colors(): Ink {
   return {
     face: palette.dirtLite,
     mid: palette.woodLite,
@@ -113,7 +108,7 @@ function tone(
   return hash(x, y >> 3) % 6 === 0 ? ink.mid : ink.face;
 }
 
-function waterline(pix: Pix, seed: number, flash: boolean): void {
+function waterline(pix: Pix, seed: number): void {
   const band = Math.max(4, Math.round(pix.h * 0.16));
   const top = pix.h - band;
   for (let x = 0; x < pix.w; x += 1) {
@@ -132,7 +127,7 @@ function waterline(pix: Pix, seed: number, flash: boolean): void {
         pix.erase(x, y);
         continue;
       }
-      if (flash || depth <= 0.28) {
+      if (depth <= 0.28) {
         continue;
       }
       const color =

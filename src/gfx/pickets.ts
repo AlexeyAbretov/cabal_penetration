@@ -24,7 +24,6 @@ import { hash, Pix } from './pix';
 type Bay = {
   hp: number;
   alive: boolean;
-  flash: number;
   start: number;
   end: number;
   left: number;
@@ -151,20 +150,6 @@ export class Pickets {
   }
 
   step(delta: number): void {
-    for (const run of this.runs) {
-      let hot = false;
-      for (const bay of run.bays) {
-        bay.flash = Math.max(0, bay.flash - delta);
-        if (bay.flash > 0) {
-          hot = true;
-        }
-      }
-      if (hot) {
-        run.image.setTint(palette.ink);
-      } else {
-        run.image.clearTint();
-      }
-    }
     this.tickChips(delta);
   }
 
@@ -266,7 +251,6 @@ export class Pickets {
         return {
           hp: alive ? picket.hp : 0,
           alive,
-          flash: 0,
           start: box.start,
           end: box.end,
           left: 0,
@@ -308,7 +292,6 @@ export class Pickets {
       return;
     }
     bay.hp -= amount;
-    bay.flash = 80;
     if (bay.hp > 0) {
       this.spawn(x, y, 0.55, 0, 4);
       return;

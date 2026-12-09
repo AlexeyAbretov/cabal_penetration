@@ -17,7 +17,6 @@ import {
   fallStanding,
   notePhases,
   recallPhases,
-  tickFlash,
 } from './phase';
 import {
   drawDustClouds,
@@ -55,7 +54,6 @@ export type RectFacadeUnit<M extends RectFacadeMark> = {
   h: number;
   hp: number;
   maxHp: number;
-  flash: number;
   stage: number;
   phase: Phase;
   collapse: number;
@@ -164,7 +162,6 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
         h: 0,
         hp: maxHp,
         maxHp,
-        flash: 0,
         stage: 0,
         phase: 'up',
         collapse: 0,
@@ -240,7 +237,6 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
 
   step(delta: number): void {
     for (const unit of this.units) {
-      tickFlash(unit, delta);
       if (unit.phase === 'collapse') {
         this.advance(unit, delta);
       }

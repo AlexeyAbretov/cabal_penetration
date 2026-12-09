@@ -11,7 +11,6 @@ import {
   barrelShield,
   breakAt,
   takeLife,
-  tickFlash,
   type Barrel,
   type BarrelFx,
   type BarrelPose,
@@ -42,7 +41,6 @@ export class WoodBarrel implements Barrel, BarrelPose {
   private readonly score: number;
   private readonly maxHp: number;
   private hp: number;
-  private flash = 0;
   private readonly key: string;
   private sig = '';
 
@@ -104,8 +102,8 @@ export class WoodBarrel implements Barrel, BarrelPose {
     this.paint();
   }
 
-  step(delta: number): void {
-    this.flash = tickFlash(this.image, this.flash, delta, palette.ink);
+  step(_delta: number): void {
+    return;
   }
 
   face(damage: number): ReturnType<Barrel['face']> {
@@ -129,7 +127,6 @@ export class WoodBarrel implements Barrel, BarrelPose {
       return;
     }
     this.hp -= amount;
-    this.flash = 80;
     if (this.hp > 0) {
       this.fx.spawn(x, y, 0.55, 0, 4);
       return;

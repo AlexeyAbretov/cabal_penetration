@@ -3,7 +3,6 @@ import type { GroundAt } from '../ground';
 import { circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, rock as rockStats } from '../constants';
-import { palette } from '../palette';
 import { readNum, readRecord, type RockRow } from '../fieldSnapshot';
 import {
   belowHorizon,
@@ -32,7 +31,6 @@ type Stone = {
   h: number;
   hp: number;
   maxHp: number;
-  flash: number;
   stage: number;
   phase: Phase;
 };
@@ -92,7 +90,6 @@ export class Rocks {
         h: 0,
         hp: rockStats.hp,
         maxHp: rockStats.hp,
-        flash: 0,
         stage: 0,
         phase: 'up',
       };
@@ -161,18 +158,8 @@ export class Rocks {
     this.paintSeats(view);
   }
 
-  step(delta: number): void {
-    for (const stone of this.stones) {
-      if (stone.phase !== 'up') {
-        continue;
-      }
-      stone.flash = Math.max(0, stone.flash - delta);
-      if (stone.flash > 0) {
-        stone.image.setTint(palette.ink);
-      } else {
-        stone.image.clearTint();
-      }
-    }
+  step(_delta: number): void {
+    return;
   }
 
   /** Тело камня. Ближний силуэт закрывает его от пули. */
@@ -264,7 +251,6 @@ export class Rocks {
       return;
     }
     stone.hp -= amount;
-    stone.flash = 80;
     const killing = stone.hp <= 0;
     this.spray(stone, x, y, heavy || killing);
     if (killing) {
@@ -300,7 +286,6 @@ export class Rocks {
 
   private break(stone: Stone): void {
     stone.phase = 'scrap';
-    stone.image.clearTint();
     stone.image.setVisible(false);
     this.paintRuin(stone);
     const x = stone.root.x;

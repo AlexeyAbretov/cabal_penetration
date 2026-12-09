@@ -64,7 +64,6 @@ export function playSheetBreak(
 export {
   noteGoneRow,
   recallGoneRow,
-  stepGoneFlash,
   type GoneRowUnit,
 } from './sheetBreak/goneRow';
 export {

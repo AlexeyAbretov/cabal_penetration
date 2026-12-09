@@ -22,7 +22,7 @@ export type BarrelRow = {
 
 /**
  * Одна бочка на поле. Деревянная, топливная и еврокуб держат один контракт:
- * строка, место, вспышка, лицо пули, укрытие и разрыв.
+ * строка, место, лицо пули, укрытие и разрыв.
  */
 export type Barrel = {
   note(): BarrelRow;
@@ -110,22 +110,6 @@ export function takeLife(
     life = 0;
   }
   return { hp: life, whole: standing };
-}
-
-/** Вспышка попадания. На нуле краска снова своя. */
-export function tickFlash(
-  image: Phaser.GameObjects.Image,
-  flash: number,
-  delta: number,
-  tint: number,
-): number {
-  const left = Math.max(0, flash - delta);
-  if (left > 0) {
-    image.setTint(tint);
-  } else {
-    image.clearTint();
-  }
-  return left;
 }
 
 export function barrelBox(keg: BarrelPose): HitBox {

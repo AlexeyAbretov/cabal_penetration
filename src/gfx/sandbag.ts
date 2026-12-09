@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { circleHitsRect } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, sandbag } from '../constants';
-import { palette } from '../palette';
 import type { GroundAt } from '../ground';
 import type { SandbagMark } from '../types/index';
 import {
@@ -20,7 +19,6 @@ import {
   noteGoneRow,
   playSheetBreak,
   recallGoneRow,
-  stepGoneFlash,
 } from './sheetBreak';
 
 type InkRect = {
@@ -33,7 +31,6 @@ type InkRect = {
 type Pile = {
   mark: SandbagMark;
   hp: number;
-  flash: number;
   alive: boolean;
   breaking: boolean;
   gone: boolean;
@@ -70,7 +67,6 @@ export class Sandbags {
     this.piles = marks.map((mark, index) => ({
       mark,
       hp: sandbag.hp,
-      flash: 0,
       alive: true,
       breaking: false,
       gone: false,
@@ -99,8 +95,7 @@ export class Sandbags {
     this.place();
   }
 
-  step(delta: number): void {
-    stepGoneFlash(this.piles, delta);
+  step(_delta: number): void {
     this.place();
   }
 
@@ -179,11 +174,6 @@ export class Sandbags {
       if (pile.gone && sprite.texture.key !== sandbagRuinKey(pile.variant)) {
         sprite.setTexture(sandbagRuinKey(pile.variant));
       }
-      if (pile.flash > 0 && pile.alive) {
-        sprite.setTint(palette.ink);
-      } else {
-        sprite.clearTint();
-      }
       pile.hit = pile.alive ? inkRect(x, ground, displayW, displayH) : null;
       this.seatPile(pile, displayW, displayH);
     }
@@ -240,7 +230,6 @@ export class Sandbags {
       return;
     }
     pile.hp -= amount;
-    pile.flash = 70;
     const spot = onFace(pile.hit, at.x, at.y);
     if (pile.hp > 0) {
       this.debris.burst(spot.x, spot.y, 'sand', false, 'field');

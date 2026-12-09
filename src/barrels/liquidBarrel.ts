@@ -13,7 +13,6 @@ import {
   barrelShield,
   breakAt,
   takeLife,
-  tickFlash,
   type Barrel,
   type BarrelFx,
   type BarrelHit,
@@ -64,7 +63,6 @@ export class LiquidBarrel implements Barrel, BarrelPose {
   private readonly maxHp: number;
   private readonly key: string;
   private hp: number;
-  private flash = 0;
   private shots = 0;
   private hits: BarrelHit[] = [];
   private stub = false;
@@ -140,8 +138,8 @@ export class LiquidBarrel implements Barrel, BarrelPose {
     }
   }
 
-  step(delta: number): void {
-    this.flash = tickFlash(this.image, this.flash, delta, palette.sparkLite);
+  step(_delta: number): void {
+    return;
   }
 
   face(damage: number): ReturnType<Barrel['face']> {
@@ -165,7 +163,6 @@ export class LiquidBarrel implements Barrel, BarrelPose {
       return;
     }
     this.hp -= amount;
-    this.flash = 80;
     if (this.hp > 0) {
       if (this.tune.end === 'shatter') {
         return;
@@ -180,8 +177,6 @@ export class LiquidBarrel implements Barrel, BarrelPose {
     }
     this.hp = 0;
     this.whole = false;
-    this.flash = 0;
-    this.image.clearTint();
     if (this.tune.end === 'shatter') {
       this.burst();
       return;

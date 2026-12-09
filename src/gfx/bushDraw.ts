@@ -4,51 +4,39 @@ import { hash, Pix } from './pix';
 /**
  * Куст. Стадия 0 целый, 1 половина листвы, 2 голые ветки, 3 только листья на
  * земле.
- * Листья ложатся с первой раны и не сдвигаются, когда куст исчезает. Вспышка —
- * удар, силуэт тот же.
+ * Листья ложатся с первой раны и не сдвигаются, когда куст исчезает.
+ * Удар цвет не меняет.
  */
-export function paintBush(
-  w: number,
-  h: number,
-  stage: number,
-  flash: boolean,
-): Pix {
+export function paintBush(w: number, h: number, stage: number): Pix {
   const pix = new Pix(w, h);
   if (stage < 3) {
     if (stage >= 2) {
-      branches(pix, w, h, flash);
+      branches(pix, w, h);
     } else if (stage === 1) {
-      branches(pix, w, h, flash);
-      leaves(pix, w, h, flash, true);
+      branches(pix, w, h);
+      leaves(pix, w, h, true);
     } else {
-      const stump = flash ? palette.ink : palette.bushStump;
       pix.fill(
         Math.round(w * 0.42),
         Math.round(h * 0.72),
         Math.max(2, Math.round(w * 0.16)),
         Math.round(h * 0.28),
-        stump,
+        palette.bushStump,
       );
-      leaves(pix, w, h, flash, false);
+      leaves(pix, w, h, false);
     }
   }
   if (stage >= 1) {
-    fallen(pix, w, h, flash);
+    fallen(pix, w, h);
   }
   return pix;
 }
 
 /** Нижняя половина кроны. Верх и правый бок остаются веткам. */
-function leaves(
-  pix: Pix,
-  w: number,
-  h: number,
-  flash: boolean,
-  half: boolean,
-): void {
-  const leaf = flash ? palette.ink : palette.leaf;
-  const lite = flash ? palette.ink : palette.leafLite;
-  const dark = flash ? palette.ink : palette.leafDark;
+function leaves(pix: Pix, w: number, h: number, half: boolean): void {
+  const leaf = palette.leaf;
+  const lite = palette.leafLite;
+  const dark = palette.leafDark;
   const puffs: [number, number, number, number, number][] = half
     ? [
         [0.32, 0.68, 0.3, 0.26, leaf],
@@ -66,9 +54,6 @@ function leaves(
   for (const [fx, fy, rx, ry, color] of puffs) {
     puff(pix, w * fx, h * fy, w * rx, h * ry, color, lite, dark);
   }
-  if (flash) {
-    return;
-  }
   if (half) {
     pix.px(Math.round(w * 0.28), Math.round(h * 0.52), palette.bloom);
     return;
@@ -79,9 +64,9 @@ function leaves(
 }
 
 /** Каркас куста: короткие развилки в стороны, не ствол дерева. */
-function branches(pix: Pix, w: number, h: number, flash: boolean): void {
-  const wood = flash ? palette.ink : palette.bark;
-  const shade = flash ? palette.ink : palette.barkDark;
+function branches(pix: Pix, w: number, h: number): void {
+  const wood = palette.bark;
+  const shade = palette.barkDark;
   const limbs: [number, number, number, number][] = [
     [0.42, 0.92, 0.34, 0.68],
     [0.5, 0.94, 0.5, 0.58],
@@ -146,10 +131,10 @@ function puff(
  * Куча у подошвы: середина выше краёв. Те же доли кадра на каждой стадии, низ
  * не прыгает.
  */
-function fallen(pix: Pix, w: number, h: number, flash: boolean): void {
-  const leaf = flash ? palette.ink : palette.leaf;
-  const lite = flash ? palette.ink : palette.leafLite;
-  const dark = flash ? palette.ink : palette.leafDark;
+function fallen(pix: Pix, w: number, h: number): void {
+  const leaf = palette.leaf;
+  const lite = palette.leafLite;
+  const dark = palette.leafDark;
   const clumps: [number, number, number, number][] = [
     [0.18, 0.05, 0.2, 0.1],
     [0.82, 0.05, 0.2, 0.1],
@@ -186,7 +171,7 @@ function fallen(pix: Pix, w: number, h: number, flash: boolean): void {
     const [fx, lift, kind] = spots[i]!;
     const x = Math.round(fx * (w - 1));
     const y = Math.round(h - 1 - lift * h);
-    leafBit(pix, x, y, kind, leaf, lite, dark, flash, i);
+    leafBit(pix, x, y, kind, leaf, lite, dark, i);
   }
 }
 
@@ -202,14 +187,9 @@ function leafBit(
   leaf: number,
   lite: number,
   dark: number,
-  flash: boolean,
   index: number,
 ): void {
-  const accent = flash
-    ? palette.ink
-    : index % 2 === 0
-      ? palette.bloom
-      : palette.flower;
+  const accent = index % 2 === 0 ? palette.bloom : palette.flower;
   if (kind === 0) {
     pix.px(x, y, leaf);
     pix.px(x + 1, y, leaf);

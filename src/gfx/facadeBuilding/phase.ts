@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { palette } from '../../palette';
 import { readNum, readRecord, type HpPhase } from '../../fieldSnapshot';
 import { woundStage } from '../woundStage';
 import { easeIn } from './mask';
@@ -15,16 +14,9 @@ type Recalled = {
   stage: number;
 };
 
-type Flashed = {
-  flash: number;
-  phase: string;
-  image: { setTint(tint: number): void; clearTint(): void };
-};
-
 type Wounded = {
   phase: string;
   hp: number;
-  flash: number;
   maxHp: number;
   stage: number;
 };
@@ -38,7 +30,6 @@ type Swaying = {
   image: {
     x: number;
     y: number;
-    clearTint(): void;
     setVisible(value: boolean): void;
   };
 };
@@ -97,21 +88,8 @@ export function recallPhases(
   });
 }
 
-/** Вспышка попадания и тинт, пока фаза ещё рисует стену. */
-export function tickFlash(unit: Flashed, delta: number): void {
-  unit.flash = Math.max(0, unit.flash - delta);
-  if (unit.phase !== 'up' && unit.phase !== 'collapse') {
-    return;
-  }
-  if (unit.flash > 0) {
-    unit.image.setTint(palette.ink);
-  } else {
-    unit.image.clearTint();
-  }
-}
-
 /**
- * Минус hp, вспышка 80 мс, стадия. Ноль hp отдаёт обрушение.
+ * Минус hp и стадия. Ноль hp отдаёт обрушение.
  * Брызги рисует вызывающий.
  */
 export function applyWound(
@@ -126,7 +104,6 @@ export function applyWound(
     return;
   }
   unit.hp -= amount;
-  unit.flash = 80;
   const killing = unit.hp <= 0;
   spray(killing);
   if (killing) {
@@ -173,7 +150,6 @@ export function advanceCollapse(
     return;
   }
   unit.phase = 'scrap';
-  unit.image.clearTint();
   unit.image.setVisible(false);
   unit.image.x = 0;
   unit.image.y = 0;

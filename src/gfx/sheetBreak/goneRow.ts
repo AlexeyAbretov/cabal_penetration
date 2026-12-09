@@ -3,7 +3,6 @@ import { readNum, readRecord, type GoneRow } from '../../fieldSnapshot';
 /** Листовой объект с hp и кучей после ролика. */
 export type GoneRowUnit = {
   hp: number;
-  flash: number;
   alive: boolean;
   breaking: boolean;
   gone: boolean;
@@ -40,13 +39,4 @@ export function recallGoneRow(
       unit.hp = Math.min(maxHp, Math.max(0, hp));
     }
   });
-}
-
-export function stepGoneFlash(
-  units: readonly GoneRowUnit[],
-  delta: number,
-): void {
-  for (const unit of units) {
-    unit.flash = Math.max(0, unit.flash - delta);
-  }
 }

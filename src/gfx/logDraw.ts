@@ -27,11 +27,10 @@ export function paintLog(
   w: number,
   h: number,
   stage: number,
-  flash: boolean,
   seed: number,
 ): Pix {
   const pix = new Pix(w, h);
-  const ink = colors(flash);
+  const ink = colors();
   const dir = hash(seed, 1) % 2 === 0 ? 1 : -1;
   const cx = w * (dir > 0 ? 0.7 : 0.3) + ((hash(seed, 2) % 7) - 3);
   const thick = Math.max(8, Math.round(h * 0.28));
@@ -47,15 +46,11 @@ export function paintLog(
     stump(pix, cx, cut, bot, thick, ink, seed);
     limb(pix, fallen, h, ink, seed, 0, 0.2, true);
   }
-  waterline(pix, seed, flash);
+  waterline(pix, seed);
   return pix;
 }
 
-function colors(flash: boolean): Ink {
-  if (flash) {
-    const ink = palette.ink;
-    return { face: ink, mid: ink, shade: ink, bark: ink, meat: ink };
-  }
+function colors(): Ink {
   return {
     face: palette.dirtLite,
     mid: palette.woodLite,
@@ -245,7 +240,7 @@ function dipped(y: number, h: number, r: number): number {
   return Math.max(1, r * (0.78 + 0.22 * k));
 }
 
-function waterline(pix: Pix, seed: number, flash: boolean): void {
+function waterline(pix: Pix, seed: number): void {
   const band = Math.max(4, Math.round(pix.h * 0.16));
   const top = pix.h - band;
   for (let x = 0; x < pix.w; x += 1) {
@@ -264,7 +259,7 @@ function waterline(pix: Pix, seed: number, flash: boolean): void {
         pix.erase(x, y);
         continue;
       }
-      if (flash || depth <= 0.28) {
+      if (depth <= 0.28) {
         continue;
       }
       const color =

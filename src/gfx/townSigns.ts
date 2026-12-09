@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { circleHitsRect, type HitBox } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, townSign } from '../constants';
-import { palette } from '../palette';
 import { readNum, readRecord } from '../fieldSnapshot';
 import type { TownSignMark, ObjectRow } from '../types';
 import {
@@ -44,7 +43,6 @@ type Board = {
   w: number;
   h: number;
   hp: number;
-  flash: number;
   stage: number;
   up: boolean;
   sig: string;
@@ -94,7 +92,6 @@ export class TownSigns {
         w: 0,
         h: 0,
         hp: townSign.hp,
-        flash: 0,
         stage: 0,
         up: true,
         sig: '',
@@ -156,14 +153,6 @@ export class TownSigns {
 
   step(delta: number): void {
     for (const board of this.boards) {
-      board.flash = Math.max(0, board.flash - delta);
-      if (board.up) {
-        if (board.flash > 0) {
-          board.image.setTint(palette.ink);
-        } else {
-          board.image.clearTint();
-        }
-      }
       this.fly(board, delta);
     }
   }
@@ -259,7 +248,6 @@ export class TownSigns {
       return;
     }
     board.hp -= amount;
-    board.flash = 70;
     const face = body(board);
     const spot = onFace(face, x, y);
     if (board.hp > 0) {

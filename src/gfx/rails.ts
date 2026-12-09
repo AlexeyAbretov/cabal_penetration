@@ -31,7 +31,6 @@ type Bay = {
 type Run = {
   side: RailMark['side'];
   hp: number;
-  flash: number;
   alive: boolean;
   fit: number;
   posts: RailPost[];
@@ -98,7 +97,6 @@ export class Rails {
       return {
         side: mark.side,
         hp: railFence.hp,
-        flash: 0,
         alive: true,
         fit: 1,
         posts: [],
@@ -151,14 +149,6 @@ export class Rails {
   }
 
   step(delta: number): void {
-    for (const run of this.runs) {
-      run.flash = Math.max(0, run.flash - delta);
-      if (run.flash > 0) {
-        run.image.setTint(palette.ink);
-      } else {
-        run.image.clearTint();
-      }
-    }
     this.tickBursts(delta);
     this.tickChips(delta);
   }
@@ -263,7 +253,6 @@ export class Rails {
       return;
     }
     run.hp -= amount;
-    run.flash = 80;
     const spot = this.nearest(run, at.x, at.y);
     if (run.hp > 0) {
       this.spawn(spot.x, spot.y, run.side, 0.55, 0, 4);

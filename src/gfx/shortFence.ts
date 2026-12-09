@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { circleHitsRect } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, shortFence } from '../constants';
-import { palette } from '../palette';
 import type { GroundAt } from '../ground';
 import type { ShortMark } from '../types/index';
 import {
@@ -24,7 +23,6 @@ import {
   noteGoneRow,
   playSheetBreakLead,
   recallGoneRow,
-  stepGoneFlash,
 } from './sheetBreak';
 
 type InkRect = {
@@ -37,7 +35,6 @@ type InkRect = {
 type Run = {
   mark: ShortMark;
   hp: number;
-  flash: number;
   alive: boolean;
   breaking: boolean;
   gone: boolean;
@@ -76,7 +73,6 @@ export class ShortFences {
     this.runs = marks.map((mark) => ({
       mark,
       hp: shortFence.hp,
-      flash: 0,
       alive: true,
       breaking: false,
       gone: false,
@@ -104,8 +100,7 @@ export class ShortFences {
     this.place();
   }
 
-  step(delta: number): void {
-    stepGoneFlash(this.runs, delta);
+  step(_delta: number): void {
     this.place();
   }
 
@@ -198,11 +193,6 @@ export class ShortFences {
             sprite.setTexture(ruin);
           }
         }
-        if (run.flash > 0 && run.alive) {
-          sprite.setTint(palette.ink);
-        } else {
-          sprite.clearTint();
-        }
         const box = inkRect(x, ground, displayW, displayH);
         left = Math.min(left, box.left);
         edge = Math.max(edge, box.right);
@@ -280,7 +270,6 @@ export class ShortFences {
       return;
     }
     run.hp -= amount;
-    run.flash = 70;
     const spot = onFace(run.hit, at.x, at.y);
     if (run.hp > 0) {
       this.debris.burst(spot.x, spot.y, 'brick', false, 'field');

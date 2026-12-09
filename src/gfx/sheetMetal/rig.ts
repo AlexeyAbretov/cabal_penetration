@@ -28,7 +28,6 @@ type Unit = {
   score: number;
   maxHp: number;
   hp: number;
-  flash: number;
   up: boolean;
   /** Верх уже стёрт. Повторный place подошву не режет ещё раз. */
   stub: boolean;
@@ -102,7 +101,6 @@ export class SheetMetalRigs {
         score: mark.score ?? spec.score,
         maxHp: spec.hp,
         hp: spec.hp,
-        flash: 0,
         up: true,
         stub: false,
         x: 0,
@@ -165,17 +163,6 @@ export class SheetMetalRigs {
   }
 
   step(delta: number): void {
-    for (const unit of this.units) {
-      unit.flash = Math.max(0, unit.flash - delta);
-      if (!unit.up) {
-        continue;
-      }
-      if (unit.flash > 0) {
-        unit.image.setTint(palette.sparkLite);
-      } else {
-        unit.image.clearTint();
-      }
-    }
     this.tickShards(delta);
     this.fire.step(delta);
   }
@@ -249,15 +236,12 @@ export class SheetMetalRigs {
       return;
     }
     unit.hp -= amount;
-    unit.flash = 70;
     if (unit.hp > 0) {
       this.debris.burst(x, y, 'spark', false, 'field');
       return;
     }
     unit.hp = 0;
     unit.up = false;
-    unit.flash = 0;
-    unit.image.clearTint();
     this.debris.burst(x, y, 'spark', true, 'field');
     this.shatter(unit);
     this.crop(unit);

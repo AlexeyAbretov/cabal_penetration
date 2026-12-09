@@ -17,7 +17,6 @@ type Tree = {
   live: boolean;
   dir: 1 | -1;
   hp: number;
-  flash: number;
   whole: boolean;
   pile: boolean;
   x: number;
@@ -97,7 +96,6 @@ export class Trees {
         live,
         dir,
         hp: treeStats.hp,
-        flash: 0,
         whole: true,
         pile: false,
         x: 0,
@@ -154,14 +152,6 @@ export class Trees {
   }
 
   step(delta: number): void {
-    for (const tree of this.trees) {
-      tree.flash = Math.max(0, tree.flash - delta);
-      if (tree.flash > 0) {
-        tree.image.setTint(palette.ink);
-      } else {
-        tree.image.clearTint();
-      }
-    }
     this.tickBits(delta);
   }
 
@@ -274,7 +264,6 @@ export class Trees {
       return;
     }
     tree.hp -= amount;
-    tree.flash = 80;
     const shed = tree.live && !tree.pile;
     if (tree.live) {
       tree.pile = true;

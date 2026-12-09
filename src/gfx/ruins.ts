@@ -30,7 +30,6 @@ type Block = {
   visual: number;
   hp: number;
   alive: boolean;
-  flash: number;
 };
 
 type Stub = {
@@ -198,12 +197,6 @@ export class Ruins {
         if (!block.alive) {
           continue;
         }
-        block.flash = Math.max(0, block.flash - delta);
-        if (block.flash > 0) {
-          block.image.setTint(palette.ink);
-        } else {
-          block.image.clearTint();
-        }
         if (block.visual <= block.row) {
           continue;
         }
@@ -339,7 +332,6 @@ export class Ruins {
         visual: cell.row,
         hp: ruinStats.hp,
         alive: true,
-        flash: 0,
       };
     });
     const stubs = Array.from({ length: grid.cols }, (_, col) => {
@@ -377,7 +369,6 @@ export class Ruins {
       return false;
     }
     block.hp -= amount;
-    block.flash = 80;
     const face = this.box(wall, block);
     const spot = onFace(face, x, y);
     const killing = block.hp <= 0;
@@ -388,7 +379,6 @@ export class Ruins {
     this.shatter(wall, block, face);
     block.alive = false;
     block.hp = 0;
-    block.image.clearTint();
     block.image.setVisible(false);
     this.onScore(ruinStats.score);
     return true;
