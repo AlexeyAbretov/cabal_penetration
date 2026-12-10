@@ -1,3 +1,4 @@
+import { stageTheme2 } from '../../../constants';
 import type { Level } from '../../level';
 import { picture as lagoon } from './2_1';
 import { picture as cove } from './2_2';
@@ -6,4 +7,5 @@ import { picture as cove } from './2_2';
 export const level: Level = {
   id: 'beach',
   pictures: [lagoon, cove],
+  theme: stageTheme2,
 };

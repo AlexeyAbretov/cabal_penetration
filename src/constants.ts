@@ -179,6 +179,16 @@ export const stageTheme = {
   volume: 0.3,
 } as const;
 
+/** Тема второй главы. Те же правила, что у stageTheme. */
+export const stageTheme2 = {
+  key: 'stage-theme-2',
+  url: 'sounds/main_sound-2.mp3',
+  volume: 0.3,
+} as const;
+
+/** Все темы уровней. Грузятся вместе, на кадре играет одна. */
+export const stageThemeClips = [stageTheme, stageTheme2] as const;
+
 /**
  * Тема босса. Петля с момента, когда чинук выходит, до следующей картинки.
  * Громкость как у темы уровней.

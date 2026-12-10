@@ -6,7 +6,7 @@ import {
   pictureMarks,
 } from '../../campaign/picture';
 import { route } from '../../campaign/route';
-import { cssColor } from '../../constants';
+import { cssColor, stageTheme } from '../../constants';
 import { palette } from '../../palette';
 import { fenceKinds, registerFenceAnims } from '../../fenceSheet';
 import { registerSandbagAnim } from '../../sandbagSheet';
@@ -317,9 +317,10 @@ export function mountPlayWorld(run: PlayRun): void {
   if (run.beaten) {
     return;
   }
+  const levelTheme = level?.theme ?? stageTheme;
   if (run.hostiles.fightingBoss()) {
     playBossTheme(run.scene);
   } else {
-    playStageTheme(run.scene);
+    playStageTheme(run.scene, levelTheme);
   }
 }

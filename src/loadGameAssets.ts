@@ -14,7 +14,7 @@ import {
   plaqueDrop,
   burstSound,
   rocketShot,
-  stageTheme,
+  stageThemeClips,
   shotgunDrop,
   starDrop,
   heavyShot,
@@ -255,7 +255,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.audio(enemyExplosion.key, enemyExplosion.url);
   scene.load.audio(chinookDead.key, chinookDead.url);
   scene.load.audio(rotorLoop.key, rotorLoop.url);
-  scene.load.audio(stageTheme.key, stageTheme.url);
+  for (const clip of stageThemeClips) {
+    scene.load.audio(clip.key, clip.url);
+  }
   scene.load.audio(bossTheme.key, bossTheme.url);
   scene.load.audio(victorySound.key, victorySound.url);
 }

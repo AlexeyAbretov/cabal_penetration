@@ -1,5 +1,12 @@
 import type { Picture } from './picture';
 
+/** Запись темы уровня: ключ, путь в public/, громкость. */
+export type StageThemeClip = {
+  readonly key: string;
+  readonly url: string;
+  readonly volume: number;
+};
+
 /**
  * Босс уровня. Выходит на последней картинке, когда полоска ENEMY пустеет.
  * Жизни — до множителя сложности. Очки в момент гибели полоску не едят.
@@ -22,4 +29,6 @@ export type Level = {
   id: string;
   pictures: readonly Picture[];
   boss?: LevelBoss;
+  /** Без поля — тема деревни, stageTheme. */
+  theme?: StageThemeClip;
 };

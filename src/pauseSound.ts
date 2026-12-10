@@ -1,7 +1,10 @@
 import type Phaser from 'phaser';
-import { bossTheme, stageTheme } from './constants';
+import { bossTheme, stageThemeClips } from './constants';
 
-const themeKeys = new Set<string>([stageTheme.key, bossTheme.key]);
+const themeKeys = new Set<string>([
+  ...stageThemeClips.map((clip) => clip.key),
+  bossTheme.key,
+]);
 
 /**
  * Пауза боя держит музыку и эффекты.
