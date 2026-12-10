@@ -4,7 +4,7 @@ export type { FenceKind, FenceMark } from './fence';
 export type { HouseMark } from './house';
 export type { JetFace, JetKind, JetMark } from './jet';
 export type { KilnMark } from './kiln';
-export type { PalmLean, PropMark } from './prop';
+export type { BoatFace, PalmLean, PropMark } from './prop';
 export type { RailLayout, RailMark } from './rail';
 export type { RockKind, RockMark } from './rock';
 export type { RuinMark } from './ruins';

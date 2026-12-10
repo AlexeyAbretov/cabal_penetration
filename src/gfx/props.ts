@@ -29,6 +29,7 @@ import {
 } from './crates';
 import { fieldBonusAt, noteHpAlive, recallHpAlive } from './sheetBreak';
 import { Debris, onFace } from './debris';
+import { boatFrame, paintBoat } from './boatDraw';
 import { paintBush } from './bushDraw';
 import { paintFern } from './fernDraw';
 import { hash, type Pix } from './pix';
@@ -80,27 +81,36 @@ type Prop = {
   lean?: 'left' | 'right';
   /** Сила дуги пальмы. 1 — прежний наклон, больше 1 сильнее. */
   bow?: number;
+  /** Нос лодки. У остальных видов пусто. */
+  face?: 'left' | 'right';
+  /** Градусы по часовой. 0 — вдоль кадра. Плюс опускает нос. */
+  turn: number;
+  /** Неповёрнутый кадр лодки после глубины. Рисуется он, не рамка. */
+  bodyW: number;
+  bodyH: number;
   /** Посадка низа ствола. Своя, чтобы лечь сразу над этим спрайтом. */
   seat: Phaser.GameObjects.Graphics | null;
   seatSig: string;
 };
 
 /**
- * Куст, папоротник, пальма, коряга, сломанное дерево, ветка, ящик и стопка.
- * Куст, папоротник, пальма, коряга, дерево и ветка — пиксели,
+ * Куст, папоротник, пальма, коряга, сломанное дерево, ветка, лодка,
+ * ящик и стопка.
+ * Куст, папоротник, пальма, коряга, дерево, ветка и лодка — пиксели,
  * глубина их уменьшает.
- * Пальма, коряга, дерево и ветка стоят подошвой на доле поля.
- * Коряга, дерево и ветка стоят в воде.
+ * Пальма, коряга, дерево, ветка и лодка стоят подошвой на доле поля.
+ * Коряга, дерево и ветка стоят в воде. Лодка — на песке, нос влево
+ * или вправо и под углом: плюс опускает нос к солдату.
  * Ящик — лист своими пикселями, глубина его не уменьшает.
  * w и h метки задают ящик в пикселях. Нет — кадр листа.
  * Хитбокс со стадией не сжимается.
  * Разрушение берёт долю из списка картинки. Граната сносит куст,
- * папоротник, пальму, корягу, дерево и ветку и тоже роняет.
+ * папоротник, пальму, корягу, дерево, ветку и лодку и тоже роняет.
  * Ящик она только колет.
  * С первой раны у куста, папоротника и пальмы на земле листья,
- * у коряги — на воде.
+ * у коряги — на воде. Лодка сыплет щепой.
  * Снесённый ящик оставляет низ. Сломанное дерево оставляет обломок.
- * Ветка стоит целой и оставляет короткий торчок.
+ * Ветка стоит целой и оставляет короткий торчок. Лодка — доски.
  * Подошва ящика сажается на газон. Низ ствола пальмы и куста тоже:
  * земля картинки закрывает срез и кладёт короткую тень.
  */
@@ -177,6 +187,10 @@ export class Props {
         seed: hash(Math.round(mark.x * 10000), Math.round(mark.y * 10000)),
         lean: mark.kind === 'palm' ? mark.lean : undefined,
         bow: mark.kind === 'palm' ? mark.bow : undefined,
+        face: mark.kind === 'boat' ? (mark.face ?? 'right') : undefined,
+        turn: mark.kind === 'boat' ? (mark.turn ?? 0) : 0,
+        bodyW: mark.w ?? spec.width,
+        bodyH: mark.h ?? spec.height,
         seat: trunk ? scene.add.graphics().setDepth(2.51) : null,
         seatSig: '',
       };
@@ -207,7 +221,7 @@ export class Props {
     this.place();
   }
 
-  /** Куст, папоротник, коряга и ящик — плотный пиксель. */
+  /** Куст, папоротник, коряга, лодка и ящик — плотный пиксель. */
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const prop of this.props) {
@@ -236,7 +250,7 @@ export class Props {
     return out;
   }
 
-  /** Живой куст, папоротник, коряга и ящик закрывают пехоту. */
+  /** Живой куст, папоротник, коряга, лодка и ящик закрывают пехоту. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
@@ -274,7 +288,7 @@ export class Props {
   }
 
   /**
-   * Куст, папоротник, пальма и коряга: круг задел плотный пиксель.
+   * Куст, папоротник, пальма, коряга и лодка: круг задел плотный пиксель.
    * Пустой край кадра не считается: иначе разрыв у стены берёт крону.
    * Ящик — по центру.
    */
@@ -375,12 +389,12 @@ export class Props {
       const spot = onFace(face, x, y);
       this.debris.burst(spot.x, spot.y, 'spark', killing, 'field');
     }
-    if (inWater(prop.kind)) {
+    if (shedsWood(prop.kind)) {
       const spot = onFace(bushBox(prop), x, y);
       this.debris.burst(spot.x, spot.y, 'wood', killing, 'field');
     }
     if (!killing) {
-      if (!inWater(prop.kind)) {
+      if (!shedsWood(prop.kind)) {
         // Середина кадра — бывший ствол. Искра в точке удара.
         this.sparks.add(x, y, 80, 'chip');
       }
@@ -397,7 +411,7 @@ export class Props {
         this.paintCrateRuin(prop, look);
       });
     }
-    if (!inWater(prop.kind)) {
+    if (!shedsWood(prop.kind)) {
       this.sparks.add(x, y, 160, 'land');
     }
     const { rx, ry } = fieldBonusAt(
@@ -430,6 +444,17 @@ export class Props {
     }
     prop.sole = sole;
     prop.x = field.x + prop.rx * field.width;
+    if (prop.kind === 'boat') {
+      const bodyW = Math.max(8, Math.round(prop.baseW * scale));
+      const bodyH = Math.max(8, Math.round(prop.baseH * scale));
+      const frame = boatFrame(bodyW, bodyH, prop.turn);
+      prop.bodyW = bodyW;
+      prop.bodyH = bodyH;
+      prop.w = frame.w;
+      prop.h = frame.h;
+      prop.y = sole - frame.h / 2;
+      return;
+    }
     prop.y = sole - h / 2;
     prop.w = prop.baseW * scale;
     prop.h = h;
@@ -440,8 +465,9 @@ export class Props {
     if (!sprite) {
       return;
     }
-    const w = Math.max(8, Math.round(prop.w));
-    const h = Math.max(8, Math.round(prop.h));
+    const boat = prop.kind === 'boat';
+    const w = boat ? prop.bodyW : Math.max(8, Math.round(prop.w));
+    const h = boat ? prop.bodyH : Math.max(8, Math.round(prop.h));
     const stage = prop.alive ? stageOf(prop.kind, prop.hp) : 3;
     if (w !== prop.inkW || h !== prop.inkH || stage !== prop.paintedStage) {
       const art = paintGrown(prop, w, h, stage);
@@ -787,6 +813,9 @@ function paintGrown(prop: Prop, w: number, h: number, stage: number): Pix {
   if (prop.kind === 'stick') {
     return paintStick(w, h, stage, prop.seed);
   }
+  if (prop.kind === 'boat') {
+    return paintBoat(w, h, stage, prop.seed, prop.face ?? 'right', prop.turn);
+  }
   return paintBush(w, h, stage);
 }
 
@@ -797,13 +826,19 @@ function isFoliage(kind: PropKind): boolean {
     kind === 'palm' ||
     kind === 'snag' ||
     kind === 'log' ||
-    kind === 'stick'
+    kind === 'stick' ||
+    kind === 'boat'
   );
 }
 
 /** Подошва на доле поля. Вода — отдельно: у пальмы искры как у куста. */
 function onSole(kind: PropKind): boolean {
-  return kind === 'palm' || inWater(kind);
+  return kind === 'palm' || kind === 'boat' || inWater(kind);
+}
+
+/** Щепа с места удара. Лодка на песке, коряга и слом — в воде. */
+function shedsWood(kind: PropKind): boolean {
+  return kind === 'boat' || inWater(kind);
 }
 
 function inWater(kind: PropKind): boolean {

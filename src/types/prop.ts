@@ -3,6 +3,9 @@ import type { PropKind } from '../scenery';
 /** Дуга ствола. Нет поля — пальма прямая. Подошва остаётся на x. */
 export type PalmLean = 'left' | 'right';
 
+/** Нос лодки. Нет поля — вправо. */
+export type BoatFace = 'left' | 'right';
+
 export type PropMark = {
   /** Доля поля: 0 слева, 1 справа. У пальмы это середина подошвы. */
   x: number;
@@ -11,7 +14,7 @@ export type PropMark = {
   /**
    * Пиксели. Нет — размер вида.
    * Ящик берёт их как есть. Куст, папоротник, пальма, коряга,
-   * сломанное дерево и ветка ещё уменьшает глубина.
+   * сломанное дерево, ветка и лодка ещё уменьшает глубина.
    */
   w?: number;
   h?: number;
@@ -31,5 +34,15 @@ export type PropMark = {
        */
       bow?: number;
     }
-  | { kind: Exclude<PropKind, 'palm'> }
+  | {
+      kind: 'boat';
+      /** Нос. Нет — вправо. Зеркало, борт к солдату остаётся снизу. */
+      face?: BoatFace;
+      /**
+       * Градусы по часовой от горизонта носа. Нет — вдоль кадра.
+       * Плюс опускает нос к солдату.
+       */
+      turn?: number;
+    }
+  | { kind: Exclude<PropKind, 'palm' | 'boat'> }
 );
