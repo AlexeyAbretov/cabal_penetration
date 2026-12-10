@@ -10,7 +10,12 @@ import {
 } from '../../../layout';
 import { palette } from '../../../palette';
 import { stakeFrame } from '../../../types';
-import { cliffTone, paintRidge, ridgeFoot, type RidgeView } from './headland';
+import {
+  paintRidge,
+  ridgeFoot,
+  ridgeSurfaceTone,
+  type RidgeView,
+} from './headland';
 import {
   beachLocal,
   fillSolid,
@@ -29,6 +34,7 @@ import {
  * Земля 2-1. Пляж, пруд и море у горизонта слева от мыса.
  * Вокруг пруда тонкая трава.
  * Мыс справа — левый подъём той же гряды, что на 2-2 уже близко.
+ * Правая половина мыса — дальний лес, левый подъём остаётся скалой.
  * Деревьев, домов и стены на этом слое нет.
  */
 const farRidge: RidgeView = {
@@ -39,6 +45,8 @@ const farRidge: RidgeView = {
   rise: 0.32,
   wall: 0.18,
   foot: 0.05,
+  forest: 'distant',
+  forestRidgeT: 0.5,
 };
 
 /**
@@ -198,7 +206,7 @@ function splashScale(x: number, y: number, field: Rect, track: Rect): number {
 
 function cell(x: number, y: number, w: number, depth: number): number {
   if (ridgeFoot(x, y, w, depth, farRidge)) {
-    return cliffTone(x, y);
+    return ridgeSurfaceTone(x, y, w, depth, farRidge);
   }
   const pond = waterColor(pondAt(x, y, w, depth), x, y);
   if (pond !== null) {

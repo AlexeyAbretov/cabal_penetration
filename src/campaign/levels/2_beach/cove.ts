@@ -7,6 +7,7 @@ import {
   paintRidge,
   paintStack,
   ridgeFoot,
+  ridgeSurfaceTone,
   stackFoot,
   type RidgeView,
 } from './headland';
@@ -26,6 +27,7 @@ import {
 /**
  * Земля 2-2. Тот же мыс, что справа на 2-1, уже близко.
  * Море слева, в нём мелкая скала. Пляж ниже слева и выше справа.
+ * Мыс справа в лесу; левый склон у моря без крон, до воды — скала.
  * Деревьев, домов и стены на этом слое нет.
  */
 const nearRidge: RidgeView = {
@@ -36,6 +38,9 @@ const nearRidge: RidgeView = {
   rise: 0.62,
   wall: 0.2,
   foot: 0.07,
+  forest: 'mass',
+  /** Левый край крон: примерно как на референсе, не до пены. */
+  forestRidgeT: 0.24,
 };
 
 /** Правый край берега у скалы. Дальше вода уже подошвы. Доля ширины. */
@@ -109,8 +114,11 @@ function waterAt(x: number, y: number, field: Rect, track: Rect): boolean {
 type Sea = 'deep' | 'shallow' | 'foam' | 'wet' | null;
 
 function cell(x: number, y: number, w: number, depth: number): number {
-  if (stackFoot(x, y, w, depth) || ridgeFoot(x, y, w, depth, nearRidge)) {
+  if (stackFoot(x, y, w, depth)) {
     return cliffTone(x, y);
+  }
+  if (ridgeFoot(x, y, w, depth, nearRidge)) {
+    return ridgeSurfaceTone(x, y, w, depth, nearRidge);
   }
   const sea = seaAt(x, y, w, depth);
   if (sea === 'deep' || sea === 'shallow') {

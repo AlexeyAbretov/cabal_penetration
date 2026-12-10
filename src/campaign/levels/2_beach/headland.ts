@@ -8,6 +8,9 @@ import { palette } from '../../../palette';
  * Мелкая скала в море есть только на 2-2.
  */
 
+/** Дальний лес на горизонте или густой массив у воды. */
+export type RidgeForest = 'distant' | 'mass';
+
 export type RidgeView = {
   /** Левый край на экране, доля ширины. */
   from: number;
@@ -22,6 +25,13 @@ export type RidgeView = {
   wall: number;
   /** Подошва в песке у высокого места, доля опорной глубины. */
   foot: number;
+  /** Джунгли на склоне вместо травы и голой скалы. */
+  forest?: RidgeForest;
+  /**
+   * Граница леса вдоль мыса: 0 левый подъём, 1 правый край.
+   * distant: правая половина скалы (0.5). mass: левее нет леса у воды.
+   */
+  forestRidgeT?: number;
 };
 
 const stackFrom = 0.055;
@@ -59,6 +69,178 @@ function ridgeColumn(u: number, x: number, skyH: number, rise: number): number {
   const j = (hash(x >> 2, 4) % 5) - 2;
   const h = hillHeight(u) * rise * skyH + j;
   return Math.max(0, Math.round(h / 3) * 3);
+}
+
+/** Положение колонки вдоль мыса: 0 левый подъём, 1 правый край кадра. */
+function ridgeSpanT(x: number, w: number, view: RidgeView): number | null {
+  const x0 = view.from * w;
+  const x1 = view.to * w;
+  if (x < x0 || x >= x1) {
+    return null;
+  }
+  return (x - x0) / Math.max(1, x1 - x0);
+}
+
+/**
+ * Середина мыса по горизонтали. Лёгкий наклон кромки, без ухода к подъёму.
+ */
+function forestHalfT(
+  view: RidgeView,
+  x: number,
+  yKey: number,
+  spanH: number,
+): number {
+  const mid = view.forestRidgeT ?? 0.5;
+  const jag = ((hash(x >> 1, yKey >> 2) % 5) - 2) * 0.01;
+  if (spanH <= 1) {
+    return mid + jag;
+  }
+  const along = Math.min(1, Math.max(0, yKey / (spanH - 1)));
+  const tilt = (along - 0.5) * 0.06;
+  return mid + tilt + jag;
+}
+
+/**
+ * Редкие пиксели леса у кромки: мягче стык, ширина не растёт к низу.
+ * Только колонки у середины мыса, не левый подъём.
+ */
+function forestFringe(
+  x: number,
+  w: number,
+  view: RidgeView,
+  yKey: number,
+  spanH: number,
+): boolean {
+  const t = ridgeSpanT(x, w, view);
+  if (t === null) {
+    return false;
+  }
+  const edge = forestHalfT(view, x, yKey, spanH);
+  const gap = edge - t;
+  if (gap <= 0 || gap > 0.032) {
+    return false;
+  }
+  return hash(x, yKey) % 5 !== 0;
+}
+
+function forestLeftEdge(
+  view: RidgeView,
+  x: number,
+  yKey: number,
+  spanH: number,
+): number | null {
+  if (view.forest === 'mass') {
+    if (view.forestRidgeT === undefined) {
+      return null;
+    }
+    const jag = ((hash(x >> 1, yKey >> 2) % 5) - 2) * 0.01;
+    return view.forestRidgeT + jag;
+  }
+  if (view.forest === 'distant') {
+    return forestHalfT(view, x, yKey, spanH);
+  }
+  return null;
+}
+
+function inForestAt(
+  x: number,
+  w: number,
+  view: RidgeView,
+  yKey: number,
+  spanH: number,
+): boolean {
+  if (!view.forest) {
+    return false;
+  }
+  const edge = forestLeftEdge(view, x, yKey, spanH);
+  if (edge === null) {
+    return view.forest === 'mass';
+  }
+  const t = ridgeSpanT(x, w, view);
+  if (t === null) {
+    return false;
+  }
+  if (t >= edge) {
+    return true;
+  }
+  if (view.forest === 'distant') {
+    return forestFringe(x, w, view, yKey, spanH);
+  }
+  return false;
+}
+
+function inForestSky(
+  x: number,
+  w: number,
+  view: RidgeView,
+  fromTop: number,
+  h: number,
+): boolean {
+  return inForestAt(x, w, view, fromTop, h);
+}
+
+function inForestGround(
+  x: number,
+  y: number,
+  w: number,
+  depth: number,
+  view: RidgeView,
+): boolean {
+  const u = ridgeU(x, w, view);
+  const footH =
+    u === null
+      ? 1
+      : Math.round(view.foot * depth * Math.max(0.35, hillHeight(u)));
+  return inForestAt(x, w, view, y, footH);
+}
+
+/** Клетка подошвы мыса: скала или тот же лес, что на склоне. */
+export function ridgeSurfaceTone(
+  x: number,
+  y: number,
+  w: number,
+  depth: number,
+  view: RidgeView,
+): number {
+  if (!inForestGround(x, y, w, depth, view)) {
+    return cliffTone(x, y);
+  }
+  const u = ridgeU(x, w, view);
+  const footH =
+    u === null
+      ? 8
+      : Math.round(view.foot * depth * Math.max(0.35, hillHeight(u)));
+  return forestCanopyTone(x, y, view.forest!, y, Math.max(1, footH));
+}
+
+function forestCanopyTone(
+  x: number,
+  y: number,
+  mode: RidgeForest,
+  fromTop: number,
+  h: number,
+): number {
+  const chunk = mode === 'distant' ? 4 : 2;
+  const bx = Math.floor(x / chunk);
+  const by = Math.floor(y / chunk);
+  const patch = hash(bx, by);
+  const lump = hash(bx + by, by * 5);
+  if (mode === 'distant' && fromTop < h * 0.24) {
+    if (patch % 4 !== 0) {
+      return palette.field;
+    }
+    return palette.leafDark;
+  }
+  if (lump % 11 === 0 || lump % 13 === 0) {
+    return lump % 2 === 0 ? palette.leafLite : palette.leaf;
+  }
+  if (patch % 5 === 0 || patch % 7 === 0) {
+    return palette.leafDark;
+  }
+  if (patch % 3 === 0) {
+    return palette.leaf;
+  }
+  return patch % 2 === 0 ? palette.leafDark : palette.leaf;
 }
 
 export function cliffTone(x: number, y: number): number {
@@ -122,7 +304,7 @@ export function paintRidge(pix: Pix, horizon: number, view: RidgeView): void {
     if (h <= 0) {
       continue;
     }
-    paintColumn(pix, x, horizon, h, view.wall);
+    paintColumn(pix, x, horizon, h, view);
   }
 }
 
@@ -131,18 +313,49 @@ function paintColumn(
   x: number,
   horizon: number,
   h: number,
-  wall: number,
+  view: RidgeView,
 ): void {
   const jag = (hash(x >> 3, 2) % 5) - 2;
-  const rock = Math.min(h, Math.max(2, Math.round(horizon * wall) + jag));
   const top = horizon - h;
   for (let y = top; y < horizon; y += 1) {
     const fromTop = y - top;
+    const forestHere = inForestSky(x, pix.w, view, fromTop, h);
+    let wall = view.wall;
+    if (forestHere && view.forest === 'mass') {
+      wall = 0.05;
+    } else if (forestHere && view.forest === 'distant') {
+      wall = 0.11;
+    }
+    const rock = Math.min(h, Math.max(2, Math.round(horizon * wall) + jag));
     const inRock = fromTop >= h - rock;
     const crest = fromTop < h * 0.18;
-    let color = inRock ? cliffTone(x, y) : capTone(x, y, crest);
+    let color: number;
+    if (inRock) {
+      color = cliffTone(x, y);
+      if (
+        forestHere &&
+        view.forest &&
+        hash(x, y) % (view.forest === 'mass' ? 14 : 9) === 0
+      ) {
+        color = forestCanopyTone(x, y, view.forest, fromTop, h);
+      }
+    } else if (view.forest === 'mass') {
+      color = forestCanopyTone(x, y, 'mass', fromTop, h);
+    } else if (forestHere && view.forest) {
+      color = forestCanopyTone(x, y, view.forest, fromTop, h);
+    } else {
+      color = capTone(x, y, crest);
+    }
     if (fromTop === 0) {
-      color = inRock ? palette.cliffDark : palette.grassDeep;
+      if (inRock) {
+        color = palette.cliffDark;
+      } else if (view.forest === 'mass') {
+        color = forestCanopyTone(x, y, 'mass', fromTop, h);
+      } else if (forestHere && view.forest === 'distant') {
+        color = palette.leafDark;
+      } else {
+        color = palette.grassDeep;
+      }
     }
     pix.px(x, y, color);
   }
