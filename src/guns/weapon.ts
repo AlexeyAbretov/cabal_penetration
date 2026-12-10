@@ -126,13 +126,12 @@ export abstract class Weapon {
       this.quiet();
       return;
     }
+    this.fireCooldown = Math.max(0, this.fireCooldown - delta);
     if (!down) {
-      this.fireCooldown = 0;
       this.quiet();
       return;
     }
     this.roar();
-    this.fireCooldown -= delta;
     if (this.fireCooldown > 0) {
       return;
     }
