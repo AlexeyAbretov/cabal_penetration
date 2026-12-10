@@ -114,10 +114,8 @@ export function resolvePlayerShot(
     return;
   }
   const box = hitBox(at.x, at.y, shot.reach, shot.reachY);
-  const along = run.grenades.intercept(from.x, from.y, at.x, at.y);
-  const inCross = run.grenades.sweep(box);
   const bomb = run.hostiles.intercept(from.x, from.y, at.x, at.y, box);
-  if (shot.reach <= guns.rifle.reach && (along || inCross || bomb)) {
+  if (shot.reach <= guns.rifle.reach && bomb) {
     return;
   }
   const shield = covers(run);
