@@ -1,7 +1,7 @@
 import { fieldMarks, type Picture } from '../../picture';
 import type { PropMark, RockMark } from '../../../types';
 import { coveGround } from './cove';
-import { HelicopterGroup, InfantryGroup } from '../../../wave';
+import { type BoatGroup, HelicopterGroup, InfantryGroup } from '../../../wave';
 
 /**
  * Картинка 2-2. Море слева, мыс ближе, мелкая скала над водой.
@@ -46,6 +46,18 @@ const infantryWave: readonly InfantryGroup[] = [
     gap: { min: 2600, max: 4200 },
   },
 ];
+
+/**
+ * Катера с пулемётом. Слева из моря до кромки пляжа,
+ * дальше стоят и только тогда бьют очередью как БТР.
+ * На сцене не больше двух. Третий выходит, когда один потоплен.
+ */
+const boatWave: BoatGroup = {
+  kind: 'boat',
+  count: 6,
+  gap: { min: 1800, max: 3200 },
+  afterWaves: 1,
+};
 
 const heliPair: HelicopterGroup = {
   kind: 'helicopter',
@@ -132,5 +144,5 @@ export const picture: Picture = {
     'bonus',
     'ton',
   ],
-  wave: [...infantryWave, heliPair],
+  wave: [...infantryWave, boatWave, heliPair],
 };

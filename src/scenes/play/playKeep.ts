@@ -26,6 +26,7 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
     infantry: kept.infantry,
     diver: kept.diver,
     armor: kept.armor,
+    boat: kept.boat,
     helicopter: kept.helicopter,
     bomber: kept.bomber,
     chinook: kept.chinook,

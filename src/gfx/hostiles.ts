@@ -6,6 +6,7 @@ import type { Picture } from '../campaign/picture';
 import { scaleHurt, type Difficulty } from '../difficulty';
 import {
   isArmor,
+  isBoat,
   isBomber,
   isDiver,
   isHelicopter,
@@ -18,6 +19,7 @@ import type { FrameLayout } from '../layout';
 import { EnemyBag } from './drops';
 import { Infantry } from '../infantry';
 import { Divers } from '../diver';
+import { Gunboats } from '../boat';
 import { ArmorVehicle } from './armorVehicle';
 import { Helicopters } from './helicopter';
 import { Bombers } from './bomber';
@@ -29,6 +31,7 @@ export type HostileNote = {
   infantry: unknown;
   diver: unknown;
   armor: unknown;
+  boat: unknown;
   helicopter: unknown;
   bomber: unknown;
   chinook: unknown;
@@ -39,6 +42,7 @@ export type HostileRecall = {
   infantry: unknown;
   diver: unknown;
   armor: unknown;
+  boat: unknown;
   helicopter: unknown;
   bomber: unknown;
   chinook: unknown;
@@ -129,6 +133,7 @@ class WaveHostiles extends Hostiles {
   private readonly infantry: Infantry;
   private readonly diver: Divers;
   private readonly armor: ArmorVehicle;
+  private readonly boat: Gunboats;
   private readonly helicopter: Helicopters;
   private readonly bomber: Bombers;
   private readonly chinook: Chinook | null;
@@ -177,6 +182,14 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
     );
+    this.boat = new Gunboats(
+      scene,
+      wave.filter(isBoat),
+      debris,
+      onKill,
+      hp,
+      picture.ground?.water ?? null,
+    );
     this.helicopter = new Helicopters(
       scene,
       wave.filter(isHelicopter),
@@ -209,6 +222,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.bind(view);
     this.diver.bind(view);
     this.armor.bind(view);
+    this.boat.bind(view);
     this.helicopter.bind(view);
     this.bomber.bind(view);
     this.chinook?.bind(view);
@@ -223,8 +237,10 @@ class WaveHostiles extends Hostiles {
     this.infantry.step(delta, view, playerX, covers);
     this.diver.step(delta, view, playerX, covers);
     this.armor.setSpawnWaveDepth(this.infantry.spawnWaveDepth());
+    this.boat.setSpawnWaveDepth(this.infantry.spawnWaveDepth());
     this.helicopter.setSpawnWaveDepth(this.infantry.spawnWaveDepth());
     this.armor.step(delta, view, playerX, covers);
+    this.boat.step(delta, view, playerX, covers);
     this.helicopter.step(delta, view, playerX, covers);
     this.bomber.step(delta, view, playerX, covers);
     this.chinook?.step(delta, view, playerX, covers);
@@ -239,6 +255,7 @@ class WaveHostiles extends Hostiles {
       ...this.infantry.arrive(delta, view, blocks),
       ...this.diver.arrive(delta, view, blocks),
       ...this.armor.arrive(delta, view, blocks),
+      ...this.boat.arrive(delta, view, blocks),
       ...this.helicopter.arrive(delta, view, blocks),
       ...this.bomber.arrive(delta, blocks),
       ...(this.chinook?.arrive(delta, view, blocks) ?? []),
@@ -250,6 +267,7 @@ class WaveHostiles extends Hostiles {
       ...this.infantry.faces(amount, covers),
       ...this.diver.faces(amount, covers),
       ...this.armor.faces(amount, covers),
+      ...this.boat.faces(amount, covers),
       ...this.helicopter.faces(amount, covers),
       ...this.bomber.faces(amount, covers),
       ...(this.chinook?.faces(amount, covers) ?? []),
@@ -260,6 +278,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.blast(x, y, covers);
     this.diver.blast(x, y, covers);
     this.armor.blast(x, y, covers);
+    this.boat.blast(x, y, covers);
     this.helicopter.blast(x, y, covers);
     this.bomber.blast(x, y, covers);
     this.chinook?.blast(x, y, covers);
@@ -275,6 +294,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.freeze();
     this.diver.freeze();
     this.armor.freeze();
+    this.boat.freeze();
     this.helicopter.freeze();
     this.bomber.freeze();
   }
@@ -283,6 +303,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.draw(covers);
     this.diver.draw(covers);
     this.armor.draw(covers);
+    this.boat.draw(covers);
     this.helicopter.draw(covers);
     this.bomber.draw(covers);
     this.chinook?.draw(covers);
@@ -296,6 +317,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.drawBullets(gfx, view, blocks);
     this.diver.drawBullets(gfx, view, blocks);
     this.armor.drawBullets(gfx, view, blocks);
+    this.boat.drawBullets(gfx, view, blocks);
     this.helicopter.drawBullets(gfx, view, blocks);
     this.bomber.drawBullets();
     this.chinook?.drawBullets(gfx, view, blocks);
@@ -308,6 +330,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.recall(kept.infantry);
     this.diver.recall(kept.diver);
     this.armor.recall(kept.armor);
+    this.boat.recall(kept.boat);
     this.helicopter.recall(kept.helicopter);
     this.bomber.recall(kept.bomber);
     this.chinook?.recall(kept.chinook);
@@ -340,6 +363,7 @@ class WaveHostiles extends Hostiles {
       infantry: this.infantry.note(),
       diver: this.diver.note(),
       armor: this.armor.note(),
+      boat: this.boat.note(),
       helicopter: this.helicopter.note(),
       bomber: this.bomber.note(),
       chinook: this.chinook?.note() ?? null,
@@ -371,6 +395,7 @@ class WaveHostiles extends Hostiles {
     this.infantry.slayAlive();
     this.diver.slayAlive();
     this.armor.slayAlive();
+    this.boat.slayAlive();
     this.helicopter.slayAlive();
     this.bomber.slayAlive();
     this.bomber.dropQueue();
@@ -378,6 +403,7 @@ class WaveHostiles extends Hostiles {
       this.infantry.dropQueue() +
       this.diver.dropQueue() +
       this.armor.dropQueue() +
+      this.boat.dropQueue() +
       this.helicopter.dropQueue()
     );
   }
@@ -444,6 +470,7 @@ class QuietHostiles extends Hostiles {
       infantry: null,
       diver: null,
       armor: null,
+      boat: null,
       helicopter: null,
       bomber: null,
       chinook: null,

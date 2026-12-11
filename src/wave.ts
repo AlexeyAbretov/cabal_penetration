@@ -116,9 +116,39 @@ export type DiverGroup = {
   gap: Wait;
 };
 
-/** Описание волны картинки: пехота, броня, вертолёт или бомбардировщик. */
+/**
+ * Катер с пулемётом. Выходит слева в открытой воде и идёт до пляжа.
+ * Дальше стоит и стреляет очередью как БТР.
+ * Глубину выбирает сам, только там, где есть море.
+ */
+export type BoatGroup = {
+  kind: 'boat';
+  count: number;
+  gap: Wait;
+  /**
+   * Пауза перед волной. Без поля первая машина ждёт gap.
+   * С полем отсчёт идёт, когда предыдущая группа списка
+   * уже выпущена.
+   */
+  hold?: Wait;
+  /**
+   * После какой волны пехоты выходит катер — по выпуску,
+   * не по зачистке. Без поля — сразу.
+   */
+  afterWaves?: number;
+};
+
+/**
+ * Описание волны картинки: пехота, броня, катер,
+ * вертолёт или бомбардировщик.
+ */
 export type WaveOrder =
-  InfantryGroup | DiverGroup | ArmorGroup | HelicopterGroup | BomberGroup;
+  | InfantryGroup
+  | DiverGroup
+  | ArmorGroup
+  | BoatGroup
+  | HelicopterGroup
+  | BomberGroup;
 
 export function isInfantry(group: WaveOrder): group is InfantryGroup {
   return group.kind === 'infantry';
@@ -138,6 +168,10 @@ function isBtr(group: WaveOrder): group is BtrGroup {
 
 export function isArmor(group: WaveOrder): group is ArmorGroup {
   return isTank(group) || isBtr(group);
+}
+
+export function isBoat(group: WaveOrder): group is BoatGroup {
+  return group.kind === 'boat';
 }
 
 export function isHelicopter(group: WaveOrder): group is HelicopterGroup {

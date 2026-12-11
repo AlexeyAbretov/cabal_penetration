@@ -141,6 +141,7 @@ export type Keep = {
   infantry: unknown;
   diver: unknown;
   armor: unknown;
+  boat: unknown;
   helicopter: unknown;
   bomber: unknown;
   chinook: unknown;
@@ -224,6 +225,7 @@ export function readKeep(): Keep | null {
       infantry: data.infantry ?? null,
       diver: data.diver ?? null,
       armor: legacyArmor(data),
+      boat: data.boat ?? null,
       helicopter: data.helicopter ?? null,
       bomber: data.bomber ?? null,
       chinook: data.chinook ?? null,
@@ -275,6 +277,7 @@ function blank(march: March, fresh: boolean): Keep {
     infantry: null,
     diver: null,
     armor: null,
+    boat: null,
     helicopter: null,
     bomber: null,
     chinook: null,
