@@ -81,6 +81,27 @@ export function beachContains(
   return insideOval(x, y, oval.cx, oval.cy, oval.rx, oval.ry, seed);
 }
 
+/**
+ * Плотное тело кучи после слома. Тот же срез шапки, что рисует shearCrown.
+ */
+export function beachRuinContains(
+  w: number,
+  h: number,
+  seed: number,
+  x: number,
+  y: number,
+): boolean {
+  if (x < 0 || y < 0 || x >= w || y >= h) {
+    return false;
+  }
+  const oval = beachOval(w, h, seed);
+  const cut = ruinCutY(Math.floor(x), h, oval, seed);
+  if (cut < 0 || y + 0.5 < cut) {
+    return false;
+  }
+  return insideOval(x, y, oval.cx, oval.cy, oval.rx, oval.ry, seed);
+}
+
 /** Насколько подошва расплющена. Больше — шире пятно у песка. */
 const SOLE_BEND = 2.7;
 
@@ -191,32 +212,31 @@ function sample(
  * Сбивает шапку вдоль уже нарисованного верха.
  * Высокий горб теряет немного, седло — больше. Полка не появляется.
  */
-function shearCrown(pix: Pix, oval: Oval, seed: number): void {
-  const roofAt = new Int16Array(pix.w);
-  roofAt.fill(-1);
-  for (let x = 0; x < pix.w; x += 1) {
-    for (let y = 0; y < pix.h; y += 1) {
-      if (!opaque(pix, x, y)) {
-        continue;
-      }
-      roofAt[x] = y;
+function ruinCutY(x: number, h: number, oval: Oval, seed: number): number {
+  let roof = -1;
+  for (let y = 0; y < h; y += 1) {
+    if (insideOval(x, y, oval.cx, oval.cy, oval.rx, oval.ry, seed)) {
+      roof = y;
       break;
     }
   }
+  if (roof < 0) {
+    return -1;
+  }
+  const nx = (x + 0.5 - oval.cx) / Math.max(1, oval.rx);
+  const crest = crestAt(nx, seed);
+  const lose = h * (0.28 - crest * 0.2);
+  const jag = (hash(x + seed, 4) % 3) - 1;
+  return Math.min(h - 6, Math.max(roof, Math.round(roof + lose + jag)));
+}
+
+function shearCrown(pix: Pix, oval: Oval, seed: number): void {
   const cutAt = new Int16Array(pix.w);
   for (let x = 0; x < pix.w; x += 1) {
-    const roof = roofAt[x] ?? -1;
-    if (roof < 0) {
+    const cut = ruinCutY(x, pix.h, oval, seed);
+    if (cut < 0) {
       continue;
     }
-    const nx = (x + 0.5 - oval.cx) / Math.max(1, oval.rx);
-    const crest = crestAt(nx, seed);
-    const lose = pix.h * (0.28 - crest * 0.2);
-    const jag = (hash(x + seed, 4) % 3) - 1;
-    const cut = Math.min(
-      pix.h - 6,
-      Math.max(roof, Math.round(roof + lose + jag)),
-    );
     cutAt[x] = cut;
     for (let y = 0; y < cut; y += 1) {
       pix.erase(x, y);

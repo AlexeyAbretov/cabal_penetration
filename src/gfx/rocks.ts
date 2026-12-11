@@ -14,13 +14,14 @@ import type { RockMark } from '../types/index';
 import {
   beachContains,
   beachOval,
+  beachRuinContains,
   paintBeachRock,
   paintBeachRockRuin,
 } from './beachRockDraw';
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
 import { fieldBonusAt } from './sheetBreak';
-import { paintRock, paintRockRuin } from './rockDraw';
+import { paintRock, paintRockRuin, rockRuinContains } from './rockDraw';
 import { paintSeat } from './seat';
 
 type Phase = 'up' | 'scrap';
@@ -194,15 +195,29 @@ export class Rocks {
     return out;
   }
 
-  /** Целый камень закрывает пехоту за собой. */
+  /** Камень и низкая куча закрывают дальнюю технику по плотным пикселям. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const stone of this.stones) {
-      if (stone.phase !== 'up') {
+      if (stone.phase === 'up') {
+        const box = bounds(stone);
+        out.push({
+          box,
+          sole: box.bottom,
+          opaque: (x, y) => stoneScreenSolid(stone, x, y),
+        });
         continue;
       }
-      const box = bounds(stone);
-      out.push({ box, sole: box.bottom });
+      if (stone.phase !== 'scrap' || !stone.scrap.visible) {
+        continue;
+      }
+      const rh = ruinHeight(stone);
+      const box = bounds(stone, rh);
+      out.push({
+        box,
+        sole: box.bottom,
+        opaque: (x, y) => stoneScreenSolid(stone, x, y),
+      });
     }
     return out;
   }
@@ -348,42 +363,77 @@ export class Rocks {
 }
 
 function stoneSolid(stone: Stone, x: number, y: number): boolean {
+  const h = paintHeight(stone);
+  const lx = x - (stone.root.x - stone.w / 2);
+  const ly = y - (stone.sole - h);
+  return stonePixelSolid(stone, lx, ly, h);
+}
+
+function stoneScreenSolid(stone: Stone, x: number, y: number): boolean {
+  const h = paintHeight(stone);
+  const lx = x - (stone.root.x - stone.w / 2);
+  const ly = y - (stone.sole - h);
+  if (lx < 0 || ly < 0 || lx >= stone.w || ly >= h) {
+    return false;
+  }
+  return stonePixelSolid(stone, lx, ly, h);
+}
+
+function stonePixelSolid(
+  stone: Stone,
+  lx: number,
+  ly: number,
+  h: number,
+): boolean {
+  const scrap = stone.phase === 'scrap';
   if (stone.mark.kind === 'beach') {
-    return beachContains(
-      stone.w,
-      stone.h,
-      stone.seed,
-      x - (stone.root.x - stone.w / 2),
-      y - (stone.sole - stone.h),
-    );
+    if (scrap) {
+      return beachRuinContains(stone.w, h, stone.seed, lx, ly);
+    }
+    return beachContains(stone.w, h, stone.seed, lx, ly);
+  }
+  if (scrap) {
+    return rockRuinContains(stone.w, h, lx, ly);
   }
   const rx = stone.w * 0.48;
-  const ry = stone.h * 0.46;
+  const ry = h * 0.46;
   if (rx <= 0 || ry <= 0) {
     return false;
   }
-  const dx = (x - stone.root.x) / rx;
-  const dy = (y - (stone.sole - stone.h * 0.46)) / ry;
+  const dx = (lx + 0.5 - stone.w / 2) / rx;
+  const dy = (ly + 0.5 - h * 0.46) / ry;
   return dx * dx + dy * dy <= 1;
 }
 
-function bounds(stone: Stone): HitBox {
+function paintHeight(stone: Stone): number {
+  if (stone.phase === 'scrap') {
+    return ruinHeight(stone);
+  }
+  return stone.h;
+}
+
+function ruinHeight(stone: Stone): number {
+  const stats = rockStatsOf(stone.mark);
+  return Math.max(8, Math.round(stone.h * stats.ruin));
+}
+
+function bounds(stone: Stone, paintH = stone.h): HitBox {
   if (stone.mark.kind === 'beach') {
-    const oval = beachOval(stone.w, stone.h, stone.seed);
+    const oval = beachOval(stone.w, paintH, stone.seed);
     const pad = 1.05;
     const cx = stone.root.x - stone.w / 2 + oval.cx;
-    const cy = stone.sole - stone.h + oval.cy;
+    const cy = stone.sole - paintH + oval.cy;
     return {
       left: cx - oval.rx * pad,
       right: cx + oval.rx * pad,
-      top: Math.max(stone.sole - stone.h, cy - oval.ry * pad),
+      top: Math.max(stone.sole - paintH, cy - oval.ry * pad),
       bottom: stone.sole - 1,
     };
   }
   return {
     left: stone.root.x - stone.w * 0.48,
     right: stone.root.x + stone.w * 0.48,
-    top: stone.sole - stone.h * 0.92,
+    top: stone.sole - paintH * 0.92,
     bottom: stone.sole - 1,
   };
 }

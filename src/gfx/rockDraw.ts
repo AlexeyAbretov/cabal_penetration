@@ -31,6 +31,29 @@ export function paintRock(w: number, h: number, stage: number): Pix {
   return pix;
 }
 
+/** Плотное тело кучи валуна. Координаты — пиксели кадра. */
+export function rockRuinContains(
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+): boolean {
+  const px = x + 0.5;
+  const py = y + 0.5;
+  const parts = [
+    poly(w, h, RUIN_LEFT),
+    poly(w, h, RUIN_MID),
+    poly(w, h, RUIN_RIGHT),
+    poly(w, h, RUIN_CHIP),
+  ];
+  for (const pts of parts) {
+    if (inside(px, py, pts)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Низкая куча после слома. Те же грани, уже без гребня. */
 export function paintRockRuin(w: number, h: number): Pix {
   const pix = new Pix(w, h);
