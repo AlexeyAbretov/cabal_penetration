@@ -32,6 +32,10 @@ export type RidgeView = {
    * distant: правая половина скалы (0.5). mass: левее нет леса у воды.
    */
   forestRidgeT?: number;
+  /**
+   * Кроны на склоне светлее палитры пальм: на 2-2 рядом с веерами.
+   */
+  forestBright?: boolean;
 };
 
 const stackFrom = 0.055;
@@ -210,7 +214,14 @@ export function ridgeSurfaceTone(
     u === null
       ? 8
       : Math.round(view.foot * depth * Math.max(0.35, hillHeight(u)));
-  return forestCanopyTone(x, y, view.forest!, y, Math.max(1, footH));
+  return forestCanopyTone(
+    x,
+    y,
+    view.forest!,
+    y,
+    Math.max(1, footH),
+    view.forestBright ?? false,
+  );
 }
 
 function forestCanopyTone(
@@ -219,7 +230,11 @@ function forestCanopyTone(
   mode: RidgeForest,
   fromTop: number,
   h: number,
+  bright: boolean,
 ): number {
+  if (bright && mode === 'mass') {
+    return massBrightCanopyTone(x, y);
+  }
   const chunk = mode === 'distant' ? 4 : 2;
   const bx = Math.floor(x / chunk);
   const by = Math.floor(y / chunk);
@@ -241,6 +256,25 @@ function forestCanopyTone(
     return palette.leaf;
   }
   return patch % 2 === 0 ? palette.leafDark : palette.leaf;
+}
+
+/** Массив у мыса 2-2: трава и leafLite, без тёмных leaf как у пальмы. */
+function massBrightCanopyTone(x: number, y: number): number {
+  const chunk = 2;
+  const bx = Math.floor(x / chunk);
+  const by = Math.floor(y / chunk);
+  const patch = hash(bx, by);
+  const lump = hash(bx + by, by * 5);
+  if (lump % 11 === 0 || lump % 13 === 0) {
+    return lump % 2 === 0 ? palette.grassLite : palette.grass;
+  }
+  if (patch % 5 === 0 || patch % 7 === 0) {
+    return palette.leafLite;
+  }
+  if (patch % 3 === 0) {
+    return palette.grassLite;
+  }
+  return patch % 2 === 0 ? palette.grass : palette.grassLite;
 }
 
 export function cliffTone(x: number, y: number): number {
@@ -337,12 +371,33 @@ function paintColumn(
         view.forest &&
         hash(x, y) % (view.forest === 'mass' ? 14 : 9) === 0
       ) {
-        color = forestCanopyTone(x, y, view.forest, fromTop, h);
+        color = forestCanopyTone(
+          x,
+          y,
+          view.forest,
+          fromTop,
+          h,
+          view.forestBright ?? false,
+        );
       }
     } else if (view.forest === 'mass') {
-      color = forestCanopyTone(x, y, 'mass', fromTop, h);
+      color = forestCanopyTone(
+        x,
+        y,
+        'mass',
+        fromTop,
+        h,
+        view.forestBright ?? false,
+      );
     } else if (forestHere && view.forest) {
-      color = forestCanopyTone(x, y, view.forest, fromTop, h);
+      color = forestCanopyTone(
+        x,
+        y,
+        view.forest,
+        fromTop,
+        h,
+        view.forestBright ?? false,
+      );
     } else {
       color = capTone(x, y, crest);
     }
@@ -350,7 +405,14 @@ function paintColumn(
       if (inRock) {
         color = palette.cliffDark;
       } else if (view.forest === 'mass') {
-        color = forestCanopyTone(x, y, 'mass', fromTop, h);
+        color = forestCanopyTone(
+          x,
+          y,
+          'mass',
+          fromTop,
+          h,
+          view.forestBright ?? false,
+        );
       } else if (forestHere && view.forest === 'distant') {
         color = palette.leafDark;
       } else {

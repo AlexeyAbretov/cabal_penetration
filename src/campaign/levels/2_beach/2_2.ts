@@ -1,7 +1,7 @@
 import { fieldMarks, type Picture } from '../../picture';
-import type { PropMark } from '../../../types';
+import type { PropMark, RockMark } from '../../../types';
 import { coveGround } from './cove';
-import { InfantryGroup } from '../../../wave';
+import { HelicopterGroup, InfantryGroup } from '../../../wave';
 
 /**
  * Картинка 2-2. Море слева, мыс ближе, мелкая скала над водой.
@@ -11,17 +11,6 @@ import { InfantryGroup } from '../../../wave';
  * На песке три лодки. Дальняя мельче, ближняя крупнее.
  * Носы не вдоль кадра: плюс опускает нос к солдату.
  */
-
-/**
- * У кромки, на дальнем песке справа и ближе к солдату.
- * Подошва на сухом песке: море слева до неё не доходит.
- * У воды нос влево и вниз, дальняя чуть вверх, ближняя вниз вправо.
- */
-const boats: readonly PropMark[] = [
-  { kind: 'boat', x: 0.2, y: 0.5, face: 'left', turn: 10 },
-  { kind: 'boat', x: 0.7, y: 0.3, face: 'right', turn: -16 },
-  { kind: 'boat', x: 0.54, y: 0.74, face: 'right' },
-];
 
 const infantryWave: readonly InfantryGroup[] = [
   {
@@ -58,10 +47,48 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
+const heliPair: HelicopterGroup = {
+  kind: 'helicopter',
+  count: 6,
+  band: { far: 0.55, near: 0.82 },
+  gap: { min: 2200, max: 3800 },
+  afterWaves: 2,
+};
+
+/**
+ * Большие окатанные камни на сухом песке.
+ * Два ближних стоят перед прудом, дальний — выше воды.
+ * Очередь колет, граната разбивает сразу. Остаётся низкая куча.
+ * Рисунок берётся из места метки, камни не повторяют друг друга.
+ */
+const rocks: readonly RockMark[] = [
+  { kind: 'beach', x: 0.36, y: 0.88 },
+  { kind: 'beach', x: 0.78, y: 0.86 },
+  { kind: 'beach', x: 0.3, y: 0.22 },
+];
+
+const props: readonly PropMark[] = [
+  { kind: 'palm', x: 0.1, y: 0.9, w: 200, h: 176, lean: 'left' },
+  { kind: 'palm', x: 0.9, y: 0.5, w: 200, h: 176, lean: 'right' },
+  { kind: 'palm', x: 0.4, y: 0.1, w: 200, h: 176, lean: 'right' },
+  { kind: 'palm', x: 0.38, y: 0.1, w: 200, h: 176, lean: 'left', bow: 4 },
+  { kind: 'palm', x: 0.6, y: 0.1, w: 200, h: 176, lean: 'right' },
+  { kind: 'palm', x: 0.6, y: 0.1, w: 200, h: 176, lean: 'left' },
+  { kind: 'palm', x: 0.8, y: 0.1, w: 200, h: 176, lean: 'left' },
+  { kind: 'fern', x: 0.4, y: 0.2, w: 100, h: 70 },
+  { kind: 'fern', x: 0.9, y: 0.62, w: 100, h: 70 },
+  { kind: 'fern', x: 0.16, y: 0.82, w: 100, h: 70 },
+  { kind: 'fern', x: 0.7, y: 0.01, w: 100, h: 70 },
+  { kind: 'stick', x: 0.73, y: 0.48, w: 10, h: 48 },
+  { kind: 'boat', x: 0.2, y: 0.5, face: 'left', turn: 10 },
+  { kind: 'boat', x: 0.7, y: 0.3, face: 'right', turn: -16 },
+  { kind: 'boat', x: 0.54, y: 0.74, face: 'right' },
+];
+
 export const picture: Picture = {
   id: '2-2',
   ground: coveGround(),
-  breakables: [...fieldMarks('props', boats)],
+  breakables: [...fieldMarks('props', props), ...fieldMarks('rocks', rocks)],
   fences: [
     { kind: 'berm', x: 0.068 },
     { kind: 'berm', x: 0.203 },
@@ -70,7 +97,40 @@ export const picture: Picture = {
     { kind: 'berm', x: 0.797 },
     { kind: 'berm', x: 0.932 },
   ],
-  drops: [],
-  enemyDrops: [],
-  wave: [...infantryWave],
+  drops: [
+    'machinegun',
+    'machinegun',
+    'shotgun',
+    'shotgun',
+    'grenades',
+    'grenades',
+    'grenades',
+    'grenades',
+    'star',
+    'medal',
+    'medal',
+    'bonus',
+    'bonus',
+    'bonus',
+    'ton',
+    'ton',
+    'ton',
+    'ton',
+  ],
+  enemyDrops: [
+    'machinegun',
+    'machinegun',
+    'shotgun',
+    'shotgun',
+    'grenades',
+    'grenades',
+    'grenades',
+    'grenades',
+    'star',
+    'medal',
+    'medal',
+    'bonus',
+    'ton',
+  ],
+  wave: [...infantryWave, heliPair],
 };
