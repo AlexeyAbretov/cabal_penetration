@@ -1,24 +1,32 @@
 import type { Cover } from '../cover';
 import { pointHidden } from '../cover';
 import { infantry, volley } from '../constants';
+import type { WaterAt } from '../ground';
 import { scaleHp } from '../difficulty';
 import { infantryLooks } from '../infantrySheet';
 import type { FrameLayout } from '../layout';
 import type { InfantryGroup } from '../wave';
+import { marchBounds } from './drySpan';
 import { footOf, type Grunt } from './grunt';
 import { lookOf, readSheet, type SheetCache } from './sheet';
+
+export type MarchContext = {
+  view: FrameLayout | null;
+  water: WaterAt | null;
+};
 
 export function birthGrunt(
   group: InfantryGroup,
   hpMul: number,
-  view: FrameLayout | null,
+  ctx: MarchContext,
 ): Grunt {
   const lane =
     group.band.far + Math.random() * (group.band.near - group.band.far);
   const heading: -1 | 1 = group.from === 'left' ? 1 : -1;
-  const lip = spawnMargin(view);
+  const lip = spawnMargin(ctx.view);
   const x0 = group.from === 'left' ? -lip : 1 + lip;
-  const leg = pickLeg(x0, heading);
+  const march = marchBounds(ctx.view, lane, ctx.water);
+  const leg = pickLeg(x0, heading, march.left, march.right);
   return {
     alive: true,
     hp: scaleHp(infantry.hp, hpMul),
@@ -33,6 +41,8 @@ export function birthGrunt(
     wait: 0,
     anim: 0,
     look: Math.floor(Math.random() * infantryLooks.length),
+    marchL: march.left,
+    marchR: march.right,
     x: 0,
     y: 0,
     w: infantry.width,
@@ -96,6 +106,8 @@ function resumeRun(grunt: Grunt): void {
   const leg = pickLeg(
     grunt.tx,
     Math.random() < 0.5 ? grunt.heading : flip(grunt.heading),
+    grunt.marchL,
+    grunt.marchR,
   );
   grunt.sx = grunt.tx;
   grunt.tx = leg.to;
@@ -145,17 +157,21 @@ function figureVisible(
 function pickLeg(
   from: number,
   heading: -1 | 1,
+  left: number,
+  right: number,
 ): { heading: -1 | 1; to: number } {
-  const room = roomAhead(from, heading);
-  const face = room < infantry.leg.min ? flip(heading) : heading;
-  const span = Math.max(0, roomAhead(from, face));
+  const width = Math.max(0, right - left);
+  const minLeg = Math.min(infantry.leg.min, width * 0.35);
+  const room = heading > 0 ? right - from : from - left;
+  const face = room < minLeg ? flip(heading) : heading;
+  const span = Math.max(0, face > 0 ? right - from : from - left);
   const want =
     infantry.leg.min + Math.random() * (infantry.leg.max - infantry.leg.min);
-  return { heading: face, to: from + face * Math.min(span, want) };
-}
-
-function roomAhead(from: number, heading: -1 | 1): number {
-  return heading > 0 ? 1 - infantry.edge - from : from - infantry.edge;
+  const to = from + face * Math.min(span, want);
+  return {
+    heading: face,
+    to: Math.min(right, Math.max(left, to)),
+  };
 }
 
 /** Доля поля за краем, чтобы коробка целиком была вне кадра. */

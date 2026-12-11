@@ -34,6 +34,14 @@ export const plainAt: GroundAt = (): GroundTone => ({
   dirt: false,
 });
 
+/** Открытая вода в точке кадра: море, пруд, пена. */
+export type WaterAt = (
+  x: number,
+  y: number,
+  field: Rect,
+  track: Rect,
+) => boolean;
+
 /**
  * Земля одной картинки. Папка уровня её пишет, сцена рисует.
  * Дорожка — низ того же листа. Нет земли — поле и дорожка одной заливкой.
@@ -52,7 +60,7 @@ export type Ground = {
    * Открытая вода в точке кадра: море или пруд, вместе с пеной.
    * Нет метода — воды нет, граната рвётся как на земле.
    */
-  water?(x: number, y: number, field: Rect, track: Rect): boolean;
+  water?: WaterAt;
   /** Множитель всплеска на этой воде. Нет метода — полный размер. */
   waterScale?(x: number, y: number, field: Rect, track: Rect): number;
   /**

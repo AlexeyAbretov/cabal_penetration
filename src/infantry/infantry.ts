@@ -16,6 +16,8 @@ import {
   type SideLane,
 } from './lane';
 import { stepLimbs, type Limb } from './limb';
+import { marchBounds } from './drySpan';
+import type { WaterAt } from '../ground';
 import { advanceGrunt, birthGrunt } from './march';
 import { noteInfantry, recallInfantry, type InfantryNote } from './note';
 import { drawBodies } from './paint';
@@ -62,6 +64,7 @@ export class Infantry {
   private readonly sparks: Sparks;
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
+  private readonly water: WaterAt | null;
 
   constructor(
     scene: Phaser.Scene,
@@ -69,11 +72,13 @@ export class Infantry {
     sparks: Sparks,
     onKill: (points: number, rx: number, ry: number) => void,
     hpMul = 1,
+    water: WaterAt | null = null,
   ) {
     this.lanes = sideLanes(groups);
     this.sparks = sparks;
     this.onKill = onKill;
     this.hpMul = hpMul;
+    this.water = water;
     this.sheets = { scene, pixels: new Map(), ink: new Map() };
     this.bodies = scene.add.graphics().setDepth(3);
   }
@@ -125,11 +130,17 @@ export class Infantry {
     }
     if (next.units !== null) {
       this.units = next.units;
+      for (const grunt of this.units) {
+        this.syncMarch(grunt);
+      }
     }
   }
 
   bind(view: FrameLayout): void {
     this.view = view;
+    for (const grunt of this.units) {
+      this.syncMarch(grunt);
+    }
     placeBodies(this.units, this.corpses, view);
   }
 
@@ -262,13 +273,24 @@ export class Infantry {
         return;
       }
       const grunt = releaseLane(lane, this.clock, (group) =>
-        birthGrunt(group, this.hpMul, this.view),
+        birthGrunt(group, this.hpMul, {
+          view: this.view,
+          water: this.water,
+        }),
       );
       if (!grunt) {
         continue;
       }
       this.units.push(grunt);
     }
+  }
+
+  private syncMarch(grunt: Grunt): void {
+    const march = marchBounds(this.view, grunt.lane, this.water);
+    grunt.marchL = march.left;
+    grunt.marchR = march.right;
+    grunt.sx = clampRx(grunt.sx, march.left, march.right);
+    grunt.tx = clampRx(grunt.tx, march.left, march.right);
   }
 
   private wound(
@@ -293,4 +315,8 @@ export class Infantry {
       atY,
     );
   }
+}
+
+function clampRx(rx: number, left: number, right: number): number {
+  return Math.min(right, Math.max(left, rx));
 }

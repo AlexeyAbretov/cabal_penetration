@@ -6,7 +6,8 @@ import {
   type DiverClip,
 } from '../diverSheet';
 import { scaleHp } from '../difficulty';
-import { belowHorizon, type FrameLayout, type Rect } from '../layout';
+import type { WaterAt } from '../ground';
+import { belowHorizon, type FrameLayout } from '../layout';
 import { waitMs, type DiverGroup } from '../wave';
 
 export type Phase =
@@ -35,13 +36,6 @@ export type Swimmer = {
   /** Кромка воды. Над ней виден ствол, ниже пиксели не рисуются. */
   y: number;
 };
-
-export type WaterAt = (
-  x: number,
-  y: number,
-  field: Rect,
-  track: Rect,
-) => boolean;
 
 export type DiverQueue = {
   groups: readonly DiverGroup[];

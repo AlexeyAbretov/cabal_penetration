@@ -144,6 +144,8 @@ export function recallInfantry(
       anim: anim === null ? 0 : Math.max(0, anim),
       look:
         look === null ? 0 : Math.abs(Math.floor(look)) % infantryLooks.length,
+      marchL: infantry.edge,
+      marchR: 1 - infantry.edge,
       x: 0,
       y: 0,
       w: infantry.width,

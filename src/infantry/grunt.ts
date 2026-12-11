@@ -15,6 +15,9 @@ export type Grunt = {
   anim: number;
   /** Какой лист: новый или прежний. Труп хранит тот же номер. */
   look: number;
+  /** Сухой песок: левый и правый предел бега, доли ширины поля. */
+  marchL: number;
+  marchR: number;
   x: number;
   y: number;
   w: number;

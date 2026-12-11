@@ -3,6 +3,7 @@ import type { Cover, ShotFace } from '../cover';
 import { pointHidden, shotFace } from '../cover';
 import { diver, grenade, infantry, volley } from '../constants';
 import { diverClipCount } from '../diverSheet';
+import type { WaterAt } from '../ground';
 import { fieldShare, type FrameLayout, type Rect } from '../layout';
 import { circleHitsRect, type FlightArrival, type FlightBlock } from '../hit';
 import type { Sparks } from '../gfx/sparks';
@@ -43,7 +44,6 @@ import {
   takeSpawn,
   type DiverQueue,
   type Swimmer,
-  type WaterAt,
 } from './wade';
 
 type SplashAt = (x: number, y: number, field: Rect, track: Rect) => number;

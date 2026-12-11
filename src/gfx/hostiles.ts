@@ -159,6 +159,7 @@ class WaveHostiles extends Hostiles {
       sparks,
       onKill,
       hp,
+      picture.ground?.water ?? null,
     );
     this.diver = new Divers(
       scene,
