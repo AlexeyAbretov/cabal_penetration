@@ -5,7 +5,7 @@ import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade } from '../constants';
 import { scenery, type PropKind } from '../scenery';
 import type { PropRow } from '../fieldSnapshot';
-import type { PropMark } from '../types/index';
+import { firmProp, type PropMark } from '../types/index';
 import {
   belowHorizon,
   fieldScale,
@@ -85,6 +85,8 @@ type Prop = {
   face?: 'left' | 'right';
   /** Градусы по часовой. 0 — вдоль кадра. Плюс опускает нос. */
   turn: number;
+  /** Пальма, куст или папоротник. Пуля и граната не берут. */
+  firm: boolean;
   /** Неповёрнутый кадр лодки после глубины. Рисуется он, не рамка. */
   bodyW: number;
   bodyH: number;
@@ -98,7 +100,8 @@ type Prop = {
  * ящик и стопка.
  * Куст, папоротник, пальма, коряга, дерево, ветка и лодка — пиксели,
  * глубина их уменьшает.
- * Пальма, коряга, дерево, ветка и лодка стоят подошвой на доле поля.
+ * Куст, папоротник, пальма, коряга, дерево, ветка и лодка стоят
+ * подошвой на доле поля. Одна доля — одна линия низа.
  * Коряга, дерево и ветка стоят в воде. Лодка — на песке, нос влево
  * или вправо и под углом: плюс опускает нос к солдату.
  * Ящик — лист своими пикселями, глубина его не уменьшает.
@@ -106,13 +109,16 @@ type Prop = {
  * Хитбокс со стадией не сжимается.
  * Разрушение берёт долю из списка картинки. Граната сносит куст,
  * папоротник, пальму, корягу, дерево, ветку и лодку и тоже роняет.
+ * Пальма, куст и папоротник с firm остаются целыми.
+ * Пуля и граната их не берут. В список бонусов не входят.
+ * Пехоту за собой закрывают.
  * Ящик она только колет.
  * С первой раны у куста, папоротника и пальмы на земле листья,
  * у коряги — на воде. Лодка сыплет щепой.
  * Снесённый ящик оставляет низ. Сломанное дерево оставляет обломок.
  * Ветка стоит целой и оставляет короткий торчок. Лодка — доски.
- * Подошва ящика сажается на газон. Низ ствола пальмы и куста тоже:
- * земля картинки закрывает срез и кладёт короткую тень.
+ * Подошва ящика сажается на газон. Низ ствола пальмы, куста и
+ * папоротника тоже: земля закрывает срез и кладёт короткую тень.
  */
 export class Props {
   private props: Prop[];
@@ -143,7 +149,8 @@ export class Props {
       const key = `prop-${index}`;
       ensureCanvas(scene, key);
       const look = isCrateKind(mark.kind) ? crateLookOf(mark.kind) : null;
-      const trunk = mark.kind === 'palm' || mark.kind === 'bush';
+      const trunk =
+        mark.kind === 'palm' || mark.kind === 'bush' || mark.kind === 'fern';
       const sprite =
         look && crateReady(scene, look)
           ? scene.add
@@ -189,6 +196,7 @@ export class Props {
         bow: mark.kind === 'palm' ? mark.bow : undefined,
         face: mark.kind === 'boat' ? (mark.face ?? 'right') : undefined,
         turn: mark.kind === 'boat' ? (mark.turn ?? 0) : 0,
+        firm: firmProp(mark),
         bodyW: mark.w ?? spec.width,
         bodyH: mark.h ?? spec.height,
         seat: trunk ? scene.add.graphics().setDepth(2.51) : null,
@@ -207,6 +215,13 @@ export class Props {
       data,
       (index) => scenery[this.props[index]!.kind].hp,
     );
+    for (const prop of this.props) {
+      if (!prop.firm) {
+        continue;
+      }
+      prop.hp = scenery[prop.kind].hp;
+      prop.alive = true;
+    }
   }
 
   bind(view: FrameLayout): void {
@@ -226,7 +241,7 @@ export class Props {
     const out: ShotFace[] = [];
     for (const prop of this.props) {
       const sprite = prop.sprite;
-      if (!prop.alive || !sprite) {
+      if (!prop.alive || !sprite || prop.firm) {
         continue;
       }
       const grown = isFoliage(prop.kind);
@@ -298,7 +313,7 @@ export class Props {
    */
   blast(x: number, y: number): void {
     for (const prop of this.props) {
-      if (!prop.alive) {
+      if (!prop.alive || prop.firm) {
         continue;
       }
       const hit = isFoliage(prop.kind)
@@ -361,29 +376,12 @@ export class Props {
         prop.y = sole - h / 2;
         continue;
       }
-      if (onSole(prop.kind)) {
-        this.placeSnag(prop, field, ceiling);
-        continue;
-      }
-      let y = field.y + prop.ry * field.height;
-      let scale = fieldScale(y, field) * fitScale(field);
-      let h = prop.baseH * scale;
-      const maxY = ceiling - h / 2 - 4;
-      if (y > maxY) {
-        y = maxY;
-        scale = fieldScale(y, field) * fitScale(field);
-        h = prop.baseH * scale;
-      }
-      prop.x = field.x + prop.rx * field.width;
-      prop.y = y;
-      prop.sole = y + h / 2;
-      prop.w = prop.baseW * scale;
-      prop.h = h;
+      this.placeSnag(prop, field, ceiling);
     }
   }
 
   private wound(prop: Prop, amount: number, x: number, y: number): void {
-    if (!prop.alive) {
+    if (!prop.alive || prop.firm) {
       return;
     }
     prop.hp -= amount;
@@ -833,11 +831,6 @@ function isFoliage(kind: PropKind): boolean {
     kind === 'stick' ||
     kind === 'boat'
   );
-}
-
-/** Подошва на доле поля. Вода — отдельно: у пальмы искры как у куста. */
-function onSole(kind: PropKind): boolean {
-  return kind === 'palm' || kind === 'boat' || inWater(kind);
 }
 
 /** Щепа с места удара. Лодка на песке, коряга и слом — в воде. */

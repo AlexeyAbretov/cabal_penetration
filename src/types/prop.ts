@@ -6,6 +6,12 @@ export type PalmLean = 'left' | 'right';
 /** Нос лодки. Нет поля — вправо. */
 export type BoatFace = 'left' | 'right';
 
+/**
+ * Не ломается. Пуля и граната не берут, бонус не роняет.
+ * Пехоту закрывает. Нет поля — объект ломается.
+ */
+type FirmMark = { firm?: true };
+
 export type PropMark = {
   /** Доля поля: 0 слева, 1 справа. У пальмы это середина подошвы. */
   x: number;
@@ -24,7 +30,7 @@ export type PropMark = {
    */
   score?: number;
 } & (
-  | {
+  | ({
       kind: 'palm';
       /** Дуга в эту сторону. Нет — ствол прямой. */
       lean?: PalmLean;
@@ -33,7 +39,8 @@ export type PropMark = {
        * Кадр сам шире кроны. Нет поля — 1. Без lean не действует.
        */
       bow?: number;
-    }
+    } & FirmMark)
+  | ({ kind: 'bush' | 'fern' } & FirmMark)
   | {
       kind: 'boat';
       /** Нос. Нет — вправо. Зеркало, борт к солдату остаётся снизу. */
@@ -44,5 +51,13 @@ export type PropMark = {
        */
       turn?: number;
     }
-  | { kind: Exclude<PropKind, 'palm' | 'boat'> }
+  | { kind: Exclude<PropKind, 'palm' | 'boat' | 'bush' | 'fern'> }
 );
+
+/** Пальма, куст или папоротник, которые пуля и граната не берут. */
+export function firmProp(mark: PropMark): boolean {
+  if (mark.kind !== 'palm' && mark.kind !== 'bush' && mark.kind !== 'fern') {
+    return false;
+  }
+  return mark.firm === true;
+}

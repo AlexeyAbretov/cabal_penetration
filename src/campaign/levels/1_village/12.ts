@@ -92,7 +92,7 @@ const rocks: readonly RockMark[] = [{ x: 0.7, y: 0.47 }];
  * гребня.
  * Бонус берётся из списка картинки.
  */
-const props: readonly PropMark[] = [{ kind: 'bush', x: 0.7, y: 0.15 }];
+const props: readonly PropMark[] = [{ kind: 'bush', x: 0.7, y: 0.23 }];
 
 /**
  * Каменный марш слева от дороги, у стены избы и синей двери.

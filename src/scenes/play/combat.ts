@@ -70,8 +70,12 @@ export function grenadeOnOpenGround(
 /** Фонтан: голая вода. Скала, дом и небо остаются прежним разрывом. */
 export function grenadeOnWater(run: PlayRun, x: number, y: number): boolean {
   const view = run.view;
-  const water = run.picture.ground?.water;
-  if (!view || !water || !grenadeOnOpenGround(run, x, y)) {
+  const ground = run.picture.ground;
+  const water = ground?.water;
+  if (!view || !ground || !water || ground.grenadeSplash === false) {
+    return false;
+  }
+  if (!grenadeOnOpenGround(run, x, y)) {
     return false;
   }
   return water(x, y, view.field, view.track);

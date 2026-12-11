@@ -10,7 +10,7 @@ import {
   fitScale,
   type FrameLayout,
 } from '../layout';
-import type { RockMark } from '../types/index';
+import { firmRock, type RockMark } from '../types/index';
 import {
   beachContains,
   beachOval,
@@ -49,6 +49,8 @@ type Stone = {
  * Остаётся низкая куча. Подошву закрывает та же земля.
  * facet — валун с гранями. beach — большой окатанный камень.
  * Бонус берётся из списка картинки.
+ * Камень с firm остаётся целым. Пуля и граната его не берут.
+ * В список бонусов не входит. Пехоту закрывает.
  */
 export class Rocks {
   private readonly stones: Stone[];
@@ -140,6 +142,7 @@ export class Rocks {
       stone.hp = Math.min(stone.maxHp, Math.max(0, hp));
       stone.stage = rockCrackStage(stone.hp, stone.maxHp);
     });
+    this.holdFirm();
   }
 
   place(view: FrameLayout): void {
@@ -150,8 +153,10 @@ export class Rocks {
       const sole = Math.round(field.y + belowHorizon(stone.mark.y, field));
       const scale = fieldScale(sole, field) * fit;
       const stats = rockStatsOf(stone.mark);
-      const w = Math.max(16, Math.round(stats.width * scale));
-      const h = Math.max(12, Math.round(stats.height * scale));
+      const baseW = stone.mark.w ?? stats.width;
+      const baseH = stone.mark.h ?? stats.height;
+      const w = Math.max(16, Math.round(baseW * scale));
+      const h = Math.max(12, Math.round(baseH * scale));
       const resized = w !== stone.w || h !== stone.h;
       stone.sole = sole;
       stone.root.setPosition(field.x + stone.mark.x * field.width, sole);
@@ -178,7 +183,7 @@ export class Rocks {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const stone of this.stones) {
-      if (stone.phase !== 'up') {
+      if (stone.phase !== 'up' || firmRock(stone.mark)) {
         continue;
       }
       out.push(
@@ -227,6 +232,7 @@ export class Rocks {
     for (const stone of this.stones) {
       if (
         stone.phase !== 'up' ||
+        firmRock(stone.mark) ||
         !circleHitsRect(x, y, grenade.blastRadius, bounds(stone))
       ) {
         continue;
@@ -273,7 +279,7 @@ export class Rocks {
     y: number,
     heavy: boolean,
   ): void {
-    if (stone.phase !== 'up' || amount <= 0) {
+    if (stone.phase !== 'up' || amount <= 0 || firmRock(stone.mark)) {
       return;
     }
     stone.hp -= amount;
@@ -353,6 +359,28 @@ export class Rocks {
     stone.scrap.setTexture(stone.scrapKey);
     stone.scrap.setDisplaySize(stone.w, h);
     stone.scrap.setVisible(true);
+  }
+
+  /** Снимок не оставляет трещин и кучи у камня с firm. */
+  private holdFirm(): void {
+    let repaint = false;
+    for (const stone of this.stones) {
+      if (!firmRock(stone.mark)) {
+        continue;
+      }
+      const whole = stone.phase === 'up' && stone.hp === stone.maxHp;
+      stone.phase = 'up';
+      stone.hp = stone.maxHp;
+      stone.stage = 0;
+      if (whole || stone.w < 1) {
+        continue;
+      }
+      this.paintStanding(stone);
+      repaint = true;
+    }
+    if (repaint) {
+      this.refreshSeats();
+    }
   }
 
   private refreshSeats(): void {

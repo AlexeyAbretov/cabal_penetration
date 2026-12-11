@@ -46,6 +46,7 @@ import { archIntactAsset } from './gfx/archSheet';
 import { statueAssets } from './gfx/statueSheet';
 import { hangarCornerIntactAsset } from './gfx/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './gfx/hangarFrontSheet';
+import { villaAsset } from './gfx/villaSheet';
 import { loadCrateLook } from './gfx/crates';
 import { FuelBarrel, IbcBarrel } from './barrels';
 import { loadJets } from './gfx/jetSheet';
@@ -143,6 +144,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   });
   scene.load.image(treeWoodAsset.key, treeWoodAsset.url);
   scene.load.image(treeBrokenAsset.key, treeBrokenAsset.url);
+  if (routePictures((pic) => pic.id === '2-3')) {
+    scene.load.image(villaAsset.key, villaAsset.url);
+  }
   if (
     routePictures(
       (pic) =>

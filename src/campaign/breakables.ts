@@ -3,6 +3,8 @@ import type { BarrelMark } from '../barrels';
 import type { SheetMetalMark } from '../gfx/sheetMetal';
 import type { FieldFacadeMark } from '../gfx/fieldFacades';
 import {
+  firmProp,
+  firmRock,
   picketTotal,
   type JetMark,
   type PicketMark,
@@ -119,6 +121,7 @@ export type PictureBreakableKey = (typeof PICTURE_BREAKABLE_KEYS)[number];
 
 /**
  * Сколько ломаемых объектов на поле. Штакетник зависит от ширины окна.
+ * Пальма, куст, папоротник и камень с firm сюда не входят.
  */
 export function pictureBreakableTotal(
   marks: PictureFieldMarks,
@@ -128,9 +131,37 @@ export function pictureBreakableTotal(
   for (const key of PICTURE_BREAKABLE_KEYS) {
     if (key === 'pickets') {
       total += picketTotal(marks.pickets, field);
+    } else if (key === 'props') {
+      total += propShares(marks.props);
+    } else if (key === 'rocks') {
+      total += rockShares(marks.rocks);
     } else {
       total += marks[key].length;
     }
+  }
+  return total;
+}
+
+/** Ломаемые пропы. Пальма, куст и папоротник с firm не входят. */
+function propShares(marks: readonly PropMark[]): number {
+  let total = 0;
+  for (const mark of marks) {
+    if (firmProp(mark)) {
+      continue;
+    }
+    total += 1;
+  }
+  return total;
+}
+
+/** Ломаемые камни. Камень с firm в число не входит. */
+function rockShares(marks: readonly RockMark[]): number {
+  let total = 0;
+  for (const mark of marks) {
+    if (firmRock(mark)) {
+      continue;
+    }
+    total += 1;
   }
   return total;
 }
@@ -144,6 +175,10 @@ export function pictureBreakableCounts(
   for (const key of PICTURE_BREAKABLE_KEYS) {
     if (key === 'pickets') {
       out[key] = picketTotal(marks.pickets, field);
+    } else if (key === 'props') {
+      out[key] = propShares(marks.props);
+    } else if (key === 'rocks') {
+      out[key] = rockShares(marks.rocks);
     } else {
       out[key] = marks[key].length;
     }

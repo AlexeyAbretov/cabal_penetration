@@ -25,10 +25,10 @@ import { villageGround } from './ground';
  * картинки.
  */
 const props: readonly PropMark[] = [
-  { kind: 'bush', x: 0.2, y: 0.42 },
-  { kind: 'bush', x: 0.74, y: 0.62 },
-  { kind: 'bush', x: 0.05, y: 0.42, w: 40, h: 32, score: 0 },
-  { kind: 'bush', x: 0.9, y: 0.44, w: 36, h: 30, score: 0 },
+  { kind: 'bush', x: 0.2, y: 0.51 },
+  { kind: 'bush', x: 0.74, y: 0.72 },
+  { kind: 'bush', x: 0.05, y: 0.48, w: 40, h: 32, score: 0 },
+  { kind: 'bush', x: 0.9, y: 0.49, w: 36, h: 30, score: 0 },
 ];
 
 /**

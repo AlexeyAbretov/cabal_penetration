@@ -9,11 +9,11 @@ type Oval = {
 };
 
 /**
- * Большой пляжный камень. Подошва широкая и плоская,
- * сверху два скруглённых горба и седло между ними.
- * Свет сверху слева. Низ садится в песок.
+ * Большой пляжный камень. Подошва садится в песок, верх окатанный.
+ * Свет сверху слева.
  * 0 — целый. 1 — трещины и скол. 2 — выбит бок.
- * seed меняет, какой горб выше.
+ * seed задаёт силуэт и не прыгает между стадиями:
+ * остроту шапки, ширину подошвы и перекос.
  */
 export function paintBeachRock(
   w: number,
@@ -39,7 +39,7 @@ export function paintBeachRock(
 }
 
 /**
- * Тот же камень в том же кадре. Шапка сбита по горбам,
+ * Тот же камень в том же кадре. Шапка сбита ровным срезом,
  * подошва и бока остаются. Верх кадра пустой.
  */
 export function paintBeachRockRuin(w: number, h: number, seed: number): Pix {
@@ -59,11 +59,11 @@ export function paintBeachRockRuin(w: number, h: number, seed: number): Pix {
  * верх оставляет место контуру.
  */
 export function beachOval(w: number, h: number, seed: number): Oval {
-  const shift = (hash(seed, 3) % 11) - 5;
-  const fat = ((hash(seed, 4) % 9) - 2) * 0.012;
-  const tall = ((hash(seed, 5) % 7) - 3) * 0.016;
-  const rx = Math.max(3, Math.min(w * (0.42 + fat), w / 2 - 2));
-  const ry = Math.max(3, Math.min(h * (0.44 + tall), (h - 3) / 2));
+  const shift = (hash(seed, 3) % 7) - 3;
+  const fat = ((hash(seed, 4) % 11) - 5) * 0.016;
+  const tall = ((hash(seed, 5) % 9) - 4) * 0.018;
+  const rx = Math.max(3, Math.min(w * (0.4 + fat), w / 2 - 2));
+  const ry = Math.max(3, Math.min(h * (0.42 + tall), (h - 3) / 2));
   const cx = Math.min(w - rx - 1.5, Math.max(rx + 1.5, w * 0.5 + shift));
   const cy = h - 1 - ry;
   return { cx, cy, rx, ry };
@@ -102,9 +102,6 @@ export function beachRuinContains(
   return insideOval(x, y, oval.cx, oval.cy, oval.rx, oval.ry, seed);
 }
 
-/** Насколько подошва расплющена. Больше — шире пятно у песка. */
-const SOLE_BEND = 2.7;
-
 type Cover = {
   lx: number;
   ly: number;
@@ -112,17 +109,23 @@ type Cover = {
 };
 
 /**
- * Два горба на шапке: x и ширина высокого, x и ширина низкого.
- * Между ними седло. Бока шапки остаются круглыми.
+ * Силуэт одного seed. Шапка гладкая.
+ * cap — острота шапки: меньше плоская плита, больше яйцо.
+ * lift — насколько шапка заполняет верх кадра.
+ * left и right — полуширина боков, 1 на весь овал.
+ * sole — насколько подошва держит ширину до песка.
  */
-const PEAKS: readonly (readonly [number, number, number, number])[] = [
-  [-0.36, 0.4, 0.38, 0.32],
-  [0.32, 0.38, -0.36, 0.34],
-  [-0.06, 0.36, 0.4, 0.26],
-];
+type Shape = {
+  sole: number;
+  wave: number;
+  cap: number;
+  lift: number;
+  left: number;
+  right: number;
+  phase: number;
+};
 
-/** Насколько седло ниже высокой шапки, доля вертикального радиуса. */
-const SADDLE = 0.32;
+const shapes = new Map<number, Shape>();
 
 const HAIRLINE: readonly (readonly [number, number])[] = [
   [0.04, -0.62],
@@ -210,7 +213,7 @@ function sample(
 
 /**
  * Сбивает шапку вдоль уже нарисованного верха.
- * Высокий горб теряет немного, седло — больше. Полка не появляется.
+ * Срез ровный, с мелкой щербиной. Полка не появляется.
  */
 function ruinCutY(x: number, h: number, oval: Oval, seed: number): number {
   let roof = -1;
@@ -223,11 +226,9 @@ function ruinCutY(x: number, h: number, oval: Oval, seed: number): number {
   if (roof < 0) {
     return -1;
   }
-  const nx = (x + 0.5 - oval.cx) / Math.max(1, oval.rx);
-  const crest = crestAt(nx, seed);
-  const lose = h * (0.28 - crest * 0.2);
   const jag = (hash(x + seed, 4) % 3) - 1;
-  return Math.min(h - 6, Math.max(roof, Math.round(roof + lose + jag)));
+  const lose = Math.round(h * 0.18) + jag;
+  return Math.min(h - 6, Math.max(roof, roof + lose));
 }
 
 function shearCrown(pix: Pix, oval: Oval, seed: number): void {
@@ -255,8 +256,8 @@ function shearCrown(pix: Pix, oval: Oval, seed: number): void {
 }
 
 /**
- * Низ держит ширину почти до песка и сходится только у подошвы.
- * Верх — круглая шапка с двумя горбами и седлом между ними.
+ * Низ держит ширину почти до песка и сходится у подошвы.
+ * Верх — гладкая шапка из seed.
  */
 function stoneCover(
   nx: number,
@@ -264,58 +265,43 @@ function stoneCover(
   ang: number,
   seed: number,
 ): Cover | null {
+  const shape = shapeOf(seed);
   const ax = Math.abs(nx);
   if (ny >= 0) {
-    const limit = soleHalf(ny, ang, seed);
+    const limit = soleHalf(ny, ang, shape, nx);
     if (limit <= 0 || ax > limit) {
       return null;
     }
     const ly = Math.pow(ny, 1.55);
     return { lx: nx / limit, ly, edge: Math.max(ax / limit, ly) };
   }
-  if (ax * ax + ny * ny > 1 || ny < roof(nx, seed)) {
+  const lim = crownLimit(nx, shape);
+  if (lim <= 0 || ax > lim || ny < roof(nx, seed)) {
     return null;
   }
-  const edge = Math.min(1, Math.hypot(nx, ny));
-  return { lx: nx, ly: ny * 0.65, edge };
+  const edge = Math.min(1, Math.hypot(nx / lim, ny));
+  return { lx: nx / lim, ly: ny * 0.65, edge };
 }
 
 /**
- * Линия верха. На горбе совпадает с кругом, в седле опускается.
+ * Линия верха. Гладкая шапка: плоская, круглая или острая.
  * К бокам перепад сходит на нет.
  */
 function roof(nx: number, seed: number): number {
-  const ax = Math.abs(nx);
-  const circle = -Math.sqrt(Math.max(0, 1 - Math.min(1, ax * ax)));
-  const crown = Math.pow(Math.max(0, -circle), 1.15);
-  const drop = (1 - crestAt(nx, seed)) * SADDLE * crown;
-  return circle + drop;
-}
-
-/** 1 на высоком горбе, меньше на низком, 0 в седле. */
-function crestAt(nx: number, seed: number): number {
-  const flip = hash(seed, 9) % 2 === 0 ? 1 : -1;
-  const pick = hash(seed, 10) % 3;
-  const peaks = PEAKS[pick] ?? PEAKS[0];
-  const x = nx * flip;
-  const high = bell(x, peaks[0], peaks[1]);
-  const low = bell(x, peaks[2], peaks[3]) * 0.72;
-  return Math.max(high, low);
-}
-
-/** Горб: 1 в середине, 0 за краями, сверху без острия. */
-function bell(x: number, center: number, width: number): number {
-  if (width <= 0) {
+  const shape = shapeOf(seed);
+  const lim = crownLimit(nx, shape);
+  if (lim <= 0.05) {
     return 0;
   }
-  const d = Math.abs(x - center) / width;
-  if (d >= 1) {
+  const ax = Math.abs(nx / lim);
+  if (ax >= 1) {
     return 0;
   }
-  return 0.5 + 0.5 * Math.cos(d * Math.PI);
+  const base = Math.max(0, 1 - ax * ax);
+  return -Math.pow(base, shape.cap) * shape.lift;
 }
 
-/** Тёмная полоса там, где шапка круто падает в седло. */
+/** Тёмная полоса там, где шапка круто падает к боку. */
 function onLedge(nx: number, ny: number, seed: number): boolean {
   const depth = ny - roof(nx, seed);
   if (depth < 0 || depth > 0.07) {
@@ -331,15 +317,91 @@ function roofSlope(nx: number, seed: number): number {
 }
 
 /** Полуширина подошвы. ny: 0 у середины, 1 на песке. */
-function soleHalf(ny: number, ang: number, seed: number): number {
-  const f = Math.pow(Math.min(1, ny), SOLE_BEND);
-  const half = Math.sqrt(Math.max(0, 1 - f * f));
-  const side = (1 - ny) * Math.sin(ang * 2 + seed * 0.17) * 0.012;
-  return half * (1 + side);
+function soleHalf(ny: number, ang: number, shape: Shape, nx: number): number {
+  const down = Math.min(1, Math.max(0, ny));
+  const f = Math.pow(down, shape.sole);
+  let half = Math.sqrt(Math.max(0, 1 - f * f));
+  half *= crownLimit(nx, shape);
+  const fade = Math.sin(down * Math.PI);
+  const wobble = fade * Math.sin(ang * 2 + shape.phase) * shape.wave;
+  return Math.max(0, half * (1 + wobble));
+}
+
+function shapeOf(seed: number): Shape {
+  const cached = shapes.get(seed);
+  if (cached) {
+    return cached;
+  }
+  const made = makeShape(seed);
+  shapes.set(seed, made);
+  return made;
+}
+
+/** Доля 0..1. */
+function unit(seed: number, salt: number): number {
+  return (hash(seed, salt) % 1000) / 999;
+}
+
+function between(seed: number, salt: number, lo: number, hi: number): number {
+  return lo + (hi - lo) * unit(seed, salt);
+}
+
+function crownLimit(nx: number, shape: Shape): number {
+  return nx < 0 ? shape.left : shape.right;
 }
 
 /**
- * Свет сверху слева. Склон седла темнее.
+ * Шапка, подошва и перекос берутся из seed отдельно.
+ * У каждой оси несколько дальних полос, не одно среднее.
+ */
+function makeShape(seed: number): Shape {
+  const side = hash(seed, 32) % 3;
+  const full = between(seed, 29, 0.94, 1);
+  const slim = between(seed, 28, 0.55, 0.72);
+  return {
+    sole: band(seed, 24, SOLES),
+    wave: between(seed, 25, 0.03, 0.08),
+    cap: band(seed, 26, CAPS),
+    lift: band(seed, 27, LIFTS),
+    left: side === 1 ? slim : full,
+    right: side === 2 ? slim : full,
+    phase: between(seed, 12, 0, Math.PI * 2),
+  };
+}
+
+/** Плоская, круглая, острая. */
+const CAPS: readonly (readonly [number, number])[] = [
+  [0.22, 0.34],
+  [0.48, 0.62],
+  [0.95, 1.18],
+];
+
+/** Круглая подошва, средняя, широкая плита у песка. */
+const SOLES: readonly (readonly [number, number])[] = [
+  [1.25, 1.7],
+  [2.4, 3.2],
+  [4, 5.2],
+];
+
+/** Приземистая шапка, средняя, на весь верх. */
+const LIFTS: readonly (readonly [number, number])[] = [
+  [0.5, 0.64],
+  [0.76, 0.88],
+  [0.94, 1],
+];
+
+/** Полоса из списка. Соль + 50 двигает значение внутри полосы. */
+function band(
+  seed: number,
+  salt: number,
+  bands: readonly (readonly [number, number])[],
+): number {
+  const span = bands[hash(seed, salt) % bands.length] ?? bands[0]!;
+  return between(seed, salt + 50, span[0], span[1]);
+}
+
+/**
+ * Свет сверху слева. Крутой край шапки темнее.
  * Подошва смотрит на нас и темнеет только у песка.
  */
 function tone(

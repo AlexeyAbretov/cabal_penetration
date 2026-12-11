@@ -97,6 +97,7 @@ const packedFiles: Packed[] = [
   png('assets/tree-wood.png'),
   png('assets/tree-broken.png'),
   png('assets/stair.png'),
+  png('assets/villa.png'),
   png('assets/arch.png'),
   png('assets/statue-fox.png'),
   png('assets/statue-goat.png'),
