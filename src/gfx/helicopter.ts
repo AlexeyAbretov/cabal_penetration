@@ -631,7 +631,8 @@ export class Helicopters {
       return;
     }
     const step = heliSpec.speed * (delta / 1000);
-    const onScreen = hull.rx >= 0 && hull.rx <= 1;
+    const span = this.inkRxBounds(hull, view);
+    const onScreen = hull.rx >= span.min && hull.rx <= span.max;
     if (onScreen) {
       hull.since += step;
       if (hull.since >= heliSpec.shotSpan) {
@@ -647,11 +648,12 @@ export class Helicopters {
       }
     }
     hull.rx += hull.heading * step;
-    const half = this.margin(view);
+    const edge = this.inkRxBounds(hull, view);
     const past =
-      (hull.heading > 0 && hull.rx > 1 + half) ||
-      (hull.heading < 0 && hull.rx < -half);
+      (hull.heading > 0 && hull.rx > edge.max) ||
+      (hull.heading < 0 && hull.rx < edge.min);
     if (past) {
+      hull.rx = Math.min(edge.max, Math.max(edge.min, hull.rx));
       hull.heading = hull.heading > 0 ? -1 : 1;
       hull.since = 0;
     }
@@ -659,6 +661,8 @@ export class Helicopters {
   }
 
   private aim(hull: Hull, delta: number, view: FrameLayout): void {
+    const span = this.inkRxBounds(hull, view);
+    hull.rx = Math.min(span.max, Math.max(span.min, hull.rx));
     hull.anim += delta;
     hull.aimT += delta;
     const shotAt = heliSpec.holdMs;
@@ -807,6 +811,32 @@ export class Helicopters {
   private margin(view: FrameLayout): number {
     const half = (heliSpec.frameW * heliSpec.walkScale) / 2;
     return half / Math.max(1, view.field.width);
+  }
+
+  /**
+   * Допустимый rx, чтобы контур ink целиком был в поле.
+   * Зависит от кадра, разворота и фазы — не от текущего rx.
+   */
+  private inkRxBounds(
+    hull: Hull,
+    view: FrameLayout,
+  ): { min: number; max: number } {
+    const field = view.field;
+    const w = Math.max(1, field.width);
+    const sky = view.sky;
+    const roof = sky.y + this.rotorClearance();
+    const floor = sky.y + sky.height;
+    const laneY = sky.y + hull.lane * sky.height;
+    const cx = field.x + hull.rx * w;
+    hull.x = Math.round(cx);
+    hull.y = Math.round(Math.min(floor, Math.max(roof, laneY)));
+    const body = this.bodyBox(hull);
+    const dLeft = body.left - cx;
+    const dRight = body.right - cx;
+    return {
+      min: -dLeft / w,
+      max: (w - dRight) / w,
+    };
   }
 
   private place(view: FrameLayout): void {
