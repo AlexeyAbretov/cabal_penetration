@@ -250,13 +250,14 @@ export class Props {
     return out;
   }
 
-  /** Живой куст, папоротник, коряга, лодка и ящик закрывают пехоту. */
+  /**
+   * Куст, папоротник, коряга, лодка и ящик закрывают пехоту.
+   * Обломок и куча ящика — тоже: пехота рисуется поверх спрайта только
+   * там, где пиксель декора пустой.
+   */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const prop of this.props) {
-      if (!prop.alive) {
-        continue;
-      }
       if (isFoliage(prop.kind)) {
         if (!prop.mask || prop.paintedW < 1) {
           continue;
@@ -279,6 +280,9 @@ export class Props {
           sole: prop.sole,
           opaque: (x, y) => propOpaque(prop, x, y, true),
         });
+        continue;
+      }
+      if (!prop.alive) {
         continue;
       }
       const box = centerBox(prop.x, prop.y, prop.w, prop.h);

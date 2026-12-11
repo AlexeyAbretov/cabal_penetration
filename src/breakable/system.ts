@@ -4,6 +4,9 @@ import type { FrameLayout } from '../layout';
 /**
  * Полевой ломаемый объект: одна схема для пули, гранаты, укрытия и keep.
  * Забор у ног и враги сюда не входят.
+ *
+ * shields() — не копия faces(): обломок, который draw() ещё рисует, закрывает
+ * пехоту так же, как целый (см. .cursor/rules/field-cover-shields.mdc).
  */
 export type FieldBreakable = {
   step(delta: number): void;
