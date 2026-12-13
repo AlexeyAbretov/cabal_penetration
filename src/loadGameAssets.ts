@@ -12,6 +12,8 @@ import {
   machinegunDrop,
   grenadeThrow,
   plaqueDrop,
+  bombFall,
+  jetFly,
   burstSound,
   rocketShot,
   stageThemeClips,
@@ -258,6 +260,8 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   scene.load.audio(grenadeThrow.key, grenadeThrow.url);
   scene.load.audio(blastSound.key, blastSound.url);
   scene.load.audio(rocketShot.key, rocketShot.url);
+  scene.load.audio(bombFall.key, bombFall.url);
+  scene.load.audio(jetFly.key, jetFly.url);
   scene.load.audio(burstSound.key, burstSound.url);
   scene.load.audio(heavyShot.key, heavyShot.url);
   scene.load.audio(mgShot.key, mgShot.url);

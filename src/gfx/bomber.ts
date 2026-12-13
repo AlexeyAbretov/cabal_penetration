@@ -9,7 +9,7 @@ import {
   type FlightBlock,
   type HitBox,
 } from '../hit';
-import { frame, grenade } from '../constants';
+import { bombFall, frame, grenade, jetFly } from '../constants';
 import { scaleHp } from '../difficulty';
 import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
@@ -21,6 +21,7 @@ import {
   type FrameLayout,
 } from '../layout';
 import { bomberCap, bomberSpec } from '../bomberSpec';
+import { effectLoudness } from '../soundVolume';
 import { waitMs, type BomberGroup, type Wait } from '../wave';
 import type { Debris } from './debris';
 import { bomberBomb, bomberBombTex } from './bomberBomb';
@@ -120,6 +121,10 @@ export class Bombers {
   private readonly turned = new Map<number, ImageData>();
   private readonly ink = new Map<number, Ink>();
   private readonly scene: Phaser.Scene;
+  /** Свист текущего залпа. Нет бомб в воздухе — запись снята. */
+  private fall: Phaser.Sound.BaseSound | null = null;
+  /** Гул текущего захода. Самолёт ушёл или сбит — запись снята. */
+  private jet: Phaser.Sound.BaseSound | null = null;
   private readonly bodies: Phaser.GameObjects.Graphics;
   private readonly debris: Debris;
   private readonly onKill: Fell;
@@ -148,6 +153,7 @@ export class Bombers {
 
   freeze(): void {
     this.frozen = true;
+    this.hushJet();
     this.dropBombs();
   }
 
@@ -298,6 +304,7 @@ export class Bombers {
         this.advance(plane, delta, view);
       }
       this.units = this.units.filter((plane) => plane.alive);
+      this.hushJetIfGone();
       this.spawn(view);
     }
     this.place(view);
@@ -365,6 +372,7 @@ export class Bombers {
       }
     }
     this.incoming = pending;
+    this.hushFallIfGone();
     return landed;
   }
 
@@ -504,6 +512,7 @@ export class Bombers {
         continue;
       }
       this.units.push(this.plane(view));
+      this.playJet();
       pocket.sent += 1;
       pocket.nextAt = this.clock + waitMs(this.gap(pocket));
     }
@@ -615,6 +624,99 @@ export class Bombers {
         image,
       });
     }
+    this.playFall();
+  }
+
+  /** Одна запись на залп. Обе бомбы делят её. */
+  private playFall(): void {
+    this.hushFall();
+    if (!this.scene.cache.audio.exists(bombFall.key)) {
+      return;
+    }
+    const volume = effectLoudness(bombFall.key, bombFall.volume);
+    const clip = this.scene.sound.add(bombFall.key, { volume });
+    this.fall = clip;
+    clip.once('complete', () => {
+      this.endFall(clip);
+    });
+    if (!clip.play({ volume })) {
+      this.endFall(clip);
+    }
+  }
+
+  /** Свист молчит, когда бомб в воздухе не осталось. */
+  private hushFallIfGone(): void {
+    for (const shot of this.incoming) {
+      if (shot.kind === 'bomb') {
+        return;
+      }
+    }
+    this.hushFall();
+  }
+
+  private hushFall(): void {
+    const clip = this.fall;
+    if (!clip) {
+      return;
+    }
+    this.fall = null;
+    if (clip.isPlaying || clip.isPaused) {
+      clip.stop();
+    }
+    clip.destroy();
+  }
+
+  private endFall(clip: Phaser.Sound.BaseSound): void {
+    if (this.fall !== clip) {
+      return;
+    }
+    this.fall = null;
+    clip.destroy();
+  }
+
+  /** Одна запись на заход. Следующий самолёт начинает свою. */
+  private playJet(): void {
+    this.hushJet();
+    if (!this.scene.cache.audio.exists(jetFly.key)) {
+      return;
+    }
+    const volume = effectLoudness(jetFly.key, jetFly.volume);
+    const clip = this.scene.sound.add(jetFly.key, { volume });
+    this.jet = clip;
+    clip.once('complete', () => {
+      this.endJet(clip);
+    });
+    if (!clip.play({ volume })) {
+      this.endJet(clip);
+    }
+  }
+
+  /** Гул молчит, когда живого самолёта больше нет. */
+  private hushJetIfGone(): void {
+    if (this.countAlive() > 0) {
+      return;
+    }
+    this.hushJet();
+  }
+
+  private hushJet(): void {
+    const clip = this.jet;
+    if (!clip) {
+      return;
+    }
+    this.jet = null;
+    if (clip.isPlaying || clip.isPaused) {
+      clip.stop();
+    }
+    clip.destroy();
+  }
+
+  private endJet(clip: Phaser.Sound.BaseSound): void {
+    if (this.jet !== clip) {
+      return;
+    }
+    this.jet = null;
+    clip.destroy();
   }
 
   private fireRocketBay(plane: Plane, view: FrameLayout, index: number): void {
@@ -721,6 +823,7 @@ export class Bombers {
     this.debris.burst(bomb.x, bomb.y, 'spark', false, 'field');
     bomb.image.destroy();
     this.incoming = this.incoming.filter((other) => other !== bomb);
+    this.hushFallIfGone();
   }
 
   private wound(
@@ -741,6 +844,7 @@ export class Bombers {
       return;
     }
     plane.alive = false;
+    this.hushJetIfGone();
     const nose = this.bayAt(plane, bomberSpec.nose.x, bomberSpec.nose.y);
     const body = this.bayAt(plane, bomberSpec.body.x, bomberSpec.body.y);
     deathBlast(this.scene, nose, body, 0.75, deathDepth);
@@ -989,6 +1093,7 @@ export class Bombers {
   }
 
   private dropBombs(): void {
+    this.hushFall();
     for (const shot of this.incoming) {
       if (shot.kind === 'rocket') {
         shot.smoke.stop();
