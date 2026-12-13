@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { StageThemeClip } from './campaign/level';
 import {
   bossTheme,
+  gameOverSound,
   stageTheme,
   stageThemeClips,
   victorySound,
@@ -19,6 +20,15 @@ let liveStageClip: StageThemeClip = stageTheme;
 let victoryHold = false;
 
 /**
+ * Солдат погиб. Петля не возвращается, пока экран смерти не закрыт.
+ * После конца записи флаг остаётся: подъём звука не включает тему снова.
+ */
+let gameOverHold = false;
+
+/** Запись гибели уже стартовала. Повторный подъём её не начинает заново. */
+let gameOverHeard = false;
+
+/**
  * Тема уровней. Уже играет та же запись — кадр её не начинает заново.
  * Другая глава или меню — с начала записи.
  */
@@ -26,6 +36,9 @@ export function playStageTheme(
   scene: Phaser.Scene,
   clip: StageThemeClip = stageTheme,
 ): void {
+  if (gameOverHold) {
+    return;
+  }
   liveTheme = 'stage';
   const switched = liveStageClip.key !== clip.key;
   liveStageClip = clip;
@@ -41,6 +54,9 @@ export function playStageTheme(
 
 /** Чинук вышел. Тема уровней молчит, пока идёт эта запись. */
 export function playBossTheme(scene: Phaser.Scene): void {
+  if (gameOverHold) {
+    return;
+  }
   liveTheme = 'boss';
   const stage = scene.sound.get(liveStageClip.key);
   if (stage?.isPlaying) {
@@ -66,6 +82,7 @@ export function stopStageTheme(scene: Phaser.Scene): void {
   stopStageClips(scene);
   scene.sound.stopByKey(bossTheme.key);
   scene.sound.stopByKey(victorySound.key);
+  stopGameOverSound(scene);
 }
 
 /**
@@ -73,7 +90,7 @@ export function stopStageTheme(scene: Phaser.Scene): void {
  * Тема молчит, пока он бежит. На новой картинке запись обрывается.
  */
 export function playVictorySound(scene: Phaser.Scene): void {
-  if (victoryHold || scene.sound.isPlaying(victorySound.key)) {
+  if (gameOverHold || victoryHold || scene.sound.isPlaying(victorySound.key)) {
     return;
   }
   victoryHold = true;
@@ -112,6 +129,12 @@ export function playVictorySound(scene: Phaser.Scene): void {
  * Если запись молчит, она поднимается снова.
  */
 export function reviveTheme(scene: Phaser.Scene): void {
+  if (gameOverHold) {
+    if (!gameOverHeard && !scene.sound.isPlaying(gameOverSound.key)) {
+      startGameOverClip(scene);
+    }
+    return;
+  }
   if (victoryHold) {
     const sting = scene.sound.get(victorySound.key);
     if (sting?.isPlaying) {
@@ -120,6 +143,55 @@ export function reviveTheme(scene: Phaser.Scene): void {
     victoryHold = false;
   }
   resumeHeldTheme(scene);
+}
+
+/**
+ * Солдат погиб. Один раз, без петли.
+ * Тема молчит, пока открыт экран смерти.
+ */
+export function playGameOverSound(scene: Phaser.Scene): void {
+  if (gameOverHold) {
+    if (!gameOverHeard && !scene.sound.isPlaying(gameOverSound.key)) {
+      startGameOverClip(scene);
+    }
+    return;
+  }
+  gameOverHold = true;
+  gameOverHeard = false;
+  stopStageClips(scene);
+  scene.sound.stopByKey(bossTheme.key);
+  victoryHold = false;
+  scene.sound.stopByKey(victorySound.key);
+  startGameOverClip(scene);
+}
+
+/** Экран смерти закрыт. Запись обрывается. */
+export function stopGameOverSound(scene: Phaser.Scene): void {
+  gameOverHold = false;
+  gameOverHeard = false;
+  scene.sound.stopByKey(gameOverSound.key);
+}
+
+function startGameOverClip(scene: Phaser.Scene): void {
+  const sting = scene.sound.add(gameOverSound.key, {
+    loop: false,
+    volume: musicLoudness(gameOverSound.key, gameOverSound.volume),
+  });
+  let closed = false;
+  const close = (): void => {
+    if (closed) {
+      return;
+    }
+    closed = true;
+    sting.destroy();
+  };
+  sting.once('complete', close);
+  sting.once('stop', close);
+  if (sting.play()) {
+    gameOverHeard = true;
+    return;
+  }
+  close();
 }
 
 function resumeHeldTheme(scene: Phaser.Scene): void {

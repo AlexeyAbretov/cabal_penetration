@@ -1,6 +1,6 @@
 import { gameRuntime } from '../../runtime';
 import { breakableStep } from '../../breakable';
-import { stopVictorySound } from '../../stageTheme';
+import { stopGameOverSound, stopVictorySound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { moveAim } from './playAim';
 import {
@@ -38,6 +38,7 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
     run.handoff = null;
     run.guns.quiet();
     stopVictorySound(run.scene);
+    stopGameOverSound(run.scene);
     run.scene.scene.restart(next);
     return;
   }

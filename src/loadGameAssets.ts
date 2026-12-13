@@ -19,6 +19,7 @@ import {
   stageThemeClips,
   shotgunDrop,
   starDrop,
+  gameOverSound,
   heavyShot,
   victorySound,
 } from './constants';
@@ -285,4 +286,5 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   }
   scene.load.audio(bossTheme.key, bossTheme.url);
   scene.load.audio(victorySound.key, victorySound.url);
+  scene.load.audio(gameOverSound.key, gameOverSound.url);
 }

@@ -10,6 +10,7 @@ import { breakableFaces } from '../../breakable';
 import { guns, type ShotMark } from '../../guns';
 import { readRangeSettings } from '../../rangeSettings';
 import { gameRuntime } from '../../runtime';
+import { playGameOverSound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { moveAim, syncAimStyle } from './playAim';
 import { covers } from './playFrame';
@@ -223,6 +224,7 @@ export function onLifeLost(run: PlayRun, lives: number): void {
   run.guns.quiet();
   run.guns.interrupt(true);
   run.deathSpent = true;
+  playGameOverSound(run.scene);
   if (run.soldier.fall(run.soldier.lookDir())) {
     return;
   }

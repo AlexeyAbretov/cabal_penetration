@@ -43,7 +43,11 @@ import { Stage } from '../../gfx/stage';
 import { frameLayout } from '../../layout';
 import { writeLevelSearch } from '../../levelSearch';
 import { holdPauseSound, releasePausedEffects } from '../../pauseSound';
-import { playBossTheme, playStageTheme } from '../../stageTheme';
+import {
+  playBossTheme,
+  playGameOverSound,
+  playStageTheme,
+} from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { attachSoldierSheet } from './soldierSheet';
 import {
@@ -287,6 +291,9 @@ export function mountPlayWorld(run: PlayRun): void {
   }
   run.hud.setQuota(run.hostiles.quota());
   run.hud.carry(run.march.score, run.march.lives);
+  if (run.down) {
+    playGameOverSound(run.scene);
+  }
   if (run.kept) {
     applyPlayKept(run, run.kept);
   }
@@ -314,7 +321,7 @@ export function mountPlayWorld(run: PlayRun): void {
     releasePausedEffects(run.scene);
   });
   holdPauseSound(run.scene, run.paused);
-  if (run.beaten) {
+  if (run.beaten || run.down) {
     return;
   }
   const levelTheme = level?.theme ?? stageTheme;

@@ -237,6 +237,18 @@ export const victorySound = {
   volume: 0.3,
 } as const;
 
+/**
+ * Гибель. Один раз, когда кончились жизни и солдат падает.
+ * Тема молчит, пока открыт экран смерти.
+ * «Дальше» обрывает запись, если она ещё идёт.
+ * Громкость как у темы: файл почти в полную шкалу.
+ */
+export const gameOverSound = {
+  key: 'game-over',
+  url: 'sounds/game_over.mp3',
+  volume: 0.3,
+} as const;
+
 /** Доля роста стойки. Колено — поза, попадание не меняет. */
 export const kneelScale = 0.62;
 
