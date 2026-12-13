@@ -5,7 +5,7 @@ import { grenade, tree as treeStats } from '../constants';
 import { palette } from '../palette';
 import { readNum, readRecord, type TreeRow } from '../fieldSnapshot';
 import { belowHorizon, fitScale, type FrameLayout } from '../layout';
-import type { TreeMark } from '../types/index';
+import { firmTree, type TreeMark } from '../types/index';
 import { blit, ensureCanvas } from './blit';
 import { hash } from './pix';
 import { shade } from './shade';
@@ -62,6 +62,8 @@ const leaves = [palette.leaf, palette.leafLite, palette.leafDark] as const;
  * Сторона падения зеркалится. У живого куча остаётся.
  * Лежащее дерево закрывает пехоту за подошвой теми же плотными пикселями.
  * Один бонус из списка картинки.
+ * Дерево с firm остаётся целым. Пуля и граната его не берут.
+ * В список бонусов не входит. Пехоту закрывает.
  */
 export class Trees {
   private readonly trees: Tree[];
@@ -144,6 +146,7 @@ export class Trees {
         tree.pile = true;
       }
     });
+    this.holdFirm();
   }
 
   bind(view: FrameLayout): void {
@@ -159,7 +162,7 @@ export class Trees {
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
     for (const tree of this.trees) {
-      if (!tree.whole || tree.pixH < 2) {
+      if (!tree.whole || tree.pixH < 2 || firmTree(tree.mark)) {
         continue;
       }
       const face = tree.mask ? spriteBox(tree) : body(tree);
@@ -203,6 +206,7 @@ export class Trees {
     for (const tree of this.trees) {
       if (
         !tree.whole ||
+        firmTree(tree.mark) ||
         tree.pixH < 2 ||
         !circleHitsRect(x, y, grenade.blastRadius, body(tree))
       ) {
@@ -260,7 +264,7 @@ export class Trees {
   }
 
   private wound(tree: Tree, amount: number, x: number, y: number): void {
-    if (!tree.whole || amount <= 0) {
+    if (!tree.whole || amount <= 0 || firmTree(tree.mark)) {
       return;
     }
     tree.hp -= amount;
@@ -366,6 +370,23 @@ export class Trees {
           false,
         ),
       );
+    }
+  }
+
+  /** Снимок не оставляет пня и кучи у дерева с firm. */
+  private holdFirm(): void {
+    for (const tree of this.trees) {
+      if (!firmTree(tree.mark)) {
+        continue;
+      }
+      const whole = tree.whole && tree.hp === treeStats.hp && !tree.pile;
+      tree.whole = true;
+      tree.hp = treeStats.hp;
+      tree.pile = false;
+      if (whole || tree.height < 1) {
+        continue;
+      }
+      this.paint(tree);
     }
   }
 

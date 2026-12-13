@@ -7,6 +7,7 @@ import { blit, ensureCanvas } from './blit';
 import { cropOpaque, type Pix } from './pix';
 import { captureArchSheet } from './archSheet';
 import { captureStatueSheets } from './statueSheet';
+import { captureBungalowSheets } from './bungalowSheet';
 import { captureHangarCornerSheet } from './hangarCornerSheet';
 import { captureHangarFrontSheet } from './hangarFrontSheet';
 import { captureCrateSheet } from './crates';
@@ -90,6 +91,7 @@ export class Stage {
     captureStatueSheets(this.scene);
     captureHangarCornerSheet(this.scene);
     captureHangarFrontSheet(this.scene);
+    captureBungalowSheets(this.scene);
     captureCrateSheet(this.scene);
     captureVillaSheet(this.scene);
     const backdrop = ground.backdrop(

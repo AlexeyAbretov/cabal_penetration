@@ -13,7 +13,7 @@ export type { ShortMark } from './shortFence';
 export type { StairMark } from './stair';
 export type { StatueMark } from './statue';
 export type { TownSignMark } from './townSign';
-export type { TreeMark } from './tree';
+export { firmTree, type TreeMark } from './tree';
 export type { StatueVariant } from './statue';
 export type { RailPost } from './rail';
 export {
@@ -25,4 +25,4 @@ export {
   picketTotal,
 } from './picket';
 export { stakeBays, stakeFrame, stakeStep, type StakeMark } from './stake';
-export type { BuildingKind } from './house';
+export type { BuildingKind, BungalowFacing, BungalowLook } from './house';

@@ -32,6 +32,9 @@ export function facadeBands(
   if (kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner') {
     return { roof: 0.3, found: 0.9 };
   }
+  if (kind === 'bungalow') {
+    return { roof: 0.38, found: 0.92 };
+  }
   if (kind === 'shed') {
     return { roof: 0.38, found: 0.8 };
   }
@@ -45,6 +48,10 @@ export function drawBuilding(
   h: number,
   stage = 0,
 ): Pix | null {
+  // Лист и трещины бунгало рисует drawBungalow.
+  if (kind === 'bungalow') {
+    return null;
+  }
   if (kind === 'hangarFront' || kind === 'hangarCorner') {
     const fromSheet =
       kind === 'hangarFront'
@@ -144,6 +151,18 @@ export function scrapHeight(facade: number): number {
 
 export function isHangarKind(kind: BuildingKind): boolean {
   return kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner';
+}
+
+/** Ангар и бунгало: после обрушения остов листа, не кирпичная куча. */
+export function breaksLikeHangar(kind: BuildingKind): boolean {
+  return isHangarKind(kind) || kind === 'bungalow';
+}
+
+/** Стадии 1–3 по непрозрачному листу, как у ангара. Дыр нет. */
+export function scarLikeHangar(pix: Pix, stage: number): void {
+  if (stage > 0) {
+    hangarScar(pix, stage);
+  }
 }
 
 export function remainsHeight(facade: number, share: number): number {

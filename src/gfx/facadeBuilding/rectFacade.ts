@@ -72,6 +72,11 @@ export type RectFacadeSpec<M extends RectFacadeMark> = {
   debrisKind: DebrisKind;
   seatDepth: number;
   dustDepth: number;
+  /**
+   * Глубина корня на сцене. Корень вынимается из контейнера поля,
+   * чтобы встать в один ряд с кустами. Нет числа — дом остаётся в поле.
+   */
+  sceneDepth?: (mark: M, sole: number) => number | undefined;
   paintFrame: (mark: M, w: number, h: number, stage: number) => Pix | null;
   paintRemains: (art: Pix) => Pix;
   remainsHeight: (h: number) => number;
@@ -197,6 +202,7 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
         field.x + unit.mark.x * field.width,
         field.y + belowHorizon(unit.mark.y, field),
       );
+      this.lift(unit);
       if (resized) {
         unit.w = box.w;
         unit.h = box.h;
@@ -232,7 +238,40 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
         unit.image.y = 0;
       }
     }
+    this.liftBands();
     this.paintSeats(view);
+  }
+
+  /** Ближняя подошва выше дальнего куста. Полоса та же, что у кустов. */
+  private lift(unit: RectFacadeUnit<M>): void {
+    const depth = this.spec.sceneDepth?.(unit.mark, unit.root.y);
+    if (depth === undefined) {
+      return;
+    }
+    const parent = unit.root.parentContainer;
+    if (parent) {
+      parent.remove(unit.root);
+      this.scene.add.existing(unit.root);
+    }
+    unit.root.setDepth(depth);
+  }
+
+  private liftBands(): void {
+    let seat = this.spec.seatDepth;
+    let dust = this.spec.dustDepth;
+    for (const unit of this.units) {
+      if (unit.phase === 'down') {
+        continue;
+      }
+      const depth = this.spec.sceneDepth?.(unit.mark, unit.root.y);
+      if (depth === undefined) {
+        continue;
+      }
+      seat = Math.max(seat, depth + 0.0002);
+      dust = Math.max(dust, depth + 0.0004);
+    }
+    this.seatGfx.setDepth(seat);
+    this.dustGfx.setDepth(dust);
   }
 
   step(delta: number): void {

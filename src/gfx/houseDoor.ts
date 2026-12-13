@@ -98,7 +98,11 @@ export function doorPath(
   feet: number,
   field: Rect,
 ): { cx: number; cy: number; rx: number; ry: number } | null {
-  if (kind === 'hangarFront' || kind === 'hangarCorner') {
+  if (
+    kind === 'hangarFront' ||
+    kind === 'hangarCorner' ||
+    kind === 'bungalow'
+  ) {
     return null;
   }
   const box = buildingBox(markW, markH, feet, field, kind);

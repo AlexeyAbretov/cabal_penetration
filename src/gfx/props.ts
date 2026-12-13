@@ -486,7 +486,9 @@ export class Props {
       prop.paintedStage = stage;
     }
     sprite.setPosition(Math.round(prop.x), Math.round(prop.y));
-    sprite.setDepth(2.5 + prop.y / 10000);
+    // Куст по подошве, как дом и ящик: ближний низ впереди.
+    const depthY = prop.kind === 'bush' ? prop.sole : prop.y;
+    sprite.setDepth(2.5 + depthY / 10000);
     sprite.setVisible(true);
   }
 

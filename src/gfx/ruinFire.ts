@@ -30,6 +30,7 @@ type Hearth = {
   span: number;
   due: number;
   scale: number;
+  layer: number;
   jets: Jet[];
 };
 
@@ -74,27 +75,44 @@ export class RuinFire {
   /**
    * Зажечь кучу или сдвинуть уже горящую. Повтор не плодит новый столб дыма.
    */
-  light(id: number, x: number, y: number, span: number): void {
+  light(id: number, x: number, y: number, span: number, layer?: number): void {
     const scale = Math.max(0.28, span / hearthSpan);
+    const front = layer ?? this.depth;
     const found = this.hearths.find((hearth) => hearth.id === id);
     if (found) {
       const resized = Math.abs(found.scale - scale) > 0.04;
+      const moved = found.layer !== front;
       found.x = x;
       found.y = y;
       found.span = span;
       found.scale = scale;
+      found.layer = front;
       if (resized) {
         this.clearJets(found);
         this.spawnFlames(found);
       } else {
         this.placeJets(found);
+        if (moved) {
+          this.applyLayer(found);
+        }
       }
+      this.raiseSmoke();
       return;
     }
-    const hearth: Hearth = { id, x, y, span, due: 0, scale, jets: [] };
+    const hearth: Hearth = {
+      id,
+      x,
+      y,
+      span,
+      due: 0,
+      scale,
+      layer: front,
+      jets: [],
+    };
     this.hearths.push(hearth);
     this.spawnFlames(hearth);
     this.seed(hearth);
+    this.raiseSmoke();
   }
 
   step(delta: number): void {
@@ -142,6 +160,30 @@ export class RuinFire {
     }
   }
 
+  /** Свой слой чуть впереди спрайта. Общий слой сохраняет прежний сдвиг. */
+  private jetDepth(hearth: Hearth, back: number): number {
+    if (hearth.layer === this.depth) {
+      return this.depth - back;
+    }
+    return hearth.layer;
+  }
+
+  private applyLayer(hearth: Hearth): void {
+    for (const jet of hearth.jets) {
+      jet.emitter.setDepth(this.jetDepth(hearth, 0.02));
+    }
+  }
+
+  private raiseSmoke(): void {
+    let top = this.depth;
+    for (const hearth of this.hearths) {
+      if (hearth.layer > top) {
+        top = hearth.layer;
+      }
+    }
+    this.gfx.setDepth(top);
+  }
+
   private spawnFlames(hearth: Hearth): void {
     const texture = flameKey(this.scene);
     const scale = hearth.scale;
@@ -163,7 +205,7 @@ export class RuinFire {
         blendMode: Phaser.BlendModes.ADD,
         gravityY: -40 * power,
       });
-      flame.setDepth(this.depth - 0.03);
+      flame.setDepth(this.jetDepth(hearth, 0.03));
       hearth.jets.push({ emitter: flame, dx: focus.dx, dy: focus.dy });
       const core = this.scene.add.particles(x, y + 2 * scale, texture, {
         x: { min: -8 * power, max: 8 * power },
@@ -178,7 +220,7 @@ export class RuinFire {
         color: [0xffffff, 0xfff0a0, 0xffaa33],
         blendMode: Phaser.BlendModes.ADD,
       });
-      core.setDepth(this.depth - 0.02);
+      core.setDepth(this.jetDepth(hearth, 0.02));
       hearth.jets.push({ emitter: core, dx: focus.dx, dy: focus.dy + 2 });
     }
     const mid = foci[0]!;
@@ -201,7 +243,7 @@ export class RuinFire {
         gravityY: -10 * scale,
       },
     );
-    embers.setDepth(this.depth - 0.01);
+    embers.setDepth(this.jetDepth(hearth, 0.01));
     hearth.jets.push({ emitter: embers, dx: mid.dx, dy: mid.dy });
   }
 

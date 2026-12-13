@@ -46,6 +46,7 @@ import { treeBrokenAsset, treeWoodAsset } from './gfx/treeWood';
 import { stairIntactAsset } from './gfx/stairSheet';
 import { archIntactAsset } from './gfx/archSheet';
 import { statueAssets } from './gfx/statueSheet';
+import { bungalowAssets } from './gfx/bungalowSheet';
 import { hangarCornerIntactAsset } from './gfx/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './gfx/hangarFrontSheet';
 import { villaAsset } from './gfx/villaSheet';
@@ -195,6 +196,17 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     )
   ) {
     scene.load.image(hangarFrontIntactAsset.key, hangarFrontIntactAsset.url);
+  }
+  if (
+    routePictures((pic) =>
+      rectFacadeHouses(fieldFacadeRects(pictureMarks(pic).fieldFacades)).some(
+        (house) => house.kind === 'bungalow',
+      ),
+    )
+  ) {
+    for (const asset of Object.values(bungalowAssets)) {
+      scene.load.image(asset.key, asset.url);
+    }
   }
   if (
     routePictures((pic) =>

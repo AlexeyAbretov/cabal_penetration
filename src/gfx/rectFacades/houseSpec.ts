@@ -2,15 +2,16 @@ import Phaser from 'phaser';
 import { hangar, house as houseStats } from '../../constants';
 import type { HouseMark } from '../../types/index';
 import {
+  breaksLikeHangar,
   buildingBox,
   drawBuilding,
   drawHangarRemains,
   drawScrap,
   facadeBands,
   hangarScrapHeight,
-  isHangarKind,
   scrapHeight,
 } from '../buildings';
+import { captureBungalowSheets, drawBungalow } from '../bungalowSheet';
 import { captureHangarCornerSheet } from '../hangarCornerSheet';
 import { captureHangarFrontSheet } from '../hangarFrontSheet';
 import {
@@ -40,6 +41,8 @@ export function houseRectSpec(
     debrisKind: 'brick',
     seatDepth: 1.1,
     dustDepth: 1.16,
+    sceneDepth: (mark, sole) =>
+      mark.kind === 'bungalow' ? 2.5 + sole / 10000 : undefined,
     wobbleAmp: 0.018,
     sprayHeights: [0.18, 0.5, 0.88],
     beforeUnitPlace: (scene, mark) => {
@@ -47,16 +50,21 @@ export function houseRectSpec(
         captureHangarCornerSheet(scene);
       } else if (mark.kind === 'hangarFront') {
         captureHangarFrontSheet(scene);
+      } else if (mark.kind === 'bungalow') {
+        captureBungalowSheets(scene);
       }
     },
     layoutBox: (mark, fld) =>
       buildingBox(mark.w, mark.h, mark.y, fld, mark.kind),
-    paintFrame: (mark, w, h, stage) => drawBuilding(mark.kind, w, h, stage),
+    paintFrame: (mark, w, h, stage) =>
+      mark.kind === 'bungalow'
+        ? drawBungalow(w, h, mark.facing, mark.look, stage)
+        : drawBuilding(mark.kind, w, h, stage),
     paintRemains: (art) => art,
     remainsHeight: (h) => scrapHeight(h),
     debrisAt: (mark, unit, worldY) => chipOf(mark, unit, worldY),
-    hideScrapOnCollapseBegin: (mark) => isHangarKind(mark.kind),
-    paintScrapOnAdvance: (mark) => isHangarKind(mark.kind),
+    hideScrapOnCollapseBegin: (mark) => breaksLikeHangar(mark.kind),
+    paintScrapOnAdvance: (mark) => breaksLikeHangar(mark.kind),
     paintScrapCustom: (unit) => paintHouseScrap(hooks.scene, unit),
     onScrap: (unit) => hooks.ignite(unit),
     onStep: (delta) => {
@@ -66,7 +74,7 @@ export function houseRectSpec(
       hooks.fire.draw();
     },
     sinkDrop: (mark, h, t) => {
-      const maxDrop = isHangarKind(mark.kind)
+      const maxDrop = breaksLikeHangar(mark.kind)
         ? Math.round(h * (1 - hangar.remains))
         : h;
       return Math.round(t * maxDrop);
@@ -81,9 +89,9 @@ function paintHouseScrap(
   scene: Phaser.Scene,
   unit: RectFacadeUnit<HouseMark>,
 ): void {
-  const isHangar = isHangarKind(unit.mark.kind);
-  const h = isHangar ? hangarScrapHeight(unit.h) : scrapHeight(unit.h);
-  const art = isHangar
+  const stump = breaksLikeHangar(unit.mark.kind);
+  const h = stump ? hangarScrapHeight(unit.h) : scrapHeight(unit.h);
+  const art = stump
     ? unit.art
       ? drawHangarRemains(unit.art)
       : null
@@ -108,6 +116,14 @@ function chipOf(
   }
   if (mark.kind === 'ruin') {
     return 'brick';
+  }
+  if (mark.kind === 'bungalow') {
+    const roof = facadeBands(mark.kind);
+    const along = (y - (unit.root.y - unit.h)) / Math.max(1, unit.h);
+    if (roof && along < roof.roof) {
+      return 'tile';
+    }
+    return 'stone';
   }
   const bands = facadeBands(mark.kind);
   const along = (y - (unit.root.y - unit.h)) / Math.max(1, unit.h);
