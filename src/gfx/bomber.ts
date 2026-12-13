@@ -105,7 +105,7 @@ const deathDepth = 2.2;
 /**
  * Бомбардировщик. Стартует сверху напротив солдата и идёт
  * на его X в момент вылета. У горизонта либо две бомбы, либо
- * две ракеты с промежутком вертолёта, и уходит за край.
+ * две ракеты с промежутком. Уход за край идёт и во время пуска.
  * Бомбы падают отвесно от красных точек на крыльях.
  * Сбитый даёт очки и не ест полоску ENEMY.
  */
@@ -567,8 +567,11 @@ export class Bombers {
     }
     if (plane.phase === 'rockets') {
       this.holdRockets(plane, delta, view);
-      return;
     }
+    this.leave(plane, delta, view);
+  }
+
+  private leave(plane: Plane, delta: number, view: FrameLayout): void {
     const step = bomberSpec.exit * (delta / 1000);
     plane.rx += plane.heading * step;
     const half =
@@ -875,7 +878,7 @@ export class Bombers {
   }
 
   private turns(plane: Plane): number {
-    if (plane.phase === 'in' || plane.phase === 'rockets') {
+    if (plane.phase === 'in') {
       /** Лист нарисован носом вверх; при снижении не крутим на 180°. */
       return 0;
     }
