@@ -106,6 +106,7 @@ const packedFiles: Packed[] = [
   png('assets/containers/side-3.png'),
   png('assets/cranes/front.png'),
   png('assets/cranes/right.png'),
+  png('assets/dock-hangars/hangar.png'),
   png('assets/ground-blast.png'),
   png('assets/water-blast.png'),
   png('assets/tree-wood.png'),

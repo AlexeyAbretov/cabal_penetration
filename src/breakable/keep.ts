@@ -13,6 +13,7 @@ export type FieldKeepKey =
   | 'barrels'
   | 'containers'
   | 'cranes'
+  | 'dockHangars'
   | 'props'
   | 'shorts'
   | 'bags'

@@ -7,6 +7,7 @@ import { gameRuntime } from './runtime';
 import type { BarrelRow } from './barrels';
 import type { ContainerRow } from './containers';
 import type { CraneRow } from './cranes';
+import type { DockHangarRow } from './dockHangars';
 import {
   readNum,
   readRecord,
@@ -129,6 +130,7 @@ export type Keep = {
   barrels: BarrelRow[];
   containers: ContainerRow[];
   cranes: CraneRow[];
+  dockHangars: DockHangarRow[];
   props: PropRow[];
   shorts: GoneRow[];
   bags: GoneRow[];
@@ -219,6 +221,9 @@ export function readKeep(): Keep | null {
         ? (data.containers as ContainerRow[])
         : [],
       cranes: Array.isArray(data.cranes) ? (data.cranes as CraneRow[]) : [],
+      dockHangars: Array.isArray(data.dockHangars)
+        ? (data.dockHangars as DockHangarRow[])
+        : [],
       props: Array.isArray(data.props) ? (data.props as PropRow[]) : [],
       shorts: Array.isArray(data.shorts) ? (data.shorts as GoneRow[]) : [],
       bags: Array.isArray(data.bags) ? (data.bags as GoneRow[]) : [],
@@ -278,6 +283,7 @@ function blank(march: March, fresh: boolean): Keep {
     barrels: [],
     containers: [],
     cranes: [],
+    dockHangars: [],
     props: [],
     shorts: [],
     bags: [],

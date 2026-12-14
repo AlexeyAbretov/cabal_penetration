@@ -18,6 +18,7 @@ export function wireFieldBreakables(run: PlayRun): void {
     barrels: run.barrels,
     containers: run.containers,
     cranes: run.cranes,
+    dockHangars: run.dockHangars,
     trees: run.trees,
     pickets: run.pickets,
     stakes: run.stakes,

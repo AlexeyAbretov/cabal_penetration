@@ -1,6 +1,7 @@
 import { BarrelMark } from '../../../barrels';
 import type { ContainerMark } from '../../../containers';
 import type { CraneMark } from '../../../cranes';
+import type { DockHangarMark } from '../../../dockHangars';
 import {
   BomberGroup,
   BtrGroup,
@@ -162,6 +163,19 @@ const cranes: readonly CraneMark[] = [
   { kind: 'front', x: 0.35, y: 0, h: 60 },
 ];
 
+/**
+ * Один лист, бок справа. h — пиксели у дорожки, глубина уменьшает.
+ * yaw 180 зеркалит: бок слева. firm не ломается.
+ * smooth: false оставляет прямой срез. Нет hp — шестнадцать.
+ */
+const dockHangars: readonly DockHangarMark[] = [
+  { x: 0.15, y: 0.6, h: 130 },
+  { x: 0.4, y: 0.28, h: 78 },
+  { x: 0.2, y: 0, h: 25, firm: true, smooth: false },
+  { x: 0.4, y: 0, h: 25, firm: true, smooth: false },
+  { x: 0.43, y: 0, h: 25, firm: true, smooth: false },
+];
+
 const tankWave: TankGroup = {
   kind: 'tank',
   count: 3,
@@ -233,7 +247,9 @@ const infantryWave: readonly InfantryGroup[] = [
  * Выше горизонта только голубое небо.
  * Контейнеры: узкий торец и длинная стенка, по четыре варианта.
  * Краны: фронт и разворот вправо, зеркало на 180, свой размер и hp.
- * Слом без огня: верх кусками, нижняя доля остаётся.
+ * Слом крана без огня: верх кусками, нижняя доля остаётся.
+ * Ангар: трещины по жизни, как на 1-3, искры в ударе.
+ * Слом уходит вниз, остаётся низ и огонь.
  */
 export const picture: Picture = {
   id: '3-1',
@@ -242,6 +258,7 @@ export const picture: Picture = {
     ...fieldMarks('barrels', barrels),
     ...fieldMarks('containers', containers),
     ...fieldMarks('cranes', cranes),
+    ...fieldMarks('dockHangars', dockHangars),
   ],
   fences: [
     { kind: 'concrete', x: 0.1 },

@@ -15,6 +15,7 @@ import { breakableBlast } from '../../breakable';
 import { BarrelFactory } from '../../barrels';
 import { Containers } from '../../containers';
 import { Cranes } from '../../cranes';
+import { DockHangars } from '../../dockHangars';
 import { Jets } from '../../gfx/jets';
 import { SheetMetals } from '../../gfx/sheetMetals';
 import { Controls } from '../../gfx/input';
@@ -220,6 +221,14 @@ export function mountPlayWorld(run: PlayRun): void {
     scatter,
   );
   run.cranes = new Cranes(run.scene, marks.cranes, run.stage.field, scatter);
+  run.dockHangars = new DockHangars(
+    run.scene,
+    marks.dockHangars,
+    run.stage.field,
+    earth,
+    run.debris,
+    scatter,
+  );
   run.trees = new Trees(run.scene, marks.trees, scatter);
   run.jets = new Jets(
     run.scene,

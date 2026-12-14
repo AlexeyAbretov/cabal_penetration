@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 import { palette } from '../palette';
-import { hash } from '../gfx/pix';
-import { mix, oval } from '../gfx/skin';
+import { hash } from './pix';
+import { mix, oval } from './skin';
 
 /**
- * След пули на листе контейнера.
+ * След пули на металлическом листе.
  * Вмятина темнит металл, от той же точки идут трещины.
  * Дыры нет: след только красит плотный пиксель.
  */
-export function stampContainerScar(
+export function stampMetalScar(
   scene: Phaser.Scene,
   key: string,
   u: number,

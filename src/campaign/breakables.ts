@@ -2,6 +2,7 @@ import type { Rect } from '../layout';
 import type { BarrelMark } from '../barrels';
 import { firmContainer, type ContainerMark } from '../containers';
 import { firmCrane, type CraneMark } from '../cranes';
+import { firmDockHangar, type DockHangarMark } from '../dockHangars';
 import type { SheetMetalMark } from '../gfx/sheetMetal';
 import type { FieldFacadeMark } from '../gfx/fieldFacades';
 import {
@@ -32,6 +33,7 @@ export type PictureFieldMarkMap = {
   barrels: BarrelMark;
   containers: ContainerMark;
   cranes: CraneMark;
+  dockHangars: DockHangarMark;
   rocks: RockMark;
   townSigns: TownSignMark;
   ruins: RuinMark;
@@ -82,6 +84,7 @@ const emptyBuckets = (): PictureFieldMarks => ({
   barrels: [],
   containers: [],
   cranes: [],
+  dockHangars: [],
   rocks: [],
   townSigns: [],
   ruins: [],
@@ -119,6 +122,7 @@ export const PICTURE_BREAKABLE_KEYS = [
   'barrels',
   'containers',
   'cranes',
+  'dockHangars',
   'rocks',
   'trees',
   'jets',
@@ -130,8 +134,8 @@ export type PictureBreakableKey = (typeof PICTURE_BREAKABLE_KEYS)[number];
 
 /**
  * Сколько ломаемых объектов на поле. Штакетник зависит от ширины окна.
- * Пальма, куст, папоротник, камень, дерево, контейнер и кран с firm
- * сюда не входят.
+ * Пальма, куст, папоротник, камень, дерево, контейнер, кран и
+ * портовый ангар с firm сюда не входят.
  */
 export function pictureBreakableTotal(
   marks: PictureFieldMarks,
@@ -151,6 +155,8 @@ export function pictureBreakableTotal(
       total += containerShares(marks.containers);
     } else if (key === 'cranes') {
       total += craneShares(marks.cranes);
+    } else if (key === 'dockHangars') {
+      total += dockHangarShares(marks.dockHangars);
     } else {
       total += marks[key].length;
     }
@@ -206,6 +212,18 @@ function craneShares(marks: readonly CraneMark[]): number {
   return total;
 }
 
+/** Ломаемые ангары. Ангар с firm в число не входит. */
+function dockHangarShares(marks: readonly DockHangarMark[]): number {
+  let total = 0;
+  for (const mark of marks) {
+    if (firmDockHangar(mark)) {
+      continue;
+    }
+    total += 1;
+  }
+  return total;
+}
+
 /** Ломаемые деревья. Дерево с firm в число не входит. */
 function treeShares(marks: readonly TreeMark[]): number {
   let total = 0;
@@ -237,6 +255,8 @@ export function pictureBreakableCounts(
       out[key] = containerShares(marks.containers);
     } else if (key === 'cranes') {
       out[key] = craneShares(marks.cranes);
+    } else if (key === 'dockHangars') {
+      out[key] = dockHangarShares(marks.dockHangars);
     } else {
       out[key] = marks[key].length;
     }

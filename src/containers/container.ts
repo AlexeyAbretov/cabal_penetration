@@ -15,7 +15,7 @@ import {
   takeLife,
   type BarrelPose,
 } from '../barrels';
-import { stampContainerScar } from './scar';
+import { stampMetalScar } from '../gfx/metalScar';
 
 /** Узкий торец на камеру или длинная стенка, чуть повёрнутая вправо. */
 export type ContainerTurn = 'end' | 'side';
@@ -386,7 +386,7 @@ export class FieldContainer implements BarrelPose {
     }
     const index = this.hits.length;
     this.hits.push(seat);
-    stampContainerScar(this.scene, skin.key, seat.u, seat.v, index);
+    stampMetalScar(this.scene, skin.key, seat.u, seat.v, index);
   }
 
   /** Те же следы после смены размера листа. */
@@ -400,7 +400,7 @@ export class FieldContainer implements BarrelPose {
       if (!hit) {
         continue;
       }
-      stampContainerScar(this.scene, skin.key, hit.u, hit.v, i);
+      stampMetalScar(this.scene, skin.key, hit.u, hit.v, i);
     }
   }
 
