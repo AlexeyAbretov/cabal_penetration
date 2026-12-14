@@ -23,6 +23,7 @@ import {
 /**
  * Лист бочки. Глубина его не уменьшает.
  * burn — отверстия, обрез, огонь и взрыв.
+ * spill — отверстия и обрез, без огня и взрыва.
  * shatter — верх летит кусками, нижняя доля остаётся.
  */
 export type BarrelSheet = {
@@ -35,8 +36,8 @@ export type LiquidTune = {
   prefix: string;
   hp: number;
   score: number;
-  end: 'burn' | 'shatter';
-  /** Отверстие — каждое такое попадание пули. Только burn. */
+  end: 'burn' | 'shatter' | 'spill';
+  /** Отверстие — каждое такое попадание пули. У shatter нет. */
   holeEvery?: number;
   /** Нижняя доля листа. У burn с обреза идёт огонь. */
   remains?: number;
@@ -45,6 +46,7 @@ export type LiquidTune = {
 /**
  * Бочка с листом. Глубина его не уменьшает.
  * burn — искры, отверстия, нижняя доля, огонь и взрыв.
+ * spill — искры и отверстия, нижняя доля, без огня и взрыва.
  * shatter — верх летит кусками, нижняя доля остаётся.
  */
 export class LiquidBarrel implements Barrel, BarrelPose {
@@ -133,7 +135,7 @@ export class LiquidBarrel implements Barrel, BarrelPose {
     this.image.setDisplaySize(this.w, this.h);
     this.image.setPosition(Math.round(this.x), Math.round(this.y));
     this.image.setVisible(true);
-    if (!this.whole && this.tune.end !== 'shatter') {
+    if (!this.whole && this.tune.end === 'burn') {
       this.light();
     }
   }
@@ -181,10 +183,12 @@ export class LiquidBarrel implements Barrel, BarrelPose {
       this.burst();
       return;
     }
-    this.fx.debris.burst(x, y, 'spark', true, 'field');
     this.crop();
-    this.light();
-    this.fx.boom(this.x, this.y);
+    if (this.tune.end === 'burn') {
+      this.fx.debris.burst(x, y, 'spark', true, 'field');
+      this.light();
+      this.fx.boom(this.x, this.y);
+    }
     const at = breakAt(this.x, this.y, this.rx, this.ry, this.fx.field());
     this.fx.onBreak(this.score, at.rx, at.ry);
   }

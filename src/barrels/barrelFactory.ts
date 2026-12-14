@@ -20,6 +20,7 @@ import { readRecord } from '../fieldSnapshot';
 import type { Barrel, BarrelFx, BarrelRow } from './barrel';
 import { FuelBarrel } from './fuelBarrel';
 import { IbcBarrel } from './ibcBarrel';
+import { WasteBarrel } from './wasteBarrel';
 import { WoodBarrel } from './woodBarrel';
 
 type Chip = FlyingChip;
@@ -43,13 +44,15 @@ const woods = [palette.wood, palette.woodLite, palette.woodDark] as const;
 
 /**
  * Бочки картинки. Марка без kind — деревянная, kind fuel — топливная,
- * kind ibc — еврокуб.
+ * kind waste — отходы, kind ibc — еврокуб.
  * Деревянная стоит своим рисунком и колется щепой.
- * Топливная и еврокуб берут лист своими пикселями: глубина его не уменьшает.
+ * Топливная, отходы и еврокуб берут лист своими пикселями: глубина его
+ * не уменьшает.
  * Очередь колет, граната снимает сразу.
  * У топлива искры, отверстие на каждое третье попадание и круг взрыва.
  * Сломанная бочка не пропадает: у дерева рваная нижняя половина,
  * у топлива нижняя половина. С обреза идут пламя и дым, как с остова.
+ * У отходов тот же обрез, без огня: у подошвы лужа неровной жижи.
  * Еврокуб режет верх на куски, каждый летит в свою сторону.
  * Нижняя доля остаётся. Холст тот же, низ не прыгает.
  * Пехоту закрывает плотный пиксель, целый и сломанный.
@@ -102,6 +105,9 @@ export class BarrelFactory {
   ): Barrel {
     if (mark.kind === 'fuel') {
       return new FuelBarrel(this.scene, index, mark, layer, fx);
+    }
+    if (mark.kind === 'waste') {
+      return new WasteBarrel(this.scene, index, mark, layer, fx);
     }
     if (mark.kind === 'ibc') {
       return new IbcBarrel(this.scene, index, mark, layer, fx);
