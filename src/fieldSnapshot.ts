@@ -16,7 +16,7 @@ export type JetRow = {
   hp: number;
   up: boolean;
   hits: JetHit[];
-  /** Попадания пули. Отверстие и вмятина — каждое десятое. */
+  /** Попадания пули. Отверстие и вмятина — каждое пятое. */
   shots: number;
 };
 export type DropRow = { kind: DropKind; rx: number; ry: number };

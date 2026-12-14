@@ -48,7 +48,7 @@ type Shard = {
 };
 
 /**
- * Лист PNG на поле: искры, разрыв, осколки, 30% остова, огонь с обреза.
+ * Лист PNG на поле: искры, разрыв, осколки, доля остова, огонь с обреза.
  */
 export class SheetMetalRigs {
   private readonly units: Unit[];
@@ -192,7 +192,7 @@ export class SheetMetalRigs {
     return out;
   }
 
-  /** Целый лист закрывает пехоту за собой. Нижние 30% — нет. */
+  /** Целый лист закрывает пехоту. После слома остов в укрытие не входит. */
   shields(): Cover[] {
     const out: Cover[] = [];
     for (const unit of this.units) {
@@ -255,7 +255,7 @@ export class SheetMetalRigs {
 
   /**
    * Верх режется клетками. Пустая клетка не летит.
-   * Нижние 30% остаются на листе, подошва не прыгает.
+   * Нижняя доля spec.remains остаётся на листе, подошва не прыгает.
    */
   private shatter(unit: Unit): void {
     const src = sheetPixels(this.scene, unit.skinKey);
@@ -326,7 +326,7 @@ export class SheetMetalRigs {
     this.shards = next;
   }
 
-  /** Нижние 30%. Верх стирается, подошва остаётся на месте. */
+  /** Нижняя доля spec.remains. Верх стирается, подошва остаётся. */
   private crop(unit: Unit): void {
     if (unit.stub) {
       return;
