@@ -64,6 +64,34 @@ npm run build:html:range
 
 Файл `release/cabal-range.html`. Это та же страница, что у `npm run dev:range`: в адресе `?picture=1-3` ставит картинку, B вызывает босса, N сразу даёт победу. Service worker в файл не входит. Сборка полигона не удаляет `release/cabal-penetration.html`, и наоборот.
 
+## Сборки оболочки
+
+Те же файлы игры, без манифеста и service worker: страница уже лежит внутри APK или окна Windows. Полигон `range.html` в эти сборки не входит. Команды сначала пишут в `dist/` сборку без воркера. Следующий `npm run build` снова кладёт туда манифест и service worker.
+
+`<version>` везде — поле `version` в `package.json`.
+
+```bash
+npm run build:apk
+```
+
+Отладочный APK: `release/cabal-penetration-<version>.apk`. Нужны JDK 21 или новее и Android SDK (Android Studio). Если `JAVA_HOME` старше 21, команда берёт JDK Android Studio. Если `ANDROID_HOME` не задан, скрипт ищет `%LOCALAPPDATA%\Android\Sdk`. Подпись отладочная: файл ставят на телефон, в Google Play он не идёт. Экран альбомный, системные полосы прячет оболочка. Иконка и заставка берутся из `public/icons/icon-512.png`.
+
+`npm run build:android` — шаг внутри `build:apk`: игра в `dist/` без воркера.
+
+```bash
+npm run build:electron
+```
+
+Один exe со своим Chromium: `release/cabal-penetration-electron-<version>.exe`. Окно 1280×720, его можно растянуть. Меню окна и масштаб страницы выключены. Первый запуск распаковывает файлы. Громкость лежит в `%APPDATA%\Cabal\electron` и с браузером не делится. Бой по-прежнему живёт, пока окно открыто: закрытый exe его забывает.
+
+```bash
+npm run build:webview
+```
+
+Один exe на системном WebView2: `release/cabal-penetration-webview-<version>.exe`. Для сборки нужен .NET SDK 8. Игроку .NET не нужен: рантайм вшит в exe. На Windows 11 WebView2 уже стоит, на Windows 10 его ставит Edge. Окно то же, 1280×720. Громкость лежит в `%LOCALAPPDATA%\Cabal\webview`.
+
+`npm run build:desktop` — шаг внутри обеих команд Windows: игра в `dist/` без воркера. Иконка exe собирается из `public/icons/icon-512.png`.
+
 ## Деплой
 
 Сайт публикует GitHub Actions. В настройках репозитория источник GitHub Pages — GitHub Actions.

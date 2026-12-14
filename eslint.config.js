@@ -10,7 +10,15 @@ const maxLineLength = 80;
 
 export default defineConfig(
   {
-    ignores: ['dist/**', 'release/**', 'node_modules/**', 'public/**'],
+    ignores: [
+      'dist/**',
+      'release/**',
+      'node_modules/**',
+      'public/**',
+      'android/**',
+      'webview/**',
+      'build/**',
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -49,6 +57,26 @@ export default defineConfig(
           ignoreRegExpLiterals: true,
         },
       ],
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
+    files: ['electron/**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
     },
   },
 );
