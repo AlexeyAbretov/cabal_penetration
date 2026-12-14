@@ -11,6 +11,8 @@ export type FieldKeepKey =
   | 'sheetMetal'
   | 'trees'
   | 'barrels'
+  | 'containers'
+  | 'cranes'
   | 'props'
   | 'shorts'
   | 'bags'

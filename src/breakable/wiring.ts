@@ -11,6 +11,8 @@ export type FieldHosts = {
   bags: Parameters<typeof asFieldBreakable>[0];
   rails: Parameters<typeof asFieldBreakable>[0];
   barrels: Parameters<typeof asFieldBreakable>[0];
+  containers: Parameters<typeof asFieldBreakable>[0];
+  cranes: Parameters<typeof asFieldBreakable>[0];
   trees: Parameters<typeof asFieldBreakable>[0];
   pickets: Parameters<typeof asFieldBreakable>[0];
   stakes: Parameters<typeof asFieldBreakable>[0];
@@ -45,6 +47,8 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.bags),
     wrap(hosts.rails),
     wrap(hosts.barrels),
+    wrap(hosts.containers),
+    wrap(hosts.cranes),
     wrap(hosts.trees),
     wrap(hosts.pickets),
     wrap(hosts.stakes),
@@ -59,6 +63,8 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     facade,
     wrap(hosts.trees),
     wrap(hosts.barrels),
+    wrap(hosts.containers),
+    wrap(hosts.cranes),
     wrap(hosts.rocks),
     wrap(hosts.ruins),
     wrap(hosts.townSigns),
@@ -84,6 +90,8 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.bags),
     wrap(hosts.rails),
     wrap(hosts.barrels),
+    wrap(hosts.containers),
+    wrap(hosts.cranes),
     wrap(hosts.trees),
     wrap(hosts.pickets),
     wrap(hosts.stakes),
@@ -92,6 +100,8 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.props),
     wrap(hosts.rails),
     wrap(hosts.barrels),
+    wrap(hosts.containers),
+    wrap(hosts.cranes),
     wrap(hosts.trees),
     wrap(hosts.pickets),
     wrap(hosts.stakes),
@@ -109,6 +119,8 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     { key: 'sheetMetal', system: wrap(hosts.sheetMetal), empty: [] },
     { key: 'trees', system: wrap(hosts.trees) },
     { key: 'barrels', system: wrap(hosts.barrels) },
+    { key: 'containers', system: wrap(hosts.containers), empty: [] },
+    { key: 'cranes', system: wrap(hosts.cranes), empty: [] },
     { key: 'props', system: wrap(hosts.props) },
     { key: 'shorts', system: wrap(hosts.shorts) },
     { key: 'bags', system: wrap(hosts.bags) },

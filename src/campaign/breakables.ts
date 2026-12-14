@@ -1,5 +1,7 @@
 import type { Rect } from '../layout';
 import type { BarrelMark } from '../barrels';
+import { firmContainer, type ContainerMark } from '../containers';
+import { firmCrane, type CraneMark } from '../cranes';
 import type { SheetMetalMark } from '../gfx/sheetMetal';
 import type { FieldFacadeMark } from '../gfx/fieldFacades';
 import {
@@ -28,6 +30,8 @@ export type PictureFieldMarkMap = {
   sandbags: SandbagMark;
   rails: RailMark;
   barrels: BarrelMark;
+  containers: ContainerMark;
+  cranes: CraneMark;
   rocks: RockMark;
   townSigns: TownSignMark;
   ruins: RuinMark;
@@ -76,6 +80,8 @@ const emptyBuckets = (): PictureFieldMarks => ({
   sandbags: [],
   rails: [],
   barrels: [],
+  containers: [],
+  cranes: [],
   rocks: [],
   townSigns: [],
   ruins: [],
@@ -111,6 +117,8 @@ export const PICTURE_BREAKABLE_KEYS = [
   'sandbags',
   'rails',
   'barrels',
+  'containers',
+  'cranes',
   'rocks',
   'trees',
   'jets',
@@ -122,7 +130,8 @@ export type PictureBreakableKey = (typeof PICTURE_BREAKABLE_KEYS)[number];
 
 /**
  * Сколько ломаемых объектов на поле. Штакетник зависит от ширины окна.
- * Пальма, куст, папоротник, камень и дерево с firm сюда не входят.
+ * Пальма, куст, папоротник, камень, дерево, контейнер и кран с firm
+ * сюда не входят.
  */
 export function pictureBreakableTotal(
   marks: PictureFieldMarks,
@@ -138,6 +147,10 @@ export function pictureBreakableTotal(
       total += rockShares(marks.rocks);
     } else if (key === 'trees') {
       total += treeShares(marks.trees);
+    } else if (key === 'containers') {
+      total += containerShares(marks.containers);
+    } else if (key === 'cranes') {
+      total += craneShares(marks.cranes);
     } else {
       total += marks[key].length;
     }
@@ -162,6 +175,30 @@ function rockShares(marks: readonly RockMark[]): number {
   let total = 0;
   for (const mark of marks) {
     if (firmRock(mark)) {
+      continue;
+    }
+    total += 1;
+  }
+  return total;
+}
+
+/** Ломаемые контейнеры. Контейнер с firm в число не входит. */
+function containerShares(marks: readonly ContainerMark[]): number {
+  let total = 0;
+  for (const mark of marks) {
+    if (firmContainer(mark)) {
+      continue;
+    }
+    total += 1;
+  }
+  return total;
+}
+
+/** Ломаемые краны. Кран с firm в число не входит. */
+function craneShares(marks: readonly CraneMark[]): number {
+  let total = 0;
+  for (const mark of marks) {
+    if (firmCrane(mark)) {
       continue;
     }
     total += 1;
@@ -196,6 +233,10 @@ export function pictureBreakableCounts(
       out[key] = rockShares(marks.rocks);
     } else if (key === 'trees') {
       out[key] = treeShares(marks.trees);
+    } else if (key === 'containers') {
+      out[key] = containerShares(marks.containers);
+    } else if (key === 'cranes') {
+      out[key] = craneShares(marks.cranes);
     } else {
       out[key] = marks[key].length;
     }

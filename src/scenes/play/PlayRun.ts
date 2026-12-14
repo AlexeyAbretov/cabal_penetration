@@ -23,6 +23,8 @@ import { Rails } from '../../gfx/rails';
 import { Pickets } from '../../gfx/pickets';
 import { Stakes } from '../../gfx/stakes';
 import { BarrelFactory } from '../../barrels';
+import { Containers } from '../../containers';
+import { Cranes } from '../../cranes';
 import { Trees } from '../../gfx/trees';
 import { Jets } from '../../gfx/jets';
 import { SheetMetals } from '../../gfx/sheetMetals';
@@ -64,6 +66,8 @@ export class PlayRun {
   pickets!: Pickets;
   stakes!: Stakes;
   barrels!: BarrelFactory;
+  containers!: Containers;
+  cranes!: Cranes;
   trees!: Trees;
   jets!: Jets;
   sheetMetal!: SheetMetals;

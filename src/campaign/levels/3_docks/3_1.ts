@@ -1,8 +1,11 @@
 import { BarrelMark } from '../../../barrels';
+import type { ContainerMark } from '../../../containers';
+import type { CraneMark } from '../../../cranes';
 import {
   BomberGroup,
   BtrGroup,
   HelicopterGroup,
+  InfantryGroup,
   TankGroup,
 } from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
@@ -13,6 +16,150 @@ const barrels: readonly BarrelMark[] = [
   { kind: 'waste', x: 0.15, y: 0.82 },
   { kind: 'fuel', x: 0.62, y: 0.82 },
   { kind: 'fuel', x: 0.65, y: 0.82 },
+];
+
+/** Узкий торец дальше, длинная стенка ближе. По четыре варианта. */
+const containers: readonly ContainerMark[] = [
+  { turn: 'end', variant: 0, x: 0.7, y: 0.6 },
+  { turn: 'end', variant: 3, x: 0.8, y: 0.6 },
+  { turn: 'end', variant: 3, x: 0.1, y: 0.1, firm: true, h: 60, w: 60 },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.1,
+    y: -0.05,
+    firm: true,
+    h: 60,
+    w: 60,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 0,
+    x: 0.13,
+    y: 0.1,
+    firm: true,
+    h: 60,
+    w: 60,
+  },
+  {
+    turn: 'end',
+    variant: 2,
+    x: 0.13,
+    y: -0.05,
+    firm: true,
+    h: 60,
+    w: 60,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.7,
+    y: 0,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 0,
+    x: 0.7,
+    y: -0.05,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.71,
+    y: 0,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 0,
+    x: 0.71,
+    y: -0.05,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.72,
+    y: 0,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.73,
+    y: 0,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 2,
+    x: 0.73,
+    y: -0.05,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.74,
+    y: 0,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+  {
+    turn: 'end',
+    variant: 3,
+    x: 0.75,
+    y: 0,
+    firm: true,
+    h: 20,
+    w: 20,
+    smooth: false,
+  },
+];
+
+/**
+ * Два вида. h — пиксели у дорожки, глубина уменьшает.
+ * yaw 180 зеркалит лист: стрела смотрит влево.
+ * hp — попадания очереди. Нет hp — двенадцать.
+ */
+const cranes: readonly CraneMark[] = [
+  { kind: 'front', x: 0.05, y: 0.05, h: 150 },
+  { kind: 'front', x: 0.78, y: 0, h: 60, yaw: 180 },
+  { kind: 'front', x: 0.82, y: 0, h: 60, yaw: 180 },
+  { kind: 'front', x: 0.85, y: 0, h: 60, yaw: 180 },
+  { kind: 'front', x: 0.58, y: 0, h: 50, yaw: 180 },
+  { kind: 'front', x: 0.62, y: 0, h: 50, yaw: 180 },
+  { kind: 'front', x: 0.65, y: 0, h: 40, yaw: 180 },
+  { kind: 'front', x: 0.28, y: 0, h: 40 },
+  { kind: 'front', x: 0.32, y: 0, h: 40 },
+  { kind: 'front', x: 0.35, y: 0, h: 60 },
 ];
 
 const tankWave: TankGroup = {
@@ -45,15 +192,57 @@ const bomberWave: BomberGroup = {
   gap: { min: 5200, max: 8400 },
 };
 
+const infantryWave: readonly InfantryGroup[] = [
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'left',
+    band: { far: 0, near: 0.3 },
+    step: { min: 380, max: 980 },
+    gap: { min: 700, max: 1200 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'right',
+    band: { far: 0, near: 0.3 },
+    step: { min: 420, max: 1100 },
+    gap: { min: 700, max: 1200 },
+  },
+  {
+    kind: 'infantry',
+    count: 3,
+    from: 'left',
+    band: { far: 0, near: 0.3 },
+    step: { min: 360, max: 920 },
+    gap: { min: 2400, max: 4000 },
+  },
+  {
+    kind: 'infantry',
+    count: 3,
+    from: 'right',
+    band: { far: 0, near: 0.3 },
+    step: { min: 400, max: 1000 },
+    gap: { min: 2600, max: 4200 },
+  },
+];
+
 /**
- * 3-1. Док. Только земля.
+ * 3-1. Док.
  * Бетон от начала сцены до горизонта, как площадка 1-4.
  * Выше горизонта только голубое небо.
+ * Контейнеры: узкий торец и длинная стенка, по четыре варианта.
+ * Краны: фронт и разворот вправо, зеркало на 180, свой размер и hp.
+ * Слом без огня: верх кусками, нижняя доля остаётся.
  */
 export const picture: Picture = {
   id: '3-1',
   ground: dockGround(),
-  breakables: [...fieldMarks('barrels', barrels)],
+  breakables: [
+    ...fieldMarks('barrels', barrels),
+    ...fieldMarks('containers', containers),
+    ...fieldMarks('cranes', cranes),
+  ],
   fences: [
     { kind: 'concrete', x: 0.1 },
     { kind: 'concrete', x: 0.15 },
@@ -101,5 +290,5 @@ export const picture: Picture = {
     'bonus',
     'ton',
   ],
-  wave: [tankWave, btrWave, heliWave, bomberWave],
+  wave: [tankWave, btrWave, heliWave, bomberWave, ...infantryWave],
 };

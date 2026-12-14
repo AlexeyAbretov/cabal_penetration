@@ -5,6 +5,8 @@ import { marchFrom, type March } from './campaign/march';
 import { route } from './campaign/route';
 import { gameRuntime } from './runtime';
 import type { BarrelRow } from './barrels';
+import type { ContainerRow } from './containers';
+import type { CraneRow } from './cranes';
 import {
   readNum,
   readRecord,
@@ -125,6 +127,8 @@ export type Keep = {
   ruins: RuinBlock[][];
   trees: TreeRow[];
   barrels: BarrelRow[];
+  containers: ContainerRow[];
+  cranes: CraneRow[];
   props: PropRow[];
   shorts: GoneRow[];
   bags: GoneRow[];
@@ -211,6 +215,10 @@ export function readKeep(): Keep | null {
       ruins: Array.isArray(data.ruins) ? (data.ruins as RuinBlock[][]) : [],
       trees: Array.isArray(data.trees) ? (data.trees as TreeRow[]) : [],
       barrels: Array.isArray(data.barrels) ? (data.barrels as BarrelRow[]) : [],
+      containers: Array.isArray(data.containers)
+        ? (data.containers as ContainerRow[])
+        : [],
+      cranes: Array.isArray(data.cranes) ? (data.cranes as CraneRow[]) : [],
       props: Array.isArray(data.props) ? (data.props as PropRow[]) : [],
       shorts: Array.isArray(data.shorts) ? (data.shorts as GoneRow[]) : [],
       bags: Array.isArray(data.bags) ? (data.bags as GoneRow[]) : [],
@@ -268,6 +276,8 @@ function blank(march: March, fresh: boolean): Keep {
     ruins: [],
     trees: [],
     barrels: [],
+    containers: [],
+    cranes: [],
     props: [],
     shorts: [],
     bags: [],

@@ -55,6 +55,8 @@ import { villaAsset } from './gfx/villaSheet';
 import { villaBigAsset } from './gfx/villaBigSheet';
 import { loadCrateLook } from './gfx/crates';
 import { FuelBarrel, IbcBarrel, WasteBarrel } from './barrels';
+import { Containers } from './containers';
+import { Cranes } from './cranes';
 import { loadJets } from './gfx/jetSheet';
 import { SheetMetals } from './gfx/sheetMetals';
 import type { SheetMetalKind } from './gfx/sheetMetal';
@@ -265,6 +267,12 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     )
   ) {
     WasteBarrel.load(scene);
+  }
+  if (routePictures((pic) => pictureMarks(pic).containers.length > 0)) {
+    Containers.load(scene);
+  }
+  if (routePictures((pic) => pictureMarks(pic).cranes.length > 0)) {
+    Cranes.load(scene);
   }
   scene.load.image(hudIcons.heart, hudIcons.heartUrl);
   scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);
