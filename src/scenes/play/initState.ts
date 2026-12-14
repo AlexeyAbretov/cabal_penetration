@@ -1,6 +1,7 @@
 import { marchFrom, marchPicture, type March } from '../../campaign/march';
 import { readKeep, storeFresh, type Keep } from '../../keep';
 import { readLevelSearch, writeLevelSearch } from '../../levelSearch';
+import { readRecord } from '../../fieldSnapshot';
 import { difficultyById } from '../../difficulty';
 import type { Picture } from '../../campaign/picture';
 import { gameRuntime } from '../../runtime';
@@ -25,11 +26,14 @@ export type PlayInitSlice = {
   beaten: boolean;
   seated: boolean;
   keepTimer: number;
+  /** «Продолжить» с босса. Волна последней картинки не выходит. */
+  startBoss: boolean;
 };
 
 /**
- * scene.restart приносит заход. Первый запуск страницы — нет, его читает
- * вкладка.
+ * scene.restart и «Продолжить» приносят заход.
+ * Такой заход снимок вкладки не читает: поле собирается заново.
+ * Первый запуск страницы захода не приносит, его читает вкладка.
  */
 function isMarch(data: unknown): boolean {
   if (!data || typeof data !== 'object') {
@@ -37,6 +41,12 @@ function isMarch(data: unknown): boolean {
   }
   const row = data as Partial<March>;
   return typeof row.level === 'number' && typeof row.picture === 'number';
+}
+
+/** «Продолжить» с босса. Обычный заход этого флага не несёт. */
+function resumeBoss(data: unknown): boolean {
+  const row = readRecord(data);
+  return row?.resumeBoss === true;
 }
 
 /**
@@ -116,5 +126,6 @@ export function bootstrapPlayInit(data?: object): PlayInitSlice {
     beaten: finished,
     seated: false,
     keepTimer: 0,
+    startBoss: handoff && resumeBoss(data),
   };
 }

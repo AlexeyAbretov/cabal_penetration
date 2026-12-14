@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { openMarch, restartLevel } from '../../campaign/march';
 import { clearKeep } from '../../keep';
+import { storeLevelResume } from '../../resume';
 import { difficultyById } from '../../difficulty';
 import type { TouchChrome } from '../../gfx/touch';
 import { holdPauseSound } from '../../pauseSound';
@@ -70,12 +71,16 @@ export function pickDifficulty(run: PlayRun, id: string): void {
   if (!run.choosing || run.handoff || !difficultyById(id)) {
     return;
   }
-  run.handoff = openMarch(id);
+  const next = openMarch(id);
+  run.handoff = next;
+  storeLevelResume(next);
   run.guns.quiet();
 }
 
 export function acceptRestart(run: PlayRun): void {
-  run.handoff = restartLevel(run.march);
+  const next = restartLevel(run.march);
+  run.handoff = next;
+  storeLevelResume(next);
   run.guns.quiet();
 }
 

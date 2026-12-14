@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { openMarch } from '../campaign/march';
 import { cssColor } from '../constants';
+import { clearKeep } from '../keep';
+import { launchResume, readResume, storeLevelResume } from '../resume';
 import { palette } from '../palette';
 import { difficulties, difficultyById } from '../difficulty';
 import { fillHelpRows, keyHints } from '../helpHints';
@@ -84,11 +86,15 @@ export class MainMenu extends Phaser.Scene {
     title.className = 'pause-title menu-title';
     title.textContent = 'CABAL PENETRATION';
     menu.append(title);
-    const rows = [
-      { label: 'Играть', go: (): void => this.openPanel('difficulty') },
-      { label: 'Настройки', go: (): void => this.openPanel('settings') },
-      { label: 'Помощь', go: (): void => this.openPanel('help') },
-    ];
+    const rows: { label: string; go: () => void }[] = [];
+    if (readResume()) {
+      rows.push({ label: 'Продолжить', go: () => this.continueGame() });
+    }
+    rows.push(
+      { label: 'Играть', go: () => this.openPanel('difficulty') },
+      { label: 'Настройки', go: () => this.openPanel('settings') },
+      { label: 'Помощь', go: () => this.openPanel('help') },
+    );
     for (const row of rows) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -135,7 +141,9 @@ export class MainMenu extends Phaser.Scene {
         if (!difficultyById(row.id)) {
           return;
         }
-        this.scene.start('Game', openMarch(row.id));
+        const march = openMarch(row.id);
+        storeLevelResume(march);
+        this.scene.start('Game', march);
       });
       menu.append(button);
     }
@@ -221,6 +229,16 @@ export class MainMenu extends Phaser.Scene {
     dialog.append(card);
     this.root.append(dialog);
     return { dialog, card, title, paint: sound.paint };
+  }
+
+  /** Незавершённый уровень. Снимок вкладки не читается. */
+  private continueGame(): void {
+    const slot = readResume();
+    if (!slot) {
+      return;
+    }
+    clearKeep();
+    this.scene.start('Game', launchResume(slot));
   }
 
   private openPanel(panel: Panel): void {

@@ -107,6 +107,7 @@ export class PlayRun {
   wantHelp = false;
   seated = false;
   keepTimer = 0;
+  startBoss = false;
   levelSearch = '';
 
   readonly onHidePage = (): void => {

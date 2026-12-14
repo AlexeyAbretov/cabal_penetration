@@ -1,5 +1,6 @@
 import { afterPicture } from '../../campaign/march';
 import { hud } from '../../constants';
+import { clearResume, storeLevelResume } from '../../resume';
 import { playVictorySound } from '../../stageTheme';
 import type { PlayRun } from './PlayRun';
 import { syncAimStyle } from './playAim';
@@ -133,10 +134,12 @@ export function stepClear(run: PlayRun, delta: number): void {
   const next = afterPicture(run.march);
   run.march = next.march;
   if (next.done) {
+    clearResume();
     run.hud.carry(run.march.score, run.march.lives);
     openGameComplete(run);
     return;
   }
+  storeLevelResume(run.march);
   run.handoff = run.march;
 }
 

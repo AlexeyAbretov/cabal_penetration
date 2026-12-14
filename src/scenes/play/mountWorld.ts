@@ -57,10 +57,17 @@ import {
   grenadeSplashScale,
   onRightClick,
 } from './combat';
+import { openAtBoss } from './playBossEntry';
 import { onKill } from './playKill';
+import { rememberBoss } from './playResume';
 import { applyPlayKept, openPlayHold, writePlayKeep } from './playKeep';
 import { spillAt, takeDrop } from './playDrops';
-import { covers, placeSoldier, wireFieldBreakables } from './playFrame';
+import {
+  covers,
+  drawBattle,
+  placeSoldier,
+  wireFieldBreakables,
+} from './playFrame';
 import { completeNewGame, completeToMenu } from './playComplete';
 import {
   acceptRestart,
@@ -231,7 +238,10 @@ export function mountPlayWorld(run: PlayRun): void {
       armVictory(run);
     },
     gameRuntime().withoutEnemies,
-    () => playBossTheme(run.scene, level?.bossTheme ?? bossTheme),
+    () => {
+      playBossTheme(run.scene, level?.bossTheme ?? bossTheme);
+      rememberBoss(run);
+    },
   );
   run.hostiles = hostileMount.layer;
   run.enemyStrike = hostileMount.strike;
@@ -307,6 +317,10 @@ export function mountPlayWorld(run: PlayRun): void {
       run.soldier.standAt(start);
     }
     placeSoldier(run);
+  }
+  if (run.startBoss && !run.kept) {
+    openAtBoss(run);
+    drawBattle(run);
   }
   openPlayHold(run);
   bindPlayWindow(run);
