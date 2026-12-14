@@ -31,6 +31,7 @@ export function skipRangeToBoss(
 /**
  * Полигон, кнопка N. Полоска пустеет и кадр кончается победой:
  * секунда, слово ПОБЕДА, солдат бежит к горизонту.
+ * Босс на кадре сначала доигрывает гибель, победа — после неё.
  */
 export function winRangePicture(
   run: PlayRun,
@@ -39,12 +40,27 @@ export function winRangePicture(
   if (!key || !Phaser.Input.Keyboard.JustDown(key)) {
     return;
   }
+  const boss = run.hostiles.slayBoss();
+  wipeField(run);
+  if (boss) {
+    return;
+  }
   const bar = run.hud.note();
   const left = bar.quota - bar.slain;
   for (let i = 0; i < left; i += 1) {
     run.hud.eat();
   }
   armVictory(run);
+}
+
+/** Кто уже на кадре, доигрывает гибель. Полоска и очки не с этой смерти. */
+function wipeField(run: PlayRun): void {
+  run.quietKills = true;
+  try {
+    run.hostiles.slayField();
+  } finally {
+    run.quietKills = false;
+  }
 }
 
 /** ?picture= на полигоне. Счёт, жизни и гранаты остаются, ствол сгорает. */

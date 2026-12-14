@@ -6,7 +6,7 @@ import {
   pictureMarks,
 } from '../../campaign/picture';
 import { route } from '../../campaign/route';
-import { cssColor, stageTheme } from '../../constants';
+import { bossTheme, cssColor, stageTheme } from '../../constants';
 import { palette } from '../../palette';
 import { fenceKinds, registerFenceAnims } from '../../fenceSheet';
 import { registerSandbagAnim } from '../../sandbagSheet';
@@ -231,7 +231,7 @@ export function mountPlayWorld(run: PlayRun): void {
       armVictory(run);
     },
     gameRuntime().withoutEnemies,
-    () => playBossTheme(run.scene),
+    () => playBossTheme(run.scene, level?.bossTheme ?? bossTheme),
   );
   run.hostiles = hostileMount.layer;
   run.enemyStrike = hostileMount.strike;
@@ -326,7 +326,7 @@ export function mountPlayWorld(run: PlayRun): void {
   }
   const levelTheme = level?.theme ?? stageTheme;
   if (run.hostiles.fightingBoss()) {
-    playBossTheme(run.scene);
+    playBossTheme(run.scene, level?.bossTheme ?? bossTheme);
   } else {
     playStageTheme(run.scene, levelTheme);
   }

@@ -60,6 +60,9 @@ function paintStamp(
   covers: readonly Cover[],
   cache: FrameCache,
 ): void {
+  if (stamp.shown <= 0) {
+    return;
+  }
   const image = readFrame(cache, stamp.key);
   if (!image) {
     fallback(gfx, stamp, covers);

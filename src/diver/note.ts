@@ -1,6 +1,6 @@
 import { diver } from '../constants';
 import { readNum, readRecord } from '../fieldSnapshot';
-import type { DiverQueue, Phase, Swimmer } from './wade';
+import { pictureCap, type DiverQueue, type Phase, type Swimmer } from './wade';
 
 export type DiverNote = {
   clock: number;
@@ -19,6 +19,7 @@ export type DiverNote = {
     wait: number;
     anim: number;
     fired: boolean;
+    still: boolean;
     shoreL: number;
     shoreR: number;
   }[];
@@ -31,6 +32,8 @@ const phases: readonly Phase[] = [
   'aim',
   'burst',
   'recover',
+  'sink',
+  'deep',
 ];
 
 export function noteDivers(
@@ -57,6 +60,7 @@ export function noteDivers(
         wait: swimmer.wait,
         anim: swimmer.anim,
         fired: swimmer.fired,
+        still: swimmer.still,
         shoreL: swimmer.shoreL,
         shoreR: swimmer.shoreR,
       })),
@@ -89,7 +93,7 @@ export function recallDivers(
   }
   const units: Swimmer[] = [];
   for (const item of row.units) {
-    if (units.length >= diver.cap) {
+    if (units.length >= pictureCap(queue.groups)) {
       break;
     }
     const saved = readRecord(item);
@@ -140,6 +144,7 @@ function readSwimmer(saved: Record<string, unknown>): Swimmer | null {
     wait: wait === null ? 0 : Math.max(0, wait),
     anim: anim === null ? 0 : Math.max(0, anim),
     fired: saved.fired === true,
+    still: saved.still === true,
     shoreL,
     shoreR,
     x: 0,

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { route } from './campaign/route';
 import {
-  bossTheme,
+  bossThemeClips,
   mgShot,
   chinookDead,
   rotorLoop,
@@ -30,6 +30,7 @@ import { loadExplosion } from './explosionSheet';
 import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import { chinookWalk, chinookWreck } from './chinookSheet';
+import { cutterHull, cutterWreck } from './cutterSheet';
 import { heliFire, heliWalk } from './heliSheet';
 import { boatHull, boatWreck } from './boat';
 import { isBoat, isBomber, isDiver, isHelicopter } from './wave';
@@ -51,6 +52,7 @@ import { bungalowAssets } from './gfx/bungalowSheet';
 import { hangarCornerIntactAsset } from './gfx/hangarCornerSheet';
 import { hangarFrontIntactAsset } from './gfx/hangarFrontSheet';
 import { villaAsset } from './gfx/villaSheet';
+import { villaBigAsset } from './gfx/villaBigSheet';
 import { loadCrateLook } from './gfx/crates';
 import { FuelBarrel, IbcBarrel } from './barrels';
 import { loadJets } from './gfx/jetSheet';
@@ -126,11 +128,15 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     scene.load.image(bomberSheet.key, bomberSheet.url);
     scene.load.image(bomberBomb.key, bomberBomb.url);
   }
-  if (route.some((level) => level.boss)) {
+  if (route.some((level) => level.boss?.kind === 'chinook')) {
     for (const frame of chinookWalk) {
       scene.load.image(frame.key, frame.url);
     }
     scene.load.image(chinookWreck.key, chinookWreck.url);
+  }
+  if (route.some((level) => level.boss?.kind === 'cutter')) {
+    scene.load.image(cutterHull.key, cutterHull.url);
+    scene.load.image(cutterWreck.key, cutterWreck.url);
   }
   if (routePictures((pic) => pic.wave.some(isHelicopter))) {
     scene.load.spritesheet(heliWalk.key, heliWalk.url, {
@@ -211,6 +217,15 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   }
   if (
     routePictures((pic) =>
+      rectFacadeHouses(fieldFacadeRects(pictureMarks(pic).fieldFacades)).some(
+        (house) => house.kind === 'villa',
+      ),
+    )
+  ) {
+    scene.load.image(villaBigAsset.key, villaBigAsset.url);
+  }
+  if (
+    routePictures((pic) =>
       pictureMarks(pic).props.some((mark) => mark.kind === 'crate'),
     )
   ) {
@@ -284,7 +299,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   for (const clip of stageThemeClips) {
     scene.load.audio(clip.key, clip.url);
   }
-  scene.load.audio(bossTheme.key, bossTheme.url);
+  for (const clip of bossThemeClips) {
+    scene.load.audio(clip.key, clip.url);
+  }
   scene.load.audio(victorySound.key, victorySound.url);
   scene.load.audio(gameOverSound.key, gameOverSound.url);
 }

@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
-import { bossTheme, stageThemeClips } from './constants';
+import { bossThemeClips, stageThemeClips } from './constants';
 
 const themeKeys = new Set<string>([
   ...stageThemeClips.map((clip) => clip.key),
-  bossTheme.key,
+  ...bossThemeClips.map((clip) => clip.key),
 ]);
 
 /**

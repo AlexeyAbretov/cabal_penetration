@@ -1,4 +1,11 @@
 /**
+ * Силуэт валуна с гранями.
+ * ridge — седло, три вершины. slab — плита с плоским верхом.
+ * spike — один зуб. lean — гребень поднимается вправо.
+ */
+export type FacetVariant = 'ridge' | 'slab' | 'spike' | 'lean';
+
+/**
  * Камень на поле.
  * Очередь колет, граната разбивает сразу. Бонус берётся из списка картинки.
  * После слома остаётся низкая куча.
@@ -27,6 +34,12 @@ export type RockMark = {
    */
   kind?: RockKind;
   /**
+   * Силуэт граней. Нет поля — ridge, седло.
+   * slab — плита. spike — зуб. lean — клин вправо.
+   * У пляжного камня не читается.
+   */
+  variant?: FacetVariant;
+  /**
    * Не ломается. Пуля и граната не берут, бонус не роняет.
    * Пехоту закрывает. Нет поля — камень ломается.
    * И грани, и окатанный камень.
@@ -37,4 +50,9 @@ export type RockMark = {
 /** Камень на сцене, который пуля и граната не берут. */
 export function firmRock(mark: RockMark): boolean {
   return mark.firm === true;
+}
+
+/** Силуэт граней. Нет поля — седло, как на газоне деревни. */
+export function facetVariant(mark: RockMark): FacetVariant {
+  return mark.variant ?? 'ridge';
 }

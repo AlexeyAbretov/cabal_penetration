@@ -35,6 +35,9 @@ export function facadeBands(
   if (kind === 'bungalow') {
     return { roof: 0.38, found: 0.92 };
   }
+  if (kind === 'villa') {
+    return { roof: 0.26, found: 0.9 };
+  }
   if (kind === 'shed') {
     return { roof: 0.38, found: 0.8 };
   }
@@ -48,8 +51,8 @@ export function drawBuilding(
   h: number,
   stage = 0,
 ): Pix | null {
-  // Лист и трещины бунгало рисует drawBungalow.
-  if (kind === 'bungalow') {
+  // Лист и трещины бунгало и виллы рисуют свои функции.
+  if (kind === 'bungalow' || kind === 'villa') {
     return null;
   }
   if (kind === 'hangarFront' || kind === 'hangarCorner') {
@@ -153,9 +156,9 @@ export function isHangarKind(kind: BuildingKind): boolean {
   return kind === 'hangar' || kind === 'hangarFront' || kind === 'hangarCorner';
 }
 
-/** Ангар и бунгало: после обрушения остов листа, не кирпичная куча. */
+/** Ангар, бунгало и вилла: после обрушения остов листа, не кирпичная куча. */
 export function breaksLikeHangar(kind: BuildingKind): boolean {
-  return isHangarKind(kind) || kind === 'bungalow';
+  return isHangarKind(kind) || kind === 'bungalow' || kind === 'villa';
 }
 
 /** Стадии 1–3 по непрозрачному листу, как у ангара. Дыр нет. */

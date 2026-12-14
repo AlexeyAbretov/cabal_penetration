@@ -15,6 +15,11 @@ import { captureBungalowSheets, drawBungalow } from '../bungalowSheet';
 import { captureHangarCornerSheet } from '../hangarCornerSheet';
 import { captureHangarFrontSheet } from '../hangarFrontSheet';
 import {
+  captureVillaBigSheet,
+  drawVillaBig,
+  villaBigBox,
+} from '../villaBigSheet';
+import {
   spawnFacadeCollapseDust,
   type RectFacadeSpec,
   type RectFacadeUnit,
@@ -52,14 +57,28 @@ export function houseRectSpec(
         captureHangarFrontSheet(scene);
       } else if (mark.kind === 'bungalow') {
         captureBungalowSheets(scene);
+      } else if (mark.kind === 'villa') {
+        captureVillaBigSheet(scene);
       }
     },
-    layoutBox: (mark, fld) =>
-      buildingBox(mark.w, mark.h, mark.y, fld, mark.kind),
-    paintFrame: (mark, w, h, stage) =>
-      mark.kind === 'bungalow'
-        ? drawBungalow(w, h, mark.facing, mark.look, stage)
-        : drawBuilding(mark.kind, w, h, stage),
+    layoutBox: (mark, fld) => {
+      if (mark.kind !== 'villa') {
+        return buildingBox(mark.w, mark.h, mark.y, fld, mark.kind);
+      }
+      return (
+        villaBigBox(fld, mark.y) ??
+        buildingBox(mark.w, mark.h, mark.y, fld, mark.kind)
+      );
+    },
+    paintFrame: (mark, w, h, stage) => {
+      if (mark.kind === 'villa') {
+        return drawVillaBig(w, h, stage);
+      }
+      if (mark.kind === 'bungalow') {
+        return drawBungalow(w, h, mark.facing, mark.look, stage);
+      }
+      return drawBuilding(mark.kind, w, h, stage);
+    },
     paintRemains: (art) => art,
     remainsHeight: (h) => scrapHeight(h),
     debrisAt: (mark, unit, worldY) => chipOf(mark, unit, worldY),

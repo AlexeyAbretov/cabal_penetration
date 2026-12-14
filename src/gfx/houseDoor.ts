@@ -15,6 +15,13 @@ export function buildingBox(
   if (kind === 'hangarCorner' || kind === 'hangarFront') {
     return { w: baseW, h: baseH };
   }
+  if (kind === 'villa') {
+    const fit = fitScale(field);
+    return {
+      w: Math.max(2, Math.round(baseW * fit)),
+      h: Math.max(2, Math.round(baseH * fit)),
+    };
+  }
   const y = field.y + belowHorizon(feet, field);
   const scale = fieldScale(y, field) * fitScale(field);
   return {

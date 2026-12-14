@@ -145,6 +145,7 @@ export type Keep = {
   helicopter: unknown;
   bomber: unknown;
   chinook: unknown;
+  cutter: unknown;
 };
 
 /** Смена картинки. Поле ещё не собрано, обновление откроет её с начала. */
@@ -229,6 +230,7 @@ export function readKeep(): Keep | null {
       helicopter: data.helicopter ?? null,
       bomber: data.bomber ?? null,
       chinook: data.chinook ?? null,
+      cutter: data.cutter ?? null,
     };
   } catch {
     return null;
@@ -281,6 +283,7 @@ function blank(march: March, fresh: boolean): Keep {
     helicopter: null,
     bomber: null,
     chinook: null,
+    cutter: null,
   };
 }
 

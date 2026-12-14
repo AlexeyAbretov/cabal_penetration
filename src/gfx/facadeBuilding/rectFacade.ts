@@ -38,6 +38,8 @@ export type RectFacadeMark = {
   y: number;
   w: number;
   h: number;
+  /** left — x левый край фасада, не середина. */
+  pin?: 'left';
 };
 
 type Phase = 'up' | 'collapse' | 'scrap' | 'down';
@@ -198,8 +200,9 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
         ? this.spec.layoutBox(unit.mark, field)
         : buildingBox(unit.mark.w, unit.mark.h, unit.mark.y, field);
       const resized = box.w !== unit.w || box.h !== unit.h;
+      const span = unit.mark.pin === 'left' ? box.w / 2 : 0;
       unit.root.setPosition(
-        field.x + unit.mark.x * field.width,
+        field.x + unit.mark.x * field.width + span,
         field.y + belowHorizon(unit.mark.y, field),
       );
       this.lift(unit);

@@ -10,7 +10,7 @@ import {
   fitScale,
   type FrameLayout,
 } from '../layout';
-import { firmRock, type RockMark } from '../types/index';
+import { facetVariant, firmRock, type RockMark } from '../types/index';
 import {
   beachContains,
   beachOval,
@@ -21,7 +21,13 @@ import {
 import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
 import { fieldBonusAt } from './sheetBreak';
-import { paintRock, paintRockRuin, rockRuinContains } from './rockDraw';
+import {
+  paintRock,
+  paintRockRuin,
+  rockBox,
+  rockContains,
+  rockRuinContains,
+} from './rockDraw';
 import { paintSeat } from './seat';
 
 type Phase = 'up' | 'scrap';
@@ -47,7 +53,8 @@ type Stone = {
  * Камни картинки. Очередь колет, граната разбивает сразу.
  * Попадание сыплет каменной крошкой с места удара. Слом сыплет гуще.
  * Остаётся низкая куча. Подошву закрывает та же земля.
- * facet — валун с гранями. beach — большой окатанный камень.
+ * facet — валун с гранями: седло, плита, зуб, клин.
+ * beach — большой окатанный камень.
  * Бонус берётся из списка картинки.
  * Камень с firm остаётся целым. Пуля и граната его не берут.
  * В список бонусов не входит. Пехоту закрывает.
@@ -340,7 +347,7 @@ export class Rocks {
     const pix =
       stone.mark.kind === 'beach'
         ? paintBeachRock(stone.w, stone.h, stone.stage, stone.seed)
-        : paintRock(stone.w, stone.h, stone.stage);
+        : paintRock(stone.w, stone.h, stone.stage, facetVariant(stone.mark));
     blit(this.scene, stone.key, pix);
     stone.image.setTexture(stone.key);
     stone.image.setDisplaySize(stone.w, stone.h);
@@ -354,7 +361,7 @@ export class Rocks {
     const pix =
       stone.mark.kind === 'beach'
         ? paintBeachRockRuin(stone.w, h, stone.seed)
-        : paintRockRuin(stone.w, h);
+        : paintRockRuin(stone.w, h, facetVariant(stone.mark));
     blit(this.scene, stone.scrapKey, pix);
     stone.scrap.setTexture(stone.scrapKey);
     stone.scrap.setDisplaySize(stone.w, h);
@@ -420,17 +427,11 @@ function stonePixelSolid(
     }
     return beachContains(stone.w, h, stone.seed, lx, ly);
   }
+  const variant = facetVariant(stone.mark);
   if (scrap) {
-    return rockRuinContains(stone.w, h, lx, ly);
+    return rockRuinContains(stone.w, h, lx, ly, variant);
   }
-  const rx = stone.w * 0.48;
-  const ry = h * 0.46;
-  if (rx <= 0 || ry <= 0) {
-    return false;
-  }
-  const dx = (lx + 0.5 - stone.w / 2) / rx;
-  const dy = (ly + 0.5 - h * 0.46) / ry;
-  return dx * dx + dy * dy <= 1;
+  return rockContains(stone.w, h, lx, ly, variant);
 }
 
 function paintHeight(stone: Stone): number {
@@ -458,10 +459,18 @@ function bounds(stone: Stone, paintH = stone.h): HitBox {
       bottom: stone.sole - 1,
     };
   }
+  const box = rockBox(
+    stone.w,
+    paintH,
+    stone.phase === 'scrap',
+    facetVariant(stone.mark),
+  );
+  const ox = stone.root.x - stone.w / 2;
+  const oy = stone.sole - paintH;
   return {
-    left: stone.root.x - stone.w * 0.48,
-    right: stone.root.x + stone.w * 0.48,
-    top: stone.sole - paintH * 0.92,
+    left: ox + box.left,
+    right: ox + box.right,
+    top: oy + box.top,
     bottom: stone.sole - 1,
   };
 }

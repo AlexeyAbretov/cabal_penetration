@@ -202,6 +202,19 @@ export class Chinook {
     return this.awake && !this.dead;
   }
 
+  /** Гибель идёт, обломки ещё не на земле. */
+  dying(): boolean {
+    return this.dead && !this.scored;
+  }
+
+  /** Сразу на нуле. Гибель та же, что от попадания. */
+  slay(): void {
+    if (!this.fighting()) {
+      return;
+    }
+    this.wound(this.hp > 0 ? this.hp : 1, this.x, this.y);
+  }
+
   wake(): void {
     if (!this.pending()) {
       return;

@@ -1,194 +1,659 @@
 import { palette } from '../palette';
+import type { FacetVariant } from '../types';
 import { hash, inkOutline, Pix } from './pix';
+
+type Kind = 'body' | 'left' | 'right';
+
+type Norm = readonly (readonly [number, number])[];
+
+type Chunk = {
+  readonly pts: Norm;
+  readonly kind: Kind;
+};
+
+type Facet = {
+  readonly body: Norm;
+  readonly left: Norm;
+  readonly right: Norm;
+  readonly leftSeam: Norm;
+  readonly rightSeam: Norm;
+  readonly crack: Norm;
+  readonly crackLeft: Norm;
+  readonly crackRight: Norm;
+  readonly chip: Norm;
+  readonly gouge: Norm;
+  readonly ruin: readonly Chunk[];
+  readonly ruinCrack: Norm;
+};
+
+type Box = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
 
 /**
  * Валун с плоскими гранями. Свет сверху слева, тень справа снизу.
- * 0 — целый, с одной трещиной. 1 — ещё трещины и скол. 2 — отбит правый
- * гребень.
- * Низ прямой: его закрывает газон.
+ * ridge — седло, три вершины. slab — плита с плоским верхом.
+ * spike — один зуб. lean — гребень поднимается вправо.
+ * Силуэт не прыгает между стадиями.
+ * 0 — целый, одна трещина. 1 — ещё трещины и скол.
+ * 2 — отбит гребень. Низ закрывает газон.
  */
-export function paintRock(w: number, h: number, stage: number): Pix {
+export function paintRock(
+  w: number,
+  h: number,
+  stage: number,
+  variant: FacetVariant = 'ridge',
+): Pix {
   const pix = new Pix(w, h);
-  const body = poly(w, h, BODY);
-  const left = poly(w, h, LEFT);
-  const right = poly(w, h, RIGHT);
-  fillStone(pix, body, 'body');
-  fillStone(pix, left, 'left');
-  fillStone(pix, right, 'right');
-  seam(pix, poly(w, h, LEFT_SEAM));
-  seam(pix, poly(w, h, RIGHT_SEAM));
-  fissure(pix, poly(w, h, CRACK));
+  const facet = facetOf(variant);
+  fillStone(pix, poly(w, h, facet.body), 'body');
+  fillStone(pix, poly(w, h, facet.left), 'left');
+  fillStone(pix, poly(w, h, facet.right), 'right');
+  seam(pix, poly(w, h, facet.leftSeam));
+  seam(pix, poly(w, h, facet.rightSeam));
+  fissure(pix, poly(w, h, facet.crack));
   if (stage >= 1) {
-    fissure(pix, poly(w, h, CRACK_LEFT));
-    bite(pix, poly(w, h, CHIP));
+    fissure(pix, poly(w, h, facet.crackLeft));
+    bite(pix, poly(w, h, facet.chip));
   }
   if (stage >= 2) {
-    fissure(pix, poly(w, h, CRACK_RIGHT));
-    bite(pix, poly(w, h, GOUGE));
+    fissure(pix, poly(w, h, facet.crackRight));
+    bite(pix, poly(w, h, facet.gouge));
   }
   litRim(pix);
   inkOutline(pix, palette.line);
   return pix;
 }
 
-/** Плотное тело кучи валуна. Координаты — пиксели кадра. */
+/** Плотное тело валуна. Координаты — пиксели кадра. */
+export function rockContains(
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+  variant: FacetVariant = 'ridge',
+): boolean {
+  return hits(w, h, x, y, standingNorms(facetOf(variant)));
+}
+
+/**
+ * Плотное тело кучи. Координаты — пиксели кадра кучи.
+ * Силуэт тот же, что у стоящего камня.
+ */
 export function rockRuinContains(
   w: number,
   h: number,
   x: number,
   y: number,
+  variant: FacetVariant = 'ridge',
 ): boolean {
-  const px = x + 0.5;
-  const py = y + 0.5;
-  const parts = [
-    poly(w, h, RUIN_LEFT),
-    poly(w, h, RUIN_MID),
-    poly(w, h, RUIN_RIGHT),
-    poly(w, h, RUIN_CHIP),
-  ];
-  for (const pts of parts) {
-    if (inside(px, py, pts)) {
-      return true;
-    }
+  return hits(w, h, x, y, ruinNorms(facetOf(variant)));
+}
+
+/** Рамка силуэта в пикселях кадра. ruin — куча, не стоящий камень. */
+export function rockBox(
+  w: number,
+  h: number,
+  ruin: boolean,
+  variant: FacetVariant = 'ridge',
+): Box {
+  const facet = facetOf(variant);
+  const norms = ruin ? ruinNorms(facet) : standingNorms(facet);
+  let left = w;
+  let right = 0;
+  let top = h;
+  let bottom = 0;
+  for (const norm of norms) {
+    const box = bounds(poly(w, h, norm));
+    left = Math.min(left, box.left);
+    right = Math.max(right, box.right);
+    top = Math.min(top, box.top);
+    bottom = Math.max(bottom, box.bottom);
   }
-  return false;
+  return {
+    left: Math.max(0, left - 1),
+    right: Math.min(Math.max(0, w - 1), right + 1),
+    top: Math.max(0, top - 1),
+    bottom: Math.min(Math.max(0, h - 1), bottom + 1),
+  };
 }
 
 /** Низкая куча после слома. Те же грани, уже без гребня. */
-export function paintRockRuin(w: number, h: number): Pix {
+export function paintRockRuin(
+  w: number,
+  h: number,
+  variant: FacetVariant = 'ridge',
+): Pix {
   const pix = new Pix(w, h);
-  fillStone(pix, poly(w, h, RUIN_LEFT), 'left');
-  fillStone(pix, poly(w, h, RUIN_MID), 'body');
-  fillStone(pix, poly(w, h, RUIN_RIGHT), 'right');
-  fillStone(pix, poly(w, h, RUIN_CHIP), 'left');
-  fissure(pix, poly(w, h, RUIN_CRACK));
+  const facet = facetOf(variant);
+  for (const chunk of facet.ruin) {
+    fillStone(pix, poly(w, h, chunk.pts), chunk.kind);
+  }
+  fissure(pix, poly(w, h, facet.ruinCrack));
   litRim(pix);
   inkOutline(pix, palette.line);
   return pix;
 }
 
-type Kind = 'body' | 'left' | 'right';
+/** Седло. Гребень с седловиной, по бокам два камня. */
+const RIDGE: Facet = {
+  body: [
+    [0.1, 0.62],
+    [0.06, 0.4],
+    [0.16, 0.22],
+    [0.3, 0.1],
+    [0.42, 0.24],
+    [0.52, 0.08],
+    [0.66, 0.16],
+    [0.8, 0.08],
+    [0.92, 0.24],
+    [0.97, 0.46],
+    [0.9, 0.7],
+    [0.74, 0.86],
+    [0.48, 0.98],
+    [0.22, 0.94],
+    [0.1, 0.78],
+  ],
+  left: [
+    [0.02, 0.7],
+    [0.08, 0.52],
+    [0.2, 0.46],
+    [0.32, 0.6],
+    [0.26, 0.88],
+    [0.06, 0.98],
+  ],
+  right: [
+    [0.66, 0.64],
+    [0.78, 0.46],
+    [0.96, 0.56],
+    [0.98, 0.78],
+    [0.82, 0.98],
+    [0.64, 0.86],
+  ],
+  leftSeam: [
+    [0.18, 0.5],
+    [0.28, 0.66],
+    [0.22, 0.9],
+  ],
+  rightSeam: [
+    [0.74, 0.5],
+    [0.7, 0.7],
+    [0.78, 0.94],
+  ],
+  crack: [
+    [0.44, 0.22],
+    [0.4, 0.4],
+    [0.46, 0.58],
+    [0.4, 0.78],
+  ],
+  crackLeft: [
+    [0.28, 0.16],
+    [0.22, 0.34],
+    [0.3, 0.5],
+  ],
+  crackRight: [
+    [0.7, 0.18],
+    [0.78, 0.36],
+    [0.7, 0.52],
+  ],
+  chip: [
+    [0.26, 0.1],
+    [0.38, 0.08],
+    [0.34, 0.22],
+    [0.24, 0.2],
+  ],
+  gouge: [
+    [0.6, 0.08],
+    [0.82, 0.06],
+    [0.9, 0.22],
+    [0.74, 0.34],
+    [0.58, 0.22],
+  ],
+  ruin: [
+    {
+      pts: [
+        [0.04, 0.55],
+        [0.14, 0.28],
+        [0.3, 0.42],
+        [0.24, 0.98],
+        [0.04, 0.98],
+      ],
+      kind: 'left',
+    },
+    {
+      pts: [
+        [0.28, 0.62],
+        [0.4, 0.18],
+        [0.58, 0.3],
+        [0.66, 0.58],
+        [0.58, 0.98],
+        [0.32, 0.98],
+      ],
+      kind: 'body',
+    },
+    {
+      pts: [
+        [0.64, 0.7],
+        [0.76, 0.4],
+        [0.94, 0.52],
+        [0.96, 0.98],
+        [0.68, 0.98],
+      ],
+      kind: 'right',
+    },
+    {
+      pts: [
+        [0.7, 0.78],
+        [0.82, 0.62],
+        [0.9, 0.8],
+        [0.78, 0.98],
+      ],
+      kind: 'left',
+    },
+  ],
+  ruinCrack: [
+    [0.46, 0.28],
+    [0.42, 0.55],
+    [0.5, 0.82],
+  ],
+};
 
-/** Гребень с седловиной, не овал. Низ сидит на последнем ряду. */
-const BODY: readonly (readonly [number, number])[] = [
-  [0.1, 0.62],
-  [0.06, 0.4],
-  [0.16, 0.22],
-  [0.3, 0.1],
-  [0.42, 0.24],
-  [0.52, 0.08],
-  [0.66, 0.16],
-  [0.8, 0.08],
-  [0.92, 0.24],
-  [0.97, 0.46],
-  [0.9, 0.7],
-  [0.74, 0.86],
-  [0.48, 0.98],
-  [0.22, 0.94],
-  [0.1, 0.78],
-];
+/** Плита. Широкий плоский верх, бока почти отвесные. */
+const SLAB: Facet = {
+  body: [
+    [0.08, 0.78],
+    [0.04, 0.46],
+    [0.1, 0.24],
+    [0.2, 0.12],
+    [0.8, 0.1],
+    [0.9, 0.22],
+    [0.96, 0.46],
+    [0.92, 0.76],
+    [0.78, 0.94],
+    [0.48, 0.98],
+    [0.2, 0.94],
+  ],
+  left: [
+    [0.08, 0.55],
+    [0.16, 0.22],
+    [0.46, 0.16],
+    [0.48, 0.72],
+    [0.26, 0.92],
+    [0.08, 0.82],
+  ],
+  right: [
+    [0.52, 0.16],
+    [0.82, 0.14],
+    [0.94, 0.36],
+    [0.9, 0.78],
+    [0.64, 0.96],
+    [0.5, 0.74],
+  ],
+  leftSeam: [
+    [0.28, 0.2],
+    [0.34, 0.5],
+    [0.28, 0.86],
+  ],
+  rightSeam: [
+    [0.7, 0.18],
+    [0.66, 0.48],
+    [0.74, 0.88],
+  ],
+  crack: [
+    [0.48, 0.16],
+    [0.44, 0.4],
+    [0.5, 0.62],
+    [0.46, 0.86],
+  ],
+  crackLeft: [
+    [0.26, 0.14],
+    [0.2, 0.32],
+    [0.28, 0.5],
+  ],
+  crackRight: [
+    [0.74, 0.14],
+    [0.82, 0.32],
+    [0.74, 0.5],
+  ],
+  chip: [
+    [0.16, 0.12],
+    [0.32, 0.08],
+    [0.3, 0.22],
+    [0.14, 0.2],
+  ],
+  gouge: [
+    [0.66, 0.08],
+    [0.86, 0.08],
+    [0.92, 0.24],
+    [0.74, 0.3],
+    [0.62, 0.18],
+  ],
+  ruin: [
+    {
+      pts: [
+        [0.04, 0.5],
+        [0.18, 0.22],
+        [0.34, 0.38],
+        [0.28, 0.98],
+        [0.04, 0.98],
+      ],
+      kind: 'left',
+    },
+    {
+      pts: [
+        [0.3, 0.55],
+        [0.48, 0.16],
+        [0.66, 0.32],
+        [0.6, 0.98],
+        [0.34, 0.98],
+      ],
+      kind: 'body',
+    },
+    {
+      pts: [
+        [0.62, 0.6],
+        [0.8, 0.28],
+        [0.96, 0.48],
+        [0.94, 0.98],
+        [0.66, 0.98],
+      ],
+      kind: 'right',
+    },
+    {
+      pts: [
+        [0.74, 0.74],
+        [0.88, 0.56],
+        [0.94, 0.78],
+        [0.8, 0.98],
+      ],
+      kind: 'left',
+    },
+  ],
+  ruinCrack: [
+    [0.48, 0.24],
+    [0.44, 0.52],
+    [0.52, 0.84],
+  ],
+};
 
-const LEFT: readonly (readonly [number, number])[] = [
-  [0.02, 0.7],
-  [0.08, 0.52],
-  [0.2, 0.46],
-  [0.32, 0.6],
-  [0.26, 0.88],
-  [0.06, 0.98],
-];
+/** Зуб. Один острый пик, правый бок уходит пологим склоном. */
+const SPIKE: Facet = {
+  body: [
+    [0.22, 0.98],
+    [0.08, 0.72],
+    [0.1, 0.42],
+    [0.22, 0.18],
+    [0.34, 0.06],
+    [0.44, 0.02],
+    [0.56, 0.12],
+    [0.68, 0.24],
+    [0.8, 0.38],
+    [0.92, 0.56],
+    [0.88, 0.8],
+    [0.68, 0.96],
+    [0.36, 0.98],
+  ],
+  left: [
+    [0.14, 0.55],
+    [0.24, 0.22],
+    [0.42, 0.06],
+    [0.5, 0.22],
+    [0.36, 0.7],
+    [0.16, 0.88],
+  ],
+  right: [
+    [0.58, 0.28],
+    [0.74, 0.36],
+    [0.9, 0.55],
+    [0.84, 0.86],
+    [0.62, 0.94],
+    [0.52, 0.55],
+  ],
+  leftSeam: [
+    [0.36, 0.14],
+    [0.3, 0.4],
+    [0.22, 0.78],
+  ],
+  rightSeam: [
+    [0.58, 0.22],
+    [0.64, 0.48],
+    [0.7, 0.8],
+  ],
+  crack: [
+    [0.42, 0.08],
+    [0.38, 0.3],
+    [0.44, 0.52],
+    [0.38, 0.78],
+  ],
+  crackLeft: [
+    [0.26, 0.16],
+    [0.18, 0.34],
+    [0.26, 0.52],
+  ],
+  crackRight: [
+    [0.66, 0.26],
+    [0.76, 0.42],
+    [0.68, 0.6],
+  ],
+  chip: [
+    [0.34, 0.04],
+    [0.48, 0.01],
+    [0.5, 0.14],
+    [0.34, 0.16],
+  ],
+  gouge: [
+    [0.62, 0.2],
+    [0.8, 0.28],
+    [0.9, 0.48],
+    [0.74, 0.52],
+    [0.58, 0.36],
+  ],
+  ruin: [
+    {
+      pts: [
+        [0.08, 0.42],
+        [0.2, 0.12],
+        [0.36, 0.28],
+        [0.3, 0.98],
+        [0.08, 0.98],
+      ],
+      kind: 'left',
+    },
+    {
+      pts: [
+        [0.32, 0.55],
+        [0.46, 0.3],
+        [0.58, 0.48],
+        [0.52, 0.98],
+        [0.34, 0.98],
+      ],
+      kind: 'body',
+    },
+    {
+      pts: [
+        [0.56, 0.7],
+        [0.72, 0.42],
+        [0.92, 0.58],
+        [0.9, 0.98],
+        [0.6, 0.98],
+      ],
+      kind: 'right',
+    },
+    {
+      pts: [
+        [0.7, 0.78],
+        [0.84, 0.62],
+        [0.92, 0.8],
+        [0.76, 0.98],
+      ],
+      kind: 'left',
+    },
+  ],
+  ruinCrack: [
+    [0.38, 0.2],
+    [0.34, 0.5],
+    [0.42, 0.82],
+  ],
+};
 
-const RIGHT: readonly (readonly [number, number])[] = [
-  [0.66, 0.64],
-  [0.78, 0.46],
-  [0.96, 0.56],
-  [0.98, 0.78],
-  [0.82, 0.98],
-  [0.64, 0.86],
-];
+/** Клин. Левый бок низкий, пик у правого края. */
+const LEAN: Facet = {
+  body: [
+    [0.14, 0.96],
+    [0.05, 0.7],
+    [0.08, 0.48],
+    [0.2, 0.36],
+    [0.36, 0.3],
+    [0.5, 0.18],
+    [0.66, 0.08],
+    [0.8, 0.03],
+    [0.92, 0.16],
+    [0.97, 0.4],
+    [0.94, 0.68],
+    [0.78, 0.9],
+    [0.48, 0.98],
+  ],
+  left: [
+    [0.08, 0.62],
+    [0.18, 0.4],
+    [0.38, 0.34],
+    [0.4, 0.7],
+    [0.22, 0.94],
+    [0.08, 0.84],
+  ],
+  right: [
+    [0.52, 0.28],
+    [0.74, 0.08],
+    [0.94, 0.28],
+    [0.92, 0.68],
+    [0.7, 0.94],
+    [0.5, 0.62],
+  ],
+  leftSeam: [
+    [0.22, 0.4],
+    [0.28, 0.62],
+    [0.2, 0.88],
+  ],
+  rightSeam: [
+    [0.62, 0.2],
+    [0.58, 0.48],
+    [0.68, 0.86],
+  ],
+  crack: [
+    [0.55, 0.16],
+    [0.48, 0.36],
+    [0.52, 0.58],
+    [0.44, 0.82],
+  ],
+  crackLeft: [
+    [0.28, 0.32],
+    [0.2, 0.48],
+    [0.3, 0.64],
+  ],
+  crackRight: [
+    [0.74, 0.1],
+    [0.84, 0.28],
+    [0.76, 0.46],
+  ],
+  chip: [
+    [0.18, 0.34],
+    [0.34, 0.28],
+    [0.32, 0.42],
+    [0.16, 0.44],
+  ],
+  gouge: [
+    [0.64, 0.06],
+    [0.84, 0.02],
+    [0.94, 0.2],
+    [0.76, 0.28],
+    [0.6, 0.16],
+  ],
+  ruin: [
+    {
+      pts: [
+        [0.04, 0.62],
+        [0.16, 0.4],
+        [0.32, 0.5],
+        [0.26, 0.98],
+        [0.04, 0.98],
+      ],
+      kind: 'left',
+    },
+    {
+      pts: [
+        [0.28, 0.58],
+        [0.44, 0.32],
+        [0.58, 0.4],
+        [0.52, 0.98],
+        [0.3, 0.98],
+      ],
+      kind: 'body',
+    },
+    {
+      pts: [
+        [0.54, 0.55],
+        [0.72, 0.16],
+        [0.94, 0.36],
+        [0.92, 0.98],
+        [0.58, 0.98],
+      ],
+      kind: 'right',
+    },
+    {
+      pts: [
+        [0.74, 0.7],
+        [0.88, 0.52],
+        [0.96, 0.72],
+        [0.8, 0.98],
+      ],
+      kind: 'left',
+    },
+  ],
+  ruinCrack: [
+    [0.5, 0.28],
+    [0.46, 0.55],
+    [0.54, 0.84],
+  ],
+};
 
-const LEFT_SEAM: readonly (readonly [number, number])[] = [
-  [0.18, 0.5],
-  [0.28, 0.66],
-  [0.22, 0.9],
-];
+const FACETS: Record<FacetVariant, Facet> = {
+  ridge: RIDGE,
+  slab: SLAB,
+  spike: SPIKE,
+  lean: LEAN,
+};
 
-const RIGHT_SEAM: readonly (readonly [number, number])[] = [
-  [0.74, 0.5],
-  [0.7, 0.7],
-  [0.78, 0.94],
-];
+function facetOf(variant: FacetVariant): Facet {
+  return FACETS[variant] ?? RIDGE;
+}
 
-const CRACK: readonly (readonly [number, number])[] = [
-  [0.44, 0.22],
-  [0.4, 0.4],
-  [0.46, 0.58],
-  [0.4, 0.78],
-];
+function standingNorms(facet: Facet): readonly Norm[] {
+  return [facet.body, facet.left, facet.right];
+}
 
-const CRACK_LEFT: readonly (readonly [number, number])[] = [
-  [0.28, 0.16],
-  [0.22, 0.34],
-  [0.3, 0.5],
-];
+function ruinNorms(facet: Facet): readonly Norm[] {
+  return facet.ruin.map((chunk) => chunk.pts);
+}
 
-const CRACK_RIGHT: readonly (readonly [number, number])[] = [
-  [0.7, 0.18],
-  [0.78, 0.36],
-  [0.7, 0.52],
-];
-
-const CHIP: readonly (readonly [number, number])[] = [
-  [0.26, 0.1],
-  [0.38, 0.08],
-  [0.34, 0.22],
-  [0.24, 0.2],
-];
-
-const GOUGE: readonly (readonly [number, number])[] = [
-  [0.6, 0.08],
-  [0.82, 0.06],
-  [0.9, 0.22],
-  [0.74, 0.34],
-  [0.58, 0.22],
-];
-
-const RUIN_LEFT: readonly (readonly [number, number])[] = [
-  [0.04, 0.55],
-  [0.14, 0.28],
-  [0.3, 0.42],
-  [0.24, 0.98],
-  [0.04, 0.98],
-];
-
-const RUIN_MID: readonly (readonly [number, number])[] = [
-  [0.28, 0.62],
-  [0.4, 0.18],
-  [0.58, 0.3],
-  [0.66, 0.58],
-  [0.58, 0.98],
-  [0.32, 0.98],
-];
-
-const RUIN_RIGHT: readonly (readonly [number, number])[] = [
-  [0.64, 0.7],
-  [0.76, 0.4],
-  [0.94, 0.52],
-  [0.96, 0.98],
-  [0.68, 0.98],
-];
-
-const RUIN_CHIP: readonly (readonly [number, number])[] = [
-  [0.7, 0.78],
-  [0.82, 0.62],
-  [0.9, 0.8],
-  [0.78, 0.98],
-];
-
-const RUIN_CRACK: readonly (readonly [number, number])[] = [
-  [0.46, 0.28],
-  [0.42, 0.55],
-  [0.5, 0.82],
-];
+function hits(
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+  norms: readonly Norm[],
+): boolean {
+  const px = x + 0.5;
+  const py = y + 0.5;
+  for (const norm of norms) {
+    if (inside(px, py, poly(w, h, norm))) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function poly(
   w: number,
@@ -312,11 +777,11 @@ function shade(x: number, y: number, w: number, h: number, kind: Kind): number {
 /** 0 — светлая грань, 1 — лоб, 2 — тень. Границы прямые, не по радиусу. */
 function bodyPlane(u: number, v: number): 0 | 1 | 2 {
   const lit = 0.34 + (v - 0.15) * 0.06;
-  const shade = 0.58 + (v - 0.1) * 0.22;
+  const shadeLine = 0.58 + (v - 0.1) * 0.22;
   if (u < lit) {
     return 0;
   }
-  if (u > shade) {
+  if (u > shadeLine) {
     return 2;
   }
   return 1;
@@ -371,12 +836,7 @@ function walk(
   }
 }
 
-function bounds(pts: readonly [number, number][]): {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-} {
+function bounds(pts: readonly [number, number][]): Box {
   let left = Infinity;
   let right = -Infinity;
   let top = Infinity;

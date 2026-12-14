@@ -11,7 +11,15 @@ import { belowHorizon, type FrameLayout } from '../layout';
 import { waitMs, type DiverGroup } from '../wave';
 
 export type Phase =
-  'rise' | 'run' | 'hold' | 'aim' | 'burst' | 'recover' | 'die';
+  | 'rise'
+  | 'run'
+  | 'hold'
+  | 'aim'
+  | 'burst'
+  | 'recover'
+  | 'sink'
+  | 'deep'
+  | 'die';
 
 export type Span = { left: number; right: number };
 
@@ -30,6 +38,8 @@ export type Swimmer = {
   anim: number;
   /** Пуля этого залпа уже вышла. */
   fired: boolean;
+  /** Стоит на месте: всплытие, выстрел, погружение. */
+  still: boolean;
   shoreL: number;
   shoreR: number;
   x: number;
@@ -43,6 +53,30 @@ export type DiverQueue = {
   sent: number;
   nextAt: number;
 };
+
+/** Сколько фигур эта группа держит на воде сразу. */
+export function diverCap(group: DiverGroup): number {
+  const raw = group.cap;
+  if (raw === undefined || !(raw > 0)) {
+    return diver.cap;
+  }
+  return Math.max(1, Math.floor(raw));
+}
+
+/**
+ * Потолок живых на картинке.
+ * Сумма по группам: у одной группы это её cap.
+ */
+export function pictureCap(groups: readonly DiverGroup[]): number {
+  if (groups.length === 0) {
+    return diver.cap;
+  }
+  let cap = 0;
+  for (const group of groups) {
+    cap += diverCap(group);
+  }
+  return cap;
+}
 
 export function openQueue(groups: readonly DiverGroup[]): DiverQueue {
   const first = groups[0];
@@ -137,7 +171,12 @@ export function findSpan(
   return { left, right };
 }
 
-export function birthSwimmer(lane: number, span: Span, hpMul: number): Swimmer {
+export function birthSwimmer(
+  lane: number,
+  span: Span,
+  hpMul: number,
+  still: boolean,
+): Swimmer {
   const rx = span.left + Math.random() * (span.right - span.left);
   const heading: -1 | 1 = Math.random() < 0.5 ? 1 : -1;
   return {
@@ -154,6 +193,7 @@ export function birthSwimmer(lane: number, span: Span, hpMul: number): Swimmer {
     wait: 0,
     anim: 0,
     fired: false,
+    still,
     shoreL: span.left,
     shoreR: span.right,
     x: 0,
@@ -171,6 +211,20 @@ export function beginRun(swimmer: Swimmer): void {
   swimmer.moveT = 0;
   swimmer.runMs = legMs(Math.abs(leg.to - from));
   swimmer.phase = 'run';
+  swimmer.anim = 0;
+  swimmer.fired = false;
+}
+
+/** После выстрела или если стрелять некуда — вниз, без шага. */
+export function beginSink(swimmer: Swimmer): void {
+  swimmer.phase = 'sink';
+  swimmer.anim = 0;
+  swimmer.fired = false;
+}
+
+/** Снова из глубины на том же месте. */
+export function beginRise(swimmer: Swimmer): void {
+  swimmer.phase = 'rise';
   swimmer.anim = 0;
   swimmer.fired = false;
 }
@@ -215,11 +269,19 @@ export function poseOf(swimmer: Swimmer): {
 }
 
 export function shownOf(swimmer: Swimmer): number {
-  if (swimmer.phase !== 'rise') {
-    return diver.shown;
+  if (swimmer.phase === 'deep') {
+    return 0;
   }
-  const t = Math.min(1, swimmer.anim / diver.riseMs);
-  return diver.peek + (diver.shown - diver.peek) * t;
+  if (swimmer.phase === 'sink') {
+    const t = Math.min(1, swimmer.anim / diver.sinkMs);
+    return diver.shown * (1 - t);
+  }
+  if (swimmer.phase === 'rise') {
+    const t = Math.min(1, swimmer.anim / diver.riseMs);
+    const from = swimmer.still ? 0 : diver.peek;
+    return from + (diver.shown - from) * t;
+  }
+  return diver.shown;
 }
 
 function clipKey(pose: DiverClip, frame: number): string {

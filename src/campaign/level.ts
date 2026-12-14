@@ -10,16 +10,33 @@ export type StageThemeClip = {
 /**
  * Босс уровня. Выходит на последней картинке, когда полоска ENEMY пустеет.
  * Жизни — до множителя сложности. Очки в момент гибели полоску не едят.
- * gapMs — пауза между средней пушкой и крайними.
  * grenade — сколько снимает один разрыв.
  */
-export type LevelBoss = {
-  kind: 'chinook';
+type BossCore = {
   hp: number;
   score: number;
-  gapMs: number;
   grenade: number;
 };
+
+/** Чинук. gapMs — пауза между средней пушкой и крайними. */
+export type ChinookBoss = BossCore & {
+  kind: 'chinook';
+  gapMs: number;
+};
+
+/**
+ * Катер. gapMs — пауза от пушки до залпа ракет.
+ * stillMs — после ракет стоит, потом снова идёт.
+ * periodMs — отсчёт пушки, он начинается, когда катер уже идёт.
+ */
+export type CutterBoss = BossCore & {
+  kind: 'cutter';
+  gapMs: number;
+  stillMs: number;
+  periodMs: number;
+};
+
+export type LevelBoss = ChinookBoss | CutterBoss;
 
 /**
  * Папка уровня собирает свои картинки здесь.
@@ -31,4 +48,6 @@ export type Level = {
   boss?: LevelBoss;
   /** Без поля — тема деревни, stageTheme. */
   theme?: StageThemeClip;
+  /** Без поля — тема чинука, bossTheme. */
+  bossTheme?: StageThemeClip;
 };

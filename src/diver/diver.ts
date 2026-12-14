@@ -8,7 +8,7 @@ import { fieldShare, type FrameLayout, type Rect } from '../layout';
 import { circleHitsRect, type FlightArrival, type FlightBlock } from '../hit';
 import type { Sparks } from '../gfx/sparks';
 import { WaterFountains } from '../gfx/waterFountain';
-import type { DiverGroup } from '../wave';
+import { waitMs, type DiverGroup } from '../wave';
 import {
   arriveShots,
   clearShots,
@@ -29,10 +29,14 @@ import {
 } from './ink';
 import { noteDivers, recallDivers } from './note';
 import { drawDivers, type Stamp } from './paint';
+import { Ripples } from './ripple';
 import { stepPieces, tearBody, type Piece } from './sink';
 import {
+  beginRise,
   beginRun,
+  beginSink,
   birthSwimmer,
+  diverCap,
   dropQueue as closeQueue,
   findSpan,
   openQueue,
@@ -49,8 +53,9 @@ import {
 type SplashAt = (x: number, y: number, field: Rect, track: Rect) => number;
 
 /**
- * Водолазы картинки. Всплывают в открытой воде своей полосы,
- * бегают по ней влево и вправо и стреляют одной пулей.
+ * Водолазы картинки. Всплывают в открытой воде своей полосы
+ * и стреляют одной пулей. Обычно бегают влево и вправо.
+ * Группа still стоит на месте: выстрел и уход под воду.
  * Смерть от пули проигрывает ролик и стирает фигуру.
  * Попадание брызжет каплями, как у пехоты. Лужи не остаётся.
  * Граната рвёт видимое тело: куски падают в воду со всплеском.
@@ -69,6 +74,7 @@ export class Divers {
   private readonly cache: FrameCache;
   private readonly bodies: Phaser.GameObjects.Graphics;
   private readonly fountains = new WaterFountains();
+  private readonly ripples = new Ripples();
   private readonly sparks: Sparks;
   private readonly onKill: (points: number, rx: number, ry: number) => void;
   private readonly hpMul: number;
@@ -141,20 +147,22 @@ export class Divers {
   ): void {
     this.view = view;
     this.playerX = playerX;
+    this.place();
     if (!this.frozen) {
       this.clock += delta;
       for (const swimmer of this.units) {
         this.stepLive(swimmer, delta, covers);
       }
       this.units = this.units.filter((swimmer) => swimmer.alive);
-      this.dying = this.dying.filter((swimmer) => this.stepDie(swimmer, delta));
-      this.pieces = stepPieces(this.pieces, delta, (x, y) => {
-        this.splash(x, y);
-      });
-      this.drops = stepLimbs(this.drops, delta);
-      this.fountains.step(delta);
       this.spawn();
     }
+    this.dying = this.dying.filter((swimmer) => this.stepDie(swimmer, delta));
+    this.pieces = stepPieces(this.pieces, delta, (x, y) => {
+      this.splash(x, y);
+    });
+    this.drops = stepLimbs(this.drops, delta);
+    this.fountains.step(delta);
+    this.ripples.step(delta);
     this.place();
   }
 
@@ -226,6 +234,7 @@ export class Divers {
       this.cache,
     );
     this.fountains.draw(this.bodies);
+    this.ripples.draw(this.bodies);
   }
 
   drawBullets(
@@ -241,6 +250,10 @@ export class Divers {
     delta: number,
     covers: readonly Cover[],
   ): void {
+    if (swimmer.still) {
+      this.stepStill(swimmer, delta, covers);
+      return;
+    }
     if (swimmer.phase === 'rise') {
       swimmer.anim += delta;
       if (swimmer.anim >= diver.riseMs) {
@@ -287,6 +300,82 @@ export class Divers {
     resumeRun(swimmer);
   }
 
+  /**
+   * Без шага. Всплыл, выстрелил, ушёл под воду и снова
+   * на том же месте.
+   */
+  private stepStill(
+    swimmer: Swimmer,
+    delta: number,
+    covers: readonly Cover[],
+  ): void {
+    if (swimmer.phase === 'rise') {
+      if (swimmer.anim === 0) {
+        this.ripple(swimmer.x, swimmer.y, 'rise');
+      }
+      swimmer.anim += delta;
+      if (swimmer.anim >= diver.riseMs) {
+        swimmer.phase = 'hold';
+        swimmer.wait = diver.holdMs;
+        swimmer.anim = 0;
+      }
+      return;
+    }
+    if (swimmer.phase === 'sink') {
+      swimmer.anim += delta;
+      if (swimmer.anim >= diver.sinkMs) {
+        swimmer.phase = 'deep';
+        swimmer.wait = waitMs(diver.underMs);
+        swimmer.anim = 0;
+      }
+      return;
+    }
+    if (swimmer.phase === 'deep') {
+      swimmer.wait -= delta;
+      if (swimmer.wait <= 0) {
+        beginRise(swimmer);
+      }
+      return;
+    }
+    if (swimmer.phase === 'burst') {
+      this.stepBurst(swimmer, delta);
+      return;
+    }
+    if (swimmer.phase === 'run') {
+      swimmer.sx = swimmer.tx;
+      swimmer.moveT = 1;
+      swimmer.phase = 'hold';
+      swimmer.wait = diver.holdMs;
+      return;
+    }
+    swimmer.wait -= delta;
+    if (swimmer.wait > 0) {
+      return;
+    }
+    const up = swimmer.phase === 'hold' || swimmer.phase === 'aim';
+    if (up && (!this.view || !this.bodyOpen(swimmer, covers))) {
+      this.submerge(swimmer);
+      return;
+    }
+    if (swimmer.phase === 'hold') {
+      swimmer.phase = 'aim';
+      swimmer.wait = volley.leadMs;
+      return;
+    }
+    if (swimmer.phase === 'aim') {
+      swimmer.phase = 'burst';
+      swimmer.anim = 0;
+      swimmer.fired = false;
+      return;
+    }
+    this.submerge(swimmer);
+  }
+
+  private submerge(swimmer: Swimmer): void {
+    beginSink(swimmer);
+    this.ripple(swimmer.x, swimmer.y, 'sink');
+  }
+
   private stepBurst(swimmer: Swimmer, delta: number): void {
     swimmer.anim += delta;
     const frame = Math.floor(swimmer.anim / diver.shootFrameMs);
@@ -304,6 +393,10 @@ export class Divers {
       );
     }
     if (frame >= diverClipCount.shoot) {
+      if (swimmer.still) {
+        this.submerge(swimmer);
+        return;
+      }
       swimmer.phase = 'recover';
       swimmer.wait = volley.recoverMs;
     }
@@ -316,14 +409,14 @@ export class Divers {
 
   private spawn(): void {
     const view = this.view;
-    if (!view || !this.water || this.units.length >= diver.cap) {
+    if (!view || !this.water) {
       return;
     }
     if (!queueDue(this.queue, this.clock)) {
       return;
     }
     const group = this.queue.groups[this.queue.index];
-    if (!group) {
+    if (!group || this.units.length >= diverCap(group)) {
       return;
     }
     const spanBand = Math.max(0, group.band.near - group.band.far);
@@ -333,10 +426,11 @@ export class Divers {
       retrySpawn(this.queue, this.clock);
       return;
     }
-    if (!takeSpawn(this.queue, this.clock)) {
+    const taken = takeSpawn(this.queue, this.clock);
+    if (!taken) {
       return;
     }
-    this.units.push(birthSwimmer(lane, span, this.hpMul));
+    this.units.push(birthSwimmer(lane, span, this.hpMul, taken.still === true));
   }
 
   private wound(
@@ -356,6 +450,7 @@ export class Divers {
     }
     swimmer.alive = false;
     this.fell(swimmer);
+    this.deathMark(swimmer);
     if (blast) {
       this.bleed(swimmer, infantry.bloodHit.sprayGraze, false);
       this.tear(swimmer, blast);
@@ -417,6 +512,29 @@ export class Divers {
     this.onKill(swimmer.score, share.rx, share.ry);
   }
 
+  /** Круги на воде и маленький фонтан. Фигура при этом тонет. */
+  private deathMark(swimmer: Swimmer): void {
+    this.ripple(swimmer.x, swimmer.y, 'die');
+    const view = this.view;
+    const scale =
+      view && this.splashOf
+        ? this.splashOf(swimmer.x, swimmer.y, view.field, view.track)
+        : 1;
+    this.fountains.add(
+      swimmer.x,
+      swimmer.y,
+      Math.max(0.15, scale) * diver.deathSplash,
+    );
+  }
+
+  /** Круги на воде. Всплытие ещё выпускает пузыри ближе к камере. */
+  private ripple(x: number, y: number, kind: 'rise' | 'sink' | 'die'): void {
+    const view = this.view;
+    const scale =
+      view && this.splashOf ? this.splashOf(x, y, view.field, view.track) : 1;
+    this.ripples.add(x, y, kind, Math.max(0.35, scale));
+  }
+
   private splash(x: number, y: number): void {
     const view = this.view;
     const scale =
@@ -453,6 +571,9 @@ export class Divers {
 
   private boxOf(swimmer: Swimmer): ReturnType<typeof visibleBox> {
     const pose = poseOf(swimmer);
+    if (pose.shown <= 0) {
+      return null;
+    }
     const image = readFrame(this.cache, pose.key);
     if (!image) {
       return null;

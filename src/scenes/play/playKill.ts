@@ -9,6 +9,9 @@ export function onKill(
   ry: number,
   bar = true,
 ): void {
+  if (run.quietKills) {
+    return;
+  }
   run.hud.addScore(points);
   if (!bar) {
     return;

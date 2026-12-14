@@ -85,6 +85,8 @@ export class PlayRun {
   enemyStrike = 1;
   cleared = false;
   clearWait = 0;
+  /** Полигон, N. Гибель рисуется, очки и полоска с неё не идут. */
+  quietKills = false;
   clearHold = 0;
   victoryText!: Phaser.GameObjects.Text;
   down: 'continue' | 'over' | null = null;

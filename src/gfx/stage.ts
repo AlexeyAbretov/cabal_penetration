@@ -14,6 +14,7 @@ import { captureCrateSheet } from './crates';
 import { captureStairSheet } from './stairSheet';
 import { captureTreeWood } from './treeWood';
 import { captureVillaSheet } from './villaSheet';
+import { captureVillaBigSheet } from './villaBigSheet';
 
 /**
  * Полосы кадра снизу вверх по глубине: небо, поле, дорожка, рамка.
@@ -94,6 +95,7 @@ export class Stage {
     captureBungalowSheets(this.scene);
     captureCrateSheet(this.scene);
     captureVillaSheet(this.scene);
+    captureVillaBigSheet(this.scene);
     const backdrop = ground.backdrop(
       view.sky.width,
       view.sky.height,

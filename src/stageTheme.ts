@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { StageThemeClip } from './campaign/level';
 import {
   bossTheme,
+  bossThemeClips,
   gameOverSound,
   stageTheme,
   stageThemeClips,
@@ -15,6 +16,9 @@ let liveTheme: 'stage' | 'boss' | null = null;
 
 /** Тема текущего уровня. Меняется при смене главы. */
 let liveStageClip: StageThemeClip = stageTheme;
+
+/** Тема текущего босса. Меняется вместе с главой. */
+let liveBossClip: StageThemeClip = bossTheme;
 
 /** Победная запись ещё идёт. Петля ждёт её конца. */
 let victoryHold = false;
@@ -42,7 +46,7 @@ export function playStageTheme(
   liveTheme = 'stage';
   const switched = liveStageClip.key !== clip.key;
   liveStageClip = clip;
-  scene.sound.stopByKey(bossTheme.key);
+  stopBossClips(scene);
   if (switched) {
     stopStageClips(scene, clip.key);
   }
@@ -52,12 +56,16 @@ export function playStageTheme(
   startTheme(scene, clip.key, clip.volume);
 }
 
-/** Чинук вышел. Тема уровней молчит, пока идёт эта запись. */
-export function playBossTheme(scene: Phaser.Scene): void {
+/** Босс вышел. Тема уровней молчит, пока идёт эта запись. */
+export function playBossTheme(
+  scene: Phaser.Scene,
+  clip: StageThemeClip = bossTheme,
+): void {
   if (gameOverHold) {
     return;
   }
   liveTheme = 'boss';
+  liveBossClip = clip;
   const stage = scene.sound.get(liveStageClip.key);
   if (stage?.isPlaying) {
     stage.stop();
@@ -65,7 +73,8 @@ export function playBossTheme(scene: Phaser.Scene): void {
   if (victoryHold) {
     return;
   }
-  startTheme(scene, bossTheme.key, bossTheme.volume);
+  stopBossClips(scene, clip.key);
+  startTheme(scene, clip.key, clip.volume);
 }
 
 /** Новая картинка открылась. Победная запись дальше не идёт. */
@@ -78,9 +87,10 @@ export function stopVictorySound(scene: Phaser.Scene): void {
 export function stopStageTheme(scene: Phaser.Scene): void {
   liveTheme = null;
   liveStageClip = stageTheme;
+  liveBossClip = bossTheme;
   victoryHold = false;
   stopStageClips(scene);
-  scene.sound.stopByKey(bossTheme.key);
+  stopBossClips(scene);
   scene.sound.stopByKey(victorySound.key);
   stopGameOverSound(scene);
 }
@@ -96,7 +106,7 @@ export function playVictorySound(scene: Phaser.Scene): void {
   victoryHold = true;
   liveTheme = null;
   stopStageClips(scene);
-  scene.sound.stopByKey(bossTheme.key);
+  stopBossClips(scene);
   const sting = scene.sound.add(victorySound.key, {
     loop: false,
     volume: musicLoudness(victorySound.key, victorySound.volume),
@@ -159,7 +169,7 @@ export function playGameOverSound(scene: Phaser.Scene): void {
   gameOverHold = true;
   gameOverHeard = false;
   stopStageClips(scene);
-  scene.sound.stopByKey(bossTheme.key);
+  stopBossClips(scene);
   victoryHold = false;
   scene.sound.stopByKey(victorySound.key);
   startGameOverClip(scene);
@@ -196,7 +206,7 @@ function startGameOverClip(scene: Phaser.Scene): void {
 
 function resumeHeldTheme(scene: Phaser.Scene): void {
   if (liveTheme === 'boss') {
-    playBossTheme(scene);
+    playBossTheme(scene, liveBossClip);
     return;
   }
   if (liveTheme === 'stage') {
@@ -206,6 +216,15 @@ function resumeHeldTheme(scene: Phaser.Scene): void {
 
 function stopStageClips(scene: Phaser.Scene, keepKey?: string): void {
   for (const clip of stageThemeClips) {
+    if (keepKey !== undefined && clip.key === keepKey) {
+      continue;
+    }
+    scene.sound.stopByKey(clip.key);
+  }
+}
+
+function stopBossClips(scene: Phaser.Scene, keepKey?: string): void {
+  for (const clip of bossThemeClips) {
     if (keepKey !== undefined && clip.key === keepKey) {
       continue;
     }
