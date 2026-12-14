@@ -56,6 +56,14 @@ npm run build:html
 
 Файл `release/cabal-penetration.html` уже содержит скрипт, картинки и звуки. Service worker в него не входит. Обычные `dev` и `build` этот файл не читают и по-прежнему берут картинки и звуки из `public/`.
 
+Полигон одним файлом:
+
+```bash
+npm run build:html:range
+```
+
+Файл `release/cabal-range.html`. Это та же страница, что у `npm run dev:range`: в адресе `?picture=1-3` ставит картинку, B вызывает босса, N сразу даёт победу. Service worker в файл не входит. Сборка полигона не удаляет `release/cabal-penetration.html`, и наоборот.
+
 ## Деплой
 
 Сайт публикует GitHub Actions. В настройках репозитория источник GitHub Pages — GitHub Actions.

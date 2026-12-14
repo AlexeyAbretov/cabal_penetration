@@ -1,15 +1,42 @@
-const clipFolder = {
-  run: 'running',
-  shoot: 'shooting',
-  dead: 'dead',
+/**
+ * Кадры водолаза: стойка и ролики бега, выстрела, смерти.
+ * Путь буквальный: сборка одного HTML ищет строку в кавычках.
+ * Длина роликов совпадает с clip() в vite.singlefile.config.ts:
+ * бег 6, выстрел 5, смерть 7.
+ */
+const clips = {
+  run: [
+    'assets/enemies/diver/running/frame_000.png',
+    'assets/enemies/diver/running/frame_001.png',
+    'assets/enemies/diver/running/frame_002.png',
+    'assets/enemies/diver/running/frame_003.png',
+    'assets/enemies/diver/running/frame_004.png',
+    'assets/enemies/diver/running/frame_005.png',
+  ],
+  shoot: [
+    'assets/enemies/diver/shooting/frame_000.png',
+    'assets/enemies/diver/shooting/frame_001.png',
+    'assets/enemies/diver/shooting/frame_002.png',
+    'assets/enemies/diver/shooting/frame_003.png',
+    'assets/enemies/diver/shooting/frame_004.png',
+  ],
+  dead: [
+    'assets/enemies/diver/dead/frame_000.png',
+    'assets/enemies/diver/dead/frame_001.png',
+    'assets/enemies/diver/dead/frame_002.png',
+    'assets/enemies/diver/dead/frame_003.png',
+    'assets/enemies/diver/dead/frame_004.png',
+    'assets/enemies/diver/dead/frame_005.png',
+    'assets/enemies/diver/dead/frame_006.png',
+  ],
 } as const;
 
-export type DiverClip = keyof typeof clipFolder;
+export type DiverClip = keyof typeof clips;
 
 export const diverClipCount: Record<DiverClip, number> = {
-  run: 6,
-  shoot: 5,
-  dead: 7,
+  run: clips.run.length,
+  shoot: clips.shoot.length,
+  dead: clips.dead.length,
 };
 
 export const diverStand = {
@@ -24,8 +51,18 @@ export function diverClip(
   const n = index.toString().padStart(3, '0');
   return {
     key: `diver-${pose}-${n}`,
-    url: `assets/enemies/diver/${clipFolder[pose]}/frame_${n}.png`,
+    url: clipUrl(pose, index),
   };
+}
+
+function clipUrl(pose: DiverClip, index: number): string {
+  if (pose === 'run') {
+    return clips.run[index];
+  }
+  if (pose === 'shoot') {
+    return clips.shoot[index];
+  }
+  return clips.dead[index];
 }
 
 /** Все кадры водолаза. Грузятся, только если картинка его просит. */

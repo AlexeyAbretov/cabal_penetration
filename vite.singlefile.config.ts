@@ -2,10 +2,11 @@
 // preview её не читают.
 // Манифест и service worker сюда не подключаются: со страницы на диске воркер
 // не регистрируется.
-// Готовый файл лежит в release/cabal-penetration.html и открывается двойным
-// кликом:
-// браузер не ходит за скриптом, картинками и звуками, потому что они уже внутри
-// страницы.
+// npm run build:html пишет release/cabal-penetration.html.
+// npm run build:html:range пишет release/cabal-range.html.
+// Оба открываются двойным кликом: браузер не ходит за скриптом, картинками и
+// звуками, потому что они уже внутри страницы.
+// Сборка одной страницы не удаляет файл другой: они лежат в release/ рядом.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -252,23 +253,50 @@ function keepLiveServerOutOfScript(html: string): string {
   return html.slice(0, jsAt) + js + html.slice(closeAt);
 }
 
-// Vite называет страницу index.html по имени входного файла.
-function nameReleaseHtml(): Plugin {
-  const fileName = 'cabal-penetration.html';
+// Готовые страницы. Сборка одной оставляет файл другой.
+const releaseHtml = ['cabal-penetration.html', 'cabal-range.html'];
 
+// Vite с emptyOutDir снёс бы всю release/, в том числе вторую страницу.
+function cleanRelease(fileName: string): Plugin {
+  const keep = releaseHtml.filter((name) => name !== fileName);
+
+  return {
+    name: 'clean-release',
+    apply: 'build',
+    buildStart() {
+      const directory = path.resolve('release');
+      if (!fs.existsSync(directory)) {
+        return;
+      }
+
+      for (const name of fs.readdirSync(directory)) {
+        if (keep.includes(name)) {
+          continue;
+        }
+
+        fs.rmSync(path.join(directory, name), {
+          recursive: true,
+          force: true,
+        });
+      }
+    },
+  };
+}
+
+// Vite кладёт страницу в release/ под именем входного файла.
+function nameReleaseHtml(fileName: string, emittedName: string): Plugin {
   return {
     name: 'name-release-html',
     apply: 'build',
     closeBundle() {
       const directory = path.resolve('release');
-      const from = path.join(directory, 'index.html');
+      const from = path.join(directory, emittedName);
       if (!fs.existsSync(from)) {
         return;
       }
 
       const to = path.join(directory, fileName);
-      // Повторная сборка не чистит release/, и старый файл на Windows не даёт
-      // переименовать.
+      // На Windows занятый файл не переименовывается поверх уже лежащего.
       if (fs.existsSync(to)) {
         fs.unlinkSync(to);
       }
@@ -346,6 +374,12 @@ function nameReleaseHtml(): Plugin {
   };
 }
 
+// npm run build:html:range ставит npm_lifecycle_event. Прямой вызов vite
+// без этой команды собирает игру.
+const rangeBuild = process.env.npm_lifecycle_event === 'build:html:range';
+const entry = rangeBuild ? 'range.html' : 'index.html';
+const releaseName = rangeBuild ? 'cabal-range.html' : 'cabal-penetration.html';
+
 export default defineConfig({
   // Картинки и звук читает плагин выше. Копировать public/ рядом с HTML не
   // нужно:
@@ -354,15 +388,20 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'release',
-    emptyOutDir: true,
+    // Папку чистит cleanRelease и оставляет HTML другой сборки.
+    emptyOutDir: false,
     target: 'es2022',
+    rollupOptions: {
+      input: path.resolve(__dirname, entry),
+    },
   },
   plugins: [
+    cleanRelease(releaseName),
     inlinePackedFiles(),
     // Скрипт страницы вшивается в сам HTML. Загрузчик модулей Vite после этого
     // не нужен:
     // ему нечего догружать, а с диска лишний запрос всё равно бы не прошёл.
     viteSingleFile({ removeViteModuleLoader: true }),
-    nameReleaseHtml(),
+    nameReleaseHtml(releaseName, entry),
   ],
 });
