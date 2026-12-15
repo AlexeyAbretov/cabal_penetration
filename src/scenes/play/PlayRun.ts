@@ -26,6 +26,7 @@ import { BarrelFactory } from '../../barrels';
 import { Containers } from '../../containers';
 import { Cranes } from '../../cranes';
 import { DockHangars } from '../../dockHangars';
+import { Boats } from '../../boats';
 import { Trees } from '../../gfx/trees';
 import { Jets } from '../../gfx/jets';
 import { SheetMetals } from '../../gfx/sheetMetals';
@@ -70,6 +71,7 @@ export class PlayRun {
   containers!: Containers;
   cranes!: Cranes;
   dockHangars!: DockHangars;
+  boats!: Boats;
   trees!: Trees;
   jets!: Jets;
   sheetMetal!: SheetMetals;

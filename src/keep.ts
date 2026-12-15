@@ -5,6 +5,7 @@ import { marchFrom, type March } from './campaign/march';
 import { route } from './campaign/route';
 import { gameRuntime } from './runtime';
 import type { BarrelRow } from './barrels';
+import type { BoatRow } from './boats';
 import type { ContainerRow } from './containers';
 import type { CraneRow } from './cranes';
 import type { DockHangarRow } from './dockHangars';
@@ -131,6 +132,7 @@ export type Keep = {
   containers: ContainerRow[];
   cranes: CraneRow[];
   dockHangars: DockHangarRow[];
+  boats: BoatRow[];
   props: PropRow[];
   shorts: GoneRow[];
   bags: GoneRow[];
@@ -224,6 +226,7 @@ export function readKeep(): Keep | null {
       dockHangars: Array.isArray(data.dockHangars)
         ? (data.dockHangars as DockHangarRow[])
         : [],
+      boats: Array.isArray(data.boats) ? (data.boats as BoatRow[]) : [],
       props: Array.isArray(data.props) ? (data.props as PropRow[]) : [],
       shorts: Array.isArray(data.shorts) ? (data.shorts as GoneRow[]) : [],
       bags: Array.isArray(data.bags) ? (data.bags as GoneRow[]) : [],
@@ -284,6 +287,7 @@ function blank(march: March, fresh: boolean): Keep {
     containers: [],
     cranes: [],
     dockHangars: [],
+    boats: [],
     props: [],
     shorts: [],
     bags: [],

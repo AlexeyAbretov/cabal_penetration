@@ -58,6 +58,7 @@ import { FuelBarrel, IbcBarrel, WasteBarrel } from './barrels';
 import { Containers } from './containers';
 import { Cranes } from './cranes';
 import { DockHangars } from './dockHangars';
+import { Boats } from './boats';
 import { loadJets } from './gfx/jetSheet';
 import { SheetMetals } from './gfx/sheetMetals';
 import type { SheetMetalKind } from './gfx/sheetMetal';
@@ -277,6 +278,9 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   }
   if (routePictures((pic) => pictureMarks(pic).dockHangars.length > 0)) {
     DockHangars.load(scene);
+  }
+  if (routePictures((pic) => pictureMarks(pic).boats.length > 0)) {
+    Boats.load(scene);
   }
   scene.load.image(hudIcons.heart, hudIcons.heartUrl);
   scene.load.image(hudIcons.grenade, hudIcons.grenadeUrl);

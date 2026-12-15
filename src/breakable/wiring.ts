@@ -14,6 +14,7 @@ export type FieldHosts = {
   containers: Parameters<typeof asFieldBreakable>[0];
   cranes: Parameters<typeof asFieldBreakable>[0];
   dockHangars: Parameters<typeof asFieldBreakable>[0];
+  boats: Parameters<typeof asFieldBreakable>[0];
   trees: Parameters<typeof asFieldBreakable>[0];
   pickets: Parameters<typeof asFieldBreakable>[0];
   stakes: Parameters<typeof asFieldBreakable>[0];
@@ -51,6 +52,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.containers),
     wrap(hosts.cranes),
     wrap(hosts.dockHangars),
+    wrap(hosts.boats),
     wrap(hosts.trees),
     wrap(hosts.pickets),
     wrap(hosts.stakes),
@@ -68,6 +70,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.containers),
     wrap(hosts.cranes),
     wrap(hosts.dockHangars),
+    wrap(hosts.boats),
     wrap(hosts.rocks),
     wrap(hosts.ruins),
     wrap(hosts.townSigns),
@@ -96,6 +99,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.containers),
     wrap(hosts.cranes),
     wrap(hosts.dockHangars),
+    wrap(hosts.boats),
     wrap(hosts.trees),
     wrap(hosts.pickets),
     wrap(hosts.stakes),
@@ -107,6 +111,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     wrap(hosts.containers),
     wrap(hosts.cranes),
     wrap(hosts.dockHangars),
+    wrap(hosts.boats),
     wrap(hosts.trees),
     wrap(hosts.pickets),
     wrap(hosts.stakes),
@@ -127,6 +132,7 @@ export function wireFieldHosts(hosts: FieldHosts): FieldWiring {
     { key: 'containers', system: wrap(hosts.containers), empty: [] },
     { key: 'cranes', system: wrap(hosts.cranes), empty: [] },
     { key: 'dockHangars', system: wrap(hosts.dockHangars), empty: [] },
+    { key: 'boats', system: wrap(hosts.boats), empty: [] },
     { key: 'props', system: wrap(hosts.props) },
     { key: 'shorts', system: wrap(hosts.shorts) },
     { key: 'bags', system: wrap(hosts.bags) },

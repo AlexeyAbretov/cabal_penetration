@@ -1,5 +1,6 @@
 import type { Rect } from '../layout';
 import type { BarrelMark } from '../barrels';
+import { firmBoat, type BoatMark } from '../boats';
 import { firmContainer, type ContainerMark } from '../containers';
 import { firmCrane, type CraneMark } from '../cranes';
 import { firmDockHangar, type DockHangarMark } from '../dockHangars';
@@ -34,6 +35,7 @@ export type PictureFieldMarkMap = {
   containers: ContainerMark;
   cranes: CraneMark;
   dockHangars: DockHangarMark;
+  boats: BoatMark;
   rocks: RockMark;
   townSigns: TownSignMark;
   ruins: RuinMark;
@@ -85,6 +87,7 @@ const emptyBuckets = (): PictureFieldMarks => ({
   containers: [],
   cranes: [],
   dockHangars: [],
+  boats: [],
   rocks: [],
   townSigns: [],
   ruins: [],
@@ -123,6 +126,7 @@ export const PICTURE_BREAKABLE_KEYS = [
   'containers',
   'cranes',
   'dockHangars',
+  'boats',
   'rocks',
   'trees',
   'jets',
@@ -134,8 +138,8 @@ export type PictureBreakableKey = (typeof PICTURE_BREAKABLE_KEYS)[number];
 
 /**
  * Сколько ломаемых объектов на поле. Штакетник зависит от ширины окна.
- * Пальма, куст, папоротник, камень, дерево, контейнер, кран и
- * портовый ангар с firm сюда не входят.
+ * Пальма, куст, папоротник, камень, дерево, контейнер, кран,
+ * портовый ангар и лодка с firm сюда не входят.
  */
 export function pictureBreakableTotal(
   marks: PictureFieldMarks,
@@ -157,6 +161,8 @@ export function pictureBreakableTotal(
       total += craneShares(marks.cranes);
     } else if (key === 'dockHangars') {
       total += dockHangarShares(marks.dockHangars);
+    } else if (key === 'boats') {
+      total += boatShares(marks.boats);
     } else {
       total += marks[key].length;
     }
@@ -212,6 +218,18 @@ function craneShares(marks: readonly CraneMark[]): number {
   return total;
 }
 
+/** Ломаемые лодки. Лодка с firm в число не входит. */
+function boatShares(marks: readonly BoatMark[]): number {
+  let total = 0;
+  for (const mark of marks) {
+    if (firmBoat(mark)) {
+      continue;
+    }
+    total += 1;
+  }
+  return total;
+}
+
 /** Ломаемые ангары. Ангар с firm в число не входит. */
 function dockHangarShares(marks: readonly DockHangarMark[]): number {
   let total = 0;
@@ -257,6 +275,8 @@ export function pictureBreakableCounts(
       out[key] = craneShares(marks.cranes);
     } else if (key === 'dockHangars') {
       out[key] = dockHangarShares(marks.dockHangars);
+    } else if (key === 'boats') {
+      out[key] = boatShares(marks.boats);
     } else {
       out[key] = marks[key].length;
     }

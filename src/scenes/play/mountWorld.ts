@@ -16,6 +16,7 @@ import { BarrelFactory } from '../../barrels';
 import { Containers } from '../../containers';
 import { Cranes } from '../../cranes';
 import { DockHangars } from '../../dockHangars';
+import { Boats } from '../../boats';
 import { Jets } from '../../gfx/jets';
 import { SheetMetals } from '../../gfx/sheetMetals';
 import { Controls } from '../../gfx/input';
@@ -226,6 +227,13 @@ export function mountPlayWorld(run: PlayRun): void {
     marks.dockHangars,
     run.stage.field,
     earth,
+    run.debris,
+    scatter,
+  );
+  run.boats = new Boats(
+    run.scene,
+    marks.boats,
+    run.stage.field,
     run.debris,
     scatter,
   );
