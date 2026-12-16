@@ -31,6 +31,7 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
     bomber: kept.bomber,
     chinook: kept.chinook,
     cutter: kept.cutter,
+    truck: kept.truck,
     slain: kept.slain,
     settled: run.resumeClear || run.clearWait > 0,
   });

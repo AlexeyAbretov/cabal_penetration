@@ -1,4 +1,5 @@
 import type { BoatMark } from '../../../boats';
+import { InfantryGroup } from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
 import { dockGround } from './dock';
 
@@ -21,6 +22,41 @@ const boats: readonly BoatMark[] = [
   { kind: 'patrol', x: 0.9, y: 0.08, horizon: true, h: 46, firm: true },
 ];
 
+const infantryWave: readonly InfantryGroup[] = [
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'left',
+    band: { far: 0.2, near: 0.6 },
+    step: { min: 380, max: 980 },
+    gap: { min: 700, max: 1200 },
+  },
+  {
+    kind: 'infantry',
+    count: 6,
+    from: 'right',
+    band: { far: 0.2, near: 0.6 },
+    step: { min: 420, max: 1100 },
+    gap: { min: 700, max: 1200 },
+  },
+  {
+    kind: 'infantry',
+    count: 3,
+    from: 'left',
+    band: { far: 0.2, near: 0.6 },
+    step: { min: 360, max: 920 },
+    gap: { min: 2400, max: 4000 },
+  },
+  {
+    kind: 'infantry',
+    count: 3,
+    from: 'right',
+    band: { far: 0.2, near: 0.6 },
+    step: { min: 400, max: 1000 },
+    gap: { min: 2600, max: 4200 },
+  },
+];
+
 /**
  * 3-4. Тот же док, что 3-1.
  * У горизонта широкая полоса океана: пена и тёмный срез причала.
@@ -30,8 +66,52 @@ export const picture: Picture = {
   id: '3-4',
   ground: dockGround(oceanPx),
   breakables: [...fieldMarks('boats', boats)],
-  fences: [],
-  drops: ['grenades', 'machinegun', 'shotgun'],
-  enemyDrops: [],
-  wave: [],
+  fences: [
+    { kind: 'square', x: 0.024 },
+    { kind: 'square', x: 0.074 },
+    { kind: 'square', x: 0.123 },
+    { kind: 'square', x: 0.173 },
+    { kind: 'square', x: 0.225 },
+    { kind: 'concrete', x: 0.8 },
+    { kind: 'concrete', x: 0.85 },
+    { kind: 'concrete', x: 0.9 },
+    { kind: 'concrete', x: 0.95 },
+    { kind: 'concrete', x: 1 },
+  ],
+  drops: [
+    'machinegun',
+    'machinegun',
+    'shotgun',
+    'shotgun',
+    'grenades',
+    'grenades',
+    'grenades',
+    'grenades',
+    'star',
+    'medal',
+    'medal',
+    'bonus',
+    'bonus',
+    'bonus',
+    'ton',
+    'ton',
+    'ton',
+    'ton',
+  ],
+  enemyDrops: [
+    'machinegun',
+    'machinegun',
+    'shotgun',
+    'shotgun',
+    'grenades',
+    'grenades',
+    'grenades',
+    'grenades',
+    'star',
+    'medal',
+    'medal',
+    'bonus',
+    'ton',
+  ],
+  wave: [...infantryWave],
 };

@@ -76,7 +76,9 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
       setPaused(run, !run.paused);
     }
     if (!run.paused) {
-      stepClear(run, Math.min(delta, 50));
+      const step = Math.min(delta, 50);
+      stepClear(run, step);
+      run.hostiles.linger(step);
     }
     run.victoryText.setVisible(!run.paused && !run.beaten);
     if (run.beaten) {

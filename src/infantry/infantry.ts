@@ -53,6 +53,7 @@ export class Infantry {
   private limbs: Limb[] = [];
   private incoming: Shot[] = [];
   private clock = 0;
+  private held = false;
   private frozen = false;
   /**
    * Где стоял солдат, когда пехота шагала. Пуля в момент выстрела целится сюда.
@@ -83,7 +84,15 @@ export class Infantry {
     this.bodies = scene.add.graphics().setDepth(3);
   }
 
+  /** Босс на кадре: живые стоят, трупы ещё лежат свой срок. */
+  hold(): void {
+    this.held = true;
+    clearShots(this.incoming);
+  }
+
+  /** Победа: кадр замер, трупы остаются. */
   freeze(): void {
+    this.held = true;
     this.frozen = true;
     clearShots(this.incoming);
   }
@@ -154,6 +163,12 @@ export class Infantry {
     this.playerX = playerX;
     if (!this.frozen) {
       this.clock += delta;
+      this.corpses = this.corpses.filter(
+        (corpse) => this.clock - corpse.born < infantry.corpseMs,
+      );
+      this.limbs = stepLimbs(this.limbs, delta);
+    }
+    if (!this.held) {
       for (const grunt of this.units) {
         advanceGrunt(
           grunt,
@@ -173,10 +188,6 @@ export class Infantry {
         );
       }
       this.units = this.units.filter((grunt) => grunt.alive);
-      this.corpses = this.corpses.filter(
-        (corpse) => this.clock - corpse.born < infantry.corpseMs,
-      );
-      this.limbs = stepLimbs(this.limbs, delta);
       this.spawn();
     }
     placeBodies(this.units, this.corpses, view);
@@ -191,7 +202,7 @@ export class Infantry {
     view: FrameLayout,
     blocks: readonly FlightBlock[],
   ): FlightArrival[] {
-    if (this.frozen) {
+    if (this.frozen || this.held) {
       return [];
     }
     const flown = arriveShots(this.incoming, delta, view, blocks);

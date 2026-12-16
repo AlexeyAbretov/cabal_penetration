@@ -1,4 +1,5 @@
 import { BarrelMark } from '../../../barrels';
+import { BoatMark } from '../../../boats';
 import type { ContainerMark } from '../../../containers';
 import type { CraneMark } from '../../../cranes';
 import type { DockHangarMark } from '../../../dockHangars';
@@ -241,6 +242,19 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
+const boats: readonly BoatMark[] = [
+  { kind: 'ship', x: 0.47, y: 0, horizon: true, firm: true, h: 20 },
+  {
+    kind: 'ship',
+    x: 0.52,
+    y: 0,
+    horizon: true,
+    yaw: 180,
+    firm: true,
+    h: 20,
+  },
+];
+
 /**
  * 3-1. Док.
  * Бетон от начала сцены до горизонта, как площадка 1-4.
@@ -259,6 +273,7 @@ export const picture: Picture = {
     ...fieldMarks('containers', containers),
     ...fieldMarks('cranes', cranes),
     ...fieldMarks('dockHangars', dockHangars),
+    ...fieldMarks('boats', boats),
   ],
   fences: [
     { kind: 'concrete', x: 0.1 },

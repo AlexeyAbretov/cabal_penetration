@@ -25,6 +25,7 @@ import { Helicopters } from './helicopter';
 import { Bombers } from './bomber';
 import { Chinook } from './chinook';
 import { Cutter } from './cutter';
+import { Truck } from './truck';
 import type { Debris } from './debris';
 import type { Sparks } from './sparks';
 
@@ -37,6 +38,7 @@ export type HostileNote = {
   bomber: unknown;
   chinook: unknown;
   cutter: unknown;
+  truck: unknown;
   enemyBag: DropKind[][] | null;
 };
 
@@ -49,6 +51,7 @@ export type HostileRecall = {
   bomber: unknown;
   chinook: unknown;
   cutter: unknown;
+  truck: unknown;
   enemyBag: DropKind[][] | null;
   slain: number;
   /** Победа уже идёт. Босса заново не будить. */
@@ -88,6 +91,9 @@ export abstract class Hostiles {
   abstract blast(x: number, y: number, covers: readonly Cover[]): void;
 
   abstract freeze(): void;
+
+  /** Победа: бой стоит, дым трупа босса ещё идёт. */
+  abstract linger(delta: number): void;
 
   abstract draw(covers: readonly Cover[]): void;
 
@@ -153,6 +159,7 @@ class WaveHostiles extends Hostiles {
   private readonly bomber: Bombers;
   private readonly chinook: Chinook | null;
   private readonly cutter: Cutter | null;
+  private readonly truck: Truck | null;
   private readonly onBossWake: () => void;
   private readonly quotaTotal: number;
 
@@ -246,6 +253,23 @@ class WaveHostiles extends Hostiles {
             hp,
           )
         : null;
+    this.truck =
+      boss?.kind === 'truck'
+        ? new Truck(
+            scene,
+            {
+              hp: boss.hp,
+              score: boss.score,
+              gapMs: boss.gapMs,
+              stillMs: boss.stillMs,
+              periodMs: boss.periodMs,
+              grenade: boss.grenade,
+            },
+            debris,
+            onBossDown,
+            hp,
+          )
+        : null;
   }
 
   quota(): number {
@@ -261,6 +285,7 @@ class WaveHostiles extends Hostiles {
     this.bomber.bind(view);
     this.chinook?.bind(view);
     this.cutter?.bind(view);
+    this.truck?.bind(view);
   }
 
   step(
@@ -280,6 +305,7 @@ class WaveHostiles extends Hostiles {
     this.bomber.step(delta, view, playerX, covers);
     this.chinook?.step(delta, view, playerX, covers);
     this.cutter?.step(delta, view, playerX, covers);
+    this.truck?.step(delta, view, playerX, covers);
   }
 
   arrive(
@@ -296,6 +322,7 @@ class WaveHostiles extends Hostiles {
       ...this.bomber.arrive(delta, blocks),
       ...(this.chinook?.arrive(delta, view, blocks) ?? []),
       ...(this.cutter?.arrive(delta, view, blocks) ?? []),
+      ...(this.truck?.arrive(delta, view, blocks) ?? []),
     ];
   }
 
@@ -309,6 +336,7 @@ class WaveHostiles extends Hostiles {
       ...this.bomber.faces(amount, covers),
       ...(this.chinook?.faces(amount, covers) ?? []),
       ...(this.cutter?.faces(amount, covers) ?? []),
+      ...(this.truck?.faces(amount, covers) ?? []),
     ];
   }
 
@@ -321,17 +349,25 @@ class WaveHostiles extends Hostiles {
     this.bomber.blast(x, y, covers);
     this.chinook?.blast(x, y, covers);
     this.cutter?.blast(x, y, covers);
+    this.truck?.blast(x, y, covers);
   }
 
   freeze(): void {
     this.holdWave();
+    this.infantry.freeze();
     this.chinook?.freeze();
     this.cutter?.freeze();
+    this.truck?.freeze();
+  }
+
+  linger(delta: number): void {
+    this.chinook?.linger(delta);
+    this.truck?.linger(delta);
   }
 
   /** Волна замирает на время босса. Сам босс ещё летит. */
   private holdWave(): void {
-    this.infantry.freeze();
+    this.infantry.hold();
     this.diver.freeze();
     this.armor.freeze();
     this.boat.freeze();
@@ -340,7 +376,9 @@ class WaveHostiles extends Hostiles {
   }
 
   draw(covers: readonly Cover[]): void {
-    this.infantry.draw(covers);
+    const truck = this.truck?.shield() ?? null;
+    const field = truck ? [...covers, truck] : covers;
+    this.infantry.draw(field);
     this.diver.draw(covers);
     this.armor.draw(covers);
     this.boat.draw(covers);
@@ -348,6 +386,7 @@ class WaveHostiles extends Hostiles {
     this.bomber.draw(covers);
     this.chinook?.draw(covers);
     this.cutter?.draw(covers);
+    this.truck?.draw(covers);
   }
 
   drawBullets(
@@ -363,6 +402,7 @@ class WaveHostiles extends Hostiles {
     this.bomber.drawBullets();
     this.chinook?.drawBullets(gfx, view, blocks);
     this.cutter?.drawBullets(gfx, view, blocks);
+    this.truck?.drawBullets(gfx, view, blocks);
   }
 
   recall(kept: HostileRecall): void {
@@ -377,17 +417,22 @@ class WaveHostiles extends Hostiles {
     this.bomber.recall(kept.bomber);
     this.chinook?.recall(kept.chinook);
     this.cutter?.recall(kept.cutter);
+    this.truck?.recall(kept.truck);
     if (
       this.chinook?.fighting() ||
       this.chinook?.downed() ||
       this.cutter?.fighting() ||
-      this.cutter?.downed()
+      this.cutter?.downed() ||
+      this.truck?.fighting() ||
+      this.truck?.downed()
     ) {
       this.holdWave();
     }
     if (
       !kept.settled &&
-      (this.chinook?.pending() || this.cutter?.pending()) &&
+      (this.chinook?.pending() ||
+        this.cutter?.pending() ||
+        this.truck?.pending()) &&
       this.quotaTotal > 0 &&
       kept.slain >= this.quotaTotal
     ) {
@@ -416,11 +461,17 @@ class WaveHostiles extends Hostiles {
       bomber: this.bomber.note(),
       chinook: this.chinook?.note() ?? null,
       cutter: this.cutter?.note() ?? null,
+      truck: this.truck?.note() ?? null,
     };
   }
 
   pendingBoss(): boolean {
-    return (this.chinook?.pending() || this.cutter?.pending()) ?? false;
+    return (
+      (this.chinook?.pending() ||
+        this.cutter?.pending() ||
+        this.truck?.pending()) ??
+      false
+    );
   }
 
   wakeBoss(): void {
@@ -428,7 +479,9 @@ class WaveHostiles extends Hostiles {
       ? this.chinook
       : this.cutter?.pending()
         ? this.cutter
-        : null;
+        : this.truck?.pending()
+          ? this.truck
+          : null;
     if (!boss) {
       return;
     }
@@ -438,7 +491,12 @@ class WaveHostiles extends Hostiles {
   }
 
   fightingBoss(): boolean {
-    return (this.chinook?.fighting() || this.cutter?.fighting()) ?? false;
+    return (
+      (this.chinook?.fighting() ||
+        this.cutter?.fighting() ||
+        this.truck?.fighting()) ??
+      false
+    );
   }
 
   slayBoss(): boolean {
@@ -450,6 +508,11 @@ class WaveHostiles extends Hostiles {
     const cutter = this.cutter;
     if (cutter && (cutter.fighting() || cutter.dying())) {
       cutter.slay();
+      return true;
+    }
+    const truck = this.truck;
+    if (truck && (truck.fighting() || truck.dying())) {
+      truck.slay();
       return true;
     }
     return false;
@@ -471,7 +534,11 @@ class WaveHostiles extends Hostiles {
   }
 
   skipToBoss(): number | null {
-    if (!this.chinook?.pending() && !this.cutter?.pending()) {
+    if (
+      !this.chinook?.pending() &&
+      !this.cutter?.pending() &&
+      !this.truck?.pending()
+    ) {
       return null;
     }
     this.holdWave();
@@ -527,6 +594,8 @@ class QuietHostiles extends Hostiles {
 
   freeze(): void {}
 
+  linger(_delta: number): void {}
+
   draw(_covers: readonly Cover[]): void {}
 
   drawBullets(
@@ -558,6 +627,7 @@ class QuietHostiles extends Hostiles {
       bomber: null,
       chinook: null,
       cutter: null,
+      truck: null,
     };
   }
 

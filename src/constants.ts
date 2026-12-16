@@ -238,8 +238,15 @@ export const bossTheme2 = {
   volume: 0.5,
 } as const;
 
+/** Тема босса дока. Те же правила, что у bossTheme. */
+export const bossTheme3 = {
+  key: 'boss-theme-3',
+  url: 'sounds/boss_3_sound.mp3',
+  volume: 0.5,
+} as const;
+
 /** Все темы боссов. Грузятся вместе, на кадре играет одна. */
-export const bossThemeClips = [bossTheme, bossTheme2] as const;
+export const bossThemeClips = [bossTheme, bossTheme2, bossTheme3] as const;
 
 /**
  * Победа. Один раз, когда солдат бежит к следующей картинке.

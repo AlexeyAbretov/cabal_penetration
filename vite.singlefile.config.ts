@@ -82,6 +82,8 @@ const packedFiles: Packed[] = [
   png('assets/enemies/chinook/chinook-wreck.png'),
   png('assets/enemies/cutter/cutter.png'),
   png('assets/enemies/cutter/cutter-wreck.png'),
+  png('assets/enemies/truck/animation/truck-drive.png'),
+  png('assets/enemies/truck/truck-wreck.png'),
   png('assets/hud-heart.png'),
   png('assets/hud-grenade.png'),
   png('assets/touch-grenade.png'),
@@ -187,6 +189,7 @@ const packedFiles: Packed[] = [
   ['sounds/main_sound-3.mp3', 'audio/mpeg'],
   ['sounds/boss_sound.mp3', 'audio/mpeg'],
   ['sounds/boss_2_sound.mp3', 'audio/mpeg'],
+  ['sounds/boss_3_sound.mp3', 'audio/mpeg'],
   ['sounds/victory_sound.mp3', 'audio/mpeg'],
   ['sounds/game_over.mp3', 'audio/mpeg'],
 ];

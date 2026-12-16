@@ -36,7 +36,20 @@ export type CutterBoss = BossCore & {
   periodMs: number;
 };
 
-export type LevelBoss = ChinookBoss | CutterBoss;
+/**
+ * Грузовик. Те же паузы, что у катера.
+ * gapMs — от конца очереди пулемёта до восьми ракет.
+ * stillMs — после ракет стоит, потом снова едет.
+ * periodMs — отсчёт пулемёта, он начинается, когда грузовик уже едет.
+ */
+export type TruckBoss = BossCore & {
+  kind: 'truck';
+  gapMs: number;
+  stillMs: number;
+  periodMs: number;
+};
+
+export type LevelBoss = ChinookBoss | CutterBoss | TruckBoss;
 
 /**
  * Папка уровня собирает свои картинки здесь.

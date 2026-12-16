@@ -242,6 +242,17 @@ export class Chinook {
     this.dropShots();
   }
 
+  /**
+   * Дым обломков. Победа шаг боя не зовёт.
+   * Языки и так идут от часов сцены.
+   */
+  linger(delta: number): void {
+    if (this.corpse === null) {
+      return;
+    }
+    this.fire.step(delta);
+  }
+
   bind(view: FrameLayout): void {
     this.view = view;
     if (this.fighting()) {

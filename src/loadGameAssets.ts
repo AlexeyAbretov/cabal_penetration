@@ -31,6 +31,7 @@ import { infantryLooks } from './infantrySheet';
 import { btrFire, btrWalk, btrWreck } from './btrSheet';
 import { chinookWalk, chinookWreck } from './chinookSheet';
 import { cutterHull, cutterWreck } from './cutterSheet';
+import { truckDrive, truckWreck } from './truckSheet';
 import { heliFire, heliWalk } from './heliSheet';
 import { boatHull, boatWreck } from './boat';
 import { isBoat, isBomber, isDiver, isHelicopter } from './wave';
@@ -141,6 +142,13 @@ export function queueGameAssets(scene: Phaser.Scene): void {
   if (route.some((level) => level.boss?.kind === 'cutter')) {
     scene.load.image(cutterHull.key, cutterHull.url);
     scene.load.image(cutterWreck.key, cutterWreck.url);
+  }
+  if (route.some((level) => level.boss?.kind === 'truck')) {
+    scene.load.spritesheet(truckDrive.key, truckDrive.url, {
+      frameWidth: truckDrive.frameWidth,
+      frameHeight: truckDrive.frameHeight,
+    });
+    scene.load.image(truckWreck.key, truckWreck.url);
   }
   if (routePictures((pic) => pic.wave.some(isHelicopter))) {
     scene.load.spritesheet(heliWalk.key, heliWalk.url, {
