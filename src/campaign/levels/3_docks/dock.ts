@@ -8,9 +8,10 @@ import { palette } from '../../../palette';
  * Выше горизонта только голубое небо.
  * ocean — высота полосы океана у горизонта, пиксели опорного поля.
  * 0 оставляет 3-1: воды нет. На высоком окне лишняя высота — бетон впереди.
+ * grenadeSplash false — граната на воде рвётся как на суше, фонтана нет.
  */
 
-export function dockGround(ocean = 0): Ground {
+export function dockGround(ocean = 0, grenadeSplash = true): Ground {
   const ground: Ground = {
     backdrop: (width, skyH, fieldH) =>
       paintBackdrop(width, skyH, fieldH, ocean),
@@ -22,6 +23,9 @@ export function dockGround(ocean = 0): Ground {
     ground.water = (x, y, field, track) => waterAt(x, y, field, track, ocean);
     ground.waterScale = (x, y, field, track) =>
       splashScale(x, y, field, track, ocean);
+    if (!grenadeSplash) {
+      ground.grenadeSplash = false;
+    }
   }
   return ground;
 }
