@@ -25,9 +25,13 @@ export class Controls {
   private readonly touch: TouchLayer;
   /**
    * В бою стрелка спрятана: вместо неё крест. На паузе и проигрыше нужна по
-   * всему экрану, не только над кнопками.
+   * всему экрану. На кругах паузы, помощи и настроек — рука.
    */
-  private cursor: 'none' | 'default' = 'none';
+  private cursor: 'none' | 'default' | 'pointer' = 'none';
+  /** Пауза и проигрыш: стрелка, пока мышь не над угловой кнопкой. */
+  private arrow = false;
+  /** Мышь на круге паузы, помощи или настроек. */
+  private overCorner = false;
   private keys!: {
     left: Phaser.Input.Keyboard.Key;
     right: Phaser.Input.Keyboard.Key;
@@ -67,7 +71,11 @@ export class Controls {
     scene.input.setDefaultCursor('none');
 
     scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.wasTouch || this.touch.blocksMouse()) {
+      if (pointer.wasTouch) {
+        return;
+      }
+      this.syncCursor(pointer.worldX, pointer.worldY, false);
+      if (this.touch.blocksMouse() || this.overCorner) {
         return;
       }
       this.touch.placeAim(pointer.worldX, pointer.worldY);
@@ -95,8 +103,27 @@ export class Controls {
    */
   setChrome(mode: TouchChrome): void {
     this.touch.setChrome(mode);
-    const showArrow = mode === 'down' || mode === 'pause';
-    const cursor = showArrow ? 'default' : 'none';
+    this.arrow = mode === 'down' || mode === 'pause';
+    const pointer = this.scene.input.activePointer;
+    this.syncCursor(pointer.worldX, pointer.worldY, pointer.wasTouch);
+  }
+
+  /**
+   * Рука на кругах в углу. Иначе стрелка на паузе и проигрыше, в бою курсор
+   * спрятан. Касание стрелку не включает.
+   */
+  private syncCursor(x: number, y: number, fromTouch: boolean): void {
+    this.overCorner =
+      !fromTouch &&
+      (this.touch.overPause(x, y) ||
+        this.touch.overHelp(x, y) ||
+        this.touch.overSettings(x, y));
+    let cursor: 'none' | 'default' | 'pointer' = 'none';
+    if (this.overCorner) {
+      cursor = 'pointer';
+    } else if (this.arrow) {
+      cursor = 'default';
+    }
     if (cursor === this.cursor) {
       return;
     }
@@ -111,6 +138,11 @@ export class Controls {
 
   get pointer(): { x: number; y: number } | null {
     return this.touch.aimPoint();
+  }
+
+  /** Крест прячется, пока курсор — рука на кнопке в углу. */
+  hidesAim(): boolean {
+    return this.overCorner;
   }
 
   escPressed(): boolean {

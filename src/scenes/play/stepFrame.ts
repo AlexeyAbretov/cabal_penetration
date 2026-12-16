@@ -26,6 +26,7 @@ import { stepClear, stepVictoryWait } from './playVictory';
 /** Один кадр боя: ввод, волна, запись вкладки. */
 export function stepPlayFrame(run: PlayRun, delta: number): void {
   run.controls.setChrome(touchChrome(run));
+  run.aim.setShown(!run.controls.hidesAim());
   if (gameRuntime().isRange) {
     const search = window.location.search;
     if (search !== run.levelSearch) {
@@ -119,7 +120,7 @@ export function stepPlayFrame(run: PlayRun, delta: number): void {
     run.guns.quiet();
     run.soldier.advanceDeath(step);
   } else {
-    if (pointer) {
+    if (pointer && !run.controls.hidesAim()) {
       moveAim(run, pointer.x, pointer.y);
     }
     if (input.grenadePressed) {

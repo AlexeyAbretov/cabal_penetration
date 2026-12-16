@@ -39,6 +39,8 @@ export class Aim {
   private style: AimStyle = defaultAimStyle;
   private burst: Phaser.GameObjects.Sprite | null = null;
   private burstLife = 0;
+  /** Над кнопками угла крест не рисуется. Точка прицела остаётся. */
+  private shown = true;
   private readonly scene: Phaser.Scene;
   private readonly gfx: Phaser.GameObjects.Graphics;
   protected thickness = 2;
@@ -59,6 +61,19 @@ export class Aim {
     this.style = style;
     this.placeBurst();
     this.draw();
+  }
+
+  /** Над паузой, помощью и настройками крест пропадает. */
+  setShown(shown: boolean): void {
+    if (shown === this.shown) {
+      return;
+    }
+    this.shown = shown;
+    if (shown) {
+      this.draw();
+      return;
+    }
+    this.gfx.clear();
   }
 
   /** Попадание в дырке креста. Ролик облака, пока предыдущий не догорел. */
@@ -111,6 +126,10 @@ export class Aim {
   }
 
   private draw(): void {
+    if (!this.shown) {
+      this.gfx.clear();
+      return;
+    }
     const x = Math.round(this.x);
     const y = Math.round(this.y);
     const { reach, reachY, gap, mark } = this.style;
