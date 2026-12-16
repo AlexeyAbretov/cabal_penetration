@@ -35,9 +35,11 @@ type Hold = 'stick' | 'aim' | 'grenade' | 'pause' | 'help' | 'settings';
 /**
  * Палец. Слева стик: вбок шаг, у края бег, прямо вниз колено.
  * Второе нажатие в ту же сторону за короткое окно — один перекат.
+ * Второе нажатие вверх за то же окно — одна граната.
+ * Очередь при этом можно не отпускать.
  * Справа палец тащит крест и не переносит его на себя. Тот же палец стреляет,
  * пока солдат стоит.
- * Гранату жмут над стиком, не отпуская очередь.
+ * Круг гранаты над стиком спрятан: разметка и попадание остаются в коде.
  * Кнопку паузы в углу видит и мышь: щелчок по ней не ведёт крест и не стреляет.
  * Слева от неё такая же кнопка помощи, ещё левее — настройки.
  */
@@ -74,7 +76,14 @@ export class TouchLayer {
   private sideTap: { dir: -1 | 1; at: number } | null = null;
   /** Сторона переката, пока кадр ввода её не забрал. */
   private rollDir: -1 | 1 | 0 = 0;
+  /** Первое нажатие стика вверх. Второе за окно бросает гранату. */
+  private upTap: number | null = null;
   private shiftHeld = false;
+  /**
+   * Круг гранаты над стиком. Спрятан: бросок — двойное нажатие стика вверх.
+   * Разметка, попадание и рисунок круга остаются.
+   */
+  private grenadeShown = false;
   private grenadeEdge = false;
   private pauseEdge = false;
   private helpEdge = false;
@@ -382,7 +391,7 @@ export class TouchLayer {
     if (this.chrome !== 'play') {
       return;
     }
-    if (this.hit(this.grenadeBtn, x, y, 1.2)) {
+    if (this.grenadeShown && this.hit(this.grenadeBtn, x, y, 1.2)) {
       this.grenadeEdge = true;
       this.owns.set(pointer.id, 'grenade');
       return;
@@ -391,6 +400,7 @@ export class TouchLayer {
       this.owns.set(pointer.id, 'stick');
       this.placeStick(x, y);
       this.noteSideTap();
+      this.noteUpTap();
       return;
     }
     if (x >= this.width * 0.45 && !this.held('aim')) {
@@ -474,6 +484,30 @@ export class TouchLayer {
     this.sideTap = { dir, at: now };
   }
 
+  /**
+   * Нажатие вверх. Повтор вверх за то же окно, что у переката, ставит один
+   * бросок. Вбок и вниз это окно сбрасывают.
+   */
+  private noteUpTap(): void {
+    if (!this.upDir()) {
+      this.upTap = null;
+      return;
+    }
+    const now = performance.now();
+    const prev = this.upTap;
+    if (prev !== null && now - prev <= touch.doubleMs) {
+      this.grenadeEdge = true;
+      this.upTap = null;
+      return;
+    }
+    this.upTap = now;
+  }
+
+  /** Вверх сильнее, чем вбок, и дальше мёртвой зоны. Диагональ — шаг. */
+  private upDir(): boolean {
+    return this.ny < -touch.dead && Math.abs(this.ny) > Math.abs(this.nx);
+  }
+
   private sideDir(): -1 | 1 | 0 {
     if (
       Math.abs(this.nx) < touch.dead ||
@@ -495,6 +529,7 @@ export class TouchLayer {
     this.nx = 0;
     this.ny = 0;
     this.sideTap = null;
+    this.upTap = null;
     this.rollDir = 0;
     this.shiftHeld = false;
     this.aimFiring = false;
@@ -548,7 +583,9 @@ export class TouchLayer {
       return;
     }
     this.paintStick();
-    this.paintGrenade();
+    if (this.grenadeShown) {
+      this.paintGrenade();
+    }
     this.paintAimRest();
   }
 
@@ -557,6 +594,7 @@ export class TouchLayer {
     this.ring(x, y, r, 0.22);
     this.tick(x, y, r, -1, 0);
     this.tick(x, y, r, 1, 0);
+    this.tick(x, y, r, 0, -1);
     this.tick(x, y, r, 0, 1);
     this.gfx.fillStyle(palette.ink, 0.55);
     this.gfx.fillCircle(x + this.nx * r, y + this.ny * r, Math.round(r * 0.42));
