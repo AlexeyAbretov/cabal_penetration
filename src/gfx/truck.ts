@@ -517,15 +517,17 @@ export class Truck {
     this.shotLeft = this.boss.gapMs;
   }
 
+  /**
+   * Оба ствола держат одну точку солдата.
+   * Сдвиг от середины пары общий на весь полёт: зазор как между дулами.
+   */
   private fireGuns(view: FrameLayout): void {
-    const shots = truckSpec.guns
-      .map((gun) => this.local(gun.x, gun.y))
-      .sort((a, b) => a.x - b.x);
-    const spread = truckSpec.pairSpread;
-    shots.forEach((from, index) => {
-      const side = index === 0 ? -1 : 1;
-      this.launchBullet(view, from.x, from.y, side * spread);
-    });
+    const shots = truckSpec.guns.map((gun) => this.local(gun.x, gun.y));
+    const midX =
+      shots.reduce((sum, at) => sum + at.x, 0) / Math.max(1, shots.length);
+    for (const from of shots) {
+      this.launchBullet(view, from.x, from.y, from.x - midX);
+    }
     this.flash = 'guns';
     this.flashLeft = truckSpec.flashMs;
   }
@@ -542,6 +544,10 @@ export class Truck {
     this.flashLeft = truckSpec.flashMs;
   }
 
+  /**
+   * aimOff — сдвиг ствола от середины пары.
+   * Он прибавляется к точке солдата и не меняется по пути.
+   */
   private launchBullet(
     view: FrameLayout,
     fromX: number,
@@ -549,11 +555,9 @@ export class Truck {
     aimOff: number,
   ): void {
     const track = view.track;
-    const aimX = Phaser.Math.Clamp(
-      this.playerX + aimOff,
-      track.x + 8,
-      track.x + track.width - 8,
-    );
+    const aimX =
+      Phaser.Math.Clamp(this.playerX, track.x + 8, track.x + track.width - 8) +
+      aimOff;
     const to = { x: aimX, y: soldierBodyY(track) };
     const dist = Math.hypot(to.x - fromX, to.y - fromY);
     const span = view.width / frame.width;
