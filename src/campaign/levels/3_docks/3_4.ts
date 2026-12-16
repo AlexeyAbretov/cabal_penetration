@@ -19,7 +19,7 @@ const boats: readonly BoatMark[] = [
   { kind: 'ship', x: 0.22, y: 0.14, horizon: true },
   { kind: 'patrol', x: 0.48, y: 0.11, horizon: true, h: 120, yaw: 180 },
   { kind: 'ship', x: 0.72, y: 0.15, horizon: true, yaw: 180 },
-  { kind: 'patrol', x: 0.9, y: 0.08, horizon: true, h: 46, firm: true },
+  { kind: 'patrol', x: 0.9, y: 0, horizon: true, h: 46, firm: true },
 ];
 
 const infantryWave: readonly InfantryGroup[] = [
