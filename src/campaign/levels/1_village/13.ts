@@ -50,10 +50,8 @@ const drops: readonly DropKind[] = [
   'machinegun',
   'shotgun',
   'grenades',
-  'bonus',
   'grenades',
   'grenades',
-  'medal',
   'grenades',
 ];
 
