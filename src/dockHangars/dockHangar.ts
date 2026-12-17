@@ -3,6 +3,7 @@ import type { Rect } from '../layout';
 import { belowHorizon, fieldScale, fitScale } from '../layout';
 import { hangar, house } from '../constants';
 import { blit } from '../gfx/blit';
+import { orderByFoot } from '../gfx/fieldOrder';
 import { drawHangarRemains, scarLikeHangar } from '../gfx/buildings';
 import { Pix } from '../gfx/pix';
 import type { RuinFire } from '../gfx/ruinFire';
@@ -453,7 +454,8 @@ export class FieldDockHangar implements BarrelPose {
     this.h = skin.h;
     this.mask = skin.mask;
     this.y = this.sole - foot - 1 + this.h / 2;
-    this.image.setDepth(0.4 + this.y / 10000);
+    this.image.setDepth(0.4 + this.sole / 10000);
+    orderByFoot(this.image, this.sole);
     this.image.setDisplaySize(this.w, this.h);
     this.image.setPosition(Math.round(this.x), Math.round(this.y));
   }

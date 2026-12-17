@@ -422,7 +422,8 @@ export class Bombers {
           this.bodies,
           body,
           (x, y) =>
-            this.opaque(plane, x, y) && !pointHidden(x, y, plane.y, covers),
+            this.opaque(plane, x, y) &&
+            !pointHidden(x, y, this.airFoot(), covers),
           (x, y) => {
             this.wound(plane, amount, x, y);
             this.units = this.units.filter((unit) => unit.alive);
@@ -447,7 +448,7 @@ export class Bombers {
       }
       const cx = (body.left + body.right) / 2;
       const cy = (body.top + body.bottom) / 2;
-      if (pointHidden(cx, cy, plane.y, covers)) {
+      if (pointHidden(cx, cy, this.airFoot(), covers)) {
         continue;
       }
       this.wound(plane, plane.hp);
@@ -868,6 +869,14 @@ export class Bombers {
     playBurst(this.scene, x, y);
   }
 
+  /**
+   * Заход идёт по небу, поверх крана и корабля.
+   * Подошва дальше любого декора поля, пиксели не режутся.
+   */
+  private airFoot(): number {
+    return Number.POSITIVE_INFINITY;
+  }
+
   private place(view: FrameLayout): void {
     const field = view.field;
     const sky = view.sky;
@@ -953,7 +962,7 @@ export class Bombers {
     const s = place.scale;
     const left = place.left;
     const top = place.top;
-    const foot = plane.y;
+    const foot = this.airFoot();
     for (let sy = 0; sy < fh; sy += 1) {
       const destY = Math.round(top + sy * s);
       let runX = 0;

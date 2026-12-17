@@ -11,6 +11,7 @@ import {
 import { clamp01 } from '../clamp';
 import { readHits, readNum } from '../fieldSnapshot';
 import { blit } from '../gfx/blit';
+import { orderByFoot } from '../gfx/fieldOrder';
 import { deathBlast } from '../gfx/deathBlast';
 import { stampMetalScar } from '../gfx/metalScar';
 import { Pix } from '../gfx/pix';
@@ -659,7 +660,8 @@ export class FieldBoat implements BarrelPose {
     const fit = srcW > 0 ? dw / srcW : depth;
     this.x = field.x + this.rx * field.width + this.dx * fit;
     this.y = this.sole - foot - 1 + this.h / 2;
-    this.image.setDepth(0.4 + this.y / 10000);
+    this.image.setDepth(0.4 + this.sole / 10000);
+    orderByFoot(this.image, this.sole);
     this.image.setDisplaySize(this.w, this.h);
     this.image.setPosition(Math.round(this.x), Math.round(this.y));
     this.image.setVisible(true);
