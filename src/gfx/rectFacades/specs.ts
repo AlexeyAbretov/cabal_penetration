@@ -31,7 +31,6 @@ export const stairRectSpec = (): RectFacadeSpec<StairMark> => ({
   collapseMs: stair.collapseMs,
   remains: stair.remains,
   debrisKind: 'stone',
-  seatDepth: 1.05,
   dustDepth: 1.14,
   paintFrame: (_mark, w, h, stage) => paintStairFrame(w, h, stage),
   paintRemains: (art) => drawStairRemains(art),
@@ -45,7 +44,6 @@ export const archRectSpec = (): RectFacadeSpec<ArchMark> => ({
   collapseMs: arch.collapseMs,
   remains: arch.remains,
   debrisKind: 'stone',
-  seatDepth: 1.05,
   dustDepth: 1.14,
   paintFrame: (_mark, w, h, stage) => paintArchFrame(w, h, stage),
   paintRemains: (art) => drawArchRemains(art),
@@ -59,7 +57,6 @@ export const statueRectSpec = (): RectFacadeSpec<StatueMark> => ({
   collapseMs: statue.collapseMs,
   remains: statue.remains,
   debrisKind: 'stone',
-  seatDepth: 1.05,
   dustDepth: 1.14,
   paintFrame: (mark, w, h, stage) =>
     paintStatueFrame(w, h, mark.variant, stage),

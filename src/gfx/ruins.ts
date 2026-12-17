@@ -16,6 +16,7 @@ import { blit, ensureCanvas } from './blit';
 import { Debris, onFace } from './debris';
 import { fillDisc } from './fillDisc';
 import { paintRuinFacade, paintRuinStub, sliceRuin } from './ruinDraw';
+import { orderByFoot } from './fieldOrder';
 import { paintSeat } from './seat';
 import { Pix } from './pix';
 
@@ -69,6 +70,8 @@ const dustTones = [
 
 type Wall = {
   root: Phaser.GameObjects.Container;
+  /** Земля подошвы. В списке поля сразу за стеной. */
+  seat: Phaser.GameObjects.Graphics;
   mark: RuinMark;
   blocks: Block[];
   stubs: Stub[];
@@ -84,13 +87,13 @@ type Wall = {
  * Снятый разлетается кусками своего фасада и пылью.
  * Блок без нижнего в том же столбце падает, пока не сядет на опору.
  * Пустой столбец оставляет кучу на подошве, как стена. Пулю она не держит.
+ * Посадка сразу за стеной. Ближний объект её закрывает.
  * Очки капают за блок. Бонус не роняет. Пустая полоска стену не трогает.
  */
 export class Ruins {
   private readonly walls: Wall[];
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
-  private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly debris: Debris;
   private readonly at: GroundAt;
   private readonly onScore: (score: number) => void;
@@ -111,7 +114,6 @@ export class Ruins {
     this.at = at;
     this.debris = debris;
     this.onScore = onScore;
-    this.seatGfx = scene.add.graphics().setDepth(1.1);
     this.dustGfx = scene.add.graphics().setDepth(1.3);
     this.walls = marks.map((mark, index) =>
       this.build(scene, field, mark, index),
@@ -178,6 +180,7 @@ export class Ruins {
       wall.sole = sole;
       wall.cell = cell;
       wall.root.setPosition(field.x + wall.mark.x * field.width, sole);
+      orderByFoot(wall.root, sole, wall.seat);
       if (resized) {
         this.paintBlocks(wall);
       }
@@ -314,7 +317,9 @@ export class Ruins {
     index: number,
   ): Wall {
     const root = scene.add.container(0, 0);
+    const seat = scene.add.graphics();
     field.add(root);
+    field.add(seat);
     const grid = readGrid(mark.rows);
     const blocks = grid.cells.map((cell, blockIndex) => {
       const key = ensureCanvas(scene, `ruin-${index}-${blockIndex}`);
@@ -345,6 +350,7 @@ export class Ruins {
     });
     const wall: Wall = {
       root,
+      seat,
       mark,
       blocks,
       stubs,
@@ -587,8 +593,9 @@ export class Ruins {
 
   /** Подошву закрывает земля только у блока, который уже стоит на ней. */
   private paintSeats(view: FrameLayout): void {
-    this.seatGfx.clear();
     for (const wall of this.walls) {
+      const gfx = wall.seat;
+      gfx.clear();
       const seated = seatsOf(wall);
       const first = seated[0];
       if (!first) {
@@ -606,7 +613,7 @@ export class Ruins {
       }
       for (const seat of seated) {
         paintSeat(
-          this.seatGfx,
+          gfx,
           this.scene,
           {
             x: wall.root.x + seat.image.x,

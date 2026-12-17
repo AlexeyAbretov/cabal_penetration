@@ -173,6 +173,8 @@ export class FieldDockHangar implements BarrelPose {
   mask: Uint8Array | null = null;
   whole = true;
   readonly image: Phaser.GameObjects.Image;
+  /** Земля подошвы. В списке поля сразу за листом. Нет, если срез прямой. */
+  readonly seat: Phaser.GameObjects.Graphics | null;
   private readonly index: number;
   private readonly rx: number;
   private readonly ry: number;
@@ -232,7 +234,11 @@ export class FieldDockHangar implements BarrelPose {
       .setOrigin(0.5, 0.5)
       .setDepth(0.4)
       .setVisible(false);
+    this.seat = this.smooth ? scene.add.graphics() : null;
     layer.add(this.image);
+    if (this.seat) {
+      layer.add(this.seat);
+    }
   }
 
   note(): DockHangarRow {
@@ -314,7 +320,7 @@ export class FieldDockHangar implements BarrelPose {
     }
     const fit = source.width > 0 ? dw / source.width : depth;
     this.x = field.x + this.rx * field.width + this.dx * fit;
-    this.seat(skin);
+    this.plant(skin);
     this.image.setVisible(true);
     this.ignite();
   }
@@ -346,7 +352,7 @@ export class FieldDockHangar implements BarrelPose {
     this.applyRemains();
     const skin = this.skin;
     if (skin) {
-      this.seat(skin);
+      this.plant(skin);
     }
     this.ignite();
   }
@@ -448,14 +454,15 @@ export class FieldDockHangar implements BarrelPose {
   }
 
   /** Подошва на линии марки. Высота — текущий холст. */
-  private seat(skin: Skin): void {
+  private plant(skin: Skin): void {
     const foot = inkFoot(skin.mask, skin.w, skin.h);
     this.w = skin.w;
     this.h = skin.h;
     this.mask = skin.mask;
     this.y = this.sole - foot - 1 + this.h / 2;
     this.image.setDepth(0.4 + this.sole / 10000);
-    orderByFoot(this.image, this.sole);
+    // Посадка сразу за листом: ближний ангар её закрывает.
+    orderByFoot(this.image, this.sole, this.seat ?? undefined);
     this.image.setDisplaySize(this.w, this.h);
     this.image.setPosition(Math.round(this.x), Math.round(this.y));
   }

@@ -6,7 +6,15 @@ import type Phaser from 'phaser';
  * foot — подошва. Кто ближе к дорожке, тот позже
  * в своих слотах и закрывает дальнего.
  * Земля и дома без метки остаются на месте.
+ * follower с той же подошвой встаёт сразу за image.
  */
+/**
+ * Шаг подошвы в глубине сцены — 1/10000.
+ * Посадка ближе своего листа на половину шага:
+ * сосед на пиксель ближе её закрывает.
+ */
+export const seatGap = 0.00005;
+
 const feet = new WeakMap<Phaser.GameObjects.GameObject, number>();
 
 type Ranked = {
@@ -18,8 +26,12 @@ type Ranked = {
 export function orderByFoot(
   image: Phaser.GameObjects.GameObject,
   sole: number,
+  follower?: Phaser.GameObjects.GameObject,
 ): void {
   feet.set(image, sole);
+  if (follower) {
+    feet.set(follower, sole);
+  }
   const parent = image.parentContainer;
   if (!parent) {
     return;
@@ -48,4 +60,23 @@ export function orderByFoot(
     }
     list[slot] = child;
   }
+  if (follower) {
+    placeAfter(list, image, follower);
+  }
+}
+
+/** Сразу за image. Та же подошва, рисуется следом. */
+function placeAfter(
+  list: Phaser.GameObjects.GameObject[],
+  image: Phaser.GameObjects.GameObject,
+  follower: Phaser.GameObjects.GameObject,
+): void {
+  const imageAt = list.indexOf(image);
+  const followAt = list.indexOf(follower);
+  if (imageAt < 0 || followAt < 0 || followAt === imageAt + 1) {
+    return;
+  }
+  list.splice(followAt, 1);
+  const next = list.indexOf(image);
+  list.splice(next + 1, 0, follower);
 }

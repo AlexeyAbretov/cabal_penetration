@@ -28,12 +28,15 @@ import {
   rockContains,
   rockRuinContains,
 } from './rockDraw';
+import { seatGap } from './fieldOrder';
 import { paintSeat } from './seat';
 
 type Phase = 'up' | 'scrap';
 
 type Stone = {
   root: Phaser.GameObjects.Container;
+  /** Земля подошвы. Чуть выше своего камня. */
+  seat: Phaser.GameObjects.Graphics;
   image: Phaser.GameObjects.Image;
   scrap: Phaser.GameObjects.Image;
   key: string;
@@ -53,6 +56,8 @@ type Stone = {
  * Камни картинки. Очередь колет, граната разбивает сразу.
  * Попадание сыплет каменной крошкой с места удара. Слом сыплет гуще.
  * Остаётся низкая куча. Подошву закрывает та же земля.
+ * Посадка чуть выше своего камня. Ближний камень её закрывает.
+ * Полоса та же, что у куста и бунгало: ближняя подошва впереди.
  * facet — валун с гранями: седло, плита, зуб, клин.
  * beach — большой окатанный камень.
  * Бонус берётся из списка картинки.
@@ -63,7 +68,6 @@ export class Rocks {
   private readonly stones: Stone[];
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
-  private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly debris: Debris;
   private readonly at: GroundAt;
   private readonly onBreak: (score: number, rx: number, ry: number) => void;
@@ -79,9 +83,6 @@ export class Rocks {
     this.at = at;
     this.debris = debris;
     this.onBreak = onBreak;
-    // Выше земли, ниже кустов. Посадка чуть над камнем, чтобы газон закрыл
-    // подошву.
-    this.seatGfx = scene.add.graphics().setDepth(0.5);
     this.stones = marks.map((mark, index) => {
       const stats = rockStatsOf(mark);
       const key = ensureCanvas(scene, `rock-${index}`);
@@ -94,11 +95,13 @@ export class Rocks {
         .image(0, 0, scrapKey)
         .setOrigin(0.5, 1)
         .setVisible(false);
-      const root = scene.add.container(0, 0).setDepth(0.42);
+      const root = scene.add.container(0, 0).setDepth(2.5);
       root.add(scrap);
       root.add(image);
+      const seat = scene.add.graphics().setDepth(2.5 + seatGap);
       return {
         root,
+        seat,
         image,
         scrap,
         key,
@@ -167,7 +170,9 @@ export class Rocks {
       const resized = w !== stone.w || h !== stone.h;
       stone.sole = sole;
       stone.root.setPosition(field.x + stone.mark.x * field.width, sole);
-      stone.root.setDepth(0.42 + sole / 10000);
+      const depth = 2.5 + sole / 10000;
+      stone.root.setDepth(depth);
+      stone.seat.setDepth(depth + seatGap);
       if (resized) {
         stone.w = w;
         stone.h = h;
@@ -253,14 +258,15 @@ export class Rocks {
    * Бока, которые не доходят до земли, не сажаются.
    */
   private paintSeats(view: FrameLayout): void {
-    this.seatGfx.clear();
     for (const stone of this.stones) {
+      const gfx = stone.seat;
+      gfx.clear();
       const image = stone.phase === 'scrap' ? stone.scrap : stone.image;
       if (!image.visible) {
         continue;
       }
       paintSeat(
-        this.seatGfx,
+        gfx,
         this.scene,
         {
           x: stone.root.x,

@@ -45,7 +45,6 @@ export function houseRectSpec(
     collapseMs: houseStats.collapseMs,
     remains: houseStats.scrap,
     debrisKind: 'brick',
-    seatDepth: 1.1,
     dustDepth: 1.16,
     sceneDepth: (mark, sole) =>
       mark.kind === 'bungalow' || isHangarKind(mark.kind)

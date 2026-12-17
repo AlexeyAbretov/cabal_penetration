@@ -9,6 +9,7 @@ import { blit, ensureCanvas } from '../blit';
 import { buildingBox } from '../buildings';
 import { fieldBonusAt } from '../sheetBreak';
 import { Debris, onFace, type DebrisKind } from '../debris';
+import { orderByFoot, seatGap } from '../fieldOrder';
 import { paintSeat } from '../seat';
 import { Pix } from '../pix';
 import {
@@ -46,6 +47,8 @@ type Phase = 'up' | 'collapse' | 'scrap' | 'down';
 
 export type RectFacadeUnit<M extends RectFacadeMark> = {
   root: Phaser.GameObjects.Container;
+  /** Земля подошвы. Сразу за фасадом. */
+  seat: Phaser.GameObjects.Graphics;
   image: Phaser.GameObjects.Image;
   scrap: Phaser.GameObjects.Image;
   key: string;
@@ -72,7 +75,6 @@ export type RectFacadeSpec<M extends RectFacadeMark> = {
   collapseMs: number;
   remains: number;
   debrisKind: DebrisKind;
-  seatDepth: number;
   dustDepth: number;
   /**
    * Глубина корня на сцене. Корень вынимается из контейнера поля,
@@ -112,13 +114,13 @@ export type RectFacadeSpec<M extends RectFacadeMark> = {
 /**
  * Прямоугольный фасад: трещины, обрушение, низкий остов, пыль у цоколя.
  * Арка, лестница, статуя и дома с тем же циклом стоят на этом каркасе.
+ * Посадка сразу за своим фасадом. Ближний объект её закрывает.
  */
 export class RectFacadeBuildings<M extends RectFacadeMark> {
   private readonly units: RectFacadeUnit<M>[];
   private puffs: DustPuff[] = [];
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
-  private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly dustGfx: Phaser.GameObjects.Graphics;
   private readonly debris: Debris;
   private readonly at: GroundAt;
@@ -139,7 +141,6 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
     this.debris = debris;
     this.onBreak = onBreak;
     this.spec = spec;
-    this.seatGfx = scene.add.graphics().setDepth(spec.seatDepth);
     this.dustGfx = scene.add.graphics().setDepth(spec.dustDepth);
     const maxHp = spec.blasts * grenade.propHits;
     this.units = marks.map((mark, index) => {
@@ -156,9 +157,12 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
       const root = scene.add.container(0, 0);
       root.add(scrap);
       root.add(image);
+      const seat = scene.add.graphics();
       field.add(root);
+      field.add(seat);
       return {
         root,
+        seat,
         image,
         scrap,
         key,
@@ -206,6 +210,7 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
         field.y + belowHorizon(unit.mark.y, field),
       );
       this.lift(unit);
+      this.plantSeat(unit);
       if (resized) {
         unit.w = box.w;
         unit.h = box.h;
@@ -251,16 +256,30 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
     if (depth === undefined) {
       return;
     }
-    const parent = unit.root.parentContainer;
-    if (parent) {
-      parent.remove(unit.root);
-      this.scene.add.existing(unit.root);
-    }
+    this.toScene(unit.root);
+    this.toScene(unit.seat);
     unit.root.setDepth(depth);
+    unit.seat.setDepth(depth + seatGap);
+  }
+
+  /** В поле посадка идёт списком. На сцене её уже поставил lift. */
+  private plantSeat(unit: RectFacadeUnit<M>): void {
+    if (this.spec.sceneDepth?.(unit.mark, unit.root.y) !== undefined) {
+      return;
+    }
+    orderByFoot(unit.root, unit.root.y, unit.seat);
+  }
+
+  private toScene(child: Phaser.GameObjects.GameObject): void {
+    const parent = child.parentContainer;
+    if (!parent) {
+      return;
+    }
+    parent.remove(child);
+    this.scene.add.existing(child);
   }
 
   private liftBands(): void {
-    let seat = this.spec.seatDepth;
     let dust = this.spec.dustDepth;
     for (const unit of this.units) {
       if (unit.phase === 'down') {
@@ -270,10 +289,8 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
       if (depth === undefined) {
         continue;
       }
-      seat = Math.max(seat, depth + 0.0002);
       dust = Math.max(dust, depth + 0.0004);
     }
-    this.seatGfx.setDepth(seat);
     this.dustGfx.setDepth(dust);
   }
 
@@ -356,8 +373,9 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
   }
 
   private paintSeats(view: FrameLayout): void {
-    this.seatGfx.clear();
     for (const unit of this.units) {
+      const gfx = unit.seat;
+      gfx.clear();
       if (unit.phase === 'down' || unit.phase === 'collapse') {
         continue;
       }
@@ -366,7 +384,7 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
         continue;
       }
       paintSeat(
-        this.seatGfx,
+        gfx,
         this.scene,
         {
           x: unit.root.x,

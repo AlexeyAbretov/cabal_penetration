@@ -196,6 +196,8 @@ export class FieldContainer implements BarrelPose {
   mask: Uint8Array | null = null;
   whole = true;
   readonly image: Phaser.GameObjects.Image;
+  /** Земля подошвы. В списке поля сразу за листом. Нет, если срез прямой. */
+  readonly seat: Phaser.GameObjects.Graphics | null;
   private readonly rx: number;
   private readonly ry: number;
   private readonly dx: number;
@@ -243,7 +245,11 @@ export class FieldContainer implements BarrelPose {
       .setOrigin(0.5, 0.5)
       .setDepth(0.4)
       .setVisible(false);
+    this.seat = this.smooth ? scene.add.graphics() : null;
     layer.add(this.image);
+    if (this.seat) {
+      layer.add(this.seat);
+    }
   }
 
   note(): ContainerRow {
@@ -322,7 +328,8 @@ export class FieldContainer implements BarrelPose {
     this.x = field.x + this.rx * field.width + this.dx * fit;
     this.y = sole - foot - 1 + this.h / 2;
     this.image.setDepth(0.4 + sole / 10000);
-    orderByFoot(this.image, sole);
+    // Посадка сразу за листом: ближний ангар её закрывает.
+    orderByFoot(this.image, sole, this.seat ?? undefined);
     this.image.setDisplaySize(this.w, this.h);
     this.image.setPosition(Math.round(this.x), Math.round(this.y));
     this.image.setVisible(true);

@@ -32,6 +32,8 @@ import {
  * Снизу остаётся остов, на нём огонь.
  * Пехоту закрывает плотный пиксель, целый и сломанный.
  * Прямую подошву закрывает земля картинки. smooth: false оставляет срез.
+ * Посадка лежит в списке поля сразу за своим листом.
+ * Ближний ангар и контейнер её закрывают.
  * Пока лист оседает, земля подошву не закрывает.
  * Один бонус из списка картинки.
  */
@@ -41,7 +43,6 @@ export class DockHangars {
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
   private readonly fire: RuinFire;
-  private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly dustGfx: Phaser.GameObjects.Graphics;
   private readonly at: GroundAt;
 
@@ -56,8 +57,6 @@ export class DockHangars {
     this.scene = scene;
     this.at = at;
     this.fire = new RuinFire(scene, 1.18);
-    // После поля (1), до крон (1.2). Дети поля глубиной не сортируются.
-    this.seatGfx = scene.add.graphics().setDepth(1.08);
     this.dustGfx = scene.add.graphics().setDepth(1.16);
     const fx: DockHangarFx = {
       onBreak,
@@ -154,39 +153,35 @@ export class DockHangars {
    * Перед кромкой — короткая рваная тень.
    */
   draw(): void {
-    const gfx = this.seatGfx;
-    gfx.clear();
     const view = this.view;
-    if (view) {
-      for (const box of this.items) {
-        const image = box.image;
-        if (
-          !box.sits() ||
-          !box.smooth ||
-          !image.visible ||
-          image.displayHeight < 1
-        ) {
-          continue;
-        }
-        const lift = Math.max(6, Math.round(image.displayHeight * 0.2));
-        paintSeat(
-          gfx,
-          this.scene,
-          {
-            x: image.x,
-            y: image.y + image.displayHeight / 2,
-            displayWidth: image.displayWidth,
-            displayHeight: image.displayHeight,
-            texture: image.texture,
-          },
-          view.field,
-          view.track,
-          3,
-          { left: true, right: true, tuft: true },
-          this.at,
-          lift,
-        );
+    for (const box of this.items) {
+      const gfx = box.seat;
+      if (!gfx) {
+        continue;
       }
+      gfx.clear();
+      const image = box.image;
+      if (!view || !box.sits() || !image.visible || image.displayHeight < 1) {
+        continue;
+      }
+      const lift = Math.max(6, Math.round(image.displayHeight * 0.2));
+      paintSeat(
+        gfx,
+        this.scene,
+        {
+          x: image.x,
+          y: image.y + image.displayHeight / 2,
+          displayWidth: image.displayWidth,
+          displayHeight: image.displayHeight,
+          texture: image.texture,
+        },
+        view.field,
+        view.track,
+        3,
+        { left: true, right: true, tuft: true },
+        this.at,
+        lift,
+      );
     }
     drawDustClouds(this.dustGfx, this.puffs);
     this.fire.draw();

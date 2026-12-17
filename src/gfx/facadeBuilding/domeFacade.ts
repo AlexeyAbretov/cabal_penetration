@@ -7,6 +7,7 @@ import { type HpPhase } from '../../fieldSnapshot';
 import { fitScale, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from '../blit';
 import { Debris, onFace, type DebrisKind } from '../debris';
+import { seatGap } from '../fieldOrder';
 import { paintSeat } from '../seat';
 import { fieldBonusAt } from '../sheetBreak';
 import { Pix } from '../pix';
@@ -34,6 +35,8 @@ type Phase = 'up' | 'collapse' | 'scrap' | 'down';
 
 export type DomeUnit<M extends DomeMark> = {
   root: Phaser.GameObjects.Container;
+  /** Земля подошвы. Чуть выше своего купола. */
+  seat: Phaser.GameObjects.Graphics;
   image: Phaser.GameObjects.Image;
   scrap: Phaser.GameObjects.Image;
   key: string;
@@ -63,7 +66,6 @@ export type DomeFacadeSpec<M extends DomeMark> = {
   scrap: number;
   debrisKind: DebrisKind;
   rootDepth: number;
-  seatDepth: number;
   dustDepth: number;
   paintDome: (r: number, stage: number) => Pix;
   paintScrapPile: (w: number, h: number) => Pix;
@@ -75,13 +77,13 @@ export type DomeFacadeSpec<M extends DomeMark> = {
 /**
  * Купол на поле: кирпичная печь. Те же фазы, что у фасада,
  * но попадание — дуга и подошва.
+ * Посадка чуть выше своего купола. Ближний объект её закрывает.
  */
 export class DomeFacadeBuildings<M extends DomeMark> {
   private readonly units: DomeUnit<M>[];
   private puffs: DustPuff[] = [];
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
-  private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly dustGfx: Phaser.GameObjects.Graphics;
   private readonly debris: Debris;
   private readonly at: GroundAt;
@@ -101,7 +103,6 @@ export class DomeFacadeBuildings<M extends DomeMark> {
     this.debris = debris;
     this.onBreak = onBreak;
     this.spec = spec;
-    this.seatGfx = scene.add.graphics().setDepth(spec.seatDepth);
     this.dustGfx = scene.add.graphics().setDepth(spec.dustDepth);
     const maxHp = spec.blasts * grenade.propHits;
     this.units = marks.map((mark, index) => {
@@ -118,8 +119,10 @@ export class DomeFacadeBuildings<M extends DomeMark> {
       const root = scene.add.container(0, 0).setDepth(spec.rootDepth);
       root.add(scrap);
       root.add(image);
+      const seat = scene.add.graphics().setDepth(spec.rootDepth + seatGap);
       return {
         root,
+        seat,
         image,
         scrap,
         key,
@@ -166,6 +169,7 @@ export class DomeFacadeBuildings<M extends DomeMark> {
       unit.ground = ground;
       unit.r = r;
       unit.root.setPosition(cx, ground + 3);
+      unit.seat.setDepth(unit.root.depth + seatGap);
       if (resized) {
         unit.w = w;
         unit.h = h;
@@ -264,8 +268,9 @@ export class DomeFacadeBuildings<M extends DomeMark> {
   }
 
   private paintSeats(view: FrameLayout): void {
-    this.seatGfx.clear();
     for (const unit of this.units) {
+      const gfx = unit.seat;
+      gfx.clear();
       if (unit.phase === 'down' || unit.phase === 'collapse') {
         continue;
       }
@@ -274,7 +279,7 @@ export class DomeFacadeBuildings<M extends DomeMark> {
         continue;
       }
       paintSeat(
-        this.seatGfx,
+        gfx,
         this.scene,
         {
           x: unit.root.x,

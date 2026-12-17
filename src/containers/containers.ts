@@ -36,6 +36,8 @@ type Shard = {
  * Дыр, огня, дыма и взрыва нет.
  * Пехоту закрывает плотный пиксель, целый и сломанный.
  * Прямую подошву закрывает земля картинки. smooth: false оставляет срез.
+ * Посадка лежит в списке поля сразу за своим листом.
+ * Ближний ангар и кран её закрывают.
  * Один бонус из списка картинки.
  */
 export class Containers {
@@ -44,7 +46,6 @@ export class Containers {
   private shardSeq = 0;
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
-  private readonly seatGfx: Phaser.GameObjects.Graphics;
   private readonly at: GroundAt;
 
   constructor(
@@ -57,8 +58,6 @@ export class Containers {
   ) {
     this.scene = scene;
     this.at = at;
-    // После поля (1), до крон (1.2). Дети поля глубиной не сортируются.
-    this.seatGfx = scene.add.graphics().setDepth(1.08);
     const fx: ContainerFx = {
       onBreak,
       spark: (x, y, heavy) => {
@@ -152,15 +151,15 @@ export class Containers {
    * Перед кромкой — короткая рваная тень.
    */
   draw(): void {
-    const gfx = this.seatGfx;
-    gfx.clear();
     const view = this.view;
-    if (!view) {
-      return;
-    }
     for (const box of this.items) {
+      const gfx = box.seat;
+      if (!gfx) {
+        continue;
+      }
+      gfx.clear();
       const image = box.image;
-      if (!box.smooth || !image.visible || image.displayHeight < 1) {
+      if (!view || !image.visible || image.displayHeight < 1) {
         continue;
       }
       const lift = Math.max(6, Math.round(image.displayHeight * 0.2));

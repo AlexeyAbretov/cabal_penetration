@@ -19,7 +19,6 @@ export function kilnDomeSpec(hooks: KilnFacadeHooks): DomeFacadeSpec<KilnMark> {
     scrap: kilnStats.scrap,
     debrisKind: 'brick',
     rootDepth: 0.45,
-    seatDepth: 0.5,
     dustDepth: 0.6,
     paintDome: paintKilnDome,
     paintScrapPile: paintKilnRubble,
