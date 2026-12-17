@@ -3,7 +3,13 @@ import type { BoatMark } from '../../../boats';
 import { ContainerMark } from '../../../containers';
 import { CraneMark } from '../../../cranes';
 import { DockHangarMark } from '../../../dockHangars';
-import { InfantryGroup } from '../../../wave';
+import {
+  BomberGroup,
+  BtrGroup,
+  HelicopterGroup,
+  InfantryGroup,
+  TankGroup,
+} from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
 import { dockGround } from './dock';
 
@@ -85,6 +91,36 @@ const containers: readonly ContainerMark[] = [
   { turn: 'end', variant: 0, x: 0.6, y: 0.5 },
 ];
 
+const tankWave: TankGroup = {
+  kind: 'tank',
+  count: 3,
+  band: { far: 0.3, near: 0.4},
+  gap: { min: 1600, max: 2800 },
+};
+
+const btrWave: BtrGroup = {
+  kind: 'btr',
+  count: 3,
+  band: { far: 0.2, near: 0.5 },
+  gap: { min: 1600, max: 2800 },
+};
+
+/** Два вертолёта в небе. Ракеты — в точку, где стоит солдат. */
+const heliWave: HelicopterGroup = {
+  kind: 'helicopter',
+  count: 6,
+  band: { far: 0.28, near: 0.68 },
+  gap: { min: 2200, max: 3800 },
+  afterWaves: 2,
+};
+
+/** Десять заходов бомбардировщика. Число заходов — count. */
+const bomberWave: BomberGroup = {
+  kind: 'bomber',
+  count: 10,
+  gap: { min: 5200, max: 8400 },
+};
+
 /**
  * 3-4. Тот же док, что 3-1.
  * У горизонта широкая полоса океана: пена и тёмный срез причала.
@@ -147,5 +183,5 @@ export const picture: Picture = {
     'bonus',
     'ton',
   ],
-  wave: [...infantryWave],
+  wave: [...infantryWave, tankWave, btrWave, heliWave, bomberWave],
 };
