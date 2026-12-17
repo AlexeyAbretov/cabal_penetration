@@ -46,6 +46,12 @@ function fitExpand(game: Phaser.Game): void {
   scale.scaleMode = Phaser.Scale.EXPAND;
   scale.autoCenter = Phaser.Scale.CENTER_BOTH;
   scale.zoom = 1;
+  // После 1.2 стиль холста 100%. Родителя мерить заново, как на старте:
+  // иначе буфер остаётся редким и жерди не перекладываются до F5.
+  scale.getParentBounds();
+  if (scale.parentSize.width > 0 && scale.parentSize.height > 0) {
+    scale.displaySize.setParent(scale.parentSize);
+  }
   scale.refresh();
 }
 

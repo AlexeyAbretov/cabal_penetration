@@ -1,6 +1,6 @@
 import { palette } from '../../../palette';
 import type { Ground } from '../../../ground';
-import { belowHorizon, fitScale, type Rect } from '../../../layout';
+import { belowHorizon, fitScale, refPx, type Rect } from '../../../layout';
 import type { RailPost, RailLayout, HouseMark } from '../../../types';
 import { hash, Pix, stamp } from '../../../gfx/pix';
 import { fillRoad, roadGroundAt, wornAtDoor } from './roadPaint';
@@ -130,15 +130,17 @@ function groundAt(
 /**
  * Столбы жердей слева и справа от кромки этой дороги.
  * Те же места, что раньше были впечатаны в землю. Бой рисует их сам.
+ * Отступ снизу делится на множитель экрана: иначе на 1.2 остаётся один столб.
  */
 function railLayout(w: number, h: number): RailLayout {
   const field: Rect = { x: 0, y: 0, width: w, height: h };
   const fit = fitScale(field);
   const top = Math.round(belowHorizon(0.52, field));
-  const step = Math.max(16, Math.round(28 * fit));
+  const step = Math.max(1, Math.round(28 * fit));
+  const tail = Math.max(1, Math.round(refPx(64) * fit));
   const left: RailPost[] = [];
   const right: RailPost[] = [];
-  for (let y = top; y < h - 64; y += step) {
+  for (let y = top; y < h - tail; y += step) {
     const edges = roadEdges(y, w, h);
     const ph = Math.round((12 + 16 * (y / h)) * fit);
     const postW = Math.max(2, Math.round(3 * fit));

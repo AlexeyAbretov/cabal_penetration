@@ -233,15 +233,7 @@ export class Rails {
         ph: post.ph,
         w: post.w,
       }));
-      const count =
-        run.posts.length <= 1 ? run.posts.length : run.posts.length - 1;
-      if (run.bays.length !== count) {
-        const dead = !run.alive;
-        run.bays = Array.from({ length: count }, (_, index) => ({
-          a: index,
-          b: index + 1 < run.posts.length ? index + 1 : null,
-          snapped: dead,
-        }));
+      if (syncBays(run)) {
         this.dropBursts(run);
       }
       this.paint(run);
@@ -581,6 +573,42 @@ function railLines(run: Run): Line[] {
     }
   }
   return lines;
+}
+
+/**
+ * Пролёты заново, если столб добавился или пропал.
+ * Один и два столба оба дают один пролёт. Без сверки связи жердь
+ * между ними не рисуется, пока сцену не собрать заново.
+ */
+function syncBays(run: Run): boolean {
+  const posts = run.posts.length;
+  const count = posts <= 1 ? posts : posts - 1;
+  const dead = !run.alive;
+  const next = Array.from({ length: count }, (_, index) => {
+    const prev = run.bays[index];
+    const linked = index + 1 < posts ? index + 1 : null;
+    return {
+      a: index,
+      b: linked,
+      snapped: dead || (prev?.snapped ?? false),
+    };
+  });
+  const same =
+    next.length === run.bays.length &&
+    next.every((bay, index) => {
+      const prev = run.bays[index];
+      return (
+        prev !== undefined &&
+        prev.a === bay.a &&
+        prev.b === bay.b &&
+        prev.snapped === bay.snapped
+      );
+    });
+  if (same) {
+    return false;
+  }
+  run.bays = next;
+  return true;
 }
 
 function postRect(post: RailPost): HitBox {

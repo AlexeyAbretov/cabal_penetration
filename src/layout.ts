@@ -136,6 +136,14 @@ export function belowHorizon(fraction: number, field: Rect): number {
   return fraction * sceneDepth(field);
 }
 
+/**
+ * Пиксели опорного кадра при текущем множителе экрана.
+ * На 1.2 опорные 512×448 уже реже, и тот же отступ занимает меньше клеток.
+ */
+export function refPx(px: number): number {
+  return px / screenPixel();
+}
+
 /** Точка кадра долями поля: 0 слева и у дальнего края, 1 справа и у дорожки. */
 export function fieldShare(
   field: Rect,
