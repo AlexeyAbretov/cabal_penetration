@@ -1,4 +1,8 @@
+import { BarrelMark } from '../../../barrels';
 import type { BoatMark } from '../../../boats';
+import { ContainerMark } from '../../../containers';
+import { CraneMark } from '../../../cranes';
+import { DockHangarMark } from '../../../dockHangars';
 import { InfantryGroup } from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
 import { dockGround } from './dock';
@@ -57,6 +61,30 @@ const infantryWave: readonly InfantryGroup[] = [
   },
 ];
 
+const dockHangars: readonly DockHangarMark[] = [{ x: 0.15, y: 0.65, h: 130 }];
+
+const cranes: readonly CraneMark[] = [
+  { kind: 'right', x: 0.7, y: 0.4, yaw: 180 },
+  { kind: 'right', x: 0.85, y: 0.4, yaw: 180 },
+];
+
+const barrels: readonly BarrelMark[] = [
+  { kind: 'waste', x: 0.3, y: 0.7 },
+  { kind: 'waste', x: 0.35, y: 0.7 },
+  { kind: 'waste', x: 0.4, y: 0.7 },
+  { kind: 'waste', x: 0.8, y: 0.7 },
+  { kind: 'waste', x: 0.83, y: 0.7 },
+  { kind: 'fuel', x: 0.62, y: 0.82 },
+  { kind: 'fuel', x: 0.65, y: 0.82 },
+  { kind: 'fuel', x: 0.68, y: 0.82 },
+  { kind: 'fuel', x: 0.71, y: 0.82 },
+];
+
+const containers: readonly ContainerMark[] = [
+  { turn: 'end', variant: 0, x: 0.5, y: 0.5 },
+  { turn: 'end', variant: 0, x: 0.6, y: 0.5 },
+];
+
 /**
  * 3-4. Тот же док, что 3-1.
  * У горизонта широкая полоса океана: пена и тёмный срез причала.
@@ -65,7 +93,13 @@ const infantryWave: readonly InfantryGroup[] = [
 export const picture: Picture = {
   id: '3-4',
   ground: dockGround(oceanPx),
-  breakables: [...fieldMarks('boats', boats)],
+  breakables: [
+    ...fieldMarks('boats', boats),
+    ...fieldMarks('dockHangars', dockHangars),
+    ...fieldMarks('cranes', cranes),
+    ...fieldMarks('barrels', barrels),
+    ...fieldMarks('containers', containers),
+  ],
   fences: [
     { kind: 'square', x: 0.024 },
     { kind: 'square', x: 0.074 },
