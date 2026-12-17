@@ -9,6 +9,7 @@ import type {
   TankGroup,
 } from '../../../wave';
 import { gateGround } from './gates';
+import { BarrelMark } from '../../../barrels';
 
 /**
  * 1-3. Подступы к воротам авиабазы KEEP OUT.
@@ -45,6 +46,14 @@ const props: readonly PropMark[] = [
   { kind: 'crate', x: 0.7, y: 0.35 },
 ];
 
+const barrels: readonly BarrelMark[] = [
+  { kind: 'fuel', x: 0.12, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.15, y: 0.82, horizon: true },
+  { kind: 'fuel', x: 0.18, y: 0.82, horizon: true },
+  { kind: 'waste', x: 0.92, y: 0.82, horizon: true },
+  { kind: 'waste', x: 0.96, y: 0.82, horizon: true },
+];
+
 /** Два ангара и четыре ящика. Слом роняет одну, лишние не выпадают. */
 const drops: readonly DropKind[] = [
   'machinegun',
@@ -53,6 +62,14 @@ const drops: readonly DropKind[] = [
   'grenades',
   'grenades',
   'grenades',
+  'ton',
+  'bonus',
+  'medal',
+  'star',
+  'ton',
+  'bonus',
+  'medal',
+  'star',
 ];
 
 const enemyDrops: readonly DropKind[] = [
@@ -172,6 +189,7 @@ export const picture: Picture = {
   breakables: [
     ...fieldMarks('fieldFacades', houseFacades(houses)),
     ...fieldMarks('props', props),
+    ...fieldMarks('barrels', barrels),
   ],
   fences,
   drops,
