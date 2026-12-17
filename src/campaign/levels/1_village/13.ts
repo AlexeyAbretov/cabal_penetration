@@ -40,10 +40,10 @@ const fences: readonly FenceMark[] = [
 
 /** Ящики у ограды. Бонус — из списка картинки. */
 const props: readonly PropMark[] = [
-  { kind: 'crate', x: 0.3, y: 0.35 },
-  { kind: 'crate', x: 0.35, y: 0.35 },
-  { kind: 'crate', x: 0.65, y: 0.35 },
-  { kind: 'crate', x: 0.7, y: 0.35 },
+  { kind: 'crate', x: 0.25, y: 0.35 },
+  { kind: 'crate', x: 0.35, y: 0.32 },
+  { kind: 'crate', x: 0.65, y: 0.37 },
+  { kind: 'crate', x: 0.72, y: 0.35 },
 ];
 
 const barrels: readonly BarrelMark[] = [

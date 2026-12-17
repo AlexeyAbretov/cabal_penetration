@@ -142,7 +142,7 @@ export class TownSigns {
       board.x = field.x + board.mark.x * field.width;
       board.sole = sole;
       board.image.setPosition(Math.round(board.x), Math.round(board.sole));
-      board.image.setDepth(0.42 + board.sole / 10000);
+      this.stand(board.image, 2.5 + board.sole / 10000);
       if (!board.up) {
         board.image.setVisible(false);
         continue;
@@ -327,8 +327,22 @@ export class TownSigns {
       live: true,
     };
     image.setPosition(Math.round(x), Math.round(y));
-    image.setDepth(0.55 + y / 10000);
+    this.stand(image, 2.5 + board.sole / 10000);
     board.shards.push(shard);
+  }
+
+  /**
+   * Куст стоит на сцене в полосе 2.5. Дети поля с ним не
+   * сортируются, поэтому знак выносят в ту же полосу.
+   * Ближняя подошва рисуется впереди.
+   */
+  private stand(image: Phaser.GameObjects.Image, depth: number): void {
+    const parent = image.parentContainer;
+    if (parent) {
+      parent.remove(image);
+      this.scene.add.existing(image);
+    }
+    image.setDepth(depth);
   }
 
   private fly(board: Board, delta: number): void {
