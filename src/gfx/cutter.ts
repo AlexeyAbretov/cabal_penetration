@@ -171,6 +171,22 @@ export class Cutter {
     return this.awake && !this.dead;
   }
 
+  /**
+   * Дальняя техника не рисуется поверх корпуса.
+   * Ближе нижнего края остов остаётся сверху.
+   */
+  shield(): Cover | null {
+    if (!this.fighting() && this.corpse === null) {
+      return null;
+    }
+    const box = this.bodyBox();
+    return {
+      box,
+      sole: box.bottom,
+      opaque: (x, y) => this.opaque(x, y),
+    };
+  }
+
   /** Гибель идёт, корпус ещё садится. */
   dying(): boolean {
     return this.dead && !this.scored;

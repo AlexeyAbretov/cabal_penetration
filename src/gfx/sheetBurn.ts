@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { pointHidden, type Cover } from '../cover';
 import { palette } from '../palette';
 import { fillDisc } from './fillDisc';
 
@@ -11,6 +12,8 @@ type Seat = Spot & {
 
 type Burn = {
   id: number;
+  /** Подошва листа. 0 — огонь не прячется за ближним корпусом. */
+  sole: number;
   seats: Seat[];
 };
 
@@ -55,10 +58,14 @@ export class SheetBurn {
     this.gfx.setDepth(depth);
   }
 
-  /** Зажечь точки или сдвинуть уже горящие. Повтор очаги не плодит. */
-  light(id: number, spots: readonly Spot[]): void {
+  /**
+   * Зажечь точки или сдвинуть уже горящие. Повтор очаги не плодит.
+   * sole — подошва листа: ближний корпус закрывает этот огонь.
+   */
+  light(id: number, spots: readonly Spot[], sole = 0): void {
     const found = this.burns.find((burn) => burn.id === id);
     if (found) {
+      found.sole = sole;
       spots.forEach((spot, index) => {
         const seat = found.seats[index];
         if (!seat) {
@@ -75,7 +82,7 @@ export class SheetBurn {
       due: index * 240,
       salt: index * 2 + 1,
     }));
-    this.burns.push({ id, seats });
+    this.burns.push({ id, sole, seats });
     for (const seat of seats) {
       this.puff(id, seat, 0.35);
     }
@@ -111,10 +118,16 @@ export class SheetBurn {
     this.wisps = next;
   }
 
-  draw(): void {
+  /** covers — ближний корпус. Его подошва закрывает дальний огонь. */
+  draw(covers: readonly Cover[] = []): void {
     const gfx = this.gfx;
     gfx.clear();
+    const soleOf = new Map(this.burns.map((burn) => [burn.id, burn.sole]));
     for (const wisp of this.wisps) {
+      const sole = soleOf.get(wisp.id) ?? 0;
+      if (this.covered(wisp.x, wisp.y, sole, covers)) {
+        continue;
+      }
       const age = 1 - wisp.life / wisp.max;
       const fadeIn = age < 0.12 ? age / 0.12 : 1;
       const fadeOut = age > 0.55 ? (1 - age) / 0.45 : 1;
@@ -136,9 +149,24 @@ export class SheetBurn {
     const tick = Math.floor(this.scene.time.now / 80);
     for (const burn of this.burns) {
       for (const seat of burn.seats) {
+        if (this.covered(seat.x, seat.y, burn.sole, covers)) {
+          continue;
+        }
         this.lick(gfx, seat, tick);
       }
     }
+  }
+
+  private covered(
+    x: number,
+    y: number,
+    sole: number,
+    covers: readonly Cover[],
+  ): boolean {
+    if (sole <= 0 || covers.length === 0) {
+      return false;
+    }
+    return pointHidden(x, y, sole, covers);
   }
 
   /** Короткий язык поверх дыма. Мелкая частица на листе не читалась. */

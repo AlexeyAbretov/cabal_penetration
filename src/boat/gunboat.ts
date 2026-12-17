@@ -161,6 +161,11 @@ export class Gunboats {
     this.units = this.units.filter((hull) => hull.alive);
   }
 
+  /** Снять остовы. Кнопка B не оставляет их на боссе. */
+  clearWrecks(): void {
+    this.wrecks = [];
+  }
+
   /** Кто ещё не вышел. Очередь группы закрыта. */
   dropQueue(): number {
     let left = 0;
@@ -190,6 +195,7 @@ export class Gunboats {
     this.view = view;
     this.playerX = playerX;
     if (this.frozen) {
+      this.ageWrecks(delta);
       this.place(view);
       return;
     }

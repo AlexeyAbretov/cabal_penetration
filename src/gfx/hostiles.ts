@@ -126,9 +126,9 @@ export abstract class Hostiles {
   abstract wakeBoss(): void;
 
   /**
-   * Полигон. Кто уже на поле — умирает. Кто ещё не вышел, сходит
-   * с полоски без очков. Число — сколько сегментов снять.
-   * null — босса на картинке нет или он уже вышел.
+   * Полигон. Кто уже на поле — умирает. Остовы техники сходят.
+   * Кто ещё не вышел, сходит с полоски без очков. Число — сколько
+   * сегментов снять. null — босса нет или он уже вышел.
    */
   abstract skipToBoss(): number | null;
 
@@ -365,6 +365,23 @@ class WaveHostiles extends Hostiles {
     this.truck?.linger(delta);
   }
 
+  /**
+   * Корпус босса на земле. Пехота и дальняя техника
+   * не рисуются поверх него.
+   */
+  private nearerBoss(): Cover[] {
+    const out: Cover[] = [];
+    const cutter = this.cutter?.shield() ?? null;
+    const truck = this.truck?.shield() ?? null;
+    if (cutter) {
+      out.push(cutter);
+    }
+    if (truck) {
+      out.push(truck);
+    }
+    return out;
+  }
+
   /** Волна замирает на время босса. Сам босс ещё летит. */
   private holdWave(): void {
     this.infantry.hold();
@@ -376,11 +393,11 @@ class WaveHostiles extends Hostiles {
   }
 
   draw(covers: readonly Cover[]): void {
-    const truck = this.truck?.shield() ?? null;
-    const field = truck ? [...covers, truck] : covers;
+    const nearer = this.nearerBoss();
+    const field = nearer.length > 0 ? [...covers, ...nearer] : covers;
     this.infantry.draw(field);
     this.diver.draw(covers);
-    this.armor.draw(covers);
+    this.armor.draw(covers, nearer);
     this.boat.draw(covers);
     this.helicopter.draw(covers);
     this.bomber.draw(covers);
@@ -545,7 +562,9 @@ class WaveHostiles extends Hostiles {
     this.infantry.slayAlive();
     this.diver.slayAlive();
     this.armor.slayAlive();
+    this.armor.clearWrecks();
     this.boat.slayAlive();
+    this.boat.clearWrecks();
     this.helicopter.slayAlive();
     this.bomber.slayAlive();
     this.bomber.dropQueue();

@@ -186,6 +186,14 @@ export class ArmorVehicle {
     this.units = this.units.filter((hull) => hull.alive);
   }
 
+  /** Снять остовы и их огонь. Кнопка B не оставляет их на боссе. */
+  clearWrecks(): void {
+    for (const wreck of this.wrecks) {
+      this.fire.out(wreck.id);
+    }
+    this.wrecks = [];
+  }
+
   /** Кто ещё не выехал. Очередь группы закрыта. */
   dropQueue(): number {
     let left = 0;
@@ -324,10 +332,10 @@ export class ArmorVehicle {
         this.advance(hull, delta, view, covers);
       }
       this.units = this.units.filter((hull) => hull.alive);
-      this.ageWrecks(delta);
-      this.fire.step(delta);
       this.spawn(view);
     }
+    this.ageWrecks(delta);
+    this.fire.step(delta);
     this.place(view);
     const mounts = this.units
       .filter((hull) => hull.alive && hull.phase === 'run')
@@ -428,7 +436,12 @@ export class ArmorVehicle {
     this.units = this.units.filter((hull) => hull.alive);
   }
 
-  draw(covers: readonly Cover[]): void {
+  /**
+   * nearer — босс своим слоем ниже техники.
+   * Дальний остов в его пикселях не рисуется, ближний остаётся сверху.
+   */
+  draw(covers: readonly Cover[], nearer: readonly Cover[] = []): void {
+    const hide = nearer.length > 0 ? [...covers, ...nearer] : covers;
     const gfx = this.bodies;
     gfx.clear();
     const marks = [
@@ -441,9 +454,9 @@ export class ArmorVehicle {
     ].sort((a, b) => a.y - b.y);
     for (const mark of marks) {
       if (mark.hull) {
-        this.stamp(gfx, mark.hull, covers);
+        this.stamp(gfx, mark.hull, hide);
       } else if (mark.wreck) {
-        this.stampWreck(gfx, mark.wreck, covers);
+        this.stampWreck(gfx, mark.wreck, hide);
       }
     }
     for (const hull of this.units) {
@@ -451,12 +464,12 @@ export class ArmorVehicle {
         continue;
       }
       const at = this.muzzleAt(hull);
-      if (!pointHidden(at.x, at.y, hull.y, covers)) {
+      if (!pointHidden(at.x, at.y, hull.y, hide)) {
         this.flash(gfx, hull);
       }
     }
     this.exhaust.draw();
-    this.fire.draw();
+    this.fire.draw(nearer);
   }
 
   drawBullets(
@@ -727,7 +740,7 @@ export class ArmorVehicle {
     };
     this.wreckSeq += 1;
     this.wrecks.push(wreck);
-    this.fire.light(wreck.id, this.flames(wreck));
+    this.fire.light(wreck.id, this.flames(wreck), wreck.y);
   }
 
   private ageWrecks(delta: number): void {
@@ -817,7 +830,7 @@ export class ArmorVehicle {
     for (const wreck of this.wrecks) {
       wreck.x = field.x + wreck.rx * field.width;
       wreck.y = field.y + belowHorizon(wreck.lane, field);
-      this.fire.light(wreck.id, this.flames(wreck));
+      this.fire.light(wreck.id, this.flames(wreck), wreck.y);
     }
   }
 
