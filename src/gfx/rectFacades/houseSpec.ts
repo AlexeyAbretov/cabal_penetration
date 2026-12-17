@@ -9,6 +9,7 @@ import {
   drawScrap,
   facadeBands,
   hangarScrapHeight,
+  isHangarKind,
   scrapHeight,
 } from '../buildings';
 import { captureBungalowSheets, drawBungalow } from '../bungalowSheet';
@@ -47,7 +48,9 @@ export function houseRectSpec(
     seatDepth: 1.1,
     dustDepth: 1.16,
     sceneDepth: (mark, sole) =>
-      mark.kind === 'bungalow' ? 2.5 + sole / 10000 : undefined,
+      mark.kind === 'bungalow' || isHangarKind(mark.kind)
+        ? 2.5 + sole / 10000
+        : undefined,
     wobbleAmp: 0.018,
     sprayHeights: [0.18, 0.5, 0.88],
     beforeUnitPlace: (scene, mark) => {

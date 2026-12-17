@@ -5,7 +5,12 @@ import type { HouseMark } from '../types/index';
 import type { Cover, ShotFace } from '../cover';
 import type { FrameLayout } from '../layout';
 import type { Debris } from './debris';
-import { breaksLikeHangar, hangarScrapHeight, scrapHeight } from './buildings';
+import {
+  breaksLikeHangar,
+  hangarScrapHeight,
+  isHangarKind,
+  scrapHeight,
+} from './buildings';
 import {
   RectFacadeBuildings,
   tweenFacadeFall,
@@ -95,17 +100,21 @@ export class Houses {
     const side = unit.mark.kind === 'bungalow' && unit.mark.facing !== 'front';
     // Боковой остов низкий: пламя от среза и за спрайтом.
     const y = unit.root.y - pile * (side ? 1 : 0.56);
-    const layer = bungalowFlameLayer(unit, side);
+    const layer = flameLayer(unit, side);
     this.fire.light(unit.id, unit.root.x, y, span, layer);
   }
 }
 
-/** Боковое бунгало: огонь за низким остовом. Фасад — чуть впереди. */
-function bungalowFlameLayer(
+/**
+ * Огонь у подошвы. Боковое бунгало прячет пламя за низким остовом.
+ * Фасад и ангар держат его чуть впереди спрайта: ангар стоит
+ * в одном ряду с ящиками, и общий слой 1.18 оказался бы за листом.
+ */
+function flameLayer(
   unit: RectFacadeUnit<HouseMark>,
   side: boolean,
 ): number | undefined {
-  if (unit.mark.kind !== 'bungalow') {
+  if (unit.mark.kind !== 'bungalow' && !isHangarKind(unit.mark.kind)) {
     return undefined;
   }
   const gap = 0.0004;
