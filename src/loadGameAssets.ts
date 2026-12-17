@@ -7,6 +7,8 @@ import {
   rotorLoop,
   enemyExplosion,
   blastSound,
+  bonusAppear,
+  bonusPickup,
   grenadeDrop,
   grenadeFly,
   machinegunDrop,
@@ -317,6 +319,8 @@ export function queueGameAssets(scene: Phaser.Scene): void {
     scene.load.audio(gun.clipKey, gun.clipUrl);
   }
   scene.load.audio(grenadeThrow.key, grenadeThrow.url);
+  scene.load.audio(bonusAppear.key, bonusAppear.url);
+  scene.load.audio(bonusPickup.key, bonusPickup.url);
   scene.load.audio(blastSound.key, blastSound.url);
   scene.load.audio(rocketShot.key, rocketShot.url);
   scene.load.audio(bombFall.key, bombFall.url);

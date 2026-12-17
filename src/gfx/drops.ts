@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import {
+  bonusAppear,
+  bonusPickup,
   grenadeDrop,
   machinegunDrop,
   pickup,
@@ -10,6 +12,7 @@ import {
   type DropKind,
 } from '../constants';
 import { palette } from '../palette';
+import { effectLoudness } from '../soundVolume';
 import { readNum, readRecord, type DropRow } from '../fieldSnapshot';
 import { soldierFeetY, type FrameLayout } from '../layout';
 import type { Sparks } from './sparks';
@@ -337,6 +340,27 @@ export class Drops {
         item.landed = true;
       },
     });
+    this.playAppear();
+  }
+
+  /** Один бонус — одна запись. Два выпадения подряд звучат вместе. */
+  private playAppear(): void {
+    if (!this.scene.cache.audio.exists(bonusAppear.key)) {
+      return;
+    }
+    this.scene.sound.play(bonusAppear.key, {
+      volume: effectLoudness(bonusAppear.key, bonusAppear.volume),
+    });
+  }
+
+  /** Один подбор — одна запись. Два подбора подряд звучат вместе. */
+  private playPickup(): void {
+    if (!this.scene.cache.audio.exists(bonusPickup.key)) {
+      return;
+    }
+    this.scene.sound.play(bonusPickup.key, {
+      volume: effectLoudness(bonusPickup.key, bonusPickup.volume),
+    });
   }
 
   /**
@@ -381,6 +405,7 @@ export class Drops {
     this.items = this.items.filter((item) => !item.taken);
     for (const item of taken) {
       item.icon.destroy();
+      this.playPickup();
       this.onTake(item.kind);
     }
   }
