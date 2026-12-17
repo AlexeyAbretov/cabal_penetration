@@ -23,7 +23,7 @@ import {
 /**
  * Лист бочки. Глубина его не уменьшает.
  * burn — отверстия, обрез, огонь и взрыв.
- * spill — отверстия и обрез, без огня и взрыва.
+ * spill — отверстия, обрез, верх летит кусками, без огня и взрыва.
  * shatter — верх летит кусками, нижняя доля остаётся.
  */
 export type BarrelSheet = {
@@ -46,7 +46,7 @@ export type LiquidTune = {
 /**
  * Бочка с листом. Глубина его не уменьшает.
  * burn — искры, отверстия, нижняя доля, огонь и взрыв.
- * spill — искры и отверстия, нижняя доля, без огня и взрыва.
+ * spill — искры, отверстия, верх кусками, нижняя доля, без огня.
  * shatter — верх летит кусками, нижняя доля остаётся.
  */
 export class LiquidBarrel implements Barrel, BarrelPose {
@@ -179,8 +179,11 @@ export class LiquidBarrel implements Barrel, BarrelPose {
     }
     this.hp = 0;
     this.whole = false;
-    if (this.tune.end === 'shatter') {
+    if (this.tune.end === 'shatter' || this.tune.end === 'spill') {
       this.burst();
+      if (this.tune.end === 'spill') {
+        this.spilled(x, y);
+      }
       return;
     }
     this.crop();
@@ -191,6 +194,14 @@ export class LiquidBarrel implements Barrel, BarrelPose {
     }
     const at = breakAt(this.x, this.y, this.rx, this.ry, this.fx.field());
     this.fx.onBreak(this.score, at.rx, at.ry);
+  }
+
+  /**
+   * Слом spill. Куски уже в полёте, нижняя доля на месте.
+   * Наследник брызжет жидкостью.
+   */
+  protected spilled(_x: number, _y: number): void {
+    return;
   }
 
   /**

@@ -10,6 +10,7 @@ import {
   type BarrelSheet,
   type LiquidTune,
 } from './liquidBarrel';
+import { SludgeSplash } from './sludgeSplash';
 
 const puddleW = 36;
 const puddleH = 14;
@@ -24,8 +25,9 @@ type Lobe = {
 
 /**
  * Железная бочка с отходами. Зелёный лист без знаков, глубина его не
- * уменьшает. Искры и отверстия как у топлива. Слом не горит: остаётся
- * нижняя половина и лужа неровной жижи вокруг подошвы.
+ * уменьшает. Искры и отверстия как у топлива. Слом не горит: верх
+ * летит кусками, из разрыва брызжет зелёная жижа. Нижняя половина
+ * и лужа вокруг подошвы остаются.
  */
 export class WasteBarrel extends LiquidBarrel {
   static readonly sheet: BarrelSheet = {
@@ -44,6 +46,7 @@ export class WasteBarrel extends LiquidBarrel {
   };
 
   private readonly puddle: Phaser.GameObjects.Image;
+  private readonly splash: SludgeSplash;
 
   static load(scene: Phaser.Scene): void {
     scene.load.image(WasteBarrel.sheet.key, WasteBarrel.sheet.url);
@@ -65,6 +68,7 @@ export class WasteBarrel extends LiquidBarrel {
       .setVisible(false);
     layer.add(this.puddle);
     layer.moveBelow(this.puddle, this.image);
+    this.splash = new SludgeSplash(scene);
   }
 
   place(field: Rect): void {
@@ -74,10 +78,16 @@ export class WasteBarrel extends LiquidBarrel {
 
   step(delta: number): void {
     super.step(delta);
+    this.splash.step(delta);
     if (this.whole) {
       return;
     }
     this.seat();
+  }
+
+  /** Жижа из середины листа, где рвётся верх. */
+  protected spilled(_x: number, _y: number): void {
+    this.splash.burst(this.x, this.y);
   }
 
   /** Середина лужи на нижнем плотном пикселе, не на пустом крае холста. */
