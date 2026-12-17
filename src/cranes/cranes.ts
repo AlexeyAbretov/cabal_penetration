@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Cover, ShotFace } from '../cover';
+import type { Debris } from '../gfx/debris';
 import type { FrameLayout } from '../layout';
 import { blit } from '../gfx/blit';
 import { cropCell, fling, sheetPixels } from '../gfx/sheetCell';
@@ -26,10 +27,11 @@ type Shard = {
  * Краны картинки. Два вида: фронт и лёгкий разворот вправо.
  * yaw 180 зеркалит лист, стрела смотрит влево.
  * Глубина уменьшает кадр. w и h задают пиксели у дорожки.
- * Очередь колет, граната снимает сразу. hp — попадания до слома.
+ * Очередь колет: трещина, вмятина и искры.
+ * Граната снимает сразу. hp — попадания до слома.
  * С firm пуля и граната не берут.
  * Слом режет верх на куски. Нижняя доля остаётся, подошва не прыгает.
- * Огня, дыма и взрыва нет.
+ * Дыр, огня, дыма и взрыва нет.
  * Пехоту закрывает плотный пиксель, целый и сломанный.
  * Один бонус из списка картинки.
  */
@@ -44,11 +46,15 @@ export class Cranes {
     scene: Phaser.Scene,
     marks: readonly CraneMark[],
     layer: Phaser.GameObjects.Container,
+    debris: Debris,
     onBreak: (score: number, rx: number, ry: number) => void,
   ) {
     this.scene = scene;
     const fx: CraneFx = {
       onBreak,
+      spark: (x, y, heavy) => {
+        debris.burst(x, y, 'spark', heavy, 'field');
+      },
       shatter: (key, left, top, w, h, remains) => {
         this.shatter(key, left, top, w, h, remains);
       },

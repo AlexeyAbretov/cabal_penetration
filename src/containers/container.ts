@@ -4,6 +4,7 @@ import { readHits } from '../fieldSnapshot';
 import type { Rect } from '../layout';
 import { belowHorizon, fieldScale, fitScale } from '../layout';
 import { palette } from '../palette';
+import { orderByFoot } from '../gfx/fieldOrder';
 import { hash } from '../gfx/pix';
 import { solidSeat, type Skin } from '../gfx/skin';
 import {
@@ -320,7 +321,8 @@ export class FieldContainer implements BarrelPose {
     const fit = source.width > 0 ? dw / source.width : depth;
     this.x = field.x + this.rx * field.width + this.dx * fit;
     this.y = sole - foot - 1 + this.h / 2;
-    this.image.setDepth(0.4 + this.y / 10000);
+    this.image.setDepth(0.4 + sole / 10000);
+    orderByFoot(this.image, sole);
     this.image.setDisplaySize(this.w, this.h);
     this.image.setPosition(Math.round(this.x), Math.round(this.y));
     this.image.setVisible(true);

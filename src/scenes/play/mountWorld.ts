@@ -221,7 +221,13 @@ export function mountPlayWorld(run: PlayRun): void {
     run.debris,
     scatter,
   );
-  run.cranes = new Cranes(run.scene, marks.cranes, run.stage.field, scatter);
+  run.cranes = new Cranes(
+    run.scene,
+    marks.cranes,
+    run.stage.field,
+    run.debris,
+    scatter,
+  );
   run.dockHangars = new DockHangars(
     run.scene,
     marks.dockHangars,

@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
+import { clamp01 } from '../clamp';
+import { readHits } from '../fieldSnapshot';
 import type { Rect } from '../layout';
 import { belowHorizon, fieldScale, fitScale } from '../layout';
 import { palette } from '../palette';
 import { orderByFoot } from '../gfx/fieldOrder';
+import { stampMetalScar } from '../gfx/metalScar';
 import { hash } from '../gfx/pix';
-import type { Skin } from '../gfx/skin';
+import { solidSeat, type Skin } from '../gfx/skin';
 import {
   barrelBlast,
   barrelBox,
@@ -23,9 +26,10 @@ export type CraneYaw = 0 | 180;
 
 /**
  * Портальный кран. Глубина уменьшает лист.
- * Очередь колет, граната снимает сразу.
+ * Очередь колет: трещина, вмятина и искры.
+ * Граната снимает сразу.
  * Слом режет верх на куски. Нижняя доля, портал, остаётся.
- * Огня, дыма и взрыва нет.
+ * Дыр, огня, дыма и взрыва нет.
  * С firm пуля и граната не берут, бонус не роняет. Пехоту закрывает.
  */
 export type CraneMark = {
@@ -73,14 +77,21 @@ export function firmCrane(mark: CraneMark): boolean {
   return mark.firm === true;
 }
 
-/** Строка одного крана. Отверстий нет: до слома лист целый. */
+/** Точка трещины и вмятины. Доли ширины и высоты листа. */
+export type CraneHit = { u: number; v: number };
+
+/** Строка одного крана. Следы — трещины и вмятины, без дыр. */
 export type CraneRow = {
   hp: number;
   whole: boolean;
+  /** Доли листа. Старая запись без поля — следов нет. */
+  hits?: CraneHit[];
 };
 
 export type CraneFx = {
   onBreak: (score: number, rx: number, ry: number) => void;
+  /** Искра в точке удара. heavy — этот удар ломает лист. */
+  spark: (x: number, y: number, heavy: boolean) => void;
   /**
    * Верх листа режется на куски. Каждый летит от середины в свою сторону.
    * Нижняя доля остаётся на листе.
@@ -104,6 +115,8 @@ const SHEETS: Record<CraneKind, Sheet> = {
 
 /** Жизней до слома. Граната снимает сразу. */
 const HITS = 12;
+/** Следов на одном листе. Дальше только искры. */
+const SCARS = 48;
 /** Очки, если марка не задала свои. */
 const SCORE = 1000;
 /** Нижняя доля листа после слома: портал и тележки. */
@@ -189,6 +202,7 @@ export class FieldCrane implements BarrelPose {
   private readonly srcKey: string;
   private readonly skinKey: string;
   private hp: number;
+  private hits: CraneHit[] = [];
   private skin: Skin | null = null;
   private field: Rect | null = null;
   private paintedW = 0;
@@ -225,18 +239,25 @@ export class FieldCrane implements BarrelPose {
   }
 
   note(): CraneRow {
-    return { hp: this.hp, whole: this.whole };
+    return {
+      hp: this.hp,
+      whole: this.whole,
+      hits: this.hits.map((hit) => ({ u: hit.u, v: hit.v })),
+    };
   }
 
   recall(row: Record<string, unknown>): void {
     if (this.firm) {
       this.hp = this.maxHp;
       this.whole = true;
+      this.hits = [];
     } else {
       const life = takeLife(row, this.hp, this.maxHp, this.whole);
       this.hp = life.hp;
       this.whole = life.whole;
+      this.hits = readHits(row.hits, SCARS, (_row, hit) => hit);
     }
+    this.paintedW = 0;
     if (this.field) {
       this.place(this.field);
     }
@@ -276,6 +297,7 @@ export class FieldCrane implements BarrelPose {
         !this.whole,
       );
       this.mask = this.skin.mask;
+      this.paintScars();
       this.paintedW = dw;
       this.paintedH = dh;
       this.paintedWhole = this.whole;
@@ -307,8 +329,8 @@ export class FieldCrane implements BarrelPose {
     if (this.firm) {
       return null;
     }
-    return barrelFace(this, damage, (amount) => {
-      this.wound(amount);
+    return barrelFace(this, damage, (amount, x, y) => {
+      this.wound(amount, x, y);
     });
   }
 
@@ -320,22 +342,61 @@ export class FieldCrane implements BarrelPose {
     if (this.firm) {
       return;
     }
-    barrelBlast(this, this.hp, x, y, (amount) => {
-      this.wound(amount);
+    barrelBlast(this, this.hp, x, y, (amount, px, py) => {
+      this.wound(amount, px, py);
     });
   }
 
-  private wound(amount: number): void {
+  private wound(amount: number, x: number, y: number): void {
     if (this.firm || !this.whole || amount <= 0) {
       return;
     }
     this.hp -= amount;
-    if (this.hp > 0) {
+    const killing = this.hp <= 0;
+    if (killing) {
+      this.hp = 0;
+    }
+    this.markHit(x, y, killing);
+    if (!killing) {
       return;
     }
-    this.hp = 0;
     this.whole = false;
     this.burst();
+  }
+
+  /** Трещина и вмятина в точку удара. Искры с того же места. */
+  private markHit(x: number, y: number, heavy: boolean): void {
+    this.fx.spark(x, y, heavy);
+    const skin = this.skin;
+    if (!skin || this.hits.length >= SCARS) {
+      return;
+    }
+    const uv = texelOf(this, x, y);
+    if (!uv) {
+      return;
+    }
+    const seat = solidSeat(skin.mask, skin.w, skin.h, uv.u, uv.v);
+    if (!seat) {
+      return;
+    }
+    const index = this.hits.length;
+    this.hits.push(seat);
+    stampMetalScar(this.scene, skin.key, seat.u, seat.v, index);
+  }
+
+  /** Те же следы после смены размера листа. */
+  private paintScars(): void {
+    const skin = this.skin;
+    if (!skin) {
+      return;
+    }
+    for (let i = 0; i < this.hits.length; i += 1) {
+      const hit = this.hits[i];
+      if (!hit) {
+        continue;
+      }
+      stampMetalScar(this.scene, skin.key, hit.u, hit.v, i);
+    }
   }
 
   /**
@@ -408,6 +469,22 @@ function readSkin(scene: Phaser.Scene, key: string): Skin {
     mask[i] = data[i * 4 + 3]! > 20 ? 1 : 0;
   }
   return { key, w, h, mask };
+}
+
+/** Доля листа в точке удара. Крест за холстом садится на кромку. */
+function texelOf(
+  crane: BarrelPose,
+  x: number,
+  y: number,
+): { u: number; v: number } | null {
+  if (crane.w < 1 || crane.h < 1) {
+    return null;
+  }
+  const face = barrelBox(crane);
+  return {
+    u: clamp01((x - face.left) / crane.w),
+    v: clamp01((y - face.top) / crane.h),
+  };
 }
 
 /** Нижний плотный ряд листа. Подошва садится на него. */
