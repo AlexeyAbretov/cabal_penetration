@@ -6,12 +6,12 @@
     <title>Cabal</title>
     <style>
       html,
-      body,
-      #game {
+      body {
         margin: 0;
+        position: fixed;
+        inset: 0;
         width: 100%;
         height: 100%;
-        height: 100dvh;
         background: #000;
         overflow: hidden;
         touch-action: none;
@@ -19,9 +19,19 @@
         user-select: none;
       }
 
+      /* Прямоугольник окна. Ширину в пикселях ставит screenFit, иначе холст шире экрана. */
       #game {
-        position: relative;
+        position: fixed;
         z-index: 0;
+        margin: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        user-select: none;
       }
 
       input,
@@ -126,6 +136,8 @@
         position: fixed;
         left: 50%;
         top: 50%;
+        right: auto;
+        bottom: auto;
         width: 100dvh;
         height: 100vw;
         max-width: 100dvh;
@@ -133,7 +145,12 @@
         transform: translate(-50%, -50%) rotate(90deg);
       }
 
+      /* Холст всегда на весь #game. Иначе буфер рисуется 1:1 и правый край обрезается. */
       canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
         touch-action: none;

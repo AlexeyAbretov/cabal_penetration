@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { frame } from './constants';
 import { cssViewportSize } from './mobile-landscape';
 import { readScreenPixel, setScreenPixel } from './screen';
 
@@ -11,11 +12,7 @@ export function bindScreenFit(game: Phaser.Game): void {
   }
   bound.add(game);
   const fit = (): void => {
-    const next = readScreenPixel();
-    const expand = game.scale.scaleMode === Phaser.Scale.EXPAND;
-    if (next > 1 || !expand) {
-      refitScreen(game);
-    }
+    refitScreen(game);
   };
   const kick = (): void => {
     refitScreen(game);
@@ -30,53 +27,98 @@ export function bindScreenFit(game: Phaser.Game): void {
   window.visualViewport?.addEventListener('resize', fit);
 }
 
-/** 1 — кадр как на компьютере. 1.2 — буфер реже, холст на всё окно. */
+/**
+ * Буфер считается по видимому окну, холст — на весь этот прямоугольник.
+ * Иначе широкий кадр остаётся 1:1 и правый край (пауза, печь) уходит за экран.
+ */
 export function refitScreen(game: Phaser.Game): void {
-  const next = readScreenPixel();
-  setScreenPixel(next);
-  if (next > 1) {
-    fitDense(game, next);
+  const zoom = readScreenPixel();
+  setScreenPixel(zoom);
+  const box = cssViewportSize();
+  if (box.width < 2 || box.height < 2) {
     return;
   }
-  fitExpand(game);
-}
-
-function fitExpand(game: Phaser.Game): void {
+  placeParent(game);
   const scale = game.scale;
-  scale.scaleMode = Phaser.Scale.EXPAND;
-  scale.autoCenter = Phaser.Scale.CENTER_BOTH;
+  scale.scaleMode = Phaser.Scale.NONE;
+  scale.autoCenter = Phaser.Scale.NO_CENTER;
   scale.zoom = 1;
-  // После 1.2 стиль холста 100%. Родителя мерить заново, как на старте:
-  // иначе буфер остаётся редким и жерди не перекладываются до F5.
-  scale.getParentBounds();
-  if (scale.parentSize.width > 0 && scale.parentSize.height > 0) {
-    scale.displaySize.setParent(scale.parentSize);
+  const buffer = zoom > 1 ? denseBuffer(box, zoom) : expandBuffer(box);
+  const size = scale.gameSize;
+  if (size.width !== buffer.width || size.height !== buffer.height) {
+    scale.resize(buffer.width, buffer.height);
+  } else {
+    scale.refresh();
   }
-  scale.refresh();
 }
 
 /**
- * Буфер реже родителя в выбранный множитель, стиль холста снова на всё окно.
- * Один игровой пиксель занимает 1.2 CSS, без чёрной кромки.
+ * Масштаб 1: одна сторона равна опорному кадру, вторая добирает окно.
+ * Весь этот буфер потом влезает в окно стилем холста, без обрезки справа.
  */
-function fitDense(game: Phaser.Game, zoom: number): void {
-  const scale = game.scale;
-  const parent = scale.parentSize;
-  const viewport = cssViewportSize();
-  const cssW = parent.width || viewport.width;
-  const cssH = parent.height || viewport.height;
-  if (cssW < 2 || cssH < 2) {
+function expandBuffer(box: { width: number; height: number }): {
+  width: number;
+  height: number;
+} {
+  const scaleX = box.width / frame.width;
+  const scaleY = box.height / frame.height;
+  if (scaleX <= 0 || scaleY <= 0) {
+    return { width: frame.width, height: frame.height };
+  }
+  if (scaleX < scaleY) {
+    return {
+      width: frame.width,
+      height: Math.max(1, Math.round(box.height / scaleX)),
+    };
+  }
+  return {
+    width: Math.max(1, Math.round(box.width / scaleY)),
+    height: frame.height,
+  };
+}
+
+/** 1.2: буфер реже окна, стиль холста снова растягивает его на всё окно. */
+function denseBuffer(
+  box: { width: number; height: number },
+  zoom: number,
+): { width: number; height: number } {
+  return {
+    width: Math.max(1, Math.floor(box.width / zoom)),
+    height: Math.max(1, Math.floor(box.height / zoom)),
+  };
+}
+
+/**
+ * Портрет на телефоне крутит #game стилем. В ландшафте фиксируем прямоугольник
+ * видимого окна: 100vw на части браузеров шире экрана, и кадр снова уезжает.
+ */
+function placeParent(game: Phaser.Game): void {
+  const parent = game.canvas.parentElement;
+  if (!parent) {
     return;
   }
-  scale.scaleMode = Phaser.Scale.NONE;
-  scale.autoCenter = Phaser.Scale.NO_CENTER;
-  scale.zoom = zoom;
-  const width = Math.max(1, Math.floor(cssW / zoom));
-  const height = Math.max(1, Math.floor(cssH / zoom));
-  const size = scale.gameSize;
-  if (size.width !== width || size.height !== height) {
-    scale.resize(width, height);
+  const turned = document.documentElement.classList.contains('force-landscape');
+  parent.style.position = '';
+  parent.style.left = '';
+  parent.style.top = '';
+  parent.style.right = '';
+  parent.style.bottom = '';
+  parent.style.width = '';
+  parent.style.height = '';
+  if (turned) {
+    return;
   }
-  game.canvas.style.width = '100%';
-  game.canvas.style.height = '100%';
+  const box = cssViewportSize();
+  parent.style.position = 'fixed';
+  parent.style.left = '0px';
+  parent.style.top = '0px';
+  parent.style.right = 'auto';
+  parent.style.bottom = 'auto';
+  parent.style.width = cssPx(box.width);
+  parent.style.height = cssPx(box.height);
+}
+
+function cssPx(value: number): string {
+  const rounded = Math.round(value * 1000) / 1000;
+  return `${rounded}px`;
 }
