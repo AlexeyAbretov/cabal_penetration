@@ -7,6 +7,7 @@ import { palette } from '../palette';
 import { difficulties, difficultyById } from '../difficulty';
 import { fillHelpRows, keyHints } from '../helpHints';
 import { hideBootScreen } from '../bootScreen';
+import { mountScreenScale } from '../gfx/screenScale';
 import { mountSoundSliders } from '../gfx/soundSliders';
 import { menuSplash } from '../menuSplash';
 import { retuneSounds } from '../soundVolume';
@@ -204,6 +205,7 @@ export class MainMenu extends Phaser.Scene {
     title.className = 'pause-title';
     title.textContent = 'НАСТРОЙКИ';
     const sound = mountSoundSliders(() => retuneSounds(this));
+    const scale = mountScreenScale(this.game);
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'help-x';
@@ -225,10 +227,18 @@ export class MainMenu extends Phaser.Scene {
         this.openPanel('home');
       }
     });
-    card.append(title, sound.music.row, sound.effects.row, close);
+    card.append(title, sound.music.row, sound.effects.row, scale.row, close);
     dialog.append(card);
     this.root.append(dialog);
-    return { dialog, card, title, paint: sound.paint };
+    return {
+      dialog,
+      card,
+      title,
+      paint: () => {
+        sound.paint();
+        scale.paint();
+      },
+    };
   }
 
   /** Незавершённый уровень. Снимок вкладки не читается. */
@@ -325,6 +335,7 @@ export class MainMenu extends Phaser.Scene {
       this.placeHelp();
     }
     if (this.settingsDialog.classList.contains('is-open')) {
+      this.paintSettings();
       this.placeSettings();
     }
   }
@@ -391,6 +402,13 @@ export class MainMenu extends Phaser.Scene {
     for (const row of card.querySelectorAll<HTMLElement>('.range-row')) {
       row.style.fontSize = rowPx;
       row.style.gap = `${12 * scaleX}px`;
+    }
+    for (const button of card.querySelectorAll<HTMLButtonElement>(
+      '.range-switch',
+    )) {
+      button.style.fontSize = rowPx;
+      button.style.padding = `${6 * scaleY}px ${12 * scaleX}px`;
+      button.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
     }
     const close = card.querySelector<HTMLButtonElement>('.help-x');
     if (close) {

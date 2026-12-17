@@ -189,6 +189,7 @@ export class Hud {
       () => performance.now() >= this.rangeGuard,
       (on) => this.rangeEnemiesPick?.(on),
       () => retuneSounds(this.scene),
+      this.scene.game,
     );
     this.heart = hudIcon(scene, hudIcons.heart);
     this.livesText = scene.add
@@ -571,6 +572,7 @@ export class Hud {
       this.placeHelp();
     }
     if (this.rangeUi?.dialog.classList.contains('is-open')) {
+      this.rangeUi.paint();
       this.placeRange();
     }
   }

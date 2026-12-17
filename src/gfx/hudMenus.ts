@@ -1,7 +1,9 @@
+import type Phaser from 'phaser';
 import { difficulties } from '../difficulty';
 import { fillHelpRows, fingerHints, rangeKeyHints } from '../helpHints';
 import { readRangeSettings, writeRangeSettings } from '../rangeSettings';
 import { gameRuntime } from '../runtime';
+import { mountScreenScale } from './screenScale';
 import { mountSoundSliders } from './soundSliders';
 
 export type RangeDialog = {
@@ -222,6 +224,7 @@ export function mountRangeDialog(
   scrimReady: () => boolean,
   onEnemies: (on: boolean) => void,
   onMix: () => void,
+  game: Phaser.Game,
 ): RangeDialog {
   const dialog = document.createElement('div');
   dialog.className = 'help-dialog';
@@ -231,6 +234,7 @@ export function mountRangeDialog(
   title.className = 'pause-title';
   title.textContent = 'НАСТРОЙКИ';
   const sound = mountSoundSliders(onMix);
+  const scale = mountScreenScale(game);
   const range = gameRuntime().isRange;
   const enemies = range ? rangeRow('Враги') : null;
   const immortal = range ? rangeRow('Бессмертие') : null;
@@ -258,6 +262,7 @@ export function mountRangeDialog(
   });
   const paint = (): void => {
     sound.paint();
+    scale.paint();
     if (!enemies || !immortal) {
       return;
     }
@@ -296,7 +301,7 @@ export function mountRangeDialog(
       paint();
     });
   }
-  const nodes: Node[] = [title, sound.music.row, sound.effects.row];
+  const nodes: Node[] = [title, sound.music.row, sound.effects.row, scale.row];
   if (enemies && immortal && note) {
     nodes.push(enemies.row, immortal.row, note);
   }
