@@ -94,7 +94,7 @@ const containers: readonly ContainerMark[] = [
 const tankWave: TankGroup = {
   kind: 'tank',
   count: 3,
-  band: { far: 0.3, near: 0.4},
+  band: { far: 0.3, near: 0.4 },
   gap: { min: 1600, max: 2800 },
 };
 
