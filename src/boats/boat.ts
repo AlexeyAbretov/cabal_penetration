@@ -382,11 +382,20 @@ export class FieldBoat implements BarrelPose {
     });
   }
 
+  /**
+   * Плотный пиксель закрывает того, чьи ноги дальше
+   * ватерлинии. Низ холста под красной точкой пуст
+   * и подошвой не считается.
+   */
   shield(): ReturnType<typeof barrelShield> {
     if (!this.image.visible) {
       return null;
     }
-    return barrelShield(this);
+    const cover = barrelShield(this);
+    if (!cover) {
+      return null;
+    }
+    return { ...cover, sole: this.sole };
   }
 
   blast(x: number, y: number): void {
