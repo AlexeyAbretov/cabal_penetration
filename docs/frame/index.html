@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-1 · Сравнение кадра</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 0; background: #10181e; color: #edf2ed;
+    font: 15px/1.45 system-ui, sans-serif;
+    --w: 640; --h: 360; --top: 0; --width: 1280px;
+    --safe: 10; --old-h: 448; --old-y: 35.8%;
+    --ag-wide: url(1280-720-ag-plus-far-light.png);
+    --ag-mobile: url(844-390-ag-plus-far-light.png);
+    --field-plus: url(live-field-plus.png);
+  }
+  header, footer { max-width: 1280px; padding: 14px 16px; margin: auto }
+  h1 { font-size: 19px; margin: 0 0 10px }
+  h1 span, .active { color: #f6c968 }
+  p { margin: 6px 0; color: #b7c8d2 }
+  nav, fieldset { display: flex; gap: 5px; flex-wrap: wrap; align-items: center }
+  fieldset { border: 0; margin: 0; padding: 0 }
+  nav { gap: 8px 18px; margin-bottom: 8px }
+  nav label {
+    position: relative; cursor: pointer; padding: 8px 11px; font-weight: 600;
+    color: #c1d3de; background: #20303b; border-radius: 5px;
+  }
+  nav label:hover { background: #304754 }
+  nav label:has(:checked) { color: #182126; background: #f6c968 }
+  nav label:has([type=checkbox]:checked) { background: #89ddcc }
+  input {
+    position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+  label:has(:focus-visible) { outline: 3px solid white; outline-offset: 2px }
+  .note { font-size: 14px }
+  .screen {
+    display: block; position: relative; isolation: isolate;
+    width: min(100%, var(--width), calc(100vh * var(--w) / var(--h)));
+    width: min(100%, var(--width), calc(100dvh * var(--w) / var(--h)));
+    aspect-ratio: var(--w) / var(--h); margin: auto;
+    background: #24333c var(--scene) center / 100% 100% no-repeat;
+    image-rendering: pixelated; overflow: hidden; padding: 0; border-radius: 0;
+  }
+  .screen input { z-index: 5; cursor: zoom-in }
+  .screen:has(:focus-visible) { outline-offset: -3px }
+  body:has(#solo:checked) .screen {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 2; box-shadow: 0 0 0 100vmax #080d10;
+  }
+  body:has(#solo:checked) { overflow: hidden }
+  body:has(#solo:checked) :is(header,footer),
+  body:has(#layout:checked):has(#old:checked) nav .new { visibility: hidden }
+  body:has(#solo:checked) .screen input { cursor: zoom-out }
+  .wide, .tall, .mobile, .compact, .square { display: none }
+  body:has(#wide:checked) .wide, body:has(#tall:checked) .tall,
+  body:has(#mobile:checked) .mobile, body:has(#compact:checked) .compact,
+  body:has(#square:checked) .square { display: inline }
+  body:has(#wide:checked) {
+    --adapted: var(--ag-wide);
+    --mid: url(1280-720-buffer-540.png); --high: url(1280-720-buffer-720.png);
+    --old: url(1280-720-old.png);
+    --ref: url(1280-720-ref360.png); --ref2: url(1280-720-ref540.png);
+    --a: url(1280-720-a360.png); --a2: url(1280-720-a540.png);
+    --b: url(1280-720-b360.png); --b2: url(1280-720-b540.png);
+  }
+  body:has(#tall:checked) {
+    --w: 576;
+    --adapted: url(1280-800-ag-plus-far-light.png);
+    --mid: url(1280-800-buffer-540.png); --high: url(1280-800-buffer-720.png);
+    --old: url(1280-800-old.png);
+    --ref: url(1280-800-ref360.png); --ref2: url(1280-800-ref540.png);
+    --a: url(1280-800-a360.png); --a2: url(1280-800-a540.png);
+    --b: url(1280-800-b360.png); --b2: url(1280-800-b540.png);
+  }
+  body:has(#mobile:checked) {
+    --w: 779.076923; --width: 844px; --old-h: 325; --old-y: 35.4%; --safe: 24;
+    --adapted: var(--ag-mobile);
+    --mid: url(844-390-buffer-540.png); --high: url(844-390-buffer-720.png);
+    --old: url(844-390-old.png);
+    --ref: url(844-390-ref360.png); --ref2: url(844-390-ref540.png);
+    --a: url(844-390-a360.png); --a2: url(844-390-a540.png);
+    --b: url(844-390-b360.png); --b2: url(844-390-b540.png);
+  }
+  body:has(#compact:checked) {
+    --w: 800; --width: 800px; --old-h: 300; --old-y: 35.3%; --safe: 24;
+    --adapted: url(800-360-ag-plus-far-light.png);
+    --mid: url(800-360-buffer-540.png); --high: url(800-360-buffer-720.png);
+    --old: url(800-360-old.png);
+    --ref: url(800-360-ref360.png); --ref2: url(800-360-ref540.png);
+    --a: url(800-360-a360.png); --a2: url(800-360-a540.png);
+    --b: url(800-360-b360.png); --b2: url(800-360-b540.png);
+  }
+  body:has(#square:checked) {
+    --w: 576; --h: 432; --width: 1024px; --top: 48;
+    --adapted: url(1024-768-ag-plus-far-light.png);
+    --mid: url(1024-768-buffer-540.png); --high: url(1024-768-buffer-720.png);
+    --old: url(1024-768-old.png);
+    --ref: url(1024-768-ref360.png); --ref2: url(1024-768-ref540.png);
+    --a: url(1024-768-a360.png); --a2: url(1024-768-a540.png);
+    --b: url(1024-768-b360.png); --b2: url(1024-768-b540.png);
+  }
+  body:has(#square:checked):has(#low:checked):has(#layout:checked,#adapt:checked) {
+    --top: 24;
+    --adapted: url(1024-768-ag-plus-far-light-low.png);
+    --ref: url(1024-768-ref360-low.png); --ref2: url(1024-768-ref540-low.png);
+    --a: url(1024-768-a360-low.png); --a2: url(1024-768-a540-low.png);
+    --b: url(1024-768-b360-low.png); --b2: url(1024-768-b540-low.png);
+  }
+  body:has(#old:checked) { --scene: var(--old) }
+  body:has(#ref:checked) { --scene: var(--ref) }
+  body:has(#a:checked) { --scene: var(--a) }
+  body:has(#b:checked) { --scene: var(--b) }
+  body:has(#fine:checked):has(#ref:checked) { --scene: var(--ref2) }
+  body:has(#fine:checked):has(#a:checked) { --scene: var(--a2) }
+  body:has(#fine:checked):has(#b:checked) { --scene: var(--b2) }
+  body:has(#layout:checked):has(#old:checked) :is(.screen,footer) .new,
+  body:not(:has(#layout:checked):has(#old:checked)) .legacy,
+  body:not(:has(#guides:checked)) .guides, body:not(:has(#aim:checked)) .aim,
+  body:not(:has(#depth:checked,#mobile:checked,#compact:checked)) .touch,
+  body:has(#depth:checked):not(:has(#phone:checked)) .touch,
+  body:not(:has(#hands:checked)) .thumb { display: none }
+  .screen i { position: absolute; display: block; pointer-events: none }
+  .aim {
+    left: calc(50% - 26600% / var(--w));
+    top: calc((var(--top) + 118.5) * 100% / var(--h));
+    width: calc(1600% / var(--w)); transform: translate(-50%,-50%);
+    aspect-ratio: 1; filter: drop-shadow(0 0 1px black);
+  }
+  .aim::before, .aim::after {
+    content: ""; position: absolute; top: 44%; height: 12%; width: 100%;
+    background: linear-gradient(to right, #ffb139 30%, transparent 30% 70%, #ffb139 70%);
+  }
+  .aim::after { transform: rotate(90deg) }
+  body:has(#layout:checked):has(#old:checked) .aim {
+    left: 4%; top: var(--old-y);
+    width: calc(1600% * var(--h) / var(--old-h) / var(--w));
+  }
+  .thumb {
+    top: 70%; width: calc(7200% / var(--w)); aspect-ratio: 1;
+    transform: translateY(-50%); border-radius: 50%;
+    background: #17243299; border: 2px solid #ffdfabcc;
+    box-shadow: inset 0 0 0 6px #ffffff20;
+  }
+  .left { left: calc(2600% / var(--w)) }
+  .right { right: calc(2600% / var(--w)) }
+  .thumb::after {
+    content: ""; position: absolute; inset: 22%; border-radius: 50%;
+    background: #ffd49755; border: 1px solid #fff1d2;
+  }
+  body:has(#layout:checked):has(#old:checked) .left { left: 5%; top: 69% }
+  body:has(#layout:checked):has(#old:checked) .right { right: 2.6%; top: 74% }
+  .core {
+    top: calc(100% * var(--top) / var(--h)); height: calc(32400% / var(--h));
+    left: calc(50% - 28800% / var(--w)); width: calc(57600% / var(--w));
+    box-shadow: 0 0 0 100vmax #131b2b66, inset 0 0 0 2px #7cf5ec;
+  }
+  .core i { width: 100%; border-top: 1px dashed #fff }
+  .horizon { top: calc(12000% / 324) }
+  .lane { top: calc(30400% / 324) }
+  .safe { inset: calc(800% / var(--h)) calc(100% * var(--safe) / var(--w));
+          border: 1px dashed #ffdb6a }
+  .legacy .core { inset: 0; width: 100%; height: calc(100% - 4200% / 448) }
+  body:has(#mobile:checked,#compact:checked) .legacy .core {
+    height: calc(100% - 3500% / var(--old-h));
+  }
+  .legacy .horizon { top: 40% }
+  .legacy .lane { bottom: 5% }
+  .key { color: #7cf5ec }
+  .yellow { color: #ffdb6a }
+  body:not(:has(#layout:checked)) .composition,
+  body:not(:has(#depth:checked)) .perspective,
+  body:not(:has(#adapt:checked)) .adaptation,
+  body:not(:has(#buffers:checked)) .density,
+  body:has(#buffers:checked) .more-ground,
+  body:has(#depth:checked) .formats,
+  body:not(:has(#lines:checked)) .ruler,
+  body:not(:has(#pinhole:checked)) .strict,
+  body:not(:has(#soft:checked,#air:checked,#village:checked)) .gentle,
+  body:not(:has(#village:checked)) .combined,
+  body:not(:has(#live:checked)) .reinforcements,
+  body:has(#village:checked) .samples,
+  body:not(:has(#source:checked)) .baseline { display: none }
+  /* Два фиксированных окна, без наследования буфера и отступов из 0.1. */
+  body:has(#depth:checked) {
+    --w: 640; --h: 360; --width: 1280px; --top: 0;
+    --base: url(1280-720-a360.png); --geometry: url(1280-720-linear.png);
+    --depth: url(1280-720-soft.png); --mist: url(1280-720-air.png);
+    --village: url(1280-720-ag.png); --light: url(1280-720-ag-light.png);
+    --plus-village: url(1280-720-ag-plus.png); --plus-light: url(1280-720-ag-plus-light.png);
+    --field: url(live-field.png);
+    --target-x: -76; --target-y: 207.5;
+  }
+  body:has(#depth:checked):has(#phone:checked) {
+    --w: 779.076923; --width: 844px;
+    --base: url(844-390-a360.png); --geometry: url(844-390-linear.png);
+    --depth: url(844-390-soft.png); --mist: url(844-390-air.png);
+    --village: url(844-390-ag.png); --light: url(844-390-ag-light.png);
+    --plus-village: url(844-390-ag-plus.png); --plus-light: url(844-390-ag-plus-light.png);
+  }
+  body:has(#depth:checked):has(#far:checked) {
+    --village: url(1280-720-ag-far.png); --light: url(1280-720-ag-far-light.png);
+    --plus-village: url(1280-720-ag-plus-far.png); --plus-light: var(--ag-wide);
+  }
+  body:has(#depth:checked):has(#far:checked):has(#phone:checked) {
+    --village: url(844-390-ag-far.png); --light: url(844-390-ag-far-light.png);
+    --plus-village: url(844-390-ag-plus-far.png); --plus-light: var(--ag-mobile);
+  }
+  body:has(#depth:checked):has(#village:checked):has(#plus:checked) .screen {
+    --village: var(--plus-village); --light: var(--plus-light);
+    --field: var(--field-plus);
+  }
+  body:has(#source:checked) { --target-x: -266; --target-y: 118.5 }
+  body:has(#pinhole:checked) { --target-x: -47; --target-y: 173 }
+  body:has(#depth:checked):has(#source:checked) .screen { --scene: var(--base) }
+  body:has(#depth:checked):has(#pinhole:checked) .screen { --scene: var(--geometry) }
+  body:has(#depth:checked):has(#soft:checked) .screen { --scene: var(--depth) }
+  body:has(#depth:checked):has(#air:checked) .screen { --scene: var(--mist) }
+  body:has(#depth:checked):has(#village:checked) .screen { --scene: var(--village) }
+  body:has(#depth:checked):has(#village:checked):has(#haze:checked) .screen {
+    --scene: var(--light);
+  }
+  body:has(#adapt:checked,#buffers:checked) .screen {
+    --scene: var(--adapted); --field: var(--field-plus);
+    --target-x: -76; --target-y: 207.5;
+  }
+  /* В больших буферах подкрепление отрисовано сразу в нужном разрешении. */
+  body:has(#buffers:checked):has(#q540:checked) .screen { --scene: var(--mid) }
+  body:has(#buffers:checked):has(#q720:checked) .screen { --scene: var(--high) }
+  /* Слои привязаны к миру 640×360, включая обрезку по бокам и сдвиг на 4:3. */
+  body:has(#depth:checked):has(#village:checked):has(#live:checked) .screen::before,
+  body:has(#buffers:checked):has(#q360:checked) .screen::before,
+  body:has(#adapt:checked) .screen::before {
+    content: ""; position: absolute; pointer-events: none;
+    left: calc(50% - 32000% / var(--w)); top: calc(100% * var(--top) / var(--h));
+    width: calc(64000% / var(--w)); height: calc(36000% / var(--h));
+    background-image: var(--edges, none), var(--field);
+    background-size: 100% 100%; background-repeat: no-repeat;
+  }
+  body:has(#adapt:checked):has(#edges:checked) .screen {
+    --edges: url(edge-targets.png);
+  }
+  body:has(#depth:checked,#adapt:checked,#buffers:checked) .aim {
+    left: calc(50% + var(--target-x) * 100% / var(--w));
+    top: calc((var(--top) + var(--target-y)) * 100% / var(--h));
+    width: calc(1600% / var(--w));
+  }
+  svg.ruler {
+    position: absolute; inset: 0; margin: auto; width: calc(64000% / var(--w));
+    height: 100%; pointer-events: none; filter: drop-shadow(0 1px 1px #142133);
+  }
+  .ruler path { fill: none; stroke: #ffdc78; stroke-width: 1; stroke-dasharray: 5 3 }
+  .ruler .row { stroke: #82ffef; stroke-dasharray: 3 3 }
+  .ruler circle { fill: #fff; stroke: #153941 }
+  .ruler text { fill: white; font: bold 10px system-ui; paint-order: stroke; stroke: #153941; stroke-width: 2px }
+  .density fieldset { font-variant-numeric: tabular-nums }
+  .crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 }
+  .crops figure { margin: 0; background: #20303b; border: 2px solid transparent; border-radius: 5px; overflow: hidden }
+  .crops figcaption { padding: 6px 10px; text-align: center }
+  .crops figure::before {
+    content: ""; display: block; aspect-ratio: 3 / 2; image-rendering: pixelated;
+    background: var(--crop) center / 100% 100% no-repeat;
+  }
+  .crop360 { --crop: url(detail-360.png) }
+  .crop540 { --crop: url(detail-540.png) }
+  .crop720 { --crop: url(detail-720.png) }
+  body:has(#q360:checked) .crop360, body:has(#q540:checked) .crop540,
+  body:has(#q720:checked) .crop720 { border-color: #f6c968; color: #f6c968 }
+  @media (max-width: 680px) {
+    .crops { grid-template-columns: 1fr }
+  }
+  @media (max-height: 500px) {
+    header { padding: 6px 10px }
+    h1 { display: none }
+    nav { gap: 6px 12px }
+    nav label { font-size: 13px; padding: 8px }
+  }
+</style>
+<header>
+  <h1><span>1-1</span> &nbsp; Деревня · сравнение кадра</h1>
+  <nav aria-label="Этап и слои">
+    <fieldset aria-label="Этап">
+      <label><input type="radio" name="mode" id="layout">0.1 · Расстановка</label>
+      <label><input type="radio" name="mode" id="depth">0.2 · Перспектива</label>
+      <label><input type="radio" name="mode" id="adapt">0.3 · Экраны</label>
+      <label><input type="radio" name="mode" id="buffers" checked>0.4 · Буфер</label>
+    </fieldset>
+    <fieldset class="perspective" aria-label="Окно для сравнения глубины">
+      <label><input type="radio" name="size" checked>1280×720</label>
+      <label><input type="radio" name="size" id="phone">844×390</label>
+    </fieldset>
+    <label class="perspective"><input type="checkbox" id="lines">Линии глубины</label>
+    <label class="perspective combined"><input type="checkbox" id="plus" checked>Г+ · крупнее вдали</label>
+    <label class="perspective combined"><input type="checkbox" id="far" checked>К горизонту</label>
+    <label class="perspective combined"><input type="checkbox" id="live" checked>Живое поле</label>
+    <label class="perspective combined"><input type="checkbox" id="haze" checked>Лёгкая дымка</label>
+    <label class="touch"><input type="checkbox" id="hands" checked>Пальцы</label>
+    <label><input type="checkbox" id="aim" checked>Прицел</label>
+  </nav>
+  <nav class="perspective" aria-label="Камера">
+    <fieldset aria-label="Варианты перспективы">
+      <label><input type="radio" name="camera" id="village" checked>А + Г · вся деревня</label>
+      <label><input type="radio" name="camera" id="source">А · исходник</label>
+      <label><input type="radio" name="camera" id="pinhole">В · геометрическая</label>
+      <label><input type="radio" name="camera" id="soft">Г · смягчённая</label>
+      <label><input type="radio" name="camera" id="air">Д · воздушная</label>
+    </fieldset>
+    <span class="note">Нажмите на кадр, чтобы скрыть или вернуть панель.</span>
+  </nav>
+  <nav class="formats" aria-label="Условия сравнения">
+    <fieldset aria-label="Окно, CSS-пиксели">
+      <span class="density note">Окно</span>
+      <label><input type="radio" name="screen" id="wide" checked>1280×720</label>
+      <label><input type="radio" name="screen" id="tall">1280×800</label>
+      <label><input type="radio" name="screen" id="mobile">844×390</label>
+      <label><input type="radio" name="screen" id="compact">800×360</label>
+      <label><input type="radio" name="screen" id="square">1024×768</label>
+    </fieldset>
+    <fieldset class="new composition" aria-label="Базовая высота буфера">
+      <label><input type="radio" name="buffer" checked>360</label>
+      <label><input type="radio" name="buffer" id="fine">540</label>
+    </fieldset>
+    <label class="square new more-ground"><input type="checkbox" id="low">Больше земли</label>
+    <label><input type="checkbox" id="guides">Границы</label>
+    <label class="adaptation"><input type="checkbox" id="edges">Крайние цели</label>
+    <span class="note adaptation">А + Г+ · Нажмите на кадр, чтобы скрыть или вернуть панель.</span>
+  </nav>
+  <nav class="density" aria-label="Детализация А + Г+">
+    <fieldset aria-label="Разрешение буфера в пикселях">
+      <span class="note">Буфер</span>
+      <label><input type="radio" name="quality" id="q360">×1 ·
+        <span class="wide">640×360</span><span class="tall">576×360</span>
+        <span class="mobile">779×360</span><span class="compact">800×360</span>
+        <span class="square">576×432</span></label>
+      <label><input type="radio" name="quality" id="q540">×1,5 ·
+        <span class="wide">960×540</span><span class="tall">864×540</span>
+        <span class="mobile">1169×540</span><span class="compact">1200×540</span>
+        <span class="square">864×648</span></label>
+      <label><input type="radio" name="quality" id="q720" checked>×2 ·
+        <span class="wide">1280×720</span><span class="tall">1152×720</span>
+        <span class="mobile">1558×720</span><span class="compact">1600×720</span>
+        <span class="square">1152×864</span></label>
+    </fieldset>
+    <span class="note">А + Г+ · Нажмите на кадр, чтобы скрыть или вернуть панель.</span>
+  </nav>
+  <nav class="composition" aria-label="Композиция">
+    <fieldset aria-label="Варианты">
+      <label><input type="radio" name="variant" id="old">Сейчас</label>
+      <label><input type="radio" name="variant" id="ref">Контроль</label>
+      <label><input type="radio" name="variant" id="a" checked>А · крупнее игрок</label>
+      <label><input type="radio" name="variant" id="b">Б · дома ближе к центру</label>
+    </fieldset>
+    <span class="note">Нажмите на кадр, чтобы скрыть или вернуть панель.</span>
+  </nav>
+</header>
+<label class="screen">
+  <input type="checkbox" id="solo" aria-label="Показать только кадр">
+  <i class="aim"></i>
+  <span class="touch">
+    <i class="left thumb"></i><i class="right thumb"></i>
+  </span>
+  <span class="guides formats">
+    <span class="new"><i class="core"><i class="horizon"></i><i class="lane"></i></i></span>
+    <span class="legacy"><i class="core"><i class="horizon"></i><i class="lane"></i></i></span>
+    <i class="safe"></i>
+  </span>
+  <svg class="ruler perspective" viewBox="0 0 640 360" aria-hidden="true">
+    <path d="M0 120H640 M100 324L320 120L540 324"/>
+    <circle cx="320" cy="120" r="3"/>
+    <text x="329" y="114">Сход</text>
+    <g class="strict">
+      <path class="row" d="M0 181H640 M0 204H640 M0 235H640"/>
+      <circle cx="273" cy="181" r="2"/><circle cx="300" cy="204" r="2"/>
+      <circle cx="229" cy="235" r="2"/>
+      <text x="9" y="178">Дальняя</text><text x="9" y="201">Средняя</text>
+      <text x="9" y="232">Ближняя</text>
+    </g>
+    <g class="gentle">
+      <path class="row" d="M0 221H640 M0 239H640 M0 262H640"/>
+      <circle cx="244" cy="221" r="2"/><circle cx="291" cy="239" r="2"/>
+      <circle cx="207" cy="262" r="2"/>
+      <text x="9" y="218">Дальняя</text><text x="9" y="236">Средняя</text>
+      <text x="9" y="259">Ближняя</text>
+    </g>
+  </svg>
+</label>
+<footer class="density">
+  <p><strong class="active">Один участок дороги крупным планом.</strong>
+    Сравните дальнюю пехоту, гусеницы танка и вспышку. Вырезки показаны без прицела.</p>
+  <div class="crops">
+    <figure class="crop360"><figcaption>×1 · 144×96</figcaption></figure>
+    <figure class="crop540"><figcaption>×1,5 · 216×144</figcaption></figure>
+    <figure class="crop720"><figcaption>×2 · 288×192</figcaption></figure>
+  </div>
+  <p>По умолчанию — <strong class="active">×2</strong>. При том же размере окна
+    ×1,5 и ×1 снижают детализацию, но не меняют крупность объектов и обзор.</p>
+  <p class="guides"><span class="key">Бирюзовая рамка — бой с дорожкой.</span>
+    <span class="yellow">Жёлтый пунктир — отступы интерфейса.</span></p>
+</footer>
+<footer class="adaptation">
+  <p><strong class="active">А + Г+</strong> · Игрок / дальний боец под прицелом / ближний боец
+    в CSS-пикселях выбранного окна:
+    <strong class="active">
+      <span class="wide">108 / 54 / 76</span><span class="tall">120 / 60 / 84</span>
+      <span class="mobile">59 / 29 / 41</span><span class="compact">54 / 27 / 38</span>
+      <span class="square">96 / 48 / 68</span>
+    </strong>. В уменьшенном окне весь кадр уменьшается пропорционально.</p>
+  <p class="wide">16:9 · Базовый кадр. Сравните ширину поля с 16:10 и телефонами.</p>
+  <p class="tall">16:10 · Декоративные края ушли за экран. Видны ли обе крайние цели и вся стена?</p>
+  <p class="touch">На телефоне сравните с «Пальцами» и без них. Хватает ли места для боя по центру?</p>
+  <p class="square">4:3 · Для 0.4 выбрано 48 единиц неба и 24 земли.
+    «Больше земли» меняет их местами только для сравнения.</p>
+  <p>«Крайние цели» добавляют две контрольные фигуры на краях поля.</p>
+  <p class="guides"><span class="key">Бирюзовая рамка — бой с дорожкой.</span>
+    Белый пунктир — горизонт и основание стены.
+    <span class="yellow">Жёлтый пунктир — отступы интерфейса.</span></p>
+</footer>
+<footer class="perspective">
+  <p class="combined"><strong class="active">Г+ · крупнее вдали</strong> ·
+    Переключите флажок и сравните планы за основным танком. Легче ли различить
+    дальние силуэты? Сохранилось ли ощущение глубины улицы?</p>
+  <p class="combined reinforcements"><strong class="active">Живое поле</strong> ·
+    В глубине дороги — танк, БТР и ещё три пехотинца. В небе — два
+    вертолёта на разных расстояниях. Снимите флажок, чтобы сравнить с А + Г
+    без подкрепления. Это статичный эскиз, не новая волна 1-1.</p>
+  <p class="combined">А + Г · «К горизонту» уводит сарай и сухое дерево дальше
+    и продолжает деревню вдоль дороги. Снимите флажок для сравнения с прежней
+    расстановкой. «Лёгкая дымка» меняет только цвет и детализацию окружения.</p>
+  <p class="baseline">А — исходная расстановка с двумя целями. Для сравнения трёх
+    дистанций переключитесь на В, Г или Д.</p>
+  <p class="strict">В · Масштаб обратно пропорционален расстоянию.
+    Дальний / средний / ближний: <strong class="active">16 / 22 / 30</strong> пикселей буфера.</p>
+  <p class="gentle">Смягчённая перспектива. Рост бойцов на трёх контрольных линиях:
+    <strong class="active">27 / 32 / 38</strong> пикселей буфера.</p>
+  <p class="ruler"><span class="yellow">Горизонт и продолжение обочин.</span>
+    <span class="key">Бирюзовые линии проходят через ступни, белые точки отмечают опоры.</span></p>
+  <p class="samples">В → Г: меняется проекция. Г → Д: меняется только окружение.
+    Сначала оцените глубину без линий, затем проверьте дальнюю фигуру под прицелом.</p>
+</footer>
+<footer class="composition">
+  <p class="guides"><span class="key">Бирюзовая рамка — бой с дорожкой.</span>
+    Затемнение — запас фона и HUD. Белый пунктир — горизонт и основание стены.
+    <span class="yellow">Жёлтый пунктир — отступы интерфейса.</span></p>
+  <p class="legacy">Расчётная реконструкция, не скриншот. Старый буфер:
+    <span class="wide">796×448</span><span class="tall">717×448</span>
+    <span class="mobile">703×325 (1.2)</span><span class="compact">666×300 (1.2)</span>
+    <span class="square">597×448</span>. Обе фигуры пехоты одного роста.</p>
+  <p class="new">Стойка в А и Б / дальняя / ближняя, в CSS-пикселях выбранного окна:
+    <strong class="active">
+      <span class="wide">108 / 54 / 68</span><span class="tall">120 / 60 / 76</span>
+      <span class="mobile">59 / 29 / 37</span><span class="compact">54 / 27 / 34</span>
+      <span class="square">96 / 48 / 60</span>
+    </strong>. В уменьшенном окне просмотр пропорционально уменьшается.</p>
+  <p>Контроль → А: меняется только стойка. А → Б: сдвигаются только две группы домов.
+    Отключите прицел, чтобы сравнить силуэт на линии гор.</p>
+  <p class="square new">На 4:3 прибавлено 72 единицы. По умолчанию 48 сверху и 24 снизу.
+    «Больше земли» меняет их местами.</p>
+</footer>
+</html>
