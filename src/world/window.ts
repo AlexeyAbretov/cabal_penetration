@@ -1,0 +1,47 @@
+import { frame11 } from './camera';
+
+export type Detail = 1 | 1.5 | 2;
+
+/** Единый масштаб вывода. Округление до пикселя только на границе буфера. */
+export function windowFrame(width: number, height: number, detail: Detail) {
+  const scale = Math.min(
+    width / (frame11.right - frame11.left),
+    height / frame11.height,
+  );
+  const w = width / scale;
+  const h = height / scale;
+  return {
+    width: Math.round(w * detail),
+    height: Math.round(h * detail),
+    scale,
+    visibleWidth: w,
+    visibleHeight: h,
+    left: frame11.center - w / 2,
+    top: (-(h - frame11.height) * 2) / 3,
+  };
+}
+
+const key = 'cabal-range-detail';
+let current: Detail | undefined;
+
+export function rangeDetail(): Detail {
+  if (current === undefined) {
+    try {
+      const raw = localStorage.getItem(key);
+      current = raw === '1' ? 1 : raw === '1.5' ? 1.5 : 2;
+    } catch {
+      current = 2;
+    }
+  }
+  return current;
+}
+
+export function cycleDetail(): void {
+  const detail = rangeDetail();
+  current = detail === 2 ? 1 : detail === 1 ? 1.5 : 2;
+  try {
+    localStorage.setItem(key, String(current));
+  } catch {
+    // Выбор остаётся в памяти вкладки.
+  }
+}

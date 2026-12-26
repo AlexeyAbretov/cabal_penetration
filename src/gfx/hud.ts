@@ -9,7 +9,7 @@ import {
 import { palette } from '../palette';
 import { type WeaponId } from '../guns';
 import { gameVersion } from '../version';
-import type { FrameLayout, Rect } from '../layout';
+import type { Rect } from '../layout';
 import { retuneSounds } from '../soundVolume';
 import {
   mountCompleteMenu,
@@ -482,8 +482,7 @@ export class Hud {
     }
   }
 
-  draw(view: FrameLayout, width: number, height: number): void {
-    const band = view.hud;
+  draw(band: Rect, width: number, height: number): void {
     this.band = band;
     this.frameWidth = width;
     this.frameHeight = height;
@@ -508,6 +507,7 @@ export class Hud {
     this.edge.fillRect(0, height - 1, width, 1);
     this.edge.fillRect(0, 0, 1, height);
     this.edge.fillRect(width - 1, 0, 1, height);
+    this.versionText.setVisible(!band.projected);
     this.versionText.setPosition(6, band.y + band.height - 3);
     this.syncFigures();
   }
@@ -524,8 +524,8 @@ export class Hud {
     if (canvas.width === 0 || canvas.height === 0) {
       return;
     }
-    const scaleX = canvas.clientWidth / canvas.width;
-    const scaleY = canvas.clientHeight / canvas.height;
+    const scaleX = canvas.clientWidth / this.frameWidth;
+    const scaleY = canvas.clientHeight / this.frameHeight;
     const fontPx = figurePx * scaleY;
     this.placeFigure(
       this.figures.lives,
@@ -605,14 +605,14 @@ export class Hud {
     if (canvas.width === 0 || canvas.height === 0) {
       return;
     }
-    const scaleX = canvas.clientWidth / canvas.width;
-    const scaleY = canvas.clientHeight / canvas.height;
+    const scaleX = canvas.clientWidth / this.frameWidth;
+    const scaleY = canvas.clientHeight / this.frameHeight;
     const button = this.continueButton;
     button.style.fontSize = `${26 * scaleY}px`;
     button.style.padding = `${10 * scaleY}px ${22 * scaleX}px`;
     button.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
     const below = this.pauseLabel.y + this.pauseLabel.height / 2 + 28;
-    button.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
+    button.style.left = `${canvas.offsetLeft + canvas.clientWidth / 2}px`;
     button.style.top = `${canvas.offsetTop + below * scaleY}px`;
   }
 
@@ -628,8 +628,8 @@ export class Hud {
     if (canvas.width === 0 || canvas.height === 0) {
       return;
     }
-    const scaleX = canvas.clientWidth / canvas.width;
-    const scaleY = canvas.clientHeight / canvas.height;
+    const scaleX = canvas.clientWidth / this.frameWidth;
+    const scaleY = canvas.clientHeight / this.frameHeight;
     const fontPx = 26 * scaleY;
     title.style.fontSize = `${32 * scaleY}px`;
     menu.style.gap = `${18 * scaleY}px`;
@@ -638,8 +638,8 @@ export class Hud {
       button.style.padding = `${10 * scaleY}px ${18 * scaleX}px`;
       button.style.borderWidth = `${Math.max(2, Math.round(2 * scaleY))}px`;
     }
-    menu.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
-    menu.style.top = `${canvas.offsetTop + (canvas.height / 2) * scaleY}px`;
+    menu.style.left = `${canvas.offsetLeft + canvas.clientWidth / 2}px`;
+    menu.style.top = `${canvas.offsetTop + canvas.clientHeight / 2}px`;
   }
 
   /** Карточка по центру кадра. На низком окне строки встают в две колонки. */
@@ -648,13 +648,13 @@ export class Hud {
     if (canvas.width === 0 || canvas.height === 0) {
       return;
     }
-    const scaleX = canvas.clientWidth / canvas.width;
-    const scaleY = canvas.clientHeight / canvas.height;
+    const scaleX = canvas.clientWidth / this.frameWidth;
+    const scaleY = canvas.clientHeight / this.frameHeight;
     const card = this.helpCard;
     const short = canvas.clientHeight < 520;
     this.helpList.classList.toggle('is-grid', short);
-    card.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
-    card.style.top = `${canvas.offsetTop + (canvas.height / 2) * scaleY}px`;
+    card.style.left = `${canvas.offsetLeft + canvas.clientWidth / 2}px`;
+    card.style.top = `${canvas.offsetTop + canvas.clientHeight / 2}px`;
     card.style.width = `${Math.min(canvas.clientWidth * 0.92, 460 * scaleX)}px`;
     const cross = Math.max(28, Math.round(32 * scaleY));
     card.style.gap = `${10 * scaleY}px`;
@@ -683,11 +683,15 @@ export class Hud {
     if (!ui || canvas.width === 0 || canvas.height === 0) {
       return;
     }
-    const scaleX = canvas.clientWidth / canvas.width;
-    const scaleY = canvas.clientHeight / canvas.height;
+    const scaleX = canvas.clientWidth / this.frameWidth;
+    const scaleY =
+      canvas.clientHeight /
+      (this.band?.projected
+        ? Math.max(this.frameHeight, 410)
+        : this.frameHeight);
     const card = ui.card;
-    card.style.left = `${canvas.offsetLeft + (canvas.width / 2) * scaleX}px`;
-    card.style.top = `${canvas.offsetTop + (canvas.height / 2) * scaleY}px`;
+    card.style.left = `${canvas.offsetLeft + canvas.clientWidth / 2}px`;
+    card.style.top = `${canvas.offsetTop + canvas.clientHeight / 2}px`;
     const width = Math.min(canvas.clientWidth * 0.92, 420 * scaleX);
     card.style.width = `${width}px`;
     const cross = Math.max(28, Math.round(32 * scaleY));
@@ -824,12 +828,13 @@ export class Hud {
     trim: IconTrim,
   ): number {
     const contentMid = (trim.top + trim.bottom) / 2;
-    image.setScale(1);
+    const scale = this.band?.projected ? 0.8 : 1;
+    image.setScale(scale);
     image.setPosition(
-      Math.round(visualLeft - trim.left),
-      Math.round(mid - contentMid),
+      Math.round(visualLeft - trim.left * scale),
+      Math.round(mid - contentMid * scale),
     );
-    return Math.round(image.x + trim.right);
+    return Math.round(image.x + trim.right * scale);
   }
 }
 

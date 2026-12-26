@@ -20,6 +20,7 @@ export type Grunt = {
   marchR: number;
   x: number;
   y: number;
+  drawHeight?: number;
   w: number;
   h: number;
 };

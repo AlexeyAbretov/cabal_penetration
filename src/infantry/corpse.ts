@@ -4,6 +4,7 @@ export type Corpse = {
   flip: boolean;
   x: number;
   y: number;
+  drawHeight?: number;
   w: number;
   h: number;
   look: number;

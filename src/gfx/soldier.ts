@@ -2,16 +2,17 @@ import Phaser from 'phaser';
 import {
   aimFan,
   deathFall,
-  frame,
   kneelScale,
   motion,
   rollMove,
   soldierBox,
 } from '../constants';
+import { playerScale } from '../world/village';
 import type { DepartLinger } from '../ground';
 import { palette } from '../palette';
 import {
   fieldScale,
+  movementScale,
   soldierFeetY,
   wallTopY,
   type FrameLayout,
@@ -385,7 +386,7 @@ export class Soldier {
     this.departScale = fieldScale(this.feetY, view.field);
     const wave = Math.abs(Math.sin(t * Math.PI * 14));
     this.departBob = Math.round(wave * 3 * this.departScale);
-    this.cx = Math.round(this.soldierX);
+    this.cx = view.track.projected ? this.soldierX : Math.round(this.soldierX);
     const h = this.bodyH * this.departScale;
     this.cy = Math.round(this.feetY - h / 2);
     this.senseWater();
@@ -470,7 +471,7 @@ export class Soldier {
     this.gait = this.runLatched ? 'run' : 'walk';
     this.faceInput(input);
 
-    const span = view.width / frame.width;
+    const span = movementScale(view);
     const speed = (this.runLatched ? motion.run : motion.walk) * span;
     const distance = (input.right ? 1 : -1) * speed * (delta / 1000);
     const { min, max } = this.walkSpan(view);
@@ -492,7 +493,7 @@ export class Soldier {
     const { min, max } = this.walkSpan(view);
     this.soldierX = min + (max - min) * this.soldierRatio;
     this.feetY = soldierFeetY(view.track);
-    this.cx = Math.round(this.soldierX);
+    this.cx = view.track.projected ? this.soldierX : Math.round(this.soldierX);
     this.cy = Math.round(this.feetY - this.bodyH / 2);
   }
 
@@ -515,7 +516,7 @@ export class Soldier {
       sprite.setAlpha(this.alpha);
       const scale = this.departing ? this.departScale : 1;
       const bob = this.departing ? this.departBob : 0;
-      sprite.setScale(scale);
+      sprite.setScale(scale * this.sheetScale());
       sprite.setPosition(this.cx, Math.round(this.feetY - bob));
       if (this.departing) {
         this.showDepart(sprite);
@@ -683,8 +684,8 @@ export class Soldier {
       return false;
     }
     const { frameWidth, frameHeight } = soldierSheet;
-    let lx = Math.round(x) - (this.cx - frameWidth / 2);
-    const ly = Math.round(y) - (this.feetY - frameHeight);
+    let lx = Math.round((x - this.cx) / sprite.scaleX + frameWidth / 2);
+    const ly = Math.round((y - this.feetY) / sprite.scaleY + frameHeight);
     if (sprite.flipX) {
       lx = frameWidth - 1 - lx;
     }
@@ -755,6 +756,10 @@ export class Soldier {
     return { x: this.cx, y: this.cy - this.bodyH / 2 };
   }
 
+  private sheetScale(): number {
+    return this.view?.track.projected ? playerScale : 1;
+  }
+
   /** Плечо или грудь. Отсюда чёрное дуло идёт к вспышке. */
   gripPoint(): { x: number; y: number } {
     if (!this.sprite) {
@@ -768,8 +773,8 @@ export class Soldier {
         ? { x: 0, y: 18 }
         : { x: side * 2, y: 18 };
     return {
-      x: Math.round(this.cx + grip.x),
-      y: Math.round(this.feetY - frameHeight + grip.y),
+      x: Math.round(this.cx + grip.x * this.sheetScale()),
+      y: Math.round(this.feetY + (grip.y - frameHeight) * this.sheetScale()),
     };
   }
 
@@ -791,8 +796,8 @@ export class Soldier {
           ? { x: 0, y: this.kneeling ? 6 : 4 }
           : { x: side * 8, y: 12 };
     const raw = {
-      x: this.cx + front.x,
-      y: this.feetY - frameHeight + front.y,
+      x: this.cx + front.x * this.sheetScale(),
+      y: this.feetY + (front.y - frameHeight) * this.sheetScale(),
     };
     const dx = this.aimX - raw.x;
     const dy = this.aimY - raw.y;
@@ -813,7 +818,7 @@ export class Soldier {
       dir,
       duration: rollMove.short.durationMs,
       elapsed: 0,
-      distance: rollMove.short.distance * (view.width / frame.width),
+      distance: rollMove.short.distance * movementScale(view),
       originX: this.soldierX,
     };
     this.kneeling = false;

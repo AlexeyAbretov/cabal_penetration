@@ -71,6 +71,7 @@ function remains(grunt: Grunt, torn: boolean, clock: number): Corpse {
     y: grunt.y,
     w: grunt.w,
     h: grunt.h,
+    drawHeight: grunt.drawHeight,
     look: grunt.look,
     born: clock,
     torn,

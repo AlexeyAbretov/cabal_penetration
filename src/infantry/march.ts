@@ -8,7 +8,7 @@ import type { FrameLayout } from '../layout';
 import type { InfantryGroup } from '../wave';
 import { marchBounds } from './drySpan';
 import { footOf, type Grunt } from './grunt';
-import { lookOf, readSheet, type SheetCache } from './sheet';
+import { cellSize, lookOf, readSheet, type SheetCache } from './sheet';
 
 export type MarchContext = {
   view: FrameLayout | null;
@@ -129,8 +129,7 @@ function figureVisible(
   const spec = lookOf(grunt.look);
   const sheet = readSheet(sheets, grunt.look);
   const foot = footOf(grunt);
-  const fw = spec.frameWidth;
-  const fh = spec.frameHeight;
+  const { w: fw, h: fh } = cellSize(spec, grunt.drawHeight);
   const left = Math.round(grunt.x - fw / 2);
   const top = foot - fh;
   if (!sheet) {
@@ -141,7 +140,9 @@ function figureVisible(
   for (let dy = 0; dy < fh; dy += 1) {
     const destY = top + dy;
     for (let dx = 0; dx < fw; dx += 1) {
-      const i = (dy * sheetW + frame * fw + dx) * 4;
+      const sx = Math.floor((dx * spec.frameWidth) / fw);
+      const sy = Math.floor((dy * spec.frameHeight) / fh);
+      const i = (sy * sheetW + frame * spec.frameWidth + sx) * 4;
       if ((sheet.data[i + 3] ?? 0) < 16) {
         continue;
       }

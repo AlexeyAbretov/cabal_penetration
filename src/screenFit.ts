@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { gameRuntime } from './runtime';
+import { rangeDetail, windowFrame } from './world/window';
 import { frame } from './constants';
 import { cssViewportSize } from './mobile-landscape';
 import { readScreenPixel, setScreenPixel } from './screen';
@@ -43,7 +45,11 @@ export function refitScreen(game: Phaser.Game): void {
   scale.scaleMode = Phaser.Scale.NONE;
   scale.autoCenter = Phaser.Scale.NO_CENTER;
   scale.zoom = 1;
-  const buffer = zoom > 1 ? denseBuffer(box, zoom) : expandBuffer(box);
+  const buffer = gameRuntime().projectedVillage
+    ? windowFrame(box.width, box.height, rangeDetail())
+    : zoom > 1
+      ? denseBuffer(box, zoom)
+      : expandBuffer(box);
   const size = scale.gameSize;
   if (size.width !== buffer.width || size.height !== buffer.height) {
     scale.resize(buffer.width, buffer.height);

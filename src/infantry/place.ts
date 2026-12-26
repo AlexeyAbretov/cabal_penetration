@@ -1,3 +1,4 @@
+import { personHeight } from '../world/village';
 import { infantry } from '../constants';
 import {
   belowHorizon,
@@ -18,6 +19,10 @@ export function placeBodies(
   for (const grunt of units) {
     const u = grunt.moveT >= 1 ? 1 : 1 - (1 - grunt.moveT) * (1 - grunt.moveT);
     const rx = grunt.sx + (grunt.tx - grunt.sx) * u;
+    if (field.projected) {
+      placeProjected(grunt, rx, field);
+      continue;
+    }
     // Та же шкала, что у домов: доля опорного поля от горизонта.
     // Лишняя высота окна остаётся впереди и полосу не опускает.
     let y = field.y + belowHorizon(grunt.lane, field);
@@ -33,8 +38,24 @@ export function placeBodies(
     grunt.h = infantry.height * scale;
   }
   for (const corpse of corpses) {
-    placeCorpse(corpse, field, ceiling);
+    if (field.projected) {
+      placeProjected(corpse, corpse.rx, field);
+    } else {
+      placeCorpse(corpse, field, ceiling);
+    }
   }
+}
+
+function placeProjected(
+  body: Grunt | Corpse,
+  rx: number,
+  field: FrameLayout['field'],
+): void {
+  body.h = personHeight(body.lane);
+  body.w = (body.h * infantry.width) / infantry.height;
+  body.x = field.x + rx * field.width;
+  body.y = field.y + field.height * body.lane - body.h / 2;
+  body.drawHeight = Math.round(body.h);
 }
 
 function placeCorpse(

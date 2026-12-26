@@ -21,6 +21,12 @@ export function lookOf(index: number): InfantryLook {
   return infantryLooks[index] ?? infantrySheet;
 }
 
+/** Общий размер клетки для отрисовки, видимости, осколков и попадания. */
+export function cellSize(spec: InfantryLook, height?: number) {
+  const h = height ?? spec.frameHeight;
+  return { w: Math.round((spec.frameWidth * h) / spec.frameHeight), h };
+}
+
 export function poseOf(grunt: Grunt): { frame: number; flip: boolean } {
   const spec = lookOf(grunt.look);
   if (grunt.phase === 'run') {
@@ -71,8 +77,7 @@ export function bodyBox(sheets: SheetCache, grunt: Grunt): HitBox {
   const pose = poseOf(grunt);
   const look = lookOf(grunt.look);
   const sheet = readSheet(sheets, grunt.look);
-  const dh = look.frameHeight;
-  const dw = look.frameWidth;
+  const { w: dw, h: dh } = cellSize(look, grunt.drawHeight);
   const foot = footOf(grunt);
   const left = grunt.x - dw / 2;
   const top = foot - dh;
@@ -98,16 +103,17 @@ export function frameDots(
   flip: boolean,
   grunt: Grunt,
 ): Pix[] {
-  const fw = spec.frameWidth;
-  const fh = spec.frameHeight;
+  const { w: fw, h: fh } = cellSize(spec, grunt.drawHeight);
   const foot = Math.round(footOf(grunt));
   const left = Math.round(grunt.x - fw / 2);
   const top = foot - fh;
   const dots: Pix[] = [];
   for (let dy = 0; dy < fh; dy += 1) {
     for (let dx = 0; dx < fw; dx += 1) {
-      const srcX = flip ? fw - 1 - dx : dx;
-      const i = (dy * sheet.width + frame * fw + srcX) * 4;
+      const sx = Math.floor((dx * spec.frameWidth) / fw);
+      const srcX = flip ? spec.frameWidth - 1 - sx : sx;
+      const sy = Math.floor((dy * spec.frameHeight) / fh);
+      const i = (sy * sheet.width + frame * spec.frameWidth + srcX) * 4;
       if ((sheet.data[i + 3] ?? 0) < 16) {
         continue;
       }
@@ -124,8 +130,7 @@ export function frameDots(
 /** Нет листа — зелёный прямоугольник режется теми же долями. */
 export function blockDots(grunt: Grunt): Pix[] {
   const spec = lookOf(grunt.look);
-  const fw = spec.frameWidth;
-  const fh = spec.frameHeight;
+  const { w: fw, h: fh } = cellSize(spec, grunt.drawHeight);
   const foot = Math.round(footOf(grunt));
   const left = Math.round(grunt.x - fw / 2);
   const top = foot - fh;

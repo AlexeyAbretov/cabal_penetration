@@ -33,6 +33,7 @@ export class Stage {
   private readonly flat: Phaser.GameObjects.Graphics;
   private readonly frontImage: Phaser.GameObjects.Image;
   private ground: Ground | null = null;
+  private panoramaSize = '';
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -73,7 +74,44 @@ export class Stage {
     } else {
       this.paintFlat(view);
     }
-    paint(this.hudFill, view.hud, palette.hud);
+  }
+
+  paintPanorama(
+    view: FrameLayout,
+    ground: Ground,
+    width: number,
+    height: number,
+  ): void {
+    if (!ground.panorama) {
+      return;
+    }
+    this.ground = ground;
+    const w = Math.max(1024, Math.ceil(width / 2) * 2);
+    const extra = height - view.height;
+    const sky = Math.max(200, Math.ceil(view.sky.height + (extra * 2) / 3));
+    const earth = Math.max(
+      256,
+      Math.ceil(view.field.height + view.track.height + extra / 3),
+    );
+    const key = [w, sky, earth].join('/');
+    if (this.panoramaSize === key) {
+      return;
+    }
+    this.panoramaSize = key;
+    captureTreeWood(this.scene);
+    const pix = ground.panorama(w, sky, earth);
+    put(this.scene, this.skyImage, 'band-sky', pix, {
+      x: (view.width - w) / 2,
+      y: view.field.y - sky,
+      width: w,
+      height: pix.h,
+    });
+    this.fieldImage.setVisible(false);
+    this.trackImage.setVisible(false);
+  }
+
+  paintHud(band: Rect): void {
+    paint(this.hudFill, band, palette.hud);
   }
 
   /** Столбы жердей этой земли. Без своей земли столбов нет. */

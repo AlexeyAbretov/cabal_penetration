@@ -132,8 +132,15 @@ export class Controls {
   }
 
   /** Размер кадра и прямоугольник, внутри которого живёт крест. */
-  setFrame(width: number, height: number, aimRect: Rect, hudTop: number): void {
-    this.touch.setFrame(width, height, aimRect, hudTop);
+  setFrame(
+    width: number,
+    height: number,
+    aimRect: Rect,
+    hudTop: number,
+    left = 0,
+    top = 0,
+  ): void {
+    this.touch.setFrame(width, height, aimRect, hudTop, left, top);
   }
 
   get pointer(): { x: number; y: number } | null {

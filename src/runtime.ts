@@ -8,10 +8,25 @@ export class GameRuntime {
 
   constructor(kind: RuntimeKind) {
     this.kind = kind;
+    if (this.isRange) {
+      this.selectPicture(
+        new URLSearchParams(window.location.search).get('picture'),
+      );
+    }
   }
 
   get isRange(): boolean {
     return this.kind === 'range';
+  }
+
+  /** Старую 1-1 можно открыть рядом с пробой через &frame=legacy. */
+  projectedVillage = false;
+
+  selectPicture(id: string | null): void {
+    this.projectedVillage =
+      this.isRange &&
+      id === '1-1' &&
+      new URLSearchParams(window.location.search).get('frame') !== 'legacy';
   }
 
   /** На полигоне волны нет, пока в настройках не включены враги. */
@@ -21,6 +36,9 @@ export class GameRuntime {
 
   /** Запись вкладки. Полигон не смешивается с обычным боем. */
   get keepKey(): string {
+    if (this.projectedVillage) {
+      return 'cabal-keep-range-frame11';
+    }
     return this.kind === 'range' ? 'cabal-keep-range' : 'cabal-keep';
   }
 

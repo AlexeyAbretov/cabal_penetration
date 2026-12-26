@@ -1,3 +1,4 @@
+import { gameRuntime } from './runtime';
 import { frame } from './constants';
 import { cssViewportSize } from './mobile-landscape';
 
@@ -50,6 +51,9 @@ export function setScreenScale(value: number): void {
  * Тогда масштаб берётся из настройки. Иначе кадр как на компьютере.
  */
 export function readScreenPixel(): number {
+  if (gameRuntime().projectedVillage) {
+    return 1;
+  }
   return tightGlass() ? screenScale() : 1;
 }
 

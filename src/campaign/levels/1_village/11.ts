@@ -16,6 +16,8 @@ import type {
 import type { BtrGroup, InfantryGroup, TankGroup } from '../../../wave';
 import { fieldMarks, type Picture } from '../../picture';
 import { houseFacades, kilnFacades } from '../../../gfx/fieldFacades';
+import { groundMark, waveLane } from '../../../world/village';
+import { projectedGround } from './panorama';
 import { villageGround } from './ground';
 
 /**
@@ -285,26 +287,77 @@ const btrWave: BtrGroup = {
 };
 
 /** Картинка 1-1. Пехота, танки и один БТР. Победа, когда убиты все. */
-export const picture: Picture = {
-  id: '1-1',
-  ground: villageGround(houses),
-  breakables: [
-    ...fieldMarks('fieldFacades', [
-      ...houseFacades(houses),
-      ...kilnFacades(kilns),
-    ]),
-    ...fieldMarks('props', props),
-    ...fieldMarks('shorts', shorts),
-    ...fieldMarks('sandbags', sandbags),
-    ...fieldMarks('rails', rails),
-    ...fieldMarks('barrels', barrels),
-    ...fieldMarks('rocks', rocks),
-    ...fieldMarks('townSigns', townSigns),
-    ...fieldMarks('trees', trees),
-    ...fieldMarks('pickets', pickets),
-  ],
-  fences,
-  drops,
-  enemyDrops,
-  wave: [...infantryWave, tankWave, btrWave],
-};
+export const picture = makePicture(false);
+export const rangePicture = makePicture(true);
+
+function makePicture(projected: boolean): Picture {
+  const buildings: readonly HouseMark[] = projected
+    ? [
+        { ...houses[0], ...groundMark(146, 1530), w: 140, h: 100 },
+        {
+          ...houses[1],
+          ...groundMark(371, 510 * (184 / 26) ** (1 / 0.55)),
+          w: 48,
+          h: 40,
+        },
+        { ...houses[2], ...groundMark(494, 1428), w: 128, h: 110 },
+      ]
+    : houses;
+  const row = projected
+    ? barrels.map((mark, i) =>
+        i === 0
+          ? { ...mark, x: 0.32, y: 0.69 }
+          : {
+              ...mark,
+              x: 0.83,
+              dx: (i - 1) * 23,
+              y: 0.84,
+            },
+      )
+    : barrels;
+  const woods = projected
+    ? [
+        {
+          ...trees[0],
+          ...groundMark(266, 510 * (184 / 37) ** (1 / 0.55)),
+          h: 52,
+        },
+        { ...trees[1], ...groundMark(196, 1250), h: 84 },
+      ]
+    : trees;
+  const bags = projected
+    ? sandbags.map((mark) => ({ ...mark, y: mark.y === 0.52 ? 0.74 : 0.61 }))
+    : sandbags;
+  const wave = [...infantryWave, tankWave, btrWave];
+  return {
+    id: '1-1',
+    ground: projected ? projectedGround(buildings) : villageGround(buildings),
+    breakables: [
+      ...fieldMarks('fieldFacades', [
+        ...houseFacades(buildings),
+        ...kilnFacades(kilns),
+      ]),
+      ...fieldMarks('props', props),
+      ...fieldMarks('shorts', shorts),
+      ...fieldMarks('sandbags', bags),
+      ...fieldMarks('rails', rails),
+      ...fieldMarks('barrels', row),
+      ...fieldMarks('rocks', rocks),
+      ...fieldMarks('townSigns', townSigns),
+      ...fieldMarks('trees', woods),
+      ...fieldMarks('pickets', pickets),
+    ],
+    fences,
+    drops,
+    enemyDrops,
+    wave: projected
+      ? wave.map((group) => ({
+          ...group,
+          band: {
+            far: waveLane(group.band.far, group.kind !== 'infantry'),
+            near: waveLane(group.band.near, group.kind !== 'infantry'),
+          },
+        }))
+      : wave,
+  };
+}

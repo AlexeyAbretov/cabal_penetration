@@ -56,6 +56,8 @@ export class TouchLayer {
   private shown = false;
   private touched = false;
   private touchAt = 0;
+  private left = 0;
+  private top = 0;
   private width = 0;
   private height = 0;
   private hudTop = 0;
@@ -173,7 +175,16 @@ export class TouchLayer {
     this.paint();
   }
 
-  setFrame(width: number, height: number, aimRect: Rect, hudTop: number): void {
+  setFrame(
+    width: number,
+    height: number,
+    aimRect: Rect,
+    hudTop: number,
+    left = 0,
+    top = 0,
+  ): void {
+    this.left = left;
+    this.top = top;
     this.width = width;
     this.height = height;
     this.hudTop = hudTop;
@@ -302,7 +313,7 @@ export class TouchLayer {
     const radius = Math.round(Math.max(52, Math.min(78, short * 0.18)));
     const gap = 8;
     this.stick = {
-      x: gap + radius,
+      x: this.left + gap + radius,
       y: Math.max(radius + gap, this.hudTop - gap - radius),
       r: radius,
     };
@@ -314,14 +325,18 @@ export class TouchLayer {
     };
     const restR = Math.round(radius * 0.72);
     this.aimRest = {
-      x: this.width - gap - restR,
+      x: this.left + this.width - gap - restR,
       y: Math.max(restR + gap, this.hudTop - gap - restR),
       r: restR,
     };
     const pauseR = this.coarse?.matches ? 22 : 11;
     const pauseRight = 14 + pauseR;
-    const pauseTop = 10 + pauseR;
-    this.pauseBtn = { x: this.width - pauseRight, y: pauseTop, r: pauseR };
+    const pauseTop = this.top + 10 + pauseR;
+    this.pauseBtn = {
+      x: this.left + this.width - pauseRight,
+      y: pauseTop,
+      r: pauseR,
+    };
     this.helpBtn = {
       x: this.pauseBtn.x - pauseR * 2 - 8,
       y: pauseTop,
@@ -403,7 +418,7 @@ export class TouchLayer {
       this.noteUpTap();
       return;
     }
-    if (x >= this.width * 0.45 && !this.held('aim')) {
+    if (x >= this.left + this.width * 0.45 && !this.held('aim')) {
       this.owns.set(pointer.id, 'aim');
       this.aimLast.set(pointer.id, { x, y });
     }

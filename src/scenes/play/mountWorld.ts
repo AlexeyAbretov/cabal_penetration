@@ -44,6 +44,8 @@ import { Aim } from '../../gfx/aim';
 import { Soldier } from '../../gfx/soldier';
 import { Sparks } from '../../gfx/sparks';
 import { Stage } from '../../gfx/stage';
+import { refitScreen } from '../../screenFit';
+import { villageView } from '../../world/village';
 import { frameLayout } from '../../layout';
 import { writeLevelSearch } from '../../levelSearch';
 import { holdPauseSound, releasePausedEffects } from '../../pauseSound';
@@ -89,6 +91,9 @@ import { bindPlayWindow } from './playWindow';
 /** Собрать объекты кадра, HUD и привязать ввод. */
 export function mountPlayWorld(run: PlayRun): void {
   // pauseAll победы живёт в общем менеджере. Новый кадр его снимает.
+  if (gameRuntime().isRange) {
+    refitScreen(run.scene.game);
+  }
   run.scene.anims.resumeAll();
   run.scene.cameras.main.setBackgroundColor(palette.black);
   run.sparks = new Sparks();
@@ -150,10 +155,12 @@ export function mountPlayWorld(run: PlayRun): void {
   run.grenades.setStock(run.march.grenades);
   run.hud.setGrenades(run.grenades.count());
   run.drops = new Drops(run.scene, run.sparks, (kind) => takeDrop(run, kind));
-  const opened = frameLayout(
-    Math.floor(run.scene.scale.gameSize.width),
-    Math.floor(run.scene.scale.gameSize.height),
-  ).field;
+  const opened = gameRuntime().projectedVillage
+    ? villageView.field
+    : frameLayout(
+        Math.floor(run.scene.scale.gameSize.width),
+        Math.floor(run.scene.scale.gameSize.height),
+      ).field;
   run.bag = new DropBag(
     bonusList(run.picture, opened),
     breakableCount(run.picture, opened),

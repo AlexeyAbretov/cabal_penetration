@@ -8,7 +8,7 @@ import { turn } from './carve';
 import { soleOf, type Corpse } from './corpse';
 import { footOf, type Grunt } from './grunt';
 import type { Limb } from './limb';
-import { lookOf, poseOf, readSheet, type SheetCache } from './sheet';
+import { cellSize, lookOf, poseOf, readSheet, type SheetCache } from './sheet';
 
 type Mark =
   | { y: number; grunt: Grunt }
@@ -76,6 +76,7 @@ function stamp(
     grunt.x,
     footOf(grunt),
     covers,
+    grunt.drawHeight,
   );
 }
 
@@ -88,9 +89,9 @@ function paint(
   x: number,
   sole: number,
   covers: readonly Cover[],
+  height?: number,
 ): void {
-  const fw = spec.frameWidth;
-  const fh = spec.frameHeight;
+  const { w: fw, h: fh } = cellSize(spec, height);
   const foot = Math.round(sole);
   const left = Math.round(x - fw / 2);
   const top = foot - fh;
@@ -109,8 +110,10 @@ function paint(
       runW = 0;
     };
     for (let dx = 0; dx < fw; dx += 1) {
-      const srcX = flip ? fw - 1 - dx : dx;
-      const i = (dy * sheetW + frame * fw + srcX) * 4;
+      const sx = Math.floor((dx * spec.frameWidth) / fw);
+      const srcX = flip ? spec.frameWidth - 1 - sx : sx;
+      const sy = Math.floor((dy * spec.frameHeight) / fh);
+      const i = (sy * sheetW + frame * spec.frameWidth + srcX) * 4;
       if ((sheet.data[i + 3] ?? 0) < 16) {
         flush();
         continue;
@@ -166,6 +169,7 @@ function stampCorpse(
     corpse.x,
     soleOf(corpse),
     covers,
+    corpse.drawHeight,
   );
 }
 

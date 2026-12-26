@@ -13,7 +13,7 @@ import {
   armorCap,
   armorSpecs,
 } from '../armorSpec';
-import { frame, grenade, volley } from '../constants';
+import { grenade, volley } from '../constants';
 import { ejectCasing } from '../casing';
 import {
   ensureVolleyFlightBullet,
@@ -24,6 +24,7 @@ import { readNum, readRecord } from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import {
   belowHorizon,
+  movementScale,
   fieldShare,
   soldierBodyY,
   type FrameLayout,
@@ -155,13 +156,20 @@ export class ArmorVehicle {
     return armorSpecs[hull.kind];
   }
 
-  private layout(spec: ArmorVehicleSpec): {
+  private layout(
+    spec: ArmorVehicleSpec,
+    foot: number,
+  ): {
     scale: number;
     fw: number;
     halfW: number;
     sole: number;
   } {
-    const scale = spec.displayScale;
+    const field = this.view?.field;
+    // 116 пикселей гусениц соответствуют ширине танка 176 в мире.
+    const scale = field?.projected
+      ? (spec.displayScale * (176 / 116) * (foot - field.y)) / 204
+      : spec.displayScale;
     return {
       scale,
       fw: spec.frame,
@@ -546,9 +554,9 @@ export class ArmorVehicle {
 
   private hull(group: ArmorGroup, view: FrameLayout): Hull {
     const heading: -1 | 1 = Math.random() < 0.5 ? 1 : -1;
-    const half = this.margin(view, group.kind);
     const span = Math.max(0, group.band.near - group.band.far);
     const lane = group.band.far + Math.random() * span;
+    const half = this.margin(view, group.kind, lane);
     const spec = armorSpecs[group.kind];
     const id = this.hullSeq;
     this.hullSeq += 1;
@@ -602,7 +610,7 @@ export class ArmorVehicle {
       }
     }
     hull.rx += hull.heading * step;
-    const half = this.margin(view, hull.kind);
+    const half = this.margin(view, hull.kind, hull.lane);
     const past =
       (hull.heading > 0 && hull.rx > 1 + half) ||
       (hull.heading < 0 && hull.rx < -half);
@@ -642,7 +650,7 @@ export class ArmorVehicle {
     const from = this.muzzleAt(hull);
     const to = { x: this.playerX, y: soldierBodyY(view.track) };
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const span = view.width / frame.width;
+    const span = movementScale(view);
     const travelMs = Math.max(
       spec.shot.minTravelMs,
       (dist / (spec.shot.speed * span)) * 1000,
@@ -834,8 +842,11 @@ export class ArmorVehicle {
     }
   }
 
-  private margin(view: FrameLayout, kind: ArmorKind): number {
-    const { halfW } = this.layout(armorSpecs[kind]);
+  private margin(view: FrameLayout, kind: ArmorKind, lane: number): number {
+    const { halfW } = this.layout(
+      armorSpecs[kind],
+      view.field.y + lane * view.field.height,
+    );
     return halfW / Math.max(1, view.field.width);
   }
 
@@ -857,12 +868,15 @@ export class ArmorVehicle {
 
   private bodyBox(hull: Hull): HitBox {
     const spec = this.spec(hull);
-    const lay = this.layout(spec);
+    const lay = this.layout(spec, hull.y);
     const index = this.pose(hull);
     const data = this.frameData(hull.kind, index);
     const ink = data ? this.frameInk(data, hull.kind, index) : null;
-    const left = hull.x - lay.halfW;
-    const top = hull.y - lay.sole;
+    const projected = this.view?.field.projected;
+    const left = projected
+      ? Math.round(hull.x - lay.halfW)
+      : hull.x - lay.halfW;
+    const top = projected ? Math.round(hull.y - lay.sole) : hull.y - lay.sole;
     if (!ink) {
       return centerBox(
         hull.x,
@@ -901,7 +915,7 @@ export class ArmorVehicle {
     py: number,
   ): { x: number; y: number } {
     const spec = armorSpecs[kind];
-    const lay = this.layout(spec);
+    const lay = this.layout(spec, y);
     const flip = heading < 0;
     const sx = flip ? lay.fw - 1 - px : px;
     const left = Math.round(x - lay.halfW);
@@ -945,15 +959,18 @@ export class ArmorVehicle {
     covers: readonly Cover[],
   ): void {
     const spec = armorSpecs[kind];
-    const lay = this.layout(spec);
+    const lay = this.layout(spec, y);
     const flip = heading < 0;
     const fw = lay.fw;
     const s = lay.scale;
     const left = Math.round(x - lay.halfW);
     const top = Math.round(y - lay.sole);
     const foot = y;
-    for (let dy = 0; dy < fw; dy += 1) {
-      const destY = top + Math.round(dy * s);
+    const projected = this.view?.field.projected;
+    const size = projected ? Math.round(fw * s) : fw;
+    for (let dy = 0; dy < size; dy += 1) {
+      const sy = projected ? Math.floor(dy / s) : dy;
+      const destY = top + (projected ? dy : Math.round(dy * s));
       let runX = 0;
       let runW = 0;
       let runColor = 0;
@@ -965,14 +982,15 @@ export class ArmorVehicle {
         gfx.fillRect(runX, destY, runW, 1);
         runW = 0;
       };
-      for (let dx = 0; dx < fw; dx += 1) {
-        const srcX = flip ? fw - 1 - dx : dx;
-        const i = (dy * fw + srcX) * 4;
+      for (let dx = 0; dx < size; dx += 1) {
+        const sx = projected ? Math.floor(dx / s) : dx;
+        const srcX = flip ? fw - 1 - sx : sx;
+        const i = (sy * fw + srcX) * 4;
         if ((sheet.data[i + 3] ?? 0) < 16) {
           flush();
           continue;
         }
-        const px = left + Math.round(dx * s);
+        const px = left + (projected ? dx : Math.round(dx * s));
         if (pointHidden(px + 0.5, destY + 0.5, foot, covers)) {
           flush();
           continue;
@@ -1015,7 +1033,7 @@ export class ArmorVehicle {
     if (this.opaque(hull, cx, cy)) {
       return { x: cx, y: cy };
     }
-    const lay = this.layout(this.spec(hull));
+    const lay = this.layout(this.spec(hull), hull.y);
     return { x: hull.x, y: hull.y - lay.sole / 2 };
   }
 
@@ -1042,9 +1060,12 @@ export class ArmorVehicle {
     if (!sheet) {
       return false;
     }
-    const lay = this.layout(spec);
-    const left = hull.x - lay.halfW;
-    const top = hull.y - lay.sole;
+    const lay = this.layout(spec, hull.y);
+    const projected = this.view?.field.projected;
+    const left = projected
+      ? Math.round(hull.x - lay.halfW)
+      : hull.x - lay.halfW;
+    const top = projected ? Math.round(hull.y - lay.sole) : hull.y - lay.sole;
     const s = lay.scale;
     const dx = Math.floor((x - left) / s);
     const dy = Math.floor((y - top) / s);

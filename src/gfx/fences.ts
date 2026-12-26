@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type FlightBlock } from '../hit';
 import { shotFace, type ShotFace } from '../cover';
+import { sections } from '../world/village';
 import { frame, wall } from '../constants';
 import type { GroundAt } from '../ground';
 import type { FenceMark } from '../types';
@@ -260,25 +261,34 @@ export class Fences {
     const track = view.track;
     const bottom = wallBottomY(track);
     const height = Math.max(1, bottom - wallTopY(track));
-    const centers = placeCenters(this.pieces, track.x, track.width, height);
+    const centers = track.projected
+      ? null
+      : placeCenters(this.pieces, track.x, track.width, height);
     for (const piece of this.pieces) {
       const sprite = piece.sprite;
-      const sized = pieceSize(piece, height);
-      const x = centers.get(piece.id) ?? sprite.x;
+      const slot = track.projected ? sections[piece.id] : undefined;
+      const sized = slot
+        ? fitSection(piece.kind, slot)
+        : {
+            ...pieceSize(piece, height),
+            x: centers?.get(piece.id) ?? sprite.x,
+            base: bottom,
+          };
+      const { x, base } = sized;
       if (piece.gone) {
         piece.hit = null;
         const ruin = fenceRuinKey(piece.kind, piece.id % ruinVariants);
         if (sprite.texture.key !== ruin) {
           sprite.setTexture(ruin);
         }
-        sprite.setPosition(x, bottom);
+        sprite.setPosition(x, base);
         sprite.setDisplaySize(sized.width, sized.height);
         sprite.setVisible(true);
         continue;
       }
-      sprite.setPosition(x, bottom);
+      sprite.setPosition(x, base);
       sprite.setDisplaySize(sized.width, sized.height);
-      piece.hit = inkRect(piece.kind, x, bottom, sized.width, sized.height);
+      piece.hit = inkRect(piece.kind, x, base, sized.width, sized.height);
       sprite.setVisible(true);
     }
     this.paintSeats(view);
@@ -392,10 +402,18 @@ function chipKind(kind: Piece['kind']): DebrisKind {
   return 'stone';
 }
 
-/**
- * Ширина — кадр листа. Высота — как у стены, чтобы подошва села
- * на ту же линию.
- */
+/** Подгоняем непрозрачную часть, учитывая поля по краям листа. */
+function fitSection(kind: Piece['kind'], slot: (typeof sections)[number]) {
+  const frame = fenceFrame(kind);
+  const ink = fenceInk(kind);
+  return {
+    x: slot.x + ((frame.width / 2 - ink.x - ink.w / 2) * slot.width) / ink.w,
+    base: slot.bottom + ((frame.height - ink.y - ink.h) * slot.height) / ink.h,
+    width: (slot.width * frame.width) / ink.w,
+    height: (slot.height * frame.height) / ink.h,
+  };
+}
+
 function pieceSize(
   piece: Piece,
   height: number,

@@ -6,9 +6,16 @@ import {
   soldierFrameHeight,
   wall,
 } from './constants';
+import { wallHeight } from './world/village';
 import { screenPixel } from './screen';
 
-export type Rect = { x: number; y: number; width: number; height: number };
+export type Rect = {
+  projected?: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 
 export type FrameLayout = {
   width: number;
@@ -43,6 +50,11 @@ function bandSpec(spec: { ratio: number; min: number; max: number }): {
     min: Math.max(1, Math.round(spec.min / pixel)),
     max: Math.max(1, Math.round(spec.max / pixel)),
   };
+}
+
+/** В пробе скорость и путь заданы в постоянных клетках симуляции. */
+export function movementScale(view: FrameLayout): number {
+  return view.track.projected ? 1 : view.width / frame.width;
 }
 
 function trackHeight(): number {
@@ -118,6 +130,9 @@ function homeField(): Rect {
  * Шире или выше опорного — пиксель тот же, лишнее место занимает земля.
  */
 export function fitScale(field: Rect): number {
+  if (field.projected) {
+    return 1;
+  }
   const home = homeField();
   return Math.min(1, field.width / home.width, field.height / home.height);
 }
@@ -128,7 +143,7 @@ export function fitScale(field: Rect): number {
  * впереди.
  */
 export function sceneDepth(field: Rect): number {
-  return homeField().height * fitScale(field);
+  return field.projected ? field.height : homeField().height * fitScale(field);
 }
 
 /** Доля опорного поля вниз от горизонта, в пикселях текущего поля. */
@@ -176,6 +191,9 @@ export function wallBottomY(track: Rect): number {
 
 /** Верх забора: кадр солдата и небольшой запас над шлемом. */
 export function wallTopY(track: Rect): number {
+  if (track.projected) {
+    return track.y - wallHeight;
+  }
   return soldierFeetY(track) - soldierFrameHeight - wall.aboveHead;
 }
 

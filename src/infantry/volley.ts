@@ -1,9 +1,14 @@
 import type Phaser from 'phaser';
 import { ejectCasing } from '../casing';
-import { frame, infantry, volley } from '../constants';
+import { infantry, volley } from '../constants';
 import { playInfantryShot } from '../gfx/shotSound';
 import { flightSample, type FlightArrival, type FlightBlock } from '../hit';
-import { fieldShare, soldierBodyY, type FrameLayout } from '../layout';
+import {
+  movementScale,
+  fieldShare,
+  soldierBodyY,
+  type FrameLayout,
+} from '../layout';
 import {
   ensureVolleyFlightBullet,
   volleyFlightBullet,
@@ -57,7 +62,7 @@ export function launchRifle(
 ): void {
   const to = { x: playerX, y: soldierBodyY(view.track) };
   const dist = Math.hypot(to.x - fromX, to.y - fromY);
-  const span = view.width / frame.width;
+  const span = movementScale(view);
   const travelMs = Math.max(
     volley.minTravelMs,
     (dist / (volley.speed * span)) * 1000,
