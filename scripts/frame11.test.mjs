@@ -25,11 +25,19 @@ const { project, roadHalfWidth } = await load('world/camera');
 const { windowFrame } = await load('world/window');
 const { villageView, sections, unit, groundMark } = await load('world/village');
 const { placeBodies } = await load('infantry/place');
+const { advanceGrunt, birthGrunt, patrolGrunt } = await load('infantry/march');
+const { footOf } = await load('infantry/grunt');
+const { motion11 } = await load('world/motion11');
+const { pointHidden } = await load('cover');
+const { buildingBox } = await load('gfx/houseDoor');
+const { infantry, volley } = await load('constants');
 const { motion, rollMove, soldierBox } = await load('constants');
 const { wallTopY, movementScale } = await load('layout');
 const { createPlayFrame, layoutPlayRun } = await load('scenes/play/playFrame');
 const { gameRuntime, setRuntime } = await load('runtime');
 const { Soldier } = await load('gfx/soldier');
+const { ArmorVehicle } = await load('gfx/armorVehicle');
+const { armorSpecs } = await load('armorSpec');
 const { Fences } = await load('gfx/fences');
 const { picture, rangePicture } = await load('campaign/levels/1_village/11');
 const { segmentHitsBlock } = await load('hit');
@@ -38,7 +46,7 @@ const { bindLandscapeInput, mouseInFrame } = await load('mobile-landscape');
 const { TouchLayer } = await load('gfx/touch');
 const { projectedBody } = await load('infantry/sheet');
 const { drawBodies } = await load('infantry/paint');
-const { recallShots, arriveShots } = await load('infantry/volley');
+const { recallShots, arriveShots, rifleOrigin } = await load('infantry/volley');
 const { Drops, DropBag } = await load('gfx/drops');
 const { Grenades } = await load('gfx/grenades');
 const { Pickets } = await load('gfx/pickets');
@@ -46,7 +54,7 @@ const { pictureMarks, bonusList, breakableCount, matchesPicketRows } =
   await load('campaign/picture');
 const { touch, pickup, grenade, picket } = await load('constants');
 const { strikeSpread } = await load('cover');
-const { readKeep } = await load('keep');
+const { readKeep, storeKeep, clearKeep } = await load('keep');
 const { bootstrapPlayInit } = await load('scenes/play/initState');
 const { writePlayKeep } = await load('scenes/play/playKeep');
 const { GameRuntime } = await load('runtime');
@@ -157,7 +165,7 @@ test('Старт совпадает с прямым, пролом остаётс
         ];
     const a = trackFixture(projected);
     const gap = trackFixture(projected);
-    gap.fences.recall([8, 8, 8, 8, 0, 8, 8]);
+    gap.fences.recall(projected ? motion11.gap : [8, 8, 8, 8, 0, 8, 8]);
     gap.resize(...sizes[0]);
     const openX = projected ? sections[4].x : 344;
     gap.soldier.standAt(openX);
@@ -216,8 +224,8 @@ test('Смена окна внутри переката сохраняет тр�
 
 test('Опоры и масштаб Г+ на контрольных линиях', () => {
   for (const [x, z, footX, footY, height, road] of [
-    [-155, 1530, 244, 221, 27, 217],
-    [-50, 1122, 291, 239, 32, 257],
+    [-155, 1530, 244, 221, 32, 217],
+    [-50, 1122, 291, 239, 34, 257],
     [-162, 816, 207, 262, 38, 306],
   ]) {
     const p = project(x, z);
@@ -242,6 +250,268 @@ test('Опоры и масштаб Г+ на контрольных линиях'
       120 + d + (soft - d) * mix,
     );
   }
+});
+
+test('Ширина техники за блокпостом Г+ и в прежнем кадре', () => {
+  const scene = {
+    textures: { exists: () => true },
+    add: { graphics: () => ({ setDepth() {} }) },
+  };
+  const armor = new ArmorVehicle(scene, [], null, () => {});
+  armor.bind(villageView);
+  const { field } = villageView;
+  for (const [kind, ink, far, near] of [
+    ['tank', 116, 91, 103],
+    ['btr', 96, 49, 55],
+  ]) {
+    const { band } = rangePicture.wave.find((group) => group.kind === kind);
+    const width = (lane) => {
+      const sole = field.y + field.height * lane;
+      const { scale } = armor.layout(armorSpecs[kind], sole);
+      return Math.round(ink * scale * unit);
+    };
+    assert.equal(width(band.far), far);
+    assert.equal(width(band.near), near);
+    if (kind === 'tank') {
+      assert.equal(width(motion11.tank.y), 94);
+    }
+  }
+  armor.bind({ field: { ...field, projected: false } });
+  for (const spec of Object.values(armorSpecs)) {
+    close(armor.layout(spec, field.y).scale, spec.displayScale);
+  }
+});
+
+test('Детали брони, маска и укрытие совпадают в буфере Г+', () => {
+  const camera = {
+    width: 1280,
+    height: 720,
+    originX: 0.5,
+    originY: 0.5,
+    scrollX: -384.25,
+    scrollY: -200.125,
+  };
+  const dots = [];
+  const gfx = {
+    setDepth: () => gfx,
+    clear() {},
+    fillStyle(color) {
+      this.color = color;
+    },
+    fillRect(x, y, w, h) {
+      const { zoomX, zoomY } = camera;
+      const col = (x - camera.scrollX - 640) * zoomX + 640;
+      const row = (y - camera.scrollY - 360) * zoomY + 360;
+      close(col, Math.round(col));
+      close(row, Math.round(row));
+      close(h * zoomY, 1);
+      close(w * zoomX, Math.round(w * zoomX));
+      for (let i = 0; i < Math.round(w * zoomX); i += 1) {
+        dots.push([x + (i + 0.5) / zoomX, y + h / 2, this.color]);
+      }
+    },
+  };
+  const scene = {
+    cameras: { main: camera },
+    time: { now: 0 },
+    textures: { exists: () => true },
+    add: { graphics: () => gfx },
+  };
+  const armor = new ArmorVehicle(scene, [], null, () => {});
+  // 96 соседних цветов и прозрачная щель между двумя полосами.
+  const data = new Uint8ClampedArray(128 * 128 * 4);
+  for (let x = 16; x < 112; x += 1) {
+    for (const y of [48, 49, 54, 55]) {
+      data.set([0, 0, x, 255], (y * 128 + x) * 4);
+    }
+  }
+  armor.frameData = () => ({ data });
+  for (const kind of ['tank', 'btr']) {
+    const lane = rangePicture.wave.find((g) => g.kind === kind).band.far;
+    for (const heading of [-1, 1]) {
+      const hull = { kind, heading, lane, rx: 0.5, hp: 1 };
+      armor.recall({ units: [hull] });
+      armor.bind(villageView);
+      for (const detail of [1, 1.5, 2]) {
+        camera.zoomX = detail * unit + 0.0001;
+        camera.zoomY = detail * unit;
+        dots.length = 0;
+        armor.draw([]);
+        const [face] = armor.faces(1, []);
+        const colors = [...new Set(dots.map(([, , c]) => c))];
+        assert.ok(colors.length > 0);
+        if (detail === 2) {
+          assert.equal(colors.length, 96);
+        }
+        assert.equal(Math.sign(colors.at(-1) - colors[0]), heading);
+        for (const [x, y] of dots) {
+          assert.ok(face.solid(x, y));
+          assert.ok(x >= face.box.left && x < face.box.right);
+          assert.ok(y >= face.box.top && y < face.box.bottom);
+        }
+        const { left, right, top, bottom } = face.box;
+        const mid = (left + right) / 2;
+        assert.ok(!face.solid(mid, (top + bottom) / 2));
+        const box = { left, right: mid, top, bottom };
+        const covers = [{ box, sole: villageView.height }];
+        const [covered] = armor.faces(1, covers);
+        const visible = dots.filter(([x, y]) => covered.solid(x, y));
+        assert.deepEqual(
+          visible,
+          dots.filter(([x]) => x > mid),
+        );
+        dots.length = 0;
+        armor.draw(covers);
+        assert.deepEqual(dots, visible);
+      }
+    }
+  }
+});
+
+test('Постановка доступна только на 1-1 Г+ и не трогает снимки', () => {
+  const search = '?picture=1-1&motion=1';
+  globalThis.window = { location: { search } };
+  const game = new GameRuntime('range');
+  setRuntime(game);
+  const calls = [];
+  globalThis.sessionStorage = {
+    getItem: (key) => calls.push(key),
+    setItem: (key) => calls.push(key),
+    removeItem: (key) => calls.push(key),
+  };
+  assert.equal(game.motion11, true);
+  assert.equal(game.withoutEnemies, false);
+  assert.equal(bootstrapPlayInit().picture, rangePicture);
+  assert.equal(readKeep(), null);
+  storeKeep({});
+  clearKeep();
+  assert.deepEqual(calls, []);
+  assert.equal(new GameRuntime('battle').motion11, false);
+  game.selectPicture('1-2');
+  assert.equal(game.motion11, false);
+  window.location.search = search + '&frame=legacy';
+  game.selectPicture('1-1');
+  assert.equal(game.motion11, false);
+  window.location.search = '?picture=1-1';
+  game.selectPicture('1-1');
+  assert.equal(game.motion11, false);
+  assert.equal(game.keepKey, 'cabal-keep-range-frame11');
+});
+
+test('Три линии сохраняют опоры макета и расходятся по скорости у дома', () => {
+  const field = villageView.field;
+  const units = motion11.patrols.map((mark) => patrolGrunt(mark, 1));
+  const sheets = {
+    pixels: new Map(),
+    scene: { textures: { exists: () => false } },
+  };
+  const shots = [];
+  function step(delta) {
+    for (const body of units) {
+      advanceGrunt(body, delta, [], villageView, sheets, (g) => shots.push(g));
+    }
+    placeBodies(units, [], villageView);
+  }
+  placeBodies(units, [], villageView);
+  assert.deepEqual(
+    units.map((body) =>
+      [body.x * unit + 32, footOf(body) * unit].map(Math.round),
+    ),
+    [
+      [244, 221],
+      [291, 239],
+      [207, 262],
+    ],
+  );
+  close(units[0].x, motion11.aim.x);
+  close(units[0].y, motion11.aim.y);
+  assert.deepEqual(motion11.tank, groundMark(310, 2142));
+  const starts = units.map((g) => g.x);
+  step(3000);
+  step(volley.leadMs);
+  assert.equal(shots.length, 3);
+  step(infantry.muzzleMs);
+  step(volley.recoverMs);
+  step(1000);
+  const pixels = units.map((g, i) => (g.x - starts[i]) * unit);
+  assert.ok(pixels[0] < pixels[1] && pixels[1] < pixels[2]);
+  const speed = pixels.map(
+    (dx, i) => dx / project(0, [1530, 1122, 816][i]).scale,
+  );
+  close(speed[0], speed[1]);
+  close(speed[1], speed[2]);
+
+  const house = pictureMarks(rangePicture).fieldFacades.find(
+    (mark) => mark.kind === 'manor',
+  );
+  const { w, h } = buildingBox(house.w, house.h, house.y, field);
+  const x = house.x * field.width;
+  const sole = field.y + house.y * field.height;
+  const box = {
+    left: x - w / 2,
+    right: x + w / 2,
+    top: sole - h,
+    bottom: sole,
+  };
+  for (const body of units) {
+    assert.ok(
+      body.sx * field.width < box.left && body.tx * field.width > box.right,
+    );
+    body.moveT = (house.x - body.sx) / (body.tx - body.sx);
+  }
+  placeBodies(units, [], villageView);
+  for (const body of units) {
+    close(body.x, x);
+    const hidden = pointHidden(x, body.y, footOf(body), [{ box, sole }]);
+    assert.equal(hidden, body === units[0]);
+  }
+});
+
+test('В обычной волне Г+ длина бега зависит от глубины, время прежнее', (t) => {
+  t.mock.method(Math, 'random', () => 0.5);
+  const [far, mid, near] = motion11.patrols.map(({ y }) =>
+    birthGrunt({ from: 'left', band: { near: y, far: y } }, 1, {
+      view: villageView,
+      water: null,
+    }),
+  );
+  assert.ok(far.tx < mid.tx && mid.tx < near.tx);
+  close(far.runMs, near.runMs);
+  close(mid.runMs, near.runMs);
+  close(near.tx - near.sx, (infantry.leg.min + infantry.leg.max) / 2);
+});
+
+test('Пуля стартует во вспышке обоих листов на каждой линии', () => {
+  for (const mark of motion11.patrols) {
+    const body = patrolGrunt(mark, 1);
+    placeBodies([body], [], villageView);
+    for (const [look, fw, fh, px, py] of [
+      [0, 32, 30, 13, 16],
+      [1, 30, 33, 14, 19],
+    ]) {
+      body.look = look;
+      const { x, y } = rifleOrigin(body);
+      const h = body.drawHeight;
+      const w = Math.round((fw * h) / fh);
+      close(((x - Math.round(body.x - w / 2)) * fw) / w, px + 0.5);
+      close(((y - Math.round(footOf(body)) + h) * fh) / h, py + 0.5);
+    }
+  }
+});
+
+test('Победа уменьшает фигуру от стойки до горизонта по Г+', () => {
+  const { soldier, resize } = trackFixture(true);
+  resize(1280, 720);
+  const center = () => villageView.width / 2;
+  for (let i = 0; i <= 100; i += 1) {
+    soldier.depart(i === 0 ? 0 : motion.departMs / 100, center);
+    if (i === 40) {
+      resize(1024, 768);
+    }
+    close(soldier.departScale, 1 - i / 100);
+    close(soldier.feetY * unit, 120 + 204 * (1 - i / 100));
+  }
+  assert.ok(soldier.depart(1, center));
 });
 
 test('Дорожка, секции и время движения не зависят от экрана', () => {
@@ -347,6 +617,38 @@ test('Пять окон и три плотности сохраняют всю �
       assert.ok(v.top <= 0);
       close(v.top + v.visibleHeight, 360);
     }
+  }
+});
+
+test('Крупность постановки на пяти экранах и при изменении высоты', () => {
+  const units = motion11.patrols.map((mark) => patrolGrunt(mark, 1));
+  placeBodies(units, [], villageView);
+  for (const [w, h, player] of [
+    [1280, 720, 108],
+    [1280, 800, 120],
+    [844, 390, 58.5],
+    [800, 360, 54],
+    [1024, 768, 96],
+  ]) {
+    const { scale } = windowFrame(w, h, 2);
+    close(54 * scale, player);
+    for (const [i, height] of [32, 34, 38].entries()) {
+      const shown = units[i].drawHeight * unit * scale;
+      assert.ok(Math.abs(shown - (player * height) / 54) <= unit * scale);
+    }
+  }
+  const { x, y } = motion11.aim;
+  let last = 0;
+  for (let h = 680; h <= 860; h += 1) {
+    const v = windowFrame(1280, h, 2);
+    const cx = (32 + x * unit - v.left) * v.scale;
+    const cy = (y * unit - v.top) * v.scale;
+    assert.ok(cx > 0 && cx < 1280 && cy > 0 && cy < h);
+    const height = units[0].drawHeight * unit * v.scale;
+    if (last) {
+      assert.ok(height >= last && height - last < 0.1);
+    }
+    last = height;
   }
 });
 

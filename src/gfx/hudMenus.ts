@@ -235,13 +235,31 @@ export function mountRangeDialog(
   title.textContent = 'НАСТРОЙКИ';
   const sound = mountSoundSliders(onMix);
   const scale = mountScreenScale(game);
-  const range = gameRuntime().isRange;
-  const enemies = range ? rangeRow('Враги') : null;
+  const { isRange: range, projectedVillage, motion11 } = gameRuntime();
+  const motion = projectedVillage ? rangeRow('Постановка') : null;
+  if (motion) {
+    setSwitch(motion.button, motion11, motion11 ? 'Да' : 'Нет');
+    motion.button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const url = new URL(window.location.href);
+      url.searchParams.set('picture', '1-1');
+      if (motion11) {
+        url.searchParams.delete('motion');
+      } else {
+        url.searchParams.set('motion', '1');
+      }
+      window.location.assign(url.href);
+    });
+  }
+  const enemies = range && !motion11 ? rangeRow('Враги') : null;
   const immortal = range ? rangeRow('Бессмертие') : null;
   const note = range ? document.createElement('p') : null;
   if (note) {
     note.className = 'help-note';
-    note.textContent = 'Смена врагов начинает картинку заново.';
+    note.textContent = motion11
+      ? 'Выключите постановку, чтобы вернуться в бой.'
+      : 'Смена врагов начинает картинку заново.';
   }
   const button = document.createElement('button');
   button.type = 'button';
@@ -263,22 +281,24 @@ export function mountRangeDialog(
   const paint = (): void => {
     sound.paint();
     scale.paint();
-    if (!enemies || !immortal) {
+    if (!immortal) {
       return;
     }
     const settings = readRangeSettings();
-    setSwitch(
-      enemies.button,
-      settings.enemies,
-      settings.enemies ? 'Есть' : 'Нет',
-    );
+    if (enemies) {
+      setSwitch(
+        enemies.button,
+        settings.enemies,
+        settings.enemies ? 'Есть' : 'Нет',
+      );
+    }
     setSwitch(
       immortal.button,
       settings.immortal,
       settings.immortal ? 'Да' : 'Нет',
     );
   };
-  if (enemies && immortal) {
+  if (enemies) {
     enemies.button.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -289,6 +309,8 @@ export function mountRangeDialog(
       paint();
       onEnemies(next);
     });
+  }
+  if (immortal) {
     immortal.button.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -302,8 +324,14 @@ export function mountRangeDialog(
     });
   }
   const nodes: Node[] = [title, sound.music.row, sound.effects.row, scale.row];
-  if (enemies && immortal && note) {
-    nodes.push(enemies.row, immortal.row, note);
+  if (motion) {
+    nodes.push(motion.row);
+  }
+  if (enemies) {
+    nodes.push(enemies.row);
+  }
+  if (immortal && note) {
+    nodes.push(immortal.row, note);
   }
   nodes.push(button);
   card.append(...nodes);

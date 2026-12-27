@@ -45,7 +45,8 @@ import { Soldier } from '../../gfx/soldier';
 import { Sparks } from '../../gfx/sparks';
 import { Stage } from '../../gfx/stage';
 import { refitScreen } from '../../screenFit';
-import { villageView } from '../../world/village';
+import { localX, unit, villageView } from '../../world/village';
+import { motion11 } from '../../world/motion11';
 import { frameLayout } from '../../layout';
 import { writeLevelSearch } from '../../levelSearch';
 import { holdPauseSound, releasePausedEffects } from '../../pauseSound';
@@ -347,6 +348,14 @@ export function mountPlayWorld(run: PlayRun): void {
   }
   if (run.kept) {
     applyPlayKept(run, run.kept);
+  } else if (gameRuntime().motion11) {
+    run.fences.recall(motion11.gap);
+    run.controls.restoreAim({ ...motion11.aim });
+    const layer = run.scene.add
+      .image(localX(0), 0, motion11.backdrop)
+      .setOrigin(0, 0)
+      .setScale(1 / unit);
+    run.stage.sky.add(layer);
   }
 
   createPlayFrame(run);

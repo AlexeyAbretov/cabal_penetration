@@ -26,16 +26,6 @@ import {
 } from './fieldSnapshot';
 import type { ObjectRow } from './types';
 
-/**
- * Бой этой вкладки. Обновление страницы читает запись обратно.
- * Закрытая вкладка её стирает. «Продолжить» её не читает:
- * уровень для заставки лежит в localStorage.
- * Смена картинки пишет заход заново, поле и ствол туда не входят.
- */
-function keepKey(): string {
-  return gameRuntime().keepKey;
-}
-
 /** Новый слот. Старая запись — generators, потом forklifts. */
 function readSheetMetalKeep(data: unknown): ObjectRow[] {
   const row = readRecord(data);
@@ -102,6 +92,12 @@ function readKilnsKeep(data: unknown): HpPhase[] {
   return row.kilns as HpPhase[];
 }
 
+/**
+ * Бой этой вкладки. Обновление страницы читает запись обратно.
+ * Закрытая вкладка её стирает. «Продолжить» её не читает:
+ * уровень для заставки лежит в localStorage.
+ * Смена картинки пишет заход заново, поле и ствол туда не входят.
+ */
 export type Keep = {
   v: 1 | 2;
   aim?: { x: number; y: number };
@@ -168,8 +164,12 @@ export function storeFresh(march: March): void {
 }
 
 export function storeKeep(keep: Keep): void {
+  const key = gameRuntime().keepKey;
+  if (!key) {
+    return;
+  }
   try {
-    sessionStorage.setItem(keepKey(), JSON.stringify(keep));
+    sessionStorage.setItem(key, JSON.stringify(keep));
   } catch {
     // Квота или закрытое хранилище. Бой в этой вкладке
     // просто не переживёт обновление.
@@ -177,8 +177,12 @@ export function storeKeep(keep: Keep): void {
 }
 
 export function readKeep(): Keep | null {
+  const key = gameRuntime().keepKey;
+  if (!key) {
+    return null;
+  }
   try {
-    const raw = sessionStorage.getItem(keepKey());
+    const raw = sessionStorage.getItem(key);
     if (!raw) {
       return null;
     }
@@ -412,8 +416,12 @@ function pickChoosing(_march: March): 'restart' | null {
 }
 
 export function clearKeep(): void {
+  const key = gameRuntime().keepKey;
+  if (!key) {
+    return;
+  }
   try {
-    sessionStorage.removeItem(keepKey());
+    sessionStorage.removeItem(key);
   } catch {
     // Хранилище недоступно.
   }

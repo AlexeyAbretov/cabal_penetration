@@ -8,7 +8,7 @@ import {
   rollMove,
   soldierBox,
 } from '../constants';
-import { playerScale } from '../world/village';
+import { groundScale, playerScale } from '../world/village';
 import type { DepartLinger } from '../ground';
 import { palette } from '../palette';
 import {
@@ -389,14 +389,21 @@ export class Soldier {
     const t = this.departT;
     const startY = soldierFeetY(view.track);
     const horizon = view.field.y;
-    this.feetY = Math.max(horizon, this.departFeet(startY, horizon));
+    // В Г+ горизонт дробный. Вычитание всего пути из startY может
+    // оставить ступни на долю клетки ниже него и не завершить победу.
+    this.feetY =
+      view.field.projected && t >= 1
+        ? horizon
+        : Math.max(horizon, this.departFeet(startY, horizon));
     const fromX = this.projectedX;
     const mid = view.field.x + view.field.width / 2;
     const center = this.roadX?.(this.feetY) ?? mid;
     const u = Math.min(1, t / 0.3);
     const pull = u * u * (3 - 2 * u);
     const x = fromX + (center - fromX) * pull;
-    this.departScale = fieldScale(this.feetY, view.field);
+    this.departScale = view.field.projected
+      ? groundScale(this.feetY)
+      : fieldScale(this.feetY, view.field);
     const wave = Math.abs(Math.sin(t * Math.PI * 14));
     this.departBob = Math.round(wave * 3 * this.departScale);
     this.cx = view.track.projected ? x : Math.round(x);

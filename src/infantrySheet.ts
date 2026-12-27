@@ -18,6 +18,7 @@ export const infantrySheet = {
   run: 4,
   aim: 4,
   fire: 5,
+  flash: { x: 13, y: 16 },
   dead: 6,
 } as const;
 
@@ -30,6 +31,7 @@ export const infantryOldSheet = {
   run: 4,
   aim: 4,
   fire: 5,
+  flash: { x: 14, y: 19 },
   dead: 6,
 } as const;
 

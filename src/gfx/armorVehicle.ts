@@ -3,6 +3,7 @@ import {
   centerBox,
   circleHitsRect,
   flightSample,
+  rectsOverlap,
   type FlightArrival,
   type FlightBlock,
   type HitBox,
@@ -36,12 +37,14 @@ import {
 } from '../layout';
 import { palette } from '../palette';
 import { waitMs, type ArmorGroup, type Wait } from '../wave';
+import { enemyScale, unit } from '../world/village';
 import { playBtrShot, playHeavyShot } from './shotSound';
 import { playBurst } from './burst';
 import { deathBlast } from './deathBlast';
 import { frameInk } from './frameInk';
 import { SheetBurn } from './sheetBurn';
 import { ArmorExhaust } from './armorExhaust';
+import { armorRaster, type ArmorRaster } from './armorRaster';
 import type { Debris } from './debris';
 
 type Hull = {
@@ -118,7 +121,7 @@ export class ArmorVehicle {
   private playerX = 0;
   private view: FrameLayout | null = null;
   private readonly pixels = new Map<number, ImageData>();
-  private readonly ink = new Map<number, Ink>();
+  private readonly ink = new WeakMap<ImageData, Ink>();
   private readonly scene: Phaser.Scene;
   private readonly bodies: Phaser.GameObjects.Graphics;
   private readonly fire: SheetBurn;
@@ -165,10 +168,9 @@ export class ArmorVehicle {
     halfW: number;
     sole: number;
   } {
-    const field = this.view?.field;
-    // 116 пикселей гусениц соответствуют ширине танка 176 в мире.
-    const scale = field?.projected
-      ? (spec.displayScale * (176 / 116) * (foot - field.y)) / 204
+    // 116 пикселей силуэта танка соответствуют ширине 176 в мире.
+    const scale = this.view?.field.projected
+      ? (spec.displayScale * (176 / 116) * enemyScale(foot)) / unit
       : spec.displayScale;
     return {
       scale,
@@ -432,8 +434,8 @@ export class ArmorVehicle {
       if (!hull.alive) {
         continue;
       }
-      const body = this.bodyBox(hull);
-      const foot = hull.y;
+      const grid = this.raster(hull.kind, hull.x, hull.y);
+      const body = this.bodyBox(hull, grid);
       const depth =
         field === undefined
           ? undefined
@@ -442,7 +444,7 @@ export class ArmorVehicle {
         shotFace(
           this.bodies,
           body,
-          (x, y) => this.opaque(hull, x, y) && !pointHidden(x, y, foot, covers),
+          (x, y) => this.opaque(hull, x, y, grid, covers),
           (x, y) => {
             this.wound(hull, amount, x, y);
             this.units = this.units.filter((unit) => unit.alive);
@@ -906,17 +908,27 @@ export class ArmorVehicle {
     return ((step % n) + n) % n;
   }
 
-  private bodyBox(hull: Hull): HitBox {
+  private raster(kind: ArmorKind, x: number, y: number): ArmorRaster | null {
+    if (!this.view?.field.projected) {
+      return null;
+    }
+    const spec = armorSpecs[kind];
+    return armorRaster(
+      this.scene.cameras.main,
+      x,
+      y,
+      spec.frame,
+      spec.sole,
+      this.layout(spec, y).scale,
+    );
+  }
+
+  private bodyBox(hull: Hull, grid: ArmorRaster | null = null): HitBox {
     const spec = this.spec(hull);
     const lay = this.layout(spec, hull.y);
     const index = this.pose(hull);
     const data = this.frameData(hull.kind, index);
-    const ink = data ? this.frameInk(data, hull.kind, index) : null;
-    const projected = this.view?.field.projected;
-    const left = projected
-      ? Math.round(hull.x - lay.halfW)
-      : hull.x - lay.halfW;
-    const top = projected ? Math.round(hull.y - lay.sole) : hull.y - lay.sole;
+    const ink = data ? this.frameInk(data, lay.fw) : null;
     if (!ink) {
       return centerBox(
         hull.x,
@@ -928,6 +940,16 @@ export class ArmorVehicle {
     const flip = hull.heading < 0;
     const x0 = flip ? lay.fw - 1 - ink.x1 : ink.x0;
     const x1 = flip ? lay.fw - 1 - ink.x0 : ink.x1;
+    if (grid) {
+      return {
+        left: grid.x.edge(x0),
+        right: grid.x.edge(x1 + 1),
+        top: grid.y.edge(ink.y0),
+        bottom: grid.y.edge(ink.y1 + 1),
+      };
+    }
+    const left = hull.x - lay.halfW;
+    const top = hull.y - lay.sole;
     const s = lay.scale;
     return {
       left: left + x0 * s,
@@ -958,6 +980,12 @@ export class ArmorVehicle {
     const lay = this.layout(spec, y);
     const flip = heading < 0;
     const sx = flip ? lay.fw - 1 - px : px;
+    if (this.view?.field.projected) {
+      return {
+        x: x + (sx + 0.5 - lay.fw / 2) * lay.scale,
+        y: y + (py + 0.5 - spec.sole) * lay.scale,
+      };
+    }
     const left = Math.round(x - lay.halfW);
     const top = Math.round(y - lay.sole);
     const s = lay.scale;
@@ -1006,11 +1034,27 @@ export class ArmorVehicle {
     const left = Math.round(x - lay.halfW);
     const top = Math.round(y - lay.sole);
     const foot = y;
-    const projected = this.view?.field.projected;
-    const size = projected ? Math.round(fw * s) : fw;
-    for (let dy = 0; dy < size; dy += 1) {
-      const sy = projected ? Math.floor(dy / s) : dy;
-      const destY = top + (projected ? dy : Math.round(dy * s));
+    const grid = this.raster(kind, x, y);
+    const ink = grid ? this.frameInk(sheet, fw) : null;
+    const width = grid?.x.size ?? fw;
+    const height = grid?.y.size ?? fw;
+    const pixelW = grid?.x.step ?? 1;
+    const pixelH = grid?.y.step ?? 1;
+    if (grid) {
+      const box = {
+        left: grid.x.world(0),
+        right: grid.x.world(width),
+        top: grid.y.world(0),
+        bottom: grid.y.world(height),
+      };
+      covers = covers.filter((c) => rectsOverlap(box, c.box));
+    }
+    for (let dy = 0; dy < height; dy += 1) {
+      const sy = grid ? grid.y.source(dy) : dy;
+      if (ink && (sy < ink.y0 || sy > ink.y1)) {
+        continue;
+      }
+      const destY = grid ? grid.y.world(dy) : top + Math.round(dy * s);
       let runX = 0;
       let runW = 0;
       let runColor = 0;
@@ -1019,19 +1063,22 @@ export class ArmorVehicle {
           return;
         }
         gfx.fillStyle(runColor, 1);
-        gfx.fillRect(runX, destY, runW, 1);
+        gfx.fillRect(runX, destY, runW * pixelW, pixelH);
         runW = 0;
       };
-      for (let dx = 0; dx < size; dx += 1) {
-        const sx = projected ? Math.floor(dx / s) : dx;
+      for (let dx = 0; dx < width; dx += 1) {
+        const sx = grid ? grid.x.source(dx) : dx;
         const srcX = flip ? fw - 1 - sx : sx;
         const i = (sy * fw + srcX) * 4;
         if ((sheet.data[i + 3] ?? 0) < 16) {
           flush();
           continue;
         }
-        const px = left + (projected ? dx : Math.round(dx * s));
-        if (pointHidden(px + 0.5, destY + 0.5, foot, covers)) {
+        const px = grid ? grid.x.world(dx) : left + Math.round(dx * s);
+        if (
+          covers.length &&
+          pointHidden(px + pixelW / 2, destY + pixelH / 2, foot, covers)
+        ) {
           flush();
           continue;
         }
@@ -1039,7 +1086,7 @@ export class ArmorVehicle {
           ((sheet.data[i] ?? 0) << 16) |
           ((sheet.data[i + 1] ?? 0) << 8) |
           (sheet.data[i + 2] ?? 0);
-        if (runW > 0 && color === runColor && px === runX + runW) {
+        if (runW > 0 && color === runColor && (grid || px === runX + runW)) {
           runW += 1;
         } else {
           flush();
@@ -1093,7 +1140,13 @@ export class ArmorVehicle {
     return this.local(hull, spec.muzzle.x, spec.muzzle.y);
   }
 
-  private opaque(hull: Hull, x: number, y: number): boolean {
+  private opaque(
+    hull: Hull,
+    x: number,
+    y: number,
+    grid = this.raster(hull.kind, hull.x, hull.y),
+    covers: readonly Cover[] = [],
+  ): boolean {
     const spec = this.spec(hull);
     const index = this.pose(hull);
     const sheet = this.frameData(hull.kind, index);
@@ -1101,20 +1154,28 @@ export class ArmorVehicle {
       return false;
     }
     const lay = this.layout(spec, hull.y);
-    const projected = this.view?.field.projected;
-    const left = projected
-      ? Math.round(hull.x - lay.halfW)
-      : hull.x - lay.halfW;
-    const top = projected ? Math.round(hull.y - lay.sole) : hull.y - lay.sole;
-    const s = lay.scale;
-    const dx = Math.floor(((projected ? Math.floor(x) : x) - left) / s);
-    const dy = Math.floor(((projected ? Math.floor(y) : y) - top) / s);
+    let dx: number;
+    let dy: number;
+    if (grid) {
+      const col = grid.x.pixel(x);
+      const row = grid.y.pixel(y);
+      if (col < 0 || row < 0 || col >= grid.x.size || row >= grid.y.size) {
+        return false;
+      }
+      dx = grid.x.source(col);
+      dy = grid.y.source(row);
+      x = grid.x.world(col + 0.5);
+      y = grid.y.world(row + 0.5);
+    } else {
+      dx = Math.floor((x - (hull.x - lay.halfW)) / lay.scale);
+      dy = Math.floor((y - (hull.y - lay.sole)) / lay.scale);
+    }
     if (dx < 0 || dy < 0 || dx >= lay.fw || dy >= lay.fw) {
       return false;
     }
     const srcX = hull.heading < 0 ? lay.fw - 1 - dx : dx;
     const i = (dy * lay.fw + srcX) * 4;
-    return (sheet.data[i + 3] ?? 0) >= 16;
+    return (sheet.data[i + 3] ?? 0) >= 16 && !pointHidden(x, y, hull.y, covers);
   }
 
   private pixelKey(kind: ArmorKind, index: number): number {
@@ -1220,22 +1281,16 @@ export class ArmorVehicle {
     return data;
   }
 
-  private frameInk(
-    sheet: ImageData,
-    kind: ArmorKind,
-    index: number,
-  ): Ink | null {
-    const inkKey = this.pixelKey(kind, index);
-    const cached = this.ink.get(inkKey);
+  private frameInk(sheet: ImageData, fw: number): Ink | null {
+    const cached = this.ink.get(sheet);
     if (cached) {
       return cached;
     }
-    const fw = armorSpecs[kind].frame;
     const ink = frameInk(sheet.data, fw, fw, fw, 0);
     if (!ink) {
       return null;
     }
-    this.ink.set(inkKey, ink);
+    this.ink.set(sheet, ink);
     return ink;
   }
 

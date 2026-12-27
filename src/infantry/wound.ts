@@ -3,7 +3,7 @@ import { fieldShare } from '../layout';
 import { infantry } from '../constants';
 import type { Sparks } from '../gfx/sparks';
 import type { Corpse } from './corpse';
-import { footOf, type Grunt } from './grunt';
+import { footOf, runX, type Grunt } from './grunt';
 import { sprayBlood, tearGrunt, type Limb } from './limb';
 import { bodyBox, type SheetCache } from './sheet';
 
@@ -62,10 +62,9 @@ function bloodHit(
 }
 
 function remains(grunt: Grunt, torn: boolean, clock: number): Corpse {
-  const u = grunt.moveT >= 1 ? 1 : 1 - (1 - grunt.moveT) * (1 - grunt.moveT);
   return {
     lane: grunt.lane,
-    rx: grunt.sx + (grunt.tx - grunt.sx) * u,
+    rx: runX(grunt),
     flip: grunt.heading < 0,
     x: grunt.x,
     y: grunt.y,

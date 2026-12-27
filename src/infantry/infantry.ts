@@ -19,7 +19,7 @@ import {
 import { stepLimbs, type Limb } from './limb';
 import { marchBounds } from './drySpan';
 import type { WaterAt } from '../ground';
-import { advanceGrunt, birthGrunt } from './march';
+import { advanceGrunt, birthGrunt, patrolGrunt } from './march';
 import { noteInfantry, recallInfantry, type InfantryNote } from './note';
 import { drawBodies } from './paint';
 import { placeBodies } from './place';
@@ -76,8 +76,10 @@ export class Infantry {
     onKill: (points: number, rx: number, ry: number) => void,
     hpMul = 1,
     water: WaterAt | null = null,
+    patrols: readonly { x: number; y: number; turn: number }[] = [],
   ) {
     this.lanes = sideLanes(groups);
+    this.units = patrols.map((mark) => patrolGrunt(mark, hpMul));
     this.sparks = sparks;
     this.onKill = onKill;
     this.hpMul = hpMul;
@@ -151,6 +153,8 @@ export class Infantry {
 
   bind(view: FrameLayout): void {
     this.view = view;
+    // В Г+ вся пехота ближе техники (слой 3), но под пулями (от 3.05).
+    this.bodies.setDepth(view.field.projected ? 3.01 : 3);
     for (const grunt of this.units) {
       this.syncMarch(grunt);
     }

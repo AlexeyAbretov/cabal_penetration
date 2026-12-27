@@ -1,4 +1,5 @@
-import { afterPicture } from '../../campaign/march';
+import { afterPicture, openMarch } from '../../campaign/march';
+import { gameRuntime } from '../../runtime';
 import { hud } from '../../constants';
 import { clearResume, storeLevelResume } from '../../resume';
 import { playVictorySound } from '../../stageTheme';
@@ -126,6 +127,10 @@ export function stepClear(run: PlayRun, delta: number): void {
     },
   );
   if (!arrived) {
+    return;
+  }
+  if (gameRuntime().motion11) {
+    run.handoff = openMarch(gameRuntime().defaultDifficulty);
     return;
   }
   run.march.lives = run.hud.livesLeft;

@@ -76,6 +76,30 @@ export function waveLane(lane: number, armor: boolean): number {
   return groundMark(frame11.center, far + (near - far) * fraction).y;
 }
 
+/** Масштаб Г+ по опоре в клетках боя, от горизонта до ступней игрока. */
+export function groundScale(sole: number): number {
+  const horizon = villageView.field.y;
+  return Math.max(0, (sole - horizon) / (feet / unit - horizon));
+}
+
+function laneSole(lane: number): number {
+  const field = villageView.field;
+  return field.y + lane * field.height;
+}
+
+const nearScale = project(0, 816).scale;
+
+/** За ближней линией смягчаем уменьшение целей, сохраняя опоры Г+. */
+export function enemyScale(sole: number): number {
+  const scale = groundScale(sole);
+  return scale < nearScale ? Math.sqrt(scale * nearScale) : scale;
+}
+
 export function personHeight(lane: number): number {
-  return (frame11.person * lane * villageView.field.height) / 204;
+  return (frame11.person * enemyScale(laneSole(lane))) / unit;
+}
+
+/** На ближней линии сохраняем скорость и длину перебежки. */
+export function strideScale(lane: number): number {
+  return groundScale(laneSole(lane)) / nearScale;
 }

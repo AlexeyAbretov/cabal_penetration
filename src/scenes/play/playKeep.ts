@@ -1,4 +1,5 @@
 import type { Keep } from '../../keep';
+import { gameRuntime } from '../../runtime';
 import { storeFresh, storeKeep } from '../../keep';
 import { recallFieldKeep, noteFieldKeep } from '../../breakable';
 import type { PlayRun } from './PlayRun';
@@ -83,7 +84,7 @@ export function keepStep(run: PlayRun, delta: number): void {
 
 /** Снимок боя. Обновление страницы читает его, пока вкладка не закрыта. */
 export function writePlayKeep(run: PlayRun): void {
-  if (!run.seated || run.handoff) {
+  if (!run.seated || run.handoff || gameRuntime().motion11) {
     return;
   }
   const pose = run.soldier.note();

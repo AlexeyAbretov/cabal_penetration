@@ -6,6 +6,7 @@ import { matchesPicketRows } from '../campaign/picture';
 import { rangePicture } from '../campaign/levels/1_village';
 import { readKeep, shouldResumeBattle } from '../keep';
 import { gameRuntime } from '../runtime';
+import { motion11 } from '../world/motion11';
 
 export class Preloader extends Phaser.Scene {
   constructor() {
@@ -18,6 +19,9 @@ export class Preloader extends Phaser.Scene {
     };
     this.load.on(Phaser.Loader.Events.PROGRESS, onProgress);
     queueGameAssets(this);
+    if (gameRuntime().isRange) {
+      this.load.image(motion11.backdrop, 'assets/live-field-plus.png');
+    }
     showBootProgress(this.load.progress);
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);

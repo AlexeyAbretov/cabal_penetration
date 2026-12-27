@@ -7,7 +7,7 @@ import {
   type FrameLayout,
 } from '../layout';
 import type { Corpse } from './corpse';
-import type { Grunt } from './grunt';
+import { runX, type Grunt } from './grunt';
 
 export function placeBodies(
   units: readonly Grunt[],
@@ -17,8 +17,7 @@ export function placeBodies(
   const field = view.field;
   const ceiling = wallTopY(view.track);
   for (const grunt of units) {
-    const u = grunt.moveT >= 1 ? 1 : 1 - (1 - grunt.moveT) * (1 - grunt.moveT);
-    const rx = grunt.sx + (grunt.tx - grunt.sx) * u;
+    const rx = runX(grunt);
     if (field.projected) {
       placeProjected(grunt, rx, field);
       continue;

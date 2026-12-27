@@ -6,6 +6,7 @@ import { scaleHp } from '../difficulty';
 import { infantryLooks } from '../infantrySheet';
 import type { FrameLayout } from '../layout';
 import type { InfantryGroup } from '../wave';
+import { strideScale } from '../world/village';
 import { marchBounds } from './drySpan';
 import { footOf, type Grunt } from './grunt';
 import { cellSize, lookOf, readSheet, type SheetCache } from './sheet';
@@ -26,23 +27,55 @@ export function birthGrunt(
   const lip = spawnMargin(ctx.view);
   const x0 = group.from === 'left' ? -lip : 1 + lip;
   const march = marchBounds(ctx.view, lane, ctx.water);
-  const leg = pickLeg(x0, heading, march.left, march.right);
+  const stride = ctx.view?.field.projected ? strideScale(lane) : 1;
+  const leg = pickLeg(x0, heading, march.left, march.right, stride);
+  return {
+    ...runner(lane, x0, leg.to, stride, hpMul),
+    heading: leg.heading,
+    look: Math.floor(Math.random() * infantryLooks.length),
+    marchL: march.left,
+    marchR: march.right,
+  };
+}
+
+/** Старт на метке макета, затем туда и обратно с одинаковой скоростью. */
+export function patrolGrunt(
+  mark: { x: number; y: number; turn: number },
+  hpMul: number,
+): Grunt {
+  const { x, y, turn } = mark;
+  return {
+    ...runner(y, turn, x, strideScale(y), hpMul),
+    patrol: true,
+    moveT: 1,
+    phase: 'hold',
+    wait: 3000,
+  };
+}
+
+function runner(
+  lane: number,
+  sx: number,
+  tx: number,
+  stride: number,
+  hpMul: number,
+): Grunt {
   return {
     alive: true,
     hp: scaleHp(infantry.hp, hpMul),
     score: infantry.score,
     lane,
-    heading: leg.heading,
-    sx: x0,
-    tx: leg.to,
+    heading: tx > sx ? 1 : -1,
+    sx,
+    tx,
     moveT: 0,
-    runMs: legMs(Math.abs(leg.to - x0)),
+    runMs: legMs(Math.abs(tx - sx), stride),
     phase: 'run',
     wait: 0,
     anim: 0,
-    look: Math.floor(Math.random() * infantryLooks.length),
-    marchL: march.left,
-    marchR: march.right,
+    look: 0,
+    marchL: infantry.edge,
+    marchR: 1 - infantry.edge,
     x: 0,
     y: 0,
     w: infantry.width,
@@ -73,7 +106,7 @@ export function advanceGrunt(
   }
   if (grunt.phase === 'hold') {
     if (!figureVisible(grunt, covers, sheets)) {
-      resumeRun(grunt);
+      resumeRun(grunt, view);
       return;
     }
     grunt.phase = 'aim';
@@ -90,7 +123,7 @@ export function advanceGrunt(
       grunt.wait = infantry.muzzleMs;
       return;
     }
-    resumeRun(grunt);
+    resumeRun(grunt, view);
     return;
   }
   if (grunt.phase === 'burst') {
@@ -98,22 +131,26 @@ export function advanceGrunt(
     grunt.wait = volley.recoverMs;
     return;
   }
-  resumeRun(grunt);
+  resumeRun(grunt, view);
 }
 
 /** После залпа или без него — снова выбрать участок бега. */
-function resumeRun(grunt: Grunt): void {
-  const leg = pickLeg(
-    grunt.tx,
-    Math.random() < 0.5 ? grunt.heading : flip(grunt.heading),
-    grunt.marchL,
-    grunt.marchR,
-  );
+function resumeRun(grunt: Grunt, view: FrameLayout | null): void {
+  const stride = view?.field.projected ? strideScale(grunt.lane) : 1;
+  const leg = grunt.patrol
+    ? { to: grunt.sx, heading: flip(grunt.heading) }
+    : pickLeg(
+        grunt.tx,
+        Math.random() < 0.5 ? grunt.heading : flip(grunt.heading),
+        grunt.marchL,
+        grunt.marchR,
+        stride,
+      );
   grunt.sx = grunt.tx;
   grunt.tx = leg.to;
   grunt.heading = leg.heading;
   grunt.moveT = 0;
-  grunt.runMs = legMs(Math.abs(leg.to - grunt.sx));
+  grunt.runMs = legMs(Math.abs(leg.to - grunt.sx), stride);
   grunt.phase = 'run';
   grunt.anim = 0;
 }
@@ -160,15 +197,16 @@ function pickLeg(
   heading: -1 | 1,
   left: number,
   right: number,
+  stride: number,
 ): { heading: -1 | 1; to: number } {
   const width = Math.max(0, right - left);
-  const minLeg = Math.min(infantry.leg.min, width * 0.35);
+  const minLeg = Math.min(infantry.leg.min * stride, width * 0.35);
   const room = heading > 0 ? right - from : from - left;
   const face = room < minLeg ? flip(heading) : heading;
   const span = Math.max(0, face > 0 ? right - from : from - left);
   const want =
     infantry.leg.min + Math.random() * (infantry.leg.max - infantry.leg.min);
-  const to = from + face * Math.min(span, want);
+  const to = from + face * Math.min(span, want * stride);
   return {
     heading: face,
     to: Math.min(right, Math.max(left, to)),
@@ -188,6 +226,6 @@ function flip(heading: -1 | 1): -1 | 1 {
   return heading > 0 ? -1 : 1;
 }
 
-function legMs(distance: number): number {
-  return Math.max(280, (distance / infantry.speed) * 1000);
+function legMs(distance: number, stride: number): number {
+  return Math.max(280, (distance / (infantry.speed * stride)) * 1000);
 }

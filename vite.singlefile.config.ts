@@ -48,6 +48,7 @@ const packedFiles: Packed[] = [
   png('assets/soldier-dead.png'),
   png('assets/infantry.png'),
   png('assets/infantry2.png'),
+  png('assets/live-field-plus.png'),
   png('assets/enemies/diver/diver.png'),
   ...clip('assets/enemies/diver/running', 6),
   ...clip('assets/enemies/diver/shooting', 5),

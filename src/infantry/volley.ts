@@ -14,6 +14,7 @@ import {
   volleyFlightBullet,
 } from '../volleyFlightBullet';
 import { footOf, type Grunt } from './grunt';
+import { cellSize, lookOf } from './sheet';
 import {
   readBullet,
   readNum,
@@ -26,6 +27,21 @@ export type Shot = BulletRow & {
   image: Phaser.GameObjects.Image;
 };
 
+/** Центр вспышки в клетке выстрела. Округляем края как в paint. */
+export function rifleOrigin(grunt: Grunt) {
+  if (grunt.drawHeight === undefined) {
+    return { x: grunt.x, y: grunt.y - grunt.h * 0.15 };
+  }
+  const spec = lookOf(grunt.look);
+  const { w, h } = cellSize(spec, grunt.drawHeight);
+  const left = Math.round(grunt.x - w / 2);
+  const top = Math.round(footOf(grunt)) - h;
+  return {
+    x: left + ((spec.flash.x + 0.5) * w) / spec.frameWidth,
+    y: top + ((spec.flash.y + 0.5) * h) / spec.frameHeight,
+  };
+}
+
 export function launchShot(
   scene: Phaser.Scene,
   grunt: Grunt,
@@ -33,10 +49,11 @@ export function launchShot(
   playerX: number,
   incoming: Shot[],
 ): void {
+  const origin = rifleOrigin(grunt);
   launchRifle(
     scene,
-    grunt.x,
-    grunt.y - grunt.h * 0.15,
+    origin.x,
+    origin.y,
     footOf(grunt),
     grunt.h * 0.04,
     view,

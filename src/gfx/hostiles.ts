@@ -3,7 +3,7 @@ import type { FlightArrival, FlightBlock, HitBox } from '../hit';
 import type { Cover, ShotFace } from '../cover';
 import type { LevelBoss } from '../campaign/level';
 import type { Picture } from '../campaign/picture';
-import { scaleHurt, type Difficulty } from '../difficulty';
+import { scaleHp, scaleHurt, type Difficulty } from '../difficulty';
 import {
   isArmor,
   isBoat,
@@ -16,6 +16,9 @@ import {
 } from '../wave';
 import type { DropKind } from '../constants';
 import type { FrameLayout } from '../layout';
+import { gameRuntime } from '../runtime';
+import { motion11 } from '../world/motion11';
+import { armorSpecs } from '../armorSpec';
 import { EnemyBag } from './drops';
 import { Infantry } from '../infantry';
 import { Divers } from '../diver';
@@ -178,9 +181,13 @@ class WaveHostiles extends Hostiles {
     this.onBossWake = onBossWake;
     const enemies = difficulty?.enemies ?? 1;
     const hp = difficulty?.hp ?? 1;
-    const wave = scaleWave(picture.wave, enemies);
-    this.quotaTotal = waveQuota(wave);
-    this.spoils = new EnemyBag(picture.enemyDrops, waveQuota(wave));
+    const preset = gameRuntime().motion11 ? motion11 : null;
+    const wave = preset ? [] : scaleWave(picture.wave, enemies);
+    this.quotaTotal = preset ? preset.patrols.length + 1 : waveQuota(wave);
+    this.spoils = new EnemyBag(
+      preset ? [] : picture.enemyDrops,
+      this.quotaTotal,
+    );
     this.infantry = new Infantry(
       scene,
       wave.filter(isInfantry),
@@ -188,6 +195,7 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
       picture.ground?.water ?? null,
+      preset?.patrols,
     );
     this.diver = new Divers(
       scene,
@@ -205,6 +213,21 @@ class WaveHostiles extends Hostiles {
       onKill,
       hp,
     );
+    if (preset) {
+      // Танк служит ориентиром в движении. Он остаётся доступен для огня.
+      this.armor.recall({
+        units: [
+          {
+            kind: 'tank',
+            hp: scaleHp(armorSpecs.tank.hp, hp),
+            rx: preset.tank.x,
+            lane: preset.tank.y,
+            heading: 1,
+          },
+        ],
+      });
+      this.armor.freeze();
+    }
     this.boat = new Gunboats(
       scene,
       wave.filter(isBoat),

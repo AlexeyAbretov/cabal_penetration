@@ -10,6 +10,8 @@ export type Grunt = {
   tx: number;
   moveT: number;
   runMs: number;
+  /** Контрольная перебежка между двумя заданными точками, без замедления. */
+  patrol?: boolean;
   phase: Phase;
   wait: number;
   anim: number;
@@ -27,4 +29,10 @@ export type Grunt = {
 
 export function footOf(grunt: Grunt): number {
   return grunt.y + grunt.h / 2;
+}
+
+export function runX(grunt: Grunt): number {
+  const t = grunt.moveT;
+  const u = grunt.patrol ? t : 1 - (1 - t) * (1 - t);
+  return grunt.sx + (grunt.tx - grunt.sx) * u;
 }

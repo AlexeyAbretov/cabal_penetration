@@ -21,21 +21,27 @@ export class GameRuntime {
 
   /** Старую 1-1 можно открыть рядом с пробой через &frame=legacy. */
   projectedVillage = false;
+  motion11 = false;
 
   selectPicture(id: string | null): void {
+    const params = this.isRange
+      ? new URLSearchParams(window.location.search)
+      : null;
     this.projectedVillage =
-      this.isRange &&
-      id === '1-1' &&
-      new URLSearchParams(window.location.search).get('frame') !== 'legacy';
+      this.isRange && id === '1-1' && params?.get('frame') !== 'legacy';
+    this.motion11 = this.projectedVillage && params?.get('motion') === '1';
   }
 
-  /** На полигоне волны нет, пока в настройках не включены враги. */
+  /** Постановка не меняет настройку врагов обычной волны. */
   get withoutEnemies(): boolean {
-    return this.isRange && !readRangeSettings().enemies;
+    return this.isRange && !this.motion11 && !readRangeSettings().enemies;
   }
 
-  /** Запись вкладки. Полигон не смешивается с обычным боем. */
-  get keepKey(): string {
+  /** Постановка всегда начинается заново и не использует снимок вкладки. */
+  get keepKey(): string | null {
+    if (this.motion11) {
+      return null;
+    }
     if (this.projectedVillage) {
       return 'cabal-keep-range-frame11';
     }
