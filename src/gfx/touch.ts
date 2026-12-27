@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { touch } from '../constants';
-import { pointerWorld } from '../mobile-landscape';
 import { palette } from '../palette';
 import type { Rect } from '../layout';
 
@@ -55,7 +54,10 @@ export class TouchLayer {
 
   private chrome: TouchChrome = 'off';
   private shown = false;
-  private touchAt = 0;
+  private touchAt = -Infinity;
+  private byMouse = false;
+  private canvas: DOMRect | null = null;
+  private stickOffset: { x: number; y: number } | null = { x: 0, y: 0 };
   private left = 0;
   private top = 0;
   private width = 0;
@@ -162,7 +164,17 @@ export class TouchLayer {
     if (!this.mouseLive()) {
       return;
     }
+    this.byMouse = true;
     this.aim = this.aimRect ? clampAim(x, y, this.aimRect) : { x, y };
+  }
+
+  mouseAiming(): boolean {
+    return this.byMouse && this.mouseLive();
+  }
+
+  restoreAim(point: { x: number; y: number }): void {
+    this.byMouse = false;
+    this.aim = point;
   }
 
   setChrome(mode: TouchChrome): void {
@@ -182,9 +194,26 @@ export class TouchLayer {
     height: number,
     aimRect: Rect,
     hudTop: number,
-    left = 0,
-    top = 0,
+    left: number,
+    top: number,
+    canvas: DOMRect,
   ): void {
+    if (
+      this.canvas?.width !== canvas.width ||
+      this.canvas.height !== canvas.height ||
+      this.canvas.left !== canvas.left ||
+      this.canvas.top !== canvas.top ||
+      this.width !== width ||
+      this.height !== height ||
+      this.left !== left ||
+      this.top !== top
+    ) {
+      this.aimLast.clear();
+      if (this.held('stick')) {
+        this.stickOffset = null;
+      }
+    }
+    this.canvas = canvas;
     this.left = left;
     this.top = top;
     this.width = width;
@@ -361,12 +390,13 @@ export class TouchLayer {
   };
 
   private noteTouch(): void {
+    this.byMouse = false;
     this.touchAt = performance.now();
     this.shown = true;
   }
 
   private readonly onDown = (pointer: Phaser.Input.Pointer): void => {
-    const { x, y } = pointerWorld(pointer);
+    const { worldX: x, worldY: y } = pointer;
     if (!pointer.wasTouch) {
       if (this.hitPause(x, y)) {
         this.mousePause = true;
@@ -415,6 +445,7 @@ export class TouchLayer {
     }
     if (this.hit(this.stick, x, y, 1.2) && !this.held('stick')) {
       this.owns.set(pointer.id, 'stick');
+      this.stickOffset = { x: 0, y: 0 };
       this.placeStick(x, y);
       this.noteSideTap();
       this.noteUpTap();
@@ -433,20 +464,28 @@ export class TouchLayer {
     }
     this.noteTouch();
     const kind = this.owns.get(pointer.id);
-    const { x, y } = pointerWorld(pointer);
+    const { worldX: x, worldY: y } = pointer;
     if (kind === 'stick') {
-      this.placeStick(x, y);
+      // После поворота сохраняем отклонение до движения от новой точки.
+      if (!this.stickOffset) {
+        this.stickOffset = {
+          x: this.stick.x + this.nx * this.stick.r - x,
+          y: this.stick.y + this.ny * this.stick.r - y,
+        };
+        return;
+      }
+      this.placeStick(x + this.stickOffset.x, y + this.stickOffset.y);
     }
     if (kind !== 'aim' || this.chrome !== 'play') {
       return;
     }
     const last = this.aimLast.get(pointer.id);
+    this.aimLast.set(pointer.id, { x, y });
     if (!last) {
       return;
     }
     const dx = x - last.x;
     const dy = y - last.y;
-    this.aimLast.set(pointer.id, { x, y });
     if (!this.aim || !this.aimRect) {
       return;
     }

@@ -14,16 +14,15 @@ import {
   volleyFlightBullet,
 } from '../volleyFlightBullet';
 import { footOf, type Grunt } from './grunt';
+import {
+  readBullet,
+  readNum,
+  readRecord,
+  type BulletRow,
+} from '../fieldSnapshot';
 
-export type Shot = {
-  elapsed: number;
-  travelMs: number;
-  fromX: number;
-  fromY: number;
-  /**
-   * Горизонталь цели в момент выстрела. Пуля её держит до прилёта.
-   */
-  aimX: number;
+export type Shot = BulletRow & {
+  depth: number;
   image: Phaser.GameObjects.Image;
 };
 
@@ -68,14 +67,8 @@ export function launchRifle(
     (dist / (volley.speed * span)) * 1000,
   );
   const angle = Math.atan2(to.y - fromY, to.x - fromX);
-  ensureVolleyFlightBullet(scene);
-  const bulletScaleX = infantry.bullet.length / volleyFlightBullet.width;
-  const bulletScaleY = infantry.bullet.thickness / volleyFlightBullet.height;
-  const image = scene.add.image(fromX, fromY, volleyFlightBullet.key);
-  image.setScale(bulletScaleX, bulletScaleY);
   const depth = shotDepth(fromX, soleY, view);
-  image.setDepth(depth);
-  image.setVisible(false);
+  const image = bulletImage(scene, fromX, fromY, depth);
   ejectCasing(
     scene,
     fromX - Math.cos(angle) * casing,
@@ -92,9 +85,46 @@ export function launchRifle(
     fromX,
     fromY,
     aimX: to.x,
+    aimY: to.y,
+    depth,
     image,
   });
   playInfantryShot(scene);
+}
+
+function bulletImage(
+  scene: Phaser.Scene,
+  fromX: number,
+  fromY: number,
+  depth: number,
+) {
+  ensureVolleyFlightBullet(scene);
+  const bulletScaleX = infantry.bullet.length / volleyFlightBullet.width;
+  const bulletScaleY = infantry.bullet.thickness / volleyFlightBullet.height;
+  const image = scene.add.image(fromX, fromY, volleyFlightBullet.key);
+  image.setScale(bulletScaleX, bulletScaleY);
+  image.setDepth(depth);
+  image.setVisible(false);
+  return image;
+}
+
+export function recallShots(scene: Phaser.Scene, data: unknown): Shot[] {
+  const shots: Shot[] = [];
+  if (!Array.isArray(data)) {
+    return shots;
+  }
+  for (const item of data) {
+    const row = readBullet(item);
+    const depth = readNum(readRecord(item)?.depth);
+    if (row && depth !== null) {
+      shots.push({
+        ...row,
+        depth,
+        image: bulletImage(scene, row.fromX, row.fromY, depth),
+      });
+    }
+  }
+  return shots;
 }
 
 export function clearShots(incoming: Shot[]): void {
@@ -167,5 +197,8 @@ function shotDepth(x: number, soleY: number, view: FrameLayout): number {
  * Точка заморожена в момент выстрела. Пока пуля летит, она её держит.
  */
 function flightEnd(view: FrameLayout, shot: Shot): { x: number; y: number } {
-  return { x: shot.aimX, y: soldierBodyY(view.track) };
+  return {
+    x: shot.aimX,
+    y: view.field.projected ? shot.aimY : soldierBodyY(view.track),
+  };
 }

@@ -202,10 +202,14 @@ export function strikeFront(cross: HitBox, faces: readonly ShotFace[]): void {
  * Узкий и широкий ствол делят эту схему; ближний декор закрывает дальний
  * в той же клетке. strikeFront — только центр, для узких лучей вне игрока.
  */
-export function strikeSpread(cross: HitBox, faces: readonly ShotFace[]): void {
+export function strikeSpread(
+  cross: HitBox,
+  faces: readonly ShotFace[],
+  pixelMask = false,
+): void {
   const live = faces.filter((face) => rectsOverlap(cross, face.box));
   for (const face of live) {
-    const hit = openPointIn(cross, face, live);
+    const hit = openPointIn(cross, face, live, pixelMask);
     if (hit) {
       face.wound(hit.x, hit.y);
     }
@@ -216,6 +220,7 @@ function openPointIn(
   cross: HitBox,
   face: ShotFace,
   faces: readonly ShotFace[],
+  pixelMask: boolean,
 ): { x: number; y: number } | null {
   const left = Math.max(cross.left, face.box.left);
   const right = Math.min(cross.right, face.box.right);
@@ -240,6 +245,16 @@ function openPointIn(
   for (const [x, y] of samples) {
     if (open(x, y, face, faces)) {
       return { x, y };
+    }
+  }
+  // Между девятью пробами может остаться тонкая часть видимого силуэта.
+  if (pixelMask) {
+    for (let y = Math.floor(top) + 0.5; y <= bottom; y += 1) {
+      for (let x = Math.floor(left) + 0.5; x <= right; x += 1) {
+        if (x >= left && y >= top && open(x, y, face, faces)) {
+          return { x, y };
+        }
+      }
     }
   }
   return null;

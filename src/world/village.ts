@@ -44,9 +44,15 @@ export const villageView: FrameLayout = {
 };
 
 export const sections = [
-  ...[32, 92, 152].map((left) => ({ left, width: 60 })),
-  ...[288, 368, 448, 528].map((left) => ({ left, width: 80 })),
-].map(({ left, width }) => ({
+  { id: 'stone-1', left: 32, width: 60 },
+  { id: 'stone-2', left: 92, width: 60 },
+  { id: 'stone-3', left: 152, width: 60 },
+  { id: 'rust-1', left: 288, width: 80 },
+  { id: 'rust-2', left: 368, width: 80 },
+  { id: 'rust-3', left: 448, width: 80 },
+  { id: 'rust-4', left: 528, width: 80 },
+].map(({ id, left, width }) => ({
+  id,
   x: localX(left + width / 2),
   width: width / unit,
   bottom: wall / unit,

@@ -95,11 +95,17 @@ export class Fences {
     return this.pieces.map((piece) => piece.hp);
   }
 
+  noteSections(): Record<string, number> {
+    return Object.fromEntries(
+      this.pieces.map((piece) => [sections[piece.id].id, piece.hp]),
+    );
+  }
+
   /** Жизни секций. Обновление страницы ставит их до первой отрисовки. */
-  recall(hp: readonly number[]): void {
-    for (let i = 0; i < this.pieces.length && i < hp.length; i += 1) {
+  recall(hp: number[] | Record<string, number>): void {
+    for (let i = 0; i < this.pieces.length; i += 1) {
       const piece = this.pieces[i];
-      const n = readNum(hp[i]);
+      const n = readNum(Array.isArray(hp) ? hp[i] : hp[sections[i].id]);
       if (!piece || n === null) {
         continue;
       }

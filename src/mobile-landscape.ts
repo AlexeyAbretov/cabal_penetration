@@ -9,23 +9,45 @@ export function coarsePointer(): boolean {
   return window.matchMedia?.('(pointer: coarse)').matches ?? false;
 }
 
-/** Phaser масштабирует координаты по рамке холста, не учитывая CSS-поворот. */
-export function pointerWorld(pointer: Phaser.Input.Pointer): {
-  x: number;
-  y: number;
-} {
-  const camera = pointer.camera;
-  if (
-    !camera ||
-    !document.documentElement.classList.contains('force-landscape')
-  ) {
-    return { x: pointer.worldX, y: pointer.worldY };
-  }
-  const { width, height } = camera;
-  return camera.getWorldPoint(
-    (pointer.y / height) * width,
-    (1 - pointer.x / width) * height,
+/** CSS вращает #game по часовой стрелке. Поворот устройства учёл браузер. */
+export function canvasShare(x: number, y: number, turned: boolean) {
+  return turned ? { x: y, y: 1 - x } : { x, y };
+}
+
+export function cssTurned(): boolean {
+  return document.documentElement.classList.contains('force-landscape');
+}
+
+/** До проверки кнопок возвращаем обе оси в систему холста. */
+export function bindLandscapeInput(game: Phaser.Game): void {
+  const transform = game.input.transformPointer.bind(game.input);
+  game.input.transformPointer = (pointer, pageX, pageY, move) => {
+    const box = game.scale.canvasBounds;
+    if (cssTurned() && box.width && box.height) {
+      const p = canvasShare(
+        (pageX - box.x) / box.width,
+        (pageY - box.y) / box.height,
+        true,
+      );
+      pageX = box.x + p.x * box.width;
+      pageY = box.y + p.y * box.height;
+    }
+    transform(pointer, pageX, pageY, move);
+  };
+}
+
+/** При resize используем новый кадр до обновления матрицы камеры. */
+export function mouseInFrame(
+  event: MouseEvent,
+  box: DOMRect,
+  frame: { x: number; y: number; width: number; height: number },
+) {
+  const p = canvasShare(
+    (event.clientX - box.left) / box.width,
+    (event.clientY - box.top) / box.height,
+    cssTurned(),
   );
+  return { x: frame.x + p.x * frame.width, y: frame.y + p.y * frame.height };
 }
 
 function rawViewport(): { width: number; height: number } {

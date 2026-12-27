@@ -17,6 +17,10 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
   if (run.down) {
     run.soldier.lie(kept.angle);
   }
+  if (kept.aim) {
+    run.controls.restoreAim(kept.aim);
+  }
+  run.grenades.recall(kept.flights);
   run.fences.recall(kept.wall);
   recallFieldKeep(run.fieldKeepSlots, kept);
   run.bag.recall(kept.bag);
@@ -85,14 +89,17 @@ export function writePlayKeep(run: PlayRun): void {
   const pose = run.soldier.note();
   const gun = run.guns.note();
   const bar = run.hud.note();
+  const projected = run.view.field.projected;
   storeKeep({
-    v: 1,
+    v: projected ? 2 : 1,
+    aim: projected ? (run.controls.pointer ?? undefined) : undefined,
+    flights: projected ? run.grenades.note() : undefined,
     fresh: false,
     march: {
       ...run.march,
       lives: run.hud.livesLeft,
       score: run.hud.points,
-      grenades: run.grenades.count() + run.grenades.flying(),
+      grenades: run.grenades.count() + (projected ? 0 : run.grenades.flying()),
     },
     paused: run.paused,
     help: run.helpOpen,
@@ -110,9 +117,9 @@ export function writePlayKeep(run: PlayRun): void {
     holdLeft: gun.holdLeft,
     ratio: pose.ratio,
     kneel: pose.kneel,
-    wall: run.fences.note(),
+    wall: projected ? run.fences.noteSections() : run.fences.note(),
     ...noteFieldKeep(run.fieldKeepSlots),
-    drops: run.drops.note(),
+    drops: run.drops.note(projected),
     bag: run.bag.note(),
     ...run.hostiles.note(),
   });

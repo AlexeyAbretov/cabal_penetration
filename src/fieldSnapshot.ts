@@ -19,7 +19,60 @@ export type JetRow = {
   /** Попадания пули. Отверстие и вмятина — каждое пятое. */
   shots: number;
 };
-export type DropRow = { kind: DropKind; rx: number; ry: number };
+export type DropRow = { kind: DropKind; rx: number; ry: number; fall?: number };
+
+/** Координаты в неподвижном кадре боя Г+, до масштаба окна. */
+export type BulletRow = {
+  fromX: number;
+  fromY: number;
+  aimX: number;
+  aimY: number;
+  elapsed: number;
+  travelMs: number;
+};
+
+export type GrenadeRow = {
+  fromX: number;
+  fromY: number;
+  ctrlX: number;
+  ctrlY: number;
+  toX: number;
+  toY: number;
+  t: number;
+};
+
+export function readFlight<K extends string>(
+  data: unknown,
+  keys: readonly K[],
+): Record<K, number> | null {
+  const row = readRecord(data);
+  if (!row) {
+    return null;
+  }
+  const out = {} as Record<K, number>;
+  for (const key of keys) {
+    const n = readNum(row[key]);
+    if (n === null) {
+      return null;
+    }
+    out[key] = n;
+  }
+  return out;
+}
+
+export function readBullet(data: unknown): BulletRow | null {
+  const shot = readFlight(data, [
+    'fromX',
+    'fromY',
+    'aimX',
+    'aimY',
+    'elapsed',
+    'travelMs',
+  ]);
+  return shot && shot.elapsed >= 0 && shot.elapsed < shot.travelMs
+    ? shot
+    : null;
+}
 
 export function readNum(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) {

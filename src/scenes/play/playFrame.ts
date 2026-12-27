@@ -62,6 +62,10 @@ export function createPlayFrame(run: PlayRun): void {
 export function layoutPlayRun(run: PlayRun): void {
   layoutWindow(run);
   if (run.view.track.projected) {
+    const point = run.controls.pointer;
+    if (point) {
+      moveAim(run, point.x, point.y);
+    }
     return;
   }
   bindField(run);

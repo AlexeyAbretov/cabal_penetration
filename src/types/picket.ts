@@ -7,6 +7,8 @@ import { fieldScale, fitScale, type Rect } from '../layout';
  * каждый четвёртый штакетик.
  */
 export type PicketMark = {
+  /** Игровые пролёты слева направо. Без списка действует старая раскладка. */
+  bays?: readonly string[];
   /** Левый край, доля ширины поля. */
   x: number;
   /**
@@ -60,7 +62,17 @@ export function picketSlat(height: number): number {
  * Пролёты по толстым столбам. Столб стоит в начале пролёта.
  * Короткий хвост после последнего столба — тоже секция.
  */
-export function picketBays(span: number, height: number): PicketBaySpan[] {
+export function picketBays(
+  span: number,
+  height: number,
+  count?: number,
+): PicketBaySpan[] {
+  if (count !== undefined) {
+    return Array.from({ length: count }, (_, i) => ({
+      start: Math.round((span * i) / count),
+      end: Math.round((span * (i + 1)) / count),
+    }));
+  }
   if (span <= 0 || height < 6) {
     return [];
   }
@@ -75,9 +87,12 @@ export function picketBays(span: number, height: number): PicketBaySpan[] {
   }));
 }
 
-/** Сколько секций на этом кадре. Широкое окно режет длинный забор чаще. */
+/** Только старая раскладка получает число пролётов из ширины. */
 export function picketTotal(marks: readonly PicketMark[], field: Rect): number {
   return marks.reduce((sum, mark) => {
+    if (mark.bays) {
+      return sum + mark.bays.length;
+    }
     const frame = picketFrame(mark, field);
     return sum + picketBays(frame.span, frame.height).length;
   }, 0);

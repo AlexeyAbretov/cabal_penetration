@@ -62,6 +62,22 @@ export type Picture = {
   wave: readonly WaveOrder[];
 };
 
+/** Только старый формат хранит ряд флагов без ID и границ пролётов. */
+export function matchesPicketRows(
+  picture: Picture,
+  rows: boolean[][],
+): boolean {
+  const marks = pictureMarks(picture).pickets;
+  return rows.every((row, index) => {
+    const mark = marks[index];
+    return (
+      !!mark &&
+      Array.isArray(row) &&
+      (!mark.bays || mark.bays.length === row.length)
+    );
+  });
+}
+
 export function pictureMarks(picture: Picture): PictureFieldMarks {
   return splitBreakables(picture.breakables);
 }
@@ -78,12 +94,11 @@ export function breakableCount(picture: Picture, field: Rect): number {
 
 /**
  * Список картинки и пачка на каждую секцию штакетника.
- * Пачки добираются здесь, а не в файле картинки: число столбов зависит от
- * ширины окна.
+ * Для Г+ считаем те же ID, что задают секции на поле.
  */
 export function bonusList(picture: Picture, field: Rect): readonly DropKind[] {
-  const marks = pictureMarks(picture);
-  const extra = picketTotal(marks.pickets, field);
+  const { pickets } = pictureMarks(picture);
+  const extra = picketTotal(pickets, field);
   if (extra === 0) {
     return picture.drops;
   }

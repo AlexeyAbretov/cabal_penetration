@@ -20,7 +20,12 @@ import {
   volleyFlightBullet,
 } from '../volleyFlightBullet';
 import { scaleHp } from '../difficulty';
-import { readNum, readRecord } from '../fieldSnapshot';
+import {
+  readNum,
+  readRecord,
+  readBullet,
+  type BulletRow,
+} from '../fieldSnapshot';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import {
   belowHorizon,
@@ -62,12 +67,7 @@ type Hull = {
   y: number;
 };
 
-type Shell = {
-  elapsed: number;
-  travelMs: number;
-  fromX: number;
-  fromY: number;
-  aimX: number;
+type Shell = BulletRow & {
   heavy: boolean;
   image: Phaser.GameObjects.Image;
 };
@@ -214,10 +214,15 @@ export class ArmorVehicle {
   }
 
   note(): {
+    shots?: (BulletRow & { heavy: boolean })[];
     clock: number;
     pockets: { sent: number; nextAt: number }[];
     units: {
       kind?: ArmorKind;
+      phase?: Hull['phase'];
+      aimT?: number;
+      shotsLeft?: number;
+      burstWait?: number;
       hp: number;
       heading: -1 | 1;
       lane: number;
@@ -227,6 +232,9 @@ export class ArmorVehicle {
     }[];
   } {
     return {
+      shots: this.view?.field.projected
+        ? this.incoming.map(({ image: _image, ...row }) => row)
+        : undefined,
       clock: this.clock,
       pockets: this.pockets.map((pocket) => ({
         sent: pocket.sent,
@@ -236,6 +244,14 @@ export class ArmorVehicle {
         .filter((hull) => hull.alive)
         .map((hull) => ({
           kind: hull.kind,
+          ...(this.view?.field.projected && hull.phase === 'aim'
+            ? {
+                phase: hull.phase,
+                aimT: hull.aimT,
+                shotsLeft: hull.shotsLeft,
+                burstWait: hull.burstWait,
+              }
+            : {}),
           hp: hull.hp,
           heading: hull.heading,
           lane: hull.lane,
@@ -250,6 +266,21 @@ export class ArmorVehicle {
     const row = readRecord(data);
     if (!row) {
       return;
+    }
+    if (Array.isArray(row.shots)) {
+      for (const item of row.shots) {
+        const path = readBullet(item);
+        const heavy = readRecord(item)?.heavy;
+        if (!path || typeof heavy !== 'boolean') {
+          continue;
+        }
+        const spec = armorSpecs[heavy ? 'tank' : 'btr'];
+        this.incoming.push({
+          ...path,
+          heavy,
+          image: this.shellImage(path.fromX, path.fromY, spec),
+        });
+      }
     }
     const clock = readNum(row.clock);
     if (clock !== null) {
@@ -302,10 +333,10 @@ export class ArmorVehicle {
         lane,
         rx,
         since: since ?? 0,
-        phase: 'run',
-        aimT: 0,
-        shotsLeft: 0,
-        burstWait: 0,
+        phase: saved.phase === 'aim' ? 'aim' : 'run',
+        aimT: Math.max(0, readNum(saved.aimT) ?? 0),
+        shotsLeft: Math.max(0, readNum(saved.shotsLeft) ?? 0),
+        burstWait: Math.max(0, readNum(saved.burstWait) ?? 0),
         anim: anim ?? 0,
         muzzle: 0,
         x: 0,
@@ -656,25 +687,14 @@ export class ArmorVehicle {
       (dist / (spec.shot.speed * span)) * 1000,
     );
     const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const image = this.scene.add.image(from.x, from.y, spec.shot.shellKey);
-    if (spec.shot.heavy) {
-      image.setScale(spec.shot.shellScale);
-    } else {
-      image.setScale(
-        volley.length / volleyFlightBullet.width,
-        volley.thickness / volleyFlightBullet.height,
-      );
-    }
-    image.setDepth(4.2);
-    image.setVisible(false);
-    const tex = this.scene.textures.get(spec.shot.shellKey);
-    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const image = this.shellImage(from.x, from.y, spec);
     this.incoming.push({
       elapsed: 0,
       travelMs,
       fromX: from.x,
       fromY: from.y,
       aimX: to.x,
+      aimY: to.y,
       image,
       heavy: spec.shot.heavy,
     });
@@ -698,8 +718,28 @@ export class ArmorVehicle {
     return true;
   }
 
+  private shellImage(x: number, y: number, spec: ArmorVehicleSpec) {
+    const image = this.scene.add.image(x, y, spec.shot.shellKey);
+    if (spec.shot.heavy) {
+      image.setScale(spec.shot.shellScale);
+    } else {
+      image.setScale(
+        volley.length / volleyFlightBullet.width,
+        volley.thickness / volleyFlightBullet.height,
+      );
+    }
+    image.setDepth(4.2);
+    image.setVisible(false);
+    const tex = this.scene.textures.get(spec.shot.shellKey);
+    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return image;
+  }
+
   private flightEnd(view: FrameLayout, shot: Shell): { x: number; y: number } {
-    return { x: shot.aimX, y: soldierBodyY(view.track) };
+    return {
+      x: shot.aimX,
+      y: view.field.projected ? shot.aimY : soldierBodyY(view.track),
+    };
   }
 
   private wound(hull: Hull, amount: number, atX?: number, atY?: number): void {
@@ -1067,8 +1107,8 @@ export class ArmorVehicle {
       : hull.x - lay.halfW;
     const top = projected ? Math.round(hull.y - lay.sole) : hull.y - lay.sole;
     const s = lay.scale;
-    const dx = Math.floor((x - left) / s);
-    const dy = Math.floor((y - top) / s);
+    const dx = Math.floor(((projected ? Math.floor(x) : x) - left) / s);
+    const dy = Math.floor(((projected ? Math.floor(y) : y) - top) / s);
     if (dx < 0 || dy < 0 || dx >= lay.fw || dy >= lay.fw) {
       return false;
     }

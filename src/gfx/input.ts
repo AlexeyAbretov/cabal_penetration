@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Rect } from '../layout';
-import { pointerWorld } from '../mobile-landscape';
+import { mouseInFrame } from '../mobile-landscape';
 import { TouchLayer, type TouchChrome } from './touch';
 
 export type MoveInput = {
@@ -33,6 +33,7 @@ export class Controls {
   private arrow = false;
   /** Мышь на круге паузы, помощи или настроек. */
   private overCorner = false;
+  private mousePoint: { x: number; y: number } | null = null;
   /** Короткий щелчок или пробел между двумя кадрами. */
   private firePressed = false;
   private keys!: {
@@ -79,10 +80,10 @@ export class Controls {
     scene.input.setDefaultCursor('none');
 
     scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.wasTouch) {
+      if (pointer.wasTouch || !this.touch.mouseLive()) {
         return;
       }
-      const { x, y } = pointerWorld(pointer);
+      const { worldX: x, worldY: y } = pointer;
       this.syncCursor(x, y, false);
       if (this.touch.blocksMouse() || this.overCorner) {
         return;
@@ -90,19 +91,20 @@ export class Controls {
       this.touch.placeAim(x, y);
     });
     scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.wasTouch || this.touch.blocksMouse()) {
-        return;
-      }
-      const { x, y } = pointerWorld(pointer);
       if (
-        this.touch.overPause(x, y) ||
-        this.touch.overHelp(x, y) ||
-        this.touch.overSettings(x, y)
+        pointer.wasTouch ||
+        !this.touch.mouseLive() ||
+        this.touch.blocksMouse()
       ) {
         return;
       }
+      const { worldX: x, worldY: y } = pointer;
+      this.syncCursor(x, y, false);
+      if (this.overCorner) {
+        return;
+      }
       this.touch.placeAim(x, y);
-      if (pointer.button === 0 && this.touch.mouseLive()) {
+      if (pointer.button === 0) {
         this.firePressed = true;
       } else if (pointer.button === 2) {
         onRightClick();
@@ -117,8 +119,12 @@ export class Controls {
     this.touch.setChrome(mode);
     this.arrow = mode === 'down' || mode === 'pause';
     const pointer = this.scene.input.activePointer;
-    const { x, y } = pointerWorld(pointer);
-    this.syncCursor(x, y, pointer.wasTouch);
+    const point = this.mousePoint;
+    if (pointer.wasTouch || !point) {
+      this.syncCursor(pointer.worldX, pointer.worldY, pointer.wasTouch);
+    } else {
+      this.syncCursor(point.x, point.y, false);
+    }
   }
 
   /**
@@ -126,6 +132,9 @@ export class Controls {
    * спрятан. Касание стрелку не включает.
    */
   private syncCursor(x: number, y: number, fromTouch: boolean): void {
+    if (!fromTouch && (x !== this.mousePoint?.x || y !== this.mousePoint.y)) {
+      this.mousePoint = { x, y };
+    }
     this.overCorner =
       !fromTouch &&
       (this.touch.overPause(x, y) ||
@@ -153,7 +162,32 @@ export class Controls {
     left = 0,
     top = 0,
   ): void {
-    this.touch.setFrame(width, height, aimRect, hudTop, left, top);
+    const canvas = this.scene.game.canvas.getBoundingClientRect();
+    this.touch.setFrame(width, height, aimRect, hudTop, left, top, canvas);
+    const mouse = this.scene.input.mousePointer;
+    if (
+      !mouse?.event ||
+      !('clientX' in mouse.event) ||
+      !this.touch.mouseAiming() ||
+      !canvas.width ||
+      !canvas.height
+    ) {
+      return;
+    }
+    const { x, y } = mouseInFrame(mouse.event, canvas, {
+      x: left,
+      y: top,
+      width,
+      height,
+    });
+    this.syncCursor(x, y, false);
+    if (!this.overCorner && !this.touch.blocksMouse()) {
+      this.touch.placeAim(x, y);
+    }
+  }
+
+  restoreAim(point: { x: number; y: number }): void {
+    this.touch.restoreAim(point);
   }
 
   get pointer(): { x: number; y: number } | null {

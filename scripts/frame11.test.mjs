@@ -10,7 +10,10 @@ const vite = await createServer({
       name: 'without-phaser',
       enforce: 'pre',
       resolveId: (id) => (id === 'phaser' ? '\0phaser' : null),
-      load: (id) => (id === '\0phaser' ? 'export default {}' : null),
+      load: (id) =>
+        id === '\0phaser'
+          ? 'export default {Scenes:{Events:{}}, Textures:{FilterMode:{}}}'
+          : null,
     },
   ],
   ssr: { noExternal: ['phaser'] },
@@ -31,12 +34,30 @@ const { Fences } = await load('gfx/fences');
 const { picture, rangePicture } = await load('campaign/levels/1_village/11');
 const { segmentHitsBlock } = await load('hit');
 const { fenceFrame, fenceInk } = await load('fenceSheet');
+const { bindLandscapeInput, mouseInFrame } = await load('mobile-landscape');
+const { TouchLayer } = await load('gfx/touch');
+const { projectedBody } = await load('infantry/sheet');
+const { drawBodies } = await load('infantry/paint');
+const { recallShots, arriveShots } = await load('infantry/volley');
+const { Drops, DropBag } = await load('gfx/drops');
+const { Grenades } = await load('gfx/grenades');
+const { Pickets } = await load('gfx/pickets');
+const { pictureMarks, bonusList, breakableCount, matchesPicketRows } =
+  await load('campaign/picture');
+const { touch, pickup, grenade, picket } = await load('constants');
+const { strikeSpread } = await load('cover');
+const { readKeep } = await load('keep');
+const { bootstrapPlayInit } = await load('scenes/play/initState');
+const { writePlayKeep } = await load('scenes/play/playKeep');
+const { GameRuntime } = await load('runtime');
 await vite.close();
 
 const runtime = gameRuntime();
 afterEach(() => {
   setRuntime(runtime);
   delete globalThis.window;
+  delete globalThis.document;
+  delete globalThis.sessionStorage;
 });
 
 function close(actual, expected) {
@@ -327,4 +348,325 @@ test('Пять окон и три плотности сохраняют всю �
       close(v.top + v.visibleHeight, 360);
     }
   }
+});
+
+test('Поворот браузера и CSS дают одинаковые точки для кнопок и мыши', () => {
+  for (const turned of [false, true]) {
+    globalThis.document = {
+      documentElement: { classList: { contains: () => turned } },
+    };
+    const width = turned ? 390 : 844;
+    const height = turned ? 844 : 390;
+    const box = { x: 8, y: 12, left: 8, top: 12, width, height };
+    const frame = { x: -37, y: -16, width: 586, height: 336 };
+    const game = {
+      scale: { canvasBounds: box },
+      input: {
+        transformPointer(p, x, y) {
+          p.x = (x - box.x) / width;
+          p.y = (y - box.y) / height;
+        },
+      },
+    };
+    bindLandscapeInput(game);
+    for (const [x, y] of [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [0.37, 0.61],
+    ]) {
+      const clientX = box.left + (turned ? 1 - y : x) * width;
+      const clientY = box.top + (turned ? x : y) * height;
+      const pointer = {};
+      game.input.transformPointer(pointer, clientX, clientY, true);
+      close(pointer.x, x);
+      close(pointer.y, y);
+      const p = mouseInFrame({ clientX, clientY }, box, frame);
+      close(p.x, frame.x + x * frame.width);
+      close(p.y, frame.y + y * frame.height);
+    }
+  }
+});
+
+function dummy() {
+  const obj = new Proxy(
+    {},
+    {
+      get: (target, key) => target[key] ?? (() => obj),
+    },
+  );
+  return obj;
+}
+
+test('Палец сохраняет цель, стик и огонь при смене окна', () => {
+  globalThis.window = {};
+  const handlers = {};
+  const layer = new TouchLayer({
+    input: {
+      on: (key, cb) => {
+        handlers[key] = cb;
+      },
+    },
+    add: { graphics: dummy, container: dummy },
+    textures: { exists: () => false },
+    events: dummy(),
+  });
+  layer.paint = () => {};
+  const layout = (width, height) =>
+    layer.setFrame(
+      512,
+      320,
+      { x: 0, y: 0, width: 512, height: 270 },
+      288,
+      0,
+      0,
+      { width, height },
+    );
+  layout(844, 390);
+  layer.setChrome('play');
+  const event = (kind, id, worldX, worldY) =>
+    handlers[kind]({ id, wasTouch: true, worldX, worldY });
+  event('pointerdown', 1, 110, 222);
+  event('pointerdown', 2, 410, 170);
+  event('pointermove', 2, 420, 175);
+  const aim = layer.aimPoint();
+  close(aim.x, 256 + 10 * touch.aimGain);
+  layout(390, 844);
+  event('pointermove', 1, 5, 5);
+  event('pointermove', 2, 301, 49);
+  assert.deepEqual(layer.aimPoint(), aim);
+  const held = layer.sample();
+  assert.ok(held.right && held.aimHeld && !held.ctrlPressed);
+  layout(390, 844);
+  event('pointermove', 2, 303, 46);
+  close(layer.aimPoint().x, aim.x + 2 * touch.aimGain);
+  close(layer.aimPoint().y, aim.y - 3 * touch.aimGain);
+  event('pointerup', 1);
+  assert.equal(layer.sample().right, false);
+  event('pointerup', 2);
+  assert.equal(layer.sample().aimHeld, false);
+});
+
+test('Маска пехоты совпадает с пикселями уменьшенной зеркальной позы', () => {
+  const width = 32 * 7;
+  const data = new Uint8ClampedArray(width * 30 * 4);
+  data[(width * 6 + 32 + 3) * 4 + 3] = 255;
+  const sheets = { pixels: new Map([[0, { width, data }]]) };
+  const unit = {
+    x: 42.7,
+    y: 80.2,
+    h: 15,
+    drawHeight: 15,
+    phase: 'run',
+    look: 0,
+    anim: 125,
+    heading: -1,
+  };
+  const dots = [];
+  const gfx = {
+    clear() {},
+    fillStyle() {},
+    fillRect(x, y, w) {
+      dots.push([x, y, w]);
+    },
+  };
+  drawBodies(gfx, [unit], [], [], [], sheets);
+  assert.equal(dots.length, 1);
+  const [[x, y]] = dots;
+  const mask = projectedBody(sheets, unit);
+  assert.ok(mask.opaque(x + 0.5, y + 0.5));
+  assert.ok(!mask.opaque(x + 1, y));
+  assert.ok(!mask.opaque(x, y + 1));
+});
+
+test('Пуля помнит цель и время до встречи со стеной', () => {
+  const row = {
+    fromX: 40,
+    fromY: 50,
+    aimX: 240,
+    aimY: 250,
+    travelMs: 400,
+    elapsed: 160,
+    depth: 3.2,
+  };
+  const scene = { textures: { exists: () => true }, add: { image: dummy } };
+  const bullets = recallShots(scene, [row, { ...row, elapsed: 450 }]);
+  assert.equal(bullets.length, 1);
+  const wall = [{ left: 135, right: 150, top: 150, bottom: 190, id: 5 }];
+  const { pending } = arriveShots(bullets, 39, villageView, wall);
+  assert.equal(pending.length, 1);
+  const [hit] = arriveShots(pending, 1, villageView, wall).landed;
+  assert.deepEqual(hit, { x: 140, y: 150, section: 5, arrived: true });
+  const direct = recallShots(scene, [row]);
+  const [end] = arriveShots(direct, 240, villageView, []).landed;
+  assert.deepEqual([end.x, end.y], [240, 250]);
+});
+
+test('Штакетник Г+ даёт четыре доли независимо от ширины', () => {
+  const [mark] = pictureMarks(rangePicture).pickets;
+  assert.equal(new Set(mark.bays).size, 4);
+  for (const width of [512, 800, 1200]) {
+    const field = { ...villageView.field, width };
+    assert.equal(
+      bonusList(rangePicture, field).length,
+      rangePicture.drops.length + 4,
+    );
+    assert.equal(
+      breakableCount(rangePicture, field),
+      breakableCount(rangePicture, villageView.field),
+    );
+  }
+});
+
+test('Вкладка Г+ переносит v1 в v2 без повторной раздачи и броска', () => {
+  globalThis.window = { location: { search: '?picture=1-1' } };
+  const game = new GameRuntime('range');
+  setRuntime(game);
+  const saved = new Map();
+  globalThis.sessionStorage = {
+    getItem: (key) => saved.get(key),
+    setItem: (key, value) => saved.set(key, value),
+  };
+  const old = {
+    v: 1,
+    march: {
+      level: 0,
+      picture: 0,
+      difficulty: 'easy',
+      grenades: 3,
+      score: 500,
+    },
+    paused: true,
+    ratio: 0.3,
+    wall: [2, 0, 3, 4, 5, 6, 7],
+    pickets: [[true, false, true, true]],
+    bag: [[], ['star']],
+    drops: [{ kind: 'star', rx: 0.75, ry: 0.25 }],
+  };
+  const legacyKey = 'cabal-keep-range';
+  const legacy = JSON.stringify({
+    ...old,
+    pickets: [[true, false, true, true, false, true, true]],
+  });
+  saved.set(legacyKey, legacy);
+  saved.set(game.keepKey, JSON.stringify(old));
+  const { kept } = bootstrapPlayInit();
+  assert.equal(kept.v, 1);
+  assert.equal(kept.paused, true);
+  const timers = [];
+  const scene = {
+    add: { graphics: dummy, image: dummy, sprite: dummy },
+    textures: { exists: () => true },
+    tweens: {
+      add: (config) => {
+        timers.push(config);
+        return dummy();
+      },
+    },
+    cache: { audio: { exists: () => false } },
+  };
+  const lawn = new Pickets(
+    scene,
+    pictureMarks(rangePicture).pickets,
+    dummy(),
+    () => assert.fail('Секция уже сломана'),
+  );
+  lawn.paint = () => {};
+  lawn.recall(kept.pickets);
+  lawn.bind(villageView);
+  assert.equal(lawn.shields().length, 3);
+  const fences = new Fences(scene, rangePicture.fences);
+  fences.recall(kept.wall);
+  const bag = new DropBag([], 0);
+  bag.recall(kept.bag);
+  const grenades = new Grenades(scene, dummy());
+  grenades.bind(villageView);
+  grenades.setStock(kept.march.grenades);
+  const pointer = { x: 155.5, y: 72 };
+  grenades.throw({
+    from: { x: 250, y: 260 },
+    aimX: pointer.x,
+    aimY: pointer.y,
+  });
+  timers[0].targets.t = 0.4;
+  const drops = new Drops(scene, dummy(), () =>
+    assert.fail('Подбор при загрузке'),
+  );
+  drops.recall(kept.drops);
+  assert.equal(timers.length, 1);
+  drops.spawn('grenades', 0.5, 0.3);
+  timers[1].targets.fall = 0.25;
+  writePlayKeep({
+    seated: true,
+    view: villageView,
+    paused: true,
+    march: kept.march,
+    controls: { pointer },
+    soldier: { note: () => ({ ratio: 0.3 }) },
+    guns: { note: () => ({ weapon: 'rifle' }) },
+    hud: { note: () => ({}), points: 500, livesLeft: 3 },
+    hostiles: { note: () => ({}) },
+    fences,
+    grenades,
+    drops,
+    bag,
+    fieldKeepSlots: [{ key: 'pickets', system: lawn }],
+  });
+  const next = readKeep();
+  assert.equal(next.v, 2);
+  assert.deepEqual([...saved.keys()], [legacyKey, 'cabal-keep-range-frame11']);
+  assert.equal(saved.get(legacyKey), legacy);
+  assert.deepEqual(next.aim, pointer);
+  assert.equal(next.march.grenades, 2);
+  assert.equal(next.march.score, 500);
+  assert.equal(next.wall['stone-2'], 0);
+  const wall = new Fences(scene, rangePicture.fences);
+  wall.recall(Object.fromEntries(Object.entries(next.wall).reverse()));
+  assert.deepEqual(wall.note(), fences.note());
+  assert.deepEqual(next.pickets, {
+    'lawn-1': picket.hp,
+    'lawn-2': 0,
+    'lawn-3': picket.hp,
+    'lawn-4': picket.hp,
+  });
+  lawn.recall({ 'lawn-3': 1, 'lawn-2': 0 });
+  assert.equal(lawn.note()['lawn-3'], 1);
+  assert.equal(lawn.shields().length, 3);
+  bag.recall(next.bag);
+  assert.deepEqual([bag.take(), bag.take(), bag.take()], [[], ['star'], []]);
+  const restored = new Grenades(scene, dummy());
+  restored.bind(villageView);
+  restored.recall(next.flights);
+  assert.deepEqual(restored.note(), grenades.note());
+  close(timers[2].duration, grenade.flightMs * 0.6);
+  const again = new Drops(scene, dummy(), () =>
+    assert.fail('Подбор при загрузке'),
+  );
+  again.recall(next.drops);
+  assert.deepEqual(again.note(true), drops.note(true));
+  assert.equal(timers.length, 4);
+  close(timers[3].duration, pickup.fallMs * 0.75);
+  assert.ok(matchesPicketRows(rangePicture, old.pickets));
+  assert.ok(!matchesPicketRows(rangePicture, JSON.parse(legacy).pickets));
+  setRuntime(new GameRuntime('battle'));
+  assert.equal(readKeep(), null);
+});
+
+test('Узкий видимый пиксель между пробами креста принимает удар', () => {
+  const box = { left: 0, top: 0, right: 10, bottom: 10 };
+  const hits = [];
+  const face = {
+    box,
+    depth: 1,
+    path: [],
+    sort: 0,
+    solid: (x, y) => Math.floor(x) === 4 && Math.floor(y) === 7,
+    wound: (x, y) => hits.push([x, y]),
+  };
+  strikeSpread(box, [face], true);
+  assert.deepEqual(hits, [[4.5, 7.5]]);
+  const cover = { ...face, depth: 2, wound: () => {} };
+  strikeSpread(box, [face, cover], true);
+  assert.equal(hits.length, 1);
 });

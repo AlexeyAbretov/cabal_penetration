@@ -8,7 +8,14 @@ import { turn } from './carve';
 import { soleOf, type Corpse } from './corpse';
 import { footOf, type Grunt } from './grunt';
 import type { Limb } from './limb';
-import { cellSize, lookOf, poseOf, readSheet, type SheetCache } from './sheet';
+import {
+  cellPixel,
+  cellSize,
+  lookOf,
+  poseOf,
+  readSheet,
+  type SheetCache,
+} from './sheet';
 
 type Mark =
   | { y: number; grunt: Grunt }
@@ -95,7 +102,6 @@ function paint(
   const foot = Math.round(sole);
   const left = Math.round(x - fw / 2);
   const top = foot - fh;
-  const sheetW = sheet.width;
   for (let dy = 0; dy < fh; dy += 1) {
     const destY = top + dy;
     let runX = 0;
@@ -110,10 +116,7 @@ function paint(
       runW = 0;
     };
     for (let dx = 0; dx < fw; dx += 1) {
-      const sx = Math.floor((dx * spec.frameWidth) / fw);
-      const srcX = flip ? spec.frameWidth - 1 - sx : sx;
-      const sy = Math.floor((dy * spec.frameHeight) / fh);
-      const i = (sy * sheetW + frame * spec.frameWidth + srcX) * 4;
+      const i = cellPixel(sheet, spec, frame, flip, fw, fh, dx, dy);
       if ((sheet.data[i + 3] ?? 0) < 16) {
         flush();
         continue;

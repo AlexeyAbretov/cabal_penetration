@@ -129,7 +129,7 @@ export function resolvePlayerShot(
     ...breakableFaces(run.fieldForShots, shot.damage),
     ...wallFaces(run, shot.damage),
   ];
-  strikeSpread(box, faces);
+  strikeSpread(box, faces, run.view.field.projected);
 }
 
 function wallFaces(run: PlayRun, amount: number): ShotFace[] {

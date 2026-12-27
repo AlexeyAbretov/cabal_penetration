@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type FlightArrival, type FlightBlock } from '../hit';
+import { readRecord } from '../fieldSnapshot';
 import { grenade, infantry } from '../constants';
 import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
 import type { Sparks } from '../gfx/sparks';
@@ -22,10 +23,11 @@ import { advanceGrunt, birthGrunt } from './march';
 import { noteInfantry, recallInfantry, type InfantryNote } from './note';
 import { drawBodies } from './paint';
 import { placeBodies } from './place';
-import { bodyBox, type SheetCache } from './sheet';
+import { bodyBox, projectedBody, type SheetCache } from './sheet';
 import {
   arriveShots,
   clearShots,
+  recallShots,
   drawShots,
   launchShot,
   type Shot,
@@ -122,18 +124,20 @@ export class Infantry {
   }
 
   note(): InfantryNote {
-    return noteInfantry(this.clock, this.lanes, this.units);
+    const note = noteInfantry(this.clock, this.lanes, this.units);
+    if (this.view?.field.projected) {
+      note.shots = this.incoming.map(({ image: _image, ...row }) => row);
+    }
+    return note;
   }
 
-  /**
-   * Живые и то, что ещё не вышло. Трупы и пули в воздухе не возвращаются:
-   * полоска уже помнит убитых, выстрел в полёте просто пропадает.
-   */
+  /** Восстановление пули не повторяет звук выстрела и выброс гильзы. */
   recall(data: unknown): void {
     const next = recallInfantry(data, this.lanes);
     if (!next) {
       return;
     }
+    this.incoming = recallShots(this.sheets.scene, readRecord(data)?.shots);
     if (next.clock !== null) {
       this.clock = next.clock;
     }
@@ -220,13 +224,25 @@ export class Infantry {
       if (!grunt.alive) {
         continue;
       }
-      const body = bodyBox(this.sheets, grunt);
+      const mask = this.view?.field.projected
+        ? projectedBody(this.sheets, grunt)
+        : null;
+      const body = mask?.box ?? bodyBox(this.sheets, grunt);
       const foot = footOf(grunt);
       out.push(
         shotFace(
           this.bodies,
           body,
-          (x, y) => !pointHidden(x, y, foot, covers),
+          (x, y) =>
+            mask
+              ? mask.opaque(x, y) &&
+                !pointHidden(
+                  Math.floor(x) + 0.5,
+                  Math.floor(y) + 0.5,
+                  mask.box.bottom,
+                  covers,
+                )
+              : !pointHidden(x, y, foot, covers),
           (x, y) => {
             this.wound(grunt, amount, undefined, x, y);
             this.units = this.units.filter((unit) => unit.alive);

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { circleHitsRect } from '../hit';
 import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, picket } from '../constants';
+import { readNum, readRecord } from '../fieldSnapshot';
 import { palette } from '../palette';
 import {
   picketBays,
@@ -22,6 +23,7 @@ import { fieldBonusAt } from './sheetBreak';
 import { hash, Pix } from './pix';
 
 type Bay = {
+  id: string;
   hp: number;
   alive: boolean;
   start: number;
@@ -49,6 +51,7 @@ type Run = {
   image: Phaser.GameObjects.Image;
   key: string;
   sig: string;
+  mask: Pix | null;
 };
 
 type Chip = FlyingChip;
@@ -64,8 +67,7 @@ const woods = [palette.wood, palette.woodLite, palette.woodDark] as const;
  */
 export class Pickets {
   private readonly runs: Run[];
-  /** Секции, сломанные до первой раскладки. true — ещё стоит. */
-  private broken: (readonly boolean[] | undefined)[] | null = null;
+  private saved: unknown = null;
   private chips: Chip[] = [];
   private view: FrameLayout | null = null;
   private readonly scene: Phaser.Scene;
@@ -106,42 +108,27 @@ export class Pickets {
         image,
         key,
         sig: '',
+        mask: null,
       };
     });
   }
 
-  note(): boolean[][] {
+  note(): boolean[][] | Record<string, number> {
+    if (this.view?.field.projected) {
+      return Object.fromEntries(
+        this.runs.flatMap((run) => run.bays.map((bay) => [bay.id, bay.hp])),
+      );
+    }
     return this.runs.map((run) => run.bays.map((bay) => bay.alive));
   }
 
-  /**
-   * Сломанные секции. Бонус за них уже взят, раскладка только рисует рваные
-   * доски.
-   */
+  /** Состояние применяется до раскладки. Слом и выдача бонуса уже произошли. */
   recall(data: unknown): void {
-    if (!Array.isArray(data)) {
-      return;
+    this.saved = data;
+    for (const run of this.runs) {
+      run.ready = false;
     }
-    this.broken = data.map((row) =>
-      Array.isArray(row) ? row.map((cell) => cell !== false) : [],
-    );
-    if (!this.view) {
-      return;
-    }
-    this.runs.forEach((run, index) => {
-      const flags = this.broken?.[index];
-      if (!flags || !run.ready) {
-        return;
-      }
-      run.bays.forEach((bay, i) => {
-        if (flags[i] !== false) {
-          return;
-        }
-        bay.alive = false;
-        bay.hp = 0;
-      });
-      this.paint(run);
-    });
+    this.place();
   }
 
   bind(view: FrameLayout): void {
@@ -153,7 +140,6 @@ export class Pickets {
     this.tickChips(delta);
   }
 
-  /** Квадрат креста колет секцию, в которую попал. */
   /** Секция штакетника. Ближний силуэт закрывает доски от пули. */
   faces(amount: number): ShotFace[] {
     const out: ShotFace[] = [];
@@ -166,7 +152,7 @@ export class Pickets {
           shotFace(
             run.image,
             bay,
-            () => true,
+            (x, y) => solidAt(run, bay, x, y),
             (x, y) => {
               this.wound(run, bay, amount, x, y);
             },
@@ -191,7 +177,11 @@ export class Pickets {
           top: bay.top,
           bottom: bay.bottom,
         };
-        out.push({ box, sole: box.bottom });
+        out.push({
+          box,
+          sole: box.bottom,
+          opaque: (x, y) => solidAt(run, bay, x, y),
+        });
       }
     }
     return out;
@@ -242,15 +232,26 @@ export class Pickets {
     run.fieldX = field.x;
     run.fieldY = field.y;
     if (!run.ready) {
-      const boxes = picketBays(frame.span, frame.height);
+      const ids = run.mark.bays;
+      const flags = Array.isArray(this.saved) ? this.saved[index] : null;
+      const hpById = readRecord(this.saved);
+      const boxes = picketBays(frame.span, frame.height, ids?.length);
       const span = Math.max(1, frame.span);
       run.cuts = [...boxes.map((box) => box.start / span), 1];
-      const flags = this.broken?.[index];
       run.bays = boxes.map((box, bayIndex) => {
-        const alive = flags?.[bayIndex] !== false;
+        const id = ids?.[bayIndex] ?? run.key + '-' + bayIndex;
+        const hp = Array.isArray(flags)
+          ? flags[bayIndex] === false
+            ? 0
+            : picket.hp
+          : Math.max(
+              0,
+              Math.min(picket.hp, readNum(hpById?.[id]) ?? picket.hp),
+            );
         return {
-          hp: alive ? picket.hp : 0,
-          alive,
+          id,
+          hp,
+          alive: hp > 0,
           start: box.start,
           end: box.end,
           left: 0,
@@ -392,6 +393,7 @@ export class Pickets {
     if (sig !== run.sig) {
       run.sig = sig;
       const drawn = drawFence(run);
+      run.mask = run.mark.bays ? drawn.pix : null;
       run.ox = drawn.ox;
       run.oy = drawn.oy;
       blit(this.scene, run.key, drawn.pix);
@@ -402,6 +404,22 @@ export class Pickets {
     run.image.setDepth(0.25 + run.feet / 10000);
     run.image.setVisible(true);
   }
+}
+
+function solidAt(run: Run, bay: Bay, x: number, y: number): boolean {
+  if (!run.mask) {
+    return true;
+  }
+  const px = Math.floor(x - run.ox);
+  const py = Math.floor(y - run.oy);
+  if (px < 0 || py < 0 || px >= run.mask.w || py >= run.mask.h) {
+    return false;
+  }
+  const along = Math.floor(x - run.x0);
+  if (bayAt(run, Math.max(0, along)) !== bay) {
+    return false;
+  }
+  return run.mask.data[(py * run.mask.w + px) * 4 + 3] > 0;
 }
 
 function drawFence(run: Run): { pix: Pix; ox: number; oy: number } {

@@ -11,6 +11,8 @@ import type { CraneRow } from './cranes';
 import type { DockHangarRow } from './dockHangars';
 import {
   readNum,
+  readFlight,
+  type GrenadeRow,
   readRecord,
   type DropRow,
   type GoneRow,
@@ -101,7 +103,9 @@ function readKilnsKeep(data: unknown): HpPhase[] {
 }
 
 export type Keep = {
-  v: 1;
+  v: 1 | 2;
+  aim?: { x: number; y: number };
+  flights?: GrenadeRow[];
   fresh: boolean;
   march: March;
   paused: boolean;
@@ -120,7 +124,7 @@ export type Keep = {
   holdLeft: number;
   ratio: number;
   kneel: boolean;
-  wall: number[];
+  wall: number[] | Record<string, number>;
   fieldFacades: HpPhase[];
   rocks: RockRow[];
   townSigns: ObjectRow[];
@@ -137,7 +141,7 @@ export type Keep = {
   shorts: GoneRow[];
   bags: GoneRow[];
   rails: RailRow[];
-  pickets: boolean[][];
+  pickets: boolean[][] | Record<string, number>;
   stakes: boolean[][];
   drops: DropRow[];
   /**
@@ -179,7 +183,8 @@ export function readKeep(): Keep | null {
       return null;
     }
     const data = JSON.parse(raw) as Partial<Keep>;
-    if (data.v !== 1) {
+    const projected = data.v === 2 && gameRuntime().projectedVillage;
+    if (data.v !== 1 && !projected) {
       return null;
     }
     const march = sanitizeMarch(data.march);
@@ -187,7 +192,12 @@ export function readKeep(): Keep | null {
       return null;
     }
     return {
-      v: 1,
+      v: projected ? 2 : 1,
+      aim: projected
+        ? (readFlight(data.aim, ['x', 'y']) ?? undefined)
+        : undefined,
+      flights:
+        projected && Array.isArray(data.flights) ? data.flights : undefined,
       fresh: data.fresh === true,
       march,
       paused: data.paused === true,
@@ -209,7 +219,7 @@ export function readKeep(): Keep | null {
       holdLeft: count(data.holdLeft, 20_000),
       ratio: ratioOf(data.ratio),
       kneel: data.kneel === true,
-      wall: numberList(data.wall),
+      wall: projected ? sectionHealth(data.wall) : numberList(data.wall),
       fieldFacades: readFieldFacadesKeep(data),
       rocks: Array.isArray(data.rocks) ? (data.rocks as RockRow[]) : [],
       townSigns: Array.isArray(data.townSigns)
@@ -232,7 +242,11 @@ export function readKeep(): Keep | null {
       shorts: Array.isArray(data.shorts) ? (data.shorts as GoneRow[]) : [],
       bags: Array.isArray(data.bags) ? (data.bags as GoneRow[]) : [],
       rails: Array.isArray(data.rails) ? (data.rails as RailRow[]) : [],
-      pickets: Array.isArray(data.pickets) ? (data.pickets as boolean[][]) : [],
+      pickets: projected
+        ? sectionHealth(data.pickets)
+        : Array.isArray(data.pickets)
+          ? (data.pickets as boolean[][])
+          : [],
       stakes: Array.isArray(data.stakes) ? (data.stakes as boolean[][]) : [],
       drops: Array.isArray(data.drops) ? (data.drops as DropRow[]) : [],
       bag: Array.isArray(data.bag)
@@ -369,6 +383,14 @@ function ratioOf(value: unknown): number {
     return 0.5;
   }
   return Math.min(1, Math.max(0, n));
+}
+
+function sectionHealth(value: unknown): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(readRecord(value) ?? {}).filter(
+      ([, hp]) => readNum(hp) !== null,
+    ),
+  ) as Record<string, number>;
 }
 
 function numberList(value: unknown): number[] {

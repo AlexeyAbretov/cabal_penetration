@@ -274,16 +274,15 @@ export class Drops {
     this.marks = scene.add.graphics().setDepth(4.3);
   }
 
-  note(): DropRow[] {
+  note(saveFlight = false): DropRow[] {
     return this.items
       .filter((item) => !item.taken)
-      .map((item) => ({ kind: item.kind, rx: item.rx, ry: item.ry }));
+      .map(({ kind, rx, ry, fall }) =>
+        saveFlight ? { kind, rx, ry, fall } : { kind, rx, ry },
+      );
   }
 
-  /**
-   * Лежащее на дорожке. То, что ещё падало, кладётся сразу: в воздухе после
-   * обновления его нет.
-   */
+  /** В старом снимке все выпавшие бонусы уже лежат. */
   recall(data: unknown): void {
     if (!Array.isArray(data)) {
       return;
@@ -298,15 +297,8 @@ export class Drops {
       if (rx === null || ry === null) {
         continue;
       }
-      this.items.push({
-        kind: row.kind,
-        rx,
-        ry,
-        fall: 1,
-        landed: true,
-        taken: false,
-        icon: this.dropIcon(row.kind),
-      });
+      const fall = Math.max(0, Math.min(1, readNum(row.fall) ?? 1));
+      this.place(row.kind, rx, ry, fall);
     }
   }
 
@@ -321,26 +313,32 @@ export class Drops {
   }
 
   spawn(kind: DropKind, rx: number, ry: number): void {
+    this.place(kind, rx, ry, 0);
+    this.playAppear();
+  }
+
+  private place(kind: DropKind, rx: number, ry: number, fall: number): void {
     const item: Item = {
       kind,
       rx,
       ry,
-      fall: 0,
-      landed: false,
+      fall,
+      landed: fall === 1,
       taken: false,
       icon: this.dropIcon(kind),
     };
     this.items.push(item);
+    if (item.landed) {
+      return;
+    }
     this.scene.tweens.add({
       targets: item,
       fall: 1,
-      duration: pickup.fallMs,
-      ease: 'Quad.easeIn',
+      duration: pickup.fallMs * (1 - fall),
       onComplete: () => {
         item.landed = true;
       },
     });
-    this.playAppear();
   }
 
   /** Один бонус — одна запись. Два выпадения подряд звучат вместе. */
@@ -449,7 +447,8 @@ export class Drops {
     const landY =
       soldierFeetY(view.track) -
       Math.round(soldierBox.height / 2 - pickup.feet);
-    const t = item.landed ? 1 : item.fall;
+    // Доля времени сохраняет скорость при продолжении падения.
+    const t = item.landed ? 1 : item.fall * item.fall;
     return { x, y: fromY + (landY - fromY) * t, landY };
   }
 }

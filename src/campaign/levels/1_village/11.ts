@@ -81,12 +81,13 @@ const rails: readonly RailMark[] = [{ side: 'left' }, { side: 'right' }];
  * Подошва на 60 пикселей выше низа поля.
  * Толстый столб начинает секцию. Секция ломается сама, остаётся сломанной и
  * берёт бонус.
- * Пачку на каждую секцию добавляет сцена: столбов столько, сколько влезает в
- * это окно.
+ * Для Г+ четыре пролёта заданы в данных. Количество досок на бонусы не влияет.
  */
-const pickets: readonly PicketMark[] = [
-  { x: 0.02, y: 60, span: 0.28, floor: true },
-];
+const lawn: PicketMark = { x: 0.02, y: 60, span: 0.28, floor: true };
+const rangeLawn: PicketMark = {
+  ...lawn,
+  bays: ['lawn-1', 'lawn-2', 'lawn-3', 'lawn-4'],
+};
 
 /**
  * Бочка слева у дороги, перед жердями. То же место, где она была на земле.
@@ -345,7 +346,7 @@ function makePicture(projected: boolean): Picture {
       ...fieldMarks('rocks', rocks),
       ...fieldMarks('townSigns', townSigns),
       ...fieldMarks('trees', woods),
-      ...fieldMarks('pickets', pickets),
+      ...fieldMarks('pickets', [projected ? rangeLawn : lawn]),
     ],
     fences,
     drops,

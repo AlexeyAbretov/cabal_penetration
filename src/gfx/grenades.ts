@@ -24,15 +24,9 @@ import {
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
 import type { Sparks } from './sparks';
 import { WaterFountains } from './waterFountain';
+import { readFlight, type GrenadeRow } from '../fieldSnapshot';
 
-type Grenade = {
-  t: number;
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-  ctrlX: number;
-  ctrlY: number;
+type Grenade = GrenadeRow & {
   alive: boolean;
   tween: Phaser.Tweens.Tween | null;
   sprite: Phaser.GameObjects.Image | null;
@@ -82,10 +76,7 @@ export class Grenades {
     return this.stock;
   }
 
-  /**
-   * Уже брошенные. В запись они возвращаются в запас: в воздухе их после
-   * обновления нет.
-   */
+  /** В старом формате полёт возвращался в запас. */
   flying(): number {
     let n = 0;
     for (const item of this.grenades) {
@@ -162,7 +153,7 @@ export class Grenades {
       grenade.arcLift,
       Math.max(48, view.field.height * 0.45),
     );
-    const item: Grenade = {
+    this.fly({
       t: 0,
       fromX: from.x,
       fromY: from.y,
@@ -170,14 +161,52 @@ export class Grenades {
       toY: args.aimY,
       ctrlX: (from.x + args.aimX) / 2,
       ctrlY: Math.max(view.sky.y + 8, Math.min(from.y, args.aimY) - lift),
+    });
+  }
+
+  note(): GrenadeRow[] {
+    return this.grenades.map(({ fromX, fromY, ctrlX, ctrlY, toX, toY, t }) => ({
+      fromX,
+      fromY,
+      ctrlX,
+      ctrlY,
+      toX,
+      toY,
+      t,
+    }));
+  }
+
+  recall(data: unknown): void {
+    if (!Array.isArray(data)) {
+      return;
+    }
+    for (const row of data) {
+      const path = readFlight(row, [
+        'fromX',
+        'fromY',
+        'ctrlX',
+        'ctrlY',
+        'toX',
+        'toY',
+        't',
+      ]);
+      if (path && path.t >= 0 && path.t <= 1) {
+        this.fly(path);
+      }
+    }
+  }
+
+  private fly(path: GrenadeRow): void {
+    const item: Grenade = {
+      ...path,
       alive: true,
       tween: null,
-      sprite: this.flySprite(from.x, from.y),
+      sprite: this.flySprite(path.fromX, path.fromY),
     };
     item.tween = this.scene.tweens.add({
       targets: item,
       t: 1,
-      duration: grenade.flightMs,
+      duration: grenade.flightMs * (1 - path.t),
       onComplete: () => this.land(item),
     });
     this.grenades.push(item);

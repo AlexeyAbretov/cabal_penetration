@@ -2,7 +2,11 @@ import Phaser from 'phaser';
 import { gameRuntime } from './runtime';
 import { rangeDetail, windowFrame } from './world/window';
 import { frame } from './constants';
-import { cssViewportSize } from './mobile-landscape';
+import {
+  bindLandscapeInput,
+  cssTurned,
+  cssViewportSize,
+} from './mobile-landscape';
 import { readScreenPixel, setScreenPixel } from './screen';
 
 const bound = new WeakSet<Phaser.Game>();
@@ -13,6 +17,7 @@ export function bindScreenFit(game: Phaser.Game): void {
     return;
   }
   bound.add(game);
+  bindLandscapeInput(game);
   const fit = (): void => {
     refitScreen(game);
   };
@@ -103,7 +108,7 @@ function placeParent(game: Phaser.Game): void {
   if (!parent) {
     return;
   }
-  const turned = document.documentElement.classList.contains('force-landscape');
+  const turned = cssTurned();
   parent.style.position = '';
   parent.style.left = '';
   parent.style.top = '';

@@ -96,6 +96,48 @@ export function bodyBox(sheets: SheetCache, grunt: Grunt): HitBox {
   };
 }
 
+/** Одинаковая выборка пикселя при рисовании и проверке попадания. */
+export function cellPixel(
+  sheet: ImageData,
+  spec: InfantryLook,
+  frame: number,
+  flip: boolean,
+  w: number,
+  h: number,
+  dx: number,
+  dy: number,
+): number {
+  const sx = Math.floor((dx * spec.frameWidth) / w);
+  const srcX = flip ? spec.frameWidth - 1 - sx : sx;
+  const sy = Math.floor((dy * spec.frameHeight) / h);
+  return (sy * sheet.width + frame * spec.frameWidth + srcX) * 4;
+}
+
+export function projectedBody(sheets: SheetCache, grunt: Grunt) {
+  const sheet = readSheet(sheets, grunt.look);
+  if (!sheet) {
+    return null;
+  }
+  const pose = poseOf(grunt);
+  const spec = lookOf(grunt.look);
+  const { w, h } = cellSize(spec, grunt.drawHeight);
+  const left = Math.round(grunt.x - w / 2);
+  const bottom = Math.round(footOf(grunt));
+  const top = bottom - h;
+  return {
+    box: { left, top, right: left + w, bottom },
+    opaque(x: number, y: number) {
+      const dx = Math.floor(x) - left;
+      const dy = Math.floor(y) - top;
+      if (dx < 0 || dy < 0 || dx >= w || dy >= h) {
+        return false;
+      }
+      const i = cellPixel(sheet, spec, pose.frame, pose.flip, w, h, dx, dy);
+      return (sheet.data[i + 3] ?? 0) >= 16;
+    },
+  };
+}
+
 export function frameDots(
   sheet: ImageData,
   spec: InfantryLook,
@@ -110,10 +152,7 @@ export function frameDots(
   const dots: Pix[] = [];
   for (let dy = 0; dy < fh; dy += 1) {
     for (let dx = 0; dx < fw; dx += 1) {
-      const sx = Math.floor((dx * spec.frameWidth) / fw);
-      const srcX = flip ? spec.frameWidth - 1 - sx : sx;
-      const sy = Math.floor((dy * spec.frameHeight) / fh);
-      const i = (sy * sheet.width + frame * spec.frameWidth + srcX) * 4;
+      const i = cellPixel(sheet, spec, frame, flip, fw, fh, dx, dy);
       if ((sheet.data[i + 3] ?? 0) < 16) {
         continue;
       }

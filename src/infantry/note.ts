@@ -1,10 +1,11 @@
 import { infantry } from '../constants';
-import { readNum, readRecord } from '../fieldSnapshot';
+import { readNum, readRecord, type BulletRow } from '../fieldSnapshot';
 import { infantryLooks } from '../infantrySheet';
 import type { Grunt, Phase } from './grunt';
 import type { SideLane } from './lane';
 
 export type InfantryNote = {
+  shots?: (BulletRow & { depth: number })[];
   clock: number;
   lanes: { index: number; sent: number; nextAt: number }[];
   units: {
@@ -59,10 +60,7 @@ export type InfantryRecall = {
   units: Grunt[] | null;
 };
 
-/**
- * Живые и то, что ещё не вышло. Трупы и пули в воздухе не возвращаются:
- * полоска уже помнит убитых, выстрел в полёте просто пропадает.
- */
+/** Живые и очередь волны. Пули восстанавливает владелец спрайтов. */
 export function recallInfantry(
   data: unknown,
   lanes: readonly SideLane[],
