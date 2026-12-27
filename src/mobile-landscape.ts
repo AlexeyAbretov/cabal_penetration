@@ -1,10 +1,31 @@
+import type Phaser from 'phaser';
+
 /**
  * На узком стекле игра рассчитана на широкую сторону: портрет переворачиваем в
  * ландшафт.
  */
 
-function coarsePointer(): boolean {
+export function coarsePointer(): boolean {
   return window.matchMedia?.('(pointer: coarse)').matches ?? false;
+}
+
+/** Phaser масштабирует координаты по рамке холста, не учитывая CSS-поворот. */
+export function pointerWorld(pointer: Phaser.Input.Pointer): {
+  x: number;
+  y: number;
+} {
+  const camera = pointer.camera;
+  if (
+    !camera ||
+    !document.documentElement.classList.contains('force-landscape')
+  ) {
+    return { x: pointer.worldX, y: pointer.worldY };
+  }
+  const { width, height } = camera;
+  return camera.getWorldPoint(
+    (pointer.y / height) * width,
+    (1 - pointer.x / width) * height,
+  );
 }
 
 function rawViewport(): { width: number; height: number } {
@@ -56,6 +77,9 @@ export function initMobileLandscape(): void {
   }
 
   syncDom();
+  window.matchMedia?.('(pointer: coarse)').addEventListener('change', () => {
+    window.dispatchEvent(new Event('resize'));
+  });
   window.addEventListener('resize', syncDom);
   window.visualViewport?.addEventListener('resize', syncDom);
   window.addEventListener('orientationchange', () => {

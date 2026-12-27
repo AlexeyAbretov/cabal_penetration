@@ -1,4 +1,5 @@
 import { aimBounds, frameLayout } from '../../layout';
+import { frame as legacyFrame } from '../../constants';
 import { gameRuntime } from '../../runtime';
 import { cssViewportSize } from '../../mobile-landscape';
 import { localX, unit, villageView } from '../../world/village';
@@ -42,12 +43,40 @@ export function wireFieldBreakables(run: PlayRun): void {
   run.fieldKeepSlots = wired.keepSlots;
 }
 
+/** Выбор стартовой позиции происходит до первого рисунка и только один раз. */
+export function createPlayFrame(run: PlayRun): void {
+  layoutWindow(run);
+  bindField(run);
+  if (run.kept) {
+    run.soldier.standShare(run.kept.ratio, run.kept.kneel && !run.down);
+  } else {
+    const start = run.fences.opening(run.view);
+    if (start !== null) {
+      run.soldier.standAt(start);
+    }
+  }
+  placeAndDraw(run);
+}
+
+/** В Г+ при смене окна объекты боя остаются в том же кадре. */
 export function layoutPlayRun(run: PlayRun): void {
+  layoutWindow(run);
+  if (run.view.track.projected) {
+    return;
+  }
+  bindField(run);
+  placeAndDraw(run);
+}
+
+function layoutWindow(run: PlayRun): void {
   const width = Math.floor(run.scene.scale.gameSize.width);
   const height = Math.floor(run.scene.scale.gameSize.height);
   run.scene.cameras.resize(width, height);
-  const projected = gameRuntime().projectedVillage;
+  const { projectedVillage: projected, isRange } = gameRuntime();
   run.view = projected ? villageView : frameLayout(width, height);
+  if (!projected && isRange && run.picture.id === '1-1') {
+    run.view.track.worldWidth = legacyFrame.width;
+  }
   const box = cssViewportSize();
   const frame =
     projected && box.width > 0 && box.height > 0
@@ -73,31 +102,30 @@ export function layoutPlayRun(run: PlayRun): void {
   run.controls.setFrame(w, h, aimBounds(run.view), top + hud.y, left, top);
   const ground = run.picture.ground;
   if (ground?.panorama) {
-    run.stage.paintPanorama(run.view, ground, w, h);
-    if (run.seated) {
-      return;
-    }
+    run.stage.paintPanorama(run.view, ground, w, top);
   } else {
     run.stage.paint(run.view, ground ?? null);
   }
+}
+
+function bindField(run: PlayRun): void {
   run.soldier.bind(run.view);
+  run.fences.bind(run.view);
   run.grenades.bind(run.view);
   breakableLayout(run.fieldForLayout, run.view);
   run.hostiles.bind(run.view);
-  run.fences.sync(run.view);
-  placeSoldier(run);
-  const pointer = run.controls.pointer;
-  if (pointer) {
-    moveAim(run, pointer.x, pointer.y);
-  } else {
-    const field = run.view.field;
-    moveAim(run, field.x + field.width / 2, field.y + field.height / 2);
-  }
-  drawBattle(run);
 }
 
-export function placeSoldier(run: PlayRun): void {
+function placeAndDraw(run: PlayRun): void {
   run.soldier.place();
+  const field = run.view.field;
+  const pointer = run.controls.pointer;
+  moveAim(
+    run,
+    pointer?.x ?? field.x + field.width / 2,
+    pointer?.y ?? field.y + field.height / 2,
+  );
+  drawBattle(run);
 }
 
 export function covers(run: PlayRun): Cover[] {
@@ -111,7 +139,7 @@ export function drawBattle(run: PlayRun): void {
   const gfx = run.battleGfx;
   gfx.clear();
   run.hostiles.draw(covers(run));
-  run.fences.sync(run.view);
+  run.fences.draw(run.view);
   run.drops.draw(run.view);
   run.soldier.draw();
   run.hostiles.drawBullets(gfx, run.view, run.fences.blocks());

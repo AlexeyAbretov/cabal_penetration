@@ -30,6 +30,7 @@ export const villageView: FrameLayout = {
     x: 0,
     y: wall / unit,
     width: span / unit,
+    worldWidth: span / unit,
     height: (feet - wall) / unit,
     projected: true,
   },

@@ -80,18 +80,17 @@ export class Stage {
     view: FrameLayout,
     ground: Ground,
     width: number,
-    height: number,
+    cameraTop: number,
   ): void {
     if (!ground.panorama) {
       return;
     }
     this.ground = ground;
     const w = Math.max(1024, Math.ceil(width / 2) * 2);
-    const extra = height - view.height;
-    const sky = Math.max(200, Math.ceil(view.sky.height + (extra * 2) / 3));
+    const sky = Math.max(200, Math.ceil(view.field.y - cameraTop));
     const earth = Math.max(
       256,
-      Math.ceil(view.field.height + view.track.height + extra / 3),
+      Math.ceil(view.field.height + view.track.height),
     );
     const key = [w, sky, earth].join('/');
     if (this.panoramaSize === key) {

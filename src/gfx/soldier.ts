@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
   aimFan,
   deathFall,
+  frame,
   kneelScale,
   motion,
   rollMove,
@@ -14,6 +15,7 @@ import {
   fieldScale,
   movementScale,
   soldierFeetY,
+  trackScale,
   wallTopY,
   type FrameLayout,
 } from '../layout';
@@ -65,12 +67,12 @@ export class Soldier {
     angle: number;
     corpse: boolean;
   } | null = null;
-  /**
-   * 0 — левый край хитбокса, 1 — правый. На ресайзе солдат остаётся на той же
-   * доле.
-   */
-  private soldierRatio = 0.5;
-  private soldierX = 0;
+  /** Центр стойки в единицах дорожки. Во время победы остаётся на старте. */
+  private trackX: number = frame.width / 2;
+  private trackWidth: number = frame.width;
+  private scaleX = 1;
+  private offsetX = 0;
+  private speedScale = 1;
   private cx = 0;
   private cy = 0;
   private feetY = 0;
@@ -114,8 +116,6 @@ export class Soldier {
   private departT = 0;
   /** Дальний участок этой картинки. Нет — путь равномерный. */
   private lingerAt: (() => DepartLinger | null) | null = null;
-  /** Доля дорожки в момент победы. Ресайз не сбивает старт. */
-  private departRatio = 0.5;
   private departScale = 1;
   private departBob = 0;
   /** Середина дороги на строке ступней. Задаёт сцена. */
@@ -234,7 +234,7 @@ export class Soldier {
   }
 
   get x(): number {
-    return this.soldierX;
+    return this.trackX;
   }
 
   get rolling(): boolean {
@@ -243,19 +243,40 @@ export class Soldier {
 
   bind(view: FrameLayout): void {
     this.view = view;
+    const track = view.track;
+    if (track.worldWidth !== undefined) {
+      this.trackWidth = track.worldWidth;
+      this.scaleX = trackScale(track);
+      this.offsetX = track.x;
+      this.speedScale = 1;
+      return;
+    }
+    // В остальных сценах сохраняем отступ в полхитбокса в пикселях
+    // и прежнюю скорость относительно полной ширины окна.
+    this.scaleX = Math.max(1, track.width - soldierBox.width) / this.pathLength;
+    this.offsetX = track.x + ((1 - this.scaleX) * soldierBox.width) / 2;
+    this.speedScale = movementScale(view) / this.scaleX;
+  }
+
+  private get pathLength(): number {
+    return this.trackWidth - soldierBox.width;
+  }
+
+  private get projectedX(): number {
+    return this.offsetX + this.trackX * this.scaleX;
   }
 
   note(): { ratio: number; kneel: boolean; angle: number } {
     return {
-      ratio: this.soldierRatio,
+      ratio: (this.trackX - soldierBox.width / 2) / this.pathLength,
       kneel: this.kneeling && !this.fallState,
       angle: this.fallState?.angle ?? 0,
     };
   }
 
-  /** Доля дорожки и колено. Ресайз держит ту же долю. */
+  /** Доля пути используется только на границе снимка вкладки. */
   standShare(ratio: number, kneel: boolean): void {
-    this.soldierRatio = Math.min(1, Math.max(0, ratio));
+    this.moveTo(soldierBox.width / 2 + ratio * this.pathLength);
     this.kneeling = kneel;
   }
 
@@ -277,15 +298,15 @@ export class Soldier {
     this.clip = '';
   }
 
-  /** Поставить ступни в точку на дорожке. Ресайз держит ту же долю. */
+  /** В старых сценах центр стартового листа задан в пикселях кадра. */
   standAt(x: number): void {
-    if (!this.view) {
-      return;
-    }
-    const { min, max } = this.walkSpan(this.view);
-    const at = Math.min(max, Math.max(min, x));
-    this.soldierX = at;
-    this.soldierRatio = max > min ? (at - min) / (max - min) : 0.5;
+    const fixed = this.view?.track.worldWidth !== undefined;
+    this.moveTo(fixed ? x : (x - this.offsetX) / this.scaleX);
+  }
+
+  private moveTo(x: number): void {
+    const half = soldierBox.width / 2;
+    this.trackX = Math.min(this.trackWidth - half, Math.max(half, x));
   }
 
   /**
@@ -307,19 +328,13 @@ export class Soldier {
 
   advanceRoll(delta: number): void {
     const roll = this.roll;
-    const view = this.view;
-    if (!roll || !view) {
+    if (!roll) {
       return;
     }
     roll.elapsed += delta;
     const t = Math.min(1, roll.elapsed / roll.duration);
     const eased = 1 - (1 - t) * (1 - t);
-    const { min, max } = this.walkSpan(view);
-    this.soldierX = Math.min(
-      max,
-      Math.max(min, roll.originX + roll.dir * roll.distance * eased),
-    );
-    this.soldierRatio = max > min ? (this.soldierX - min) / (max - min) : 0.5;
+    this.moveTo(roll.originX + roll.dir * roll.distance * eased);
     if (t >= 1) {
       this.roll = null;
     }
@@ -344,7 +359,6 @@ export class Soldier {
     if (!this.departing) {
       this.departing = true;
       this.departT = 0;
-      this.departRatio = this.soldierRatio;
       this.roll = null;
       this.kneeling = false;
       this.firing = false;
@@ -376,20 +390,19 @@ export class Soldier {
     const startY = soldierFeetY(view.track);
     const horizon = view.field.y;
     this.feetY = Math.max(horizon, this.departFeet(startY, horizon));
-    const { min, max } = this.walkSpan(view);
-    const fromX = min + (max - min) * this.departRatio;
+    const fromX = this.projectedX;
     const mid = view.field.x + view.field.width / 2;
     const center = this.roadX?.(this.feetY) ?? mid;
     const u = Math.min(1, t / 0.3);
     const pull = u * u * (3 - 2 * u);
-    this.soldierX = fromX + (center - fromX) * pull;
+    const x = fromX + (center - fromX) * pull;
     this.departScale = fieldScale(this.feetY, view.field);
     const wave = Math.abs(Math.sin(t * Math.PI * 14));
     this.departBob = Math.round(wave * 3 * this.departScale);
-    this.cx = view.track.projected ? this.soldierX : Math.round(this.soldierX);
+    this.cx = view.track.projected ? x : Math.round(x);
     const h = this.bodyH * this.departScale;
     this.cy = Math.round(this.feetY - h / 2);
-    this.senseWater();
+    this.senseWater(x);
   }
 
   /**
@@ -471,12 +484,10 @@ export class Soldier {
     this.gait = this.runLatched ? 'run' : 'walk';
     this.faceInput(input);
 
-    const span = movementScale(view);
-    const speed = (this.runLatched ? motion.run : motion.walk) * span;
+    const speed =
+      (this.runLatched ? motion.run : motion.walk) * this.speedScale;
     const distance = (input.right ? 1 : -1) * speed * (delta / 1000);
-    const { min, max } = this.walkSpan(view);
-    this.soldierX = Math.min(max, Math.max(min, this.soldierX + distance));
-    this.soldierRatio = max > min ? (this.soldierX - min) / (max - min) : 0.5;
+    this.moveTo(this.trackX + distance);
     this.place();
   }
 
@@ -490,10 +501,10 @@ export class Soldier {
       return;
     }
     this.applyPose();
-    const { min, max } = this.walkSpan(view);
-    this.soldierX = min + (max - min) * this.soldierRatio;
     this.feetY = soldierFeetY(view.track);
-    this.cx = view.track.projected ? this.soldierX : Math.round(this.soldierX);
+    this.cx = view.track.projected
+      ? this.projectedX
+      : Math.round(this.projectedX);
     this.cy = Math.round(this.feetY - this.bodyH / 2);
   }
 
@@ -818,8 +829,8 @@ export class Soldier {
       dir,
       duration: rollMove.short.durationMs,
       elapsed: 0,
-      distance: rollMove.short.distance * movementScale(view),
-      originX: this.soldierX,
+      distance: rollMove.short.distance * this.speedScale,
+      originX: this.trackX,
     };
     this.kneeling = false;
     this.firing = false;
@@ -1008,14 +1019,14 @@ export class Soldier {
    * Вход, когда и ступни, и поясница уже в воде.
    * Выход — когда ступни снова на суше.
    */
-  private senseWater(): void {
+  private senseWater(x: number): void {
     if (!this.waterAt) {
       this.wading = false;
       return;
     }
     const rise = soldierSheet.frameHeight * this.departScale * 0.5;
-    const feet = this.wetAt(this.feetY);
-    const waist = this.wetAt(this.feetY - rise);
+    const feet = this.wetAt(x, this.feetY);
+    const waist = this.wetAt(x, this.feetY - rise);
     if (this.wading) {
       this.wading = feet;
     } else {
@@ -1024,25 +1035,18 @@ export class Soldier {
   }
 
   /** Большинство проб в ряду — вода, берег с рваным краем не мигает. */
-  private wetAt(y: number): boolean {
+  private wetAt(x: number, y: number): boolean {
     const probe = this.waterAt;
     if (!probe) {
       return false;
     }
     let wet = 0;
-    const x = this.soldierX;
     for (const dx of [-4, 0, 4]) {
       if (probe(x + dx, y)) {
         wet += 1;
       }
     }
     return wet >= 2;
-  }
-
-  private walkSpan(view: FrameLayout): { min: number; max: number } {
-    const half = soldierBox.width / 2;
-    const track = view.track;
-    return { min: track.x + half, max: track.x + track.width - half };
   }
 }
 

@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import { createServer } from 'vite';
 
 const vite = await createServer({
   configFile: false,
+  // Нужна только геометрия. Модуль Phaser и браузер не загружаем.
+  plugins: [
+    {
+      name: 'without-phaser',
+      enforce: 'pre',
+      resolveId: (id) => (id === 'phaser' ? '\0phaser' : null),
+      load: (id) => (id === '\0phaser' ? 'export default {}' : null),
+    },
+  ],
+  ssr: { noExternal: ['phaser'] },
   server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
@@ -14,7 +24,20 @@ const { villageView, sections, unit, groundMark } = await load('world/village');
 const { placeBodies } = await load('infantry/place');
 const { motion, rollMove, soldierBox } = await load('constants');
 const { wallTopY, movementScale } = await load('layout');
+const { createPlayFrame, layoutPlayRun } = await load('scenes/play/playFrame');
+const { gameRuntime, setRuntime } = await load('runtime');
+const { Soldier } = await load('gfx/soldier');
+const { Fences } = await load('gfx/fences');
+const { picture, rangePicture } = await load('campaign/levels/1_village/11');
+const { segmentHitsBlock } = await load('hit');
+const { fenceFrame, fenceInk } = await load('fenceSheet');
 await vite.close();
+
+const runtime = gameRuntime();
+afterEach(() => {
+  setRuntime(runtime);
+  delete globalThis.window;
+});
 
 function close(actual, expected) {
   assert.ok(
@@ -22,6 +45,153 @@ function close(actual, expected) {
     String(actual) + ' ≠ ' + expected,
   );
 }
+
+// Вместо рендера запоминаем только геометрию листов. В заглушках нет
+// методов шага боя, подбора, урона или создания волны.
+function trackFixture(projected) {
+  const noop = () => {};
+  const sprites = [];
+  const sprite = () => {
+    const item = {
+      setDepth: () => item,
+      setOrigin: () => item,
+      setVisible: () => item,
+      setTexture: noop,
+      setPosition: (x, y) => Object.assign(item, { x, y }),
+      setDisplaySize: (w, h) => Object.assign(item, { w, h }),
+    };
+    sprites.push(item);
+    return item;
+  };
+  const main = { setZoom: () => main, setScroll: noop, setRoundPixels: noop };
+  const scene = {
+    add: { sprite, graphics: () => ({ setDepth: noop }) },
+    textures: { exists: () => false },
+    cameras: { main, resize: noop },
+    scale: {},
+  };
+  const level = projected ? rangePicture : picture;
+  const fences = new Fences(scene, level.fences);
+  const soldier = new Soldier(scene);
+  fences.draw = soldier.draw = noop;
+  const run = {
+    scene,
+    fences,
+    soldier,
+    picture: level,
+    stage: {
+      hud: { setPosition: noop },
+      paintHud: noop,
+      paint: noop,
+      paintPanorama: noop,
+    },
+    victoryText: { setPosition: noop, setFontSize: noop },
+    controls: { setFrame: noop },
+    aim: { aimAt: noop, setStyle: noop },
+    guns: { note: () => ({ weapon: 'rifle' }) },
+    fieldForLayout: [],
+    fieldForCover: [],
+    fieldForDraw: [],
+    hostiles: { bind: noop, draw: noop, drawBullets: noop },
+    grenades: { bind: noop, draw: noop },
+    battleGfx: { clear: noop },
+    fxGfx: { clear: noop },
+    hud: { draw: noop },
+    drops: { draw: noop },
+    sparks: { draw: noop },
+    debris: { draw: noop },
+  };
+  function resize(width, height) {
+    setRuntime({ isRange: true, projectedVillage: projected });
+    globalThis.window = { innerWidth: width, innerHeight: height };
+    scene.scale.gameSize = projected
+      ? windowFrame(width, height, 2)
+      : { width, height };
+    if (run.view) {
+      layoutPlayRun(run);
+    } else {
+      createPlayFrame(run);
+    }
+  }
+  function cover() {
+    const { x, y } = soldier.body();
+    return segmentHitsBlock(x, 0, x, y, fences.blocks())?.section;
+  }
+  return { soldier, fences, sprites, resize, cover };
+}
+
+test('Старт совпадает с прямым, пролом остаётся открыт', () => {
+  for (const projected of [true, false]) {
+    const sizes = projected
+      ? [
+          [1280, 720],
+          [844, 390],
+          [1024, 768],
+          [1280, 720],
+        ]
+      : [
+          [512, 448],
+          [800, 448],
+          [512, 448],
+        ];
+    const a = trackFixture(projected);
+    const gap = trackFixture(projected);
+    gap.fences.recall([8, 8, 8, 8, 0, 8, 8]);
+    gap.resize(...sizes[0]);
+    const openX = projected ? sections[4].x : 344;
+    gap.soldier.standAt(openX);
+    gap.soldier.place();
+    for (const size of sizes) {
+      const direct = trackFixture(projected);
+      direct.resize(...size);
+      a.resize(...size);
+      gap.resize(...size);
+      assert.equal(a.soldier.x, projected ? sections[3].x : 277);
+      assert.deepEqual(a.soldier.body(), direct.soldier.body());
+      assert.deepEqual(a.fences.blocks(), direct.fences.blocks());
+      assert.equal(a.cover(), 3);
+      for (const block of a.fences.blocks()) {
+        const { x, y, w, h } = a.sprites[block.id];
+        const { kind } = picture.fences[block.id];
+        const sheet = fenceFrame(kind);
+        const ink = fenceInk(kind);
+        close(block.left, x - w / 2 + (ink.x * w) / sheet.width);
+        close(block.right - block.left, (ink.w * w) / sheet.width);
+        close(block.top, y - h + (ink.y * h) / sheet.height);
+        close(block.bottom - block.top, (ink.h * h) / sheet.height);
+      }
+      assert.ok(Math.abs(a.soldier.body().x - a.sprites[3].x) <= 1);
+      assert.equal(gap.soldier.x, openX);
+      assert.equal(gap.cover(), undefined);
+      assert.equal(gap.fences.note()[4], 0);
+    }
+  }
+});
+
+test('Смена окна внутри переката сохраняет траекторию и 280 мс', () => {
+  for (const projected of [true, false]) {
+    const a = trackFixture(projected);
+    const b = trackFixture(projected);
+    for (const f of [a, b]) {
+      f.resize(...(projected ? [1280, 720] : [512, 448]));
+      assert.ok(f.soldier.tryRoll({ right: true, ctrlPressed: true }));
+      f.soldier.advanceRoll(95);
+    }
+    const start = projected ? sections[3].x : 277;
+    a.resize(...(projected ? [844, 390] : [800, 448]));
+    for (const delta of [0, 1, 183]) {
+      a.soldier.advanceRoll(delta);
+      b.soldier.advanceRoll(delta);
+      assert.equal(a.soldier.x, b.soldier.x);
+      assert.equal(a.soldier.rolling, true);
+    }
+    a.soldier.advanceRoll(1);
+    b.soldier.advanceRoll(1);
+    assert.equal(a.soldier.x, b.soldier.x);
+    close(a.soldier.x, start + 67);
+    assert.equal(a.soldier.rolling, false);
+  }
+});
 
 test('Опоры и масштаб Г+ на контрольных линиях', () => {
   for (const [x, z, footX, footY, height, road] of [
@@ -77,6 +247,23 @@ test('Дорожка, секции и время движения не зави�
   close(path / (motion.run * unit), 2);
   close(rollMove.short.distance * unit, 75.375);
   assert.equal(rollMove.short.durationMs, 280);
+});
+
+test('При сужении окна от стены до HUD остаётся 20 единиц', () => {
+  const player = trackFixture(true);
+  const height = 724;
+  for (const width of [1280, 1158, 1024, 752, 512, 1280]) {
+    player.resize(width, height);
+    const feet = player.soldier.hurtBox().bottom * unit;
+    const wall = player.fences.blocks()[3].bottom * unit;
+    for (const detail of [1, 1.5, 2]) {
+      const frame = windowFrame(width, height, detail);
+      const hudTop = height - villageView.hud.height * unit * frame.scale;
+      const screenY = (y) => (y - frame.top) * frame.scale;
+      close(screenY(feet), hudTop);
+      close(hudTop - screenY(wall), 20 * frame.scale);
+    }
+  }
 });
 
 test('Пять окон и три плотности сохраняют всю обязательную область', () => {
@@ -136,10 +323,8 @@ test('Пять окон и три плотности сохраняют всю �
       close(v.top, base.top);
       close((320 - v.left) * v.scale, w / 2);
       assert.ok(v.left <= 32 && v.left + v.visibleWidth >= 608);
-      assert.ok(v.top <= 0 && v.top + v.visibleHeight >= 360);
-      if (w === 1024) {
-        close(v.top, -48);
-      }
+      assert.ok(v.top <= 0);
+      close(v.top + v.visibleHeight, 360);
     }
   }
 });

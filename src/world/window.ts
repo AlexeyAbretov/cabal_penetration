@@ -17,7 +17,8 @@ export function windowFrame(width: number, height: number, detail: Detail) {
     visibleWidth: w,
     visibleHeight: h,
     left: frame11.center - w / 2,
-    top: (-(h - frame11.height) * 2) / 3,
+    // Ступни остаются у верхнего края HUD. Высокое окно открывает больше неба.
+    top: frame11.height - h,
   };
 }
 

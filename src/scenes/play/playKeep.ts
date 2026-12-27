@@ -14,7 +14,6 @@ export function applyPlayKept(run: PlayRun, kept: Keep): void {
     syncAimStyle(run);
     run.hud.setWeapon(kept.weapon);
   }
-  run.soldier.standShare(kept.ratio, kept.kneel && !run.down);
   if (run.down) {
     run.soldier.lie(kept.angle);
   }

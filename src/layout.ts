@@ -22,7 +22,7 @@ export type FrameLayout = {
   height: number;
   sky: Rect;
   field: Rect;
-  track: Rect;
+  track: Rect & { worldWidth?: number };
   hud: Rect;
 };
 
@@ -55,6 +55,11 @@ function bandSpec(spec: { ratio: number; min: number; max: number }): {
 /** В пробе скорость и путь заданы в постоянных клетках симуляции. */
 export function movementScale(view: FrameLayout): number {
   return view.track.projected ? 1 : view.width / frame.width;
+}
+
+/** На полигоне 1-1 стойка и кладка используют одну ось до вывода. */
+export function trackScale(track: FrameLayout['track']): number {
+  return track.worldWidth ? track.width / track.worldWidth : 1;
 }
 
 function trackHeight(): number {

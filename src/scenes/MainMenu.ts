@@ -5,7 +5,8 @@ import { clearKeep } from '../keep';
 import { launchResume, readResume, storeLevelResume } from '../resume';
 import { palette } from '../palette';
 import { difficulties, difficultyById } from '../difficulty';
-import { fillHelpRows, keyHints } from '../helpHints';
+import { fillHelpRows, fingerHints, keyHints } from '../helpHints';
+import { coarsePointer } from '../mobile-landscape';
 import { hideBootScreen } from '../bootScreen';
 import { mountScreenScale } from '../gfx/screenScale';
 import { mountSoundSliders } from '../gfx/soundSliders';
@@ -258,7 +259,7 @@ export class MainMenu extends Phaser.Scene {
     this.helpDialog.classList.toggle('is-open', panel === 'help');
     this.settingsDialog.classList.toggle('is-open', panel === 'settings');
     if (panel === 'help') {
-      fillHelpRows(this.helpList, keyHints);
+      fillHelpRows(this.helpList, coarsePointer() ? fingerHints : keyHints);
     }
     if (panel === 'settings') {
       this.paintSettings();

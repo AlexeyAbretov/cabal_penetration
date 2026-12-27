@@ -71,7 +71,7 @@ import { spillAt, takeDrop } from './playDrops';
 import {
   covers,
   drawBattle,
-  placeSoldier,
+  createPlayFrame,
   wireFieldBreakables,
 } from './playFrame';
 import { completeNewGame, completeToMenu } from './playComplete';
@@ -349,16 +349,8 @@ export function mountPlayWorld(run: PlayRun): void {
     applyPlayKept(run, run.kept);
   }
 
+  createPlayFrame(run);
   run.scene.scale.on(Phaser.Scale.Events.RESIZE, run.layout, run);
-  run.layout();
-  if (!run.kept) {
-    // Центр секции, не стык. Дыра рядом читается как пролом.
-    const start = run.fences.opening();
-    if (start !== null) {
-      run.soldier.standAt(start);
-    }
-    placeSoldier(run);
-  }
   if (run.startBoss && !run.kept) {
     openAtBoss(run);
     drawBattle(run);

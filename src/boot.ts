@@ -22,6 +22,8 @@ export function bootGame(): Phaser.Game {
     pixelArt: true,
     parent: 'game',
     input: {
+      // Chrome может включить эмуляцию касаний уже после запуска игры.
+      touch: true,
       /** Стик, крест, граната и пауза могут быть зажаты вместе. */
       activePointers: 4,
     },

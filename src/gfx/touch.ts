@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { touch } from '../constants';
+import { pointerWorld } from '../mobile-landscape';
 import { palette } from '../palette';
 import type { Rect } from '../layout';
 
@@ -54,7 +55,6 @@ export class TouchLayer {
 
   private chrome: TouchChrome = 'off';
   private shown = false;
-  private touched = false;
   private touchAt = 0;
   private left = 0;
   private top = 0;
@@ -99,6 +99,8 @@ export class TouchLayer {
   private mouseSettings = false;
   /** Крест сейчас ещё и спуск: палец на нём, стик тело не ведёт. */
   private aimFiring = false;
+  /** Касание может закончиться раньше следующего кадра. */
+  private aimPressed = false;
 
   constructor(scene: Phaser.Scene) {
     this.input = scene.input;
@@ -205,7 +207,9 @@ export class TouchLayer {
     const grenadePressed = this.grenadeEdge;
     this.grenadeEdge = false;
     const body = this.body();
-    const aimHeld = this.chrome === 'play' && this.held('aim');
+    const aimHeld =
+      this.chrome === 'play' && (this.aimPressed || this.held('aim'));
+    this.aimPressed = false;
     return { ...body, aimHeld, grenadePressed };
   }
 
@@ -350,7 +354,7 @@ export class TouchLayer {
   }
 
   private readonly onCoarse = (): void => {
-    this.shown = this.touched || !!this.coarse?.matches;
+    this.shown = !!this.coarse?.matches;
     if (this.width > 0) {
       this.layout();
     }
@@ -358,13 +362,11 @@ export class TouchLayer {
 
   private noteTouch(): void {
     this.touchAt = performance.now();
-    this.touched = true;
     this.shown = true;
   }
 
   private readonly onDown = (pointer: Phaser.Input.Pointer): void => {
-    const x = pointer.worldX;
-    const y = pointer.worldY;
+    const { x, y } = pointerWorld(pointer);
     if (!pointer.wasTouch) {
       if (this.hitPause(x, y)) {
         this.mousePause = true;
@@ -419,6 +421,7 @@ export class TouchLayer {
       return;
     }
     if (x >= this.left + this.width * 0.45 && !this.held('aim')) {
+      this.aimPressed = true;
       this.owns.set(pointer.id, 'aim');
       this.aimLast.set(pointer.id, { x, y });
     }
@@ -430,8 +433,9 @@ export class TouchLayer {
     }
     this.noteTouch();
     const kind = this.owns.get(pointer.id);
+    const { x, y } = pointerWorld(pointer);
     if (kind === 'stick') {
-      this.placeStick(pointer.worldX, pointer.worldY);
+      this.placeStick(x, y);
     }
     if (kind !== 'aim' || this.chrome !== 'play') {
       return;
@@ -440,9 +444,9 @@ export class TouchLayer {
     if (!last) {
       return;
     }
-    const dx = pointer.worldX - last.x;
-    const dy = pointer.worldY - last.y;
-    this.aimLast.set(pointer.id, { x: pointer.worldX, y: pointer.worldY });
+    const dx = x - last.x;
+    const dy = y - last.y;
+    this.aimLast.set(pointer.id, { x, y });
     if (!this.aim || !this.aimRect) {
       return;
     }
@@ -548,6 +552,7 @@ export class TouchLayer {
     this.rollDir = 0;
     this.shiftHeld = false;
     this.aimFiring = false;
+    this.aimPressed = false;
   }
 
   private held(kind: Hold): boolean {

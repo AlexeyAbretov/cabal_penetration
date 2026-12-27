@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Rect } from '../layout';
+import { pointerWorld } from '../mobile-landscape';
 import { TouchLayer, type TouchChrome } from './touch';
 
 export type MoveInput = {
@@ -32,6 +33,8 @@ export class Controls {
   private arrow = false;
   /** Мышь на круге паузы, помощи или настроек. */
   private overCorner = false;
+  /** Короткий щелчок или пробел между двумя кадрами. */
+  private firePressed = false;
   private keys!: {
     left: Phaser.Input.Keyboard.Key;
     right: Phaser.Input.Keyboard.Key;
@@ -41,6 +44,7 @@ export class Controls {
     downArrow: Phaser.Input.Keyboard.Key;
     shift: Phaser.Input.Keyboard.Key;
     ctrl: Phaser.Input.Keyboard.Key;
+    fire: Phaser.Input.Keyboard.Key;
     grenade: Phaser.Input.Keyboard.Key;
     esc: Phaser.Input.Keyboard.Key;
   };
@@ -63,10 +67,14 @@ export class Controls {
       downArrow: cursors.down,
       shift: cursors.shift,
       ctrl: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.CTRL),
+      fire: cursors.space,
       grenade: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.G),
       esc: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
     };
     keyboard.addCapture('LEFT,RIGHT,UP,DOWN,SHIFT,SPACE,A,D,S,G');
+    this.keys.fire.on('down', () => {
+      this.firePressed = true;
+    });
     scene.input.mouse?.disableContextMenu();
     scene.input.setDefaultCursor('none');
 
@@ -74,27 +82,31 @@ export class Controls {
       if (pointer.wasTouch) {
         return;
       }
-      this.syncCursor(pointer.worldX, pointer.worldY, false);
+      const { x, y } = pointerWorld(pointer);
+      this.syncCursor(x, y, false);
       if (this.touch.blocksMouse() || this.overCorner) {
         return;
       }
-      this.touch.placeAim(pointer.worldX, pointer.worldY);
+      this.touch.placeAim(x, y);
     });
     scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.wasTouch || this.touch.blocksMouse()) {
+        return;
+      }
+      const { x, y } = pointerWorld(pointer);
       if (
-        pointer.wasTouch ||
-        this.touch.blocksMouse() ||
-        this.touch.overPause(pointer.worldX, pointer.worldY) ||
-        this.touch.overHelp(pointer.worldX, pointer.worldY) ||
-        this.touch.overSettings(pointer.worldX, pointer.worldY)
+        this.touch.overPause(x, y) ||
+        this.touch.overHelp(x, y) ||
+        this.touch.overSettings(x, y)
       ) {
         return;
       }
-      this.touch.placeAim(pointer.worldX, pointer.worldY);
-      if (pointer.button !== 2) {
-        return;
+      this.touch.placeAim(x, y);
+      if (pointer.button === 0 && this.touch.mouseLive()) {
+        this.firePressed = true;
+      } else if (pointer.button === 2) {
+        onRightClick();
       }
-      onRightClick();
     });
   }
 
@@ -105,7 +117,8 @@ export class Controls {
     this.touch.setChrome(mode);
     this.arrow = mode === 'down' || mode === 'pause';
     const pointer = this.scene.input.activePointer;
-    this.syncCursor(pointer.worldX, pointer.worldY, pointer.wasTouch);
+    const { x, y } = pointerWorld(pointer);
+    this.syncCursor(x, y, pointer.wasTouch);
   }
 
   /**
@@ -185,6 +198,8 @@ export class Controls {
     const aimFire = finger.aimHeld && !moving;
     this.touch.noteAimFire(aimFire);
     const mouse = this.scene.input.mousePointer;
+    const firePressed = this.firePressed;
+    this.firePressed = false;
     const mouseFire =
       !!mouse &&
       !mouse.wasTouch &&
@@ -198,7 +213,7 @@ export class Controls {
       kneel:
         this.keys.down.isDown || this.keys.downArrow.isDown || finger.kneel,
       ctrl: this.keys.ctrl.isDown,
-      firing: mouseFire || aimFire,
+      firing: firePressed || mouseFire || this.keys.fire.isDown || aimFire,
       dirPressed:
         Phaser.Input.Keyboard.JustDown(this.keys.left) ||
         Phaser.Input.Keyboard.JustDown(this.keys.right) ||
