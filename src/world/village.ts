@@ -1,4 +1,5 @@
 import type { FrameLayout } from '../layout';
+import type { FenceMark } from '../types';
 import { frame11, project } from './camera';
 
 const wall = project(0, 510).y;
@@ -43,21 +44,58 @@ export const villageView: FrameLayout = {
   },
 };
 
-export const sections = [
-  { id: 'stone-1', left: 32, width: 60 },
-  { id: 'stone-2', left: 92, width: 60 },
-  { id: 'stone-3', left: 152, width: 60 },
-  { id: 'rust-1', left: 288, width: 80 },
-  { id: 'rust-2', left: 368, width: 80 },
-  { id: 'rust-3', left: 448, width: 80 },
-  { id: 'rust-4', left: 528, width: 80 },
-].map(({ id, left, width }) => ({
-  id,
-  x: localX(left + width / 2),
-  width: width / unit,
-  bottom: wall / unit,
-  height: wallHeight,
-}));
+/** Проход привязан к дороге. Каждый ряд занимает место до края окна. */
+export function villageFrame(
+  visibleWidth: number,
+  fences: readonly FenceMark[],
+  staged = false,
+  top = 0,
+): FrameLayout {
+  const extra = (visibleWidth - villageView.width) / 2;
+  if (extra <= 0) {
+    if (top >= 0) {
+      return villageView;
+    }
+    const { sky, field } = villageView;
+    // На 4:3 под небо отведено 192 из 432 единиц. В более узком окне
+    // сохраняем эту долю, оставляя стену и ступни на месте.
+    const height = villageView.height - top;
+    const limit = (height * 4) / 9;
+    const lift = staged ? 0 : Math.max(0, field.y - top - limit);
+    return {
+      ...villageView,
+      sky: { ...sky, y: top, height: field.y - lift - top },
+      field: { ...field, y: field.y - lift, height: field.height + lift },
+    };
+  }
+  const widths = { left: 0, right: 0 };
+  for (const mark of fences) {
+    if ('edge' in mark) {
+      widths[mark.edge] += mark.width / unit;
+    }
+  }
+  const gapLeft = widths.left;
+  const gapRight = villageView.width - widths.right;
+  const leftScale = widths.left ? 1 + extra / widths.left : 1;
+  const rightScale = widths.right ? 1 + extra / widths.right : 1;
+  function projectX(x: number): number {
+    if (x < gapLeft) {
+      return gapLeft + (x - gapLeft) * leftScale;
+    }
+    if (x > gapRight) {
+      return gapRight + (x - gapRight) * rightScale;
+    }
+    return x;
+  }
+  return {
+    ...villageView,
+    sideExtra: extra,
+    field: staged
+      ? villageView.field
+      : { ...villageView.field, yardWidth: visibleWidth },
+    track: { ...villageView.track, projectX },
+  };
+}
 
 /** Доли поля действующего движка для опор, заданных в кадре Г+. */
 export function groundMark(x: number, z: number) {
@@ -68,18 +106,24 @@ export function groundMark(x: number, z: number) {
   };
 }
 
-/** Перенос полос волны в диапазон трёх контрольных линий. */
+/** В бою пехота проходит от домов до бочки, техника за крыльями мешков. */
 export function waveLane(lane: number, armor: boolean): number {
-  const far = armor ? 2450 : 1530;
-  const near = armor ? 1530 : 816;
-  const fraction = armor ? (lane - 0.06) / 0.24 : lane / 0.46;
-  return groundMark(frame11.center, far + (near - far) * fraction).y;
+  return armor ? 0.3 + (lane - 0.06) / 3 : 0.16 + lane;
+}
+
+/** Глубина в исходном поле Г+. Дорожка под стеной не меняет высоту. */
+export function groundOffset(y: number, height: number): number {
+  const base = villageView.field.height;
+  if (height === base) {
+    return y;
+  }
+  return y < height ? (y * base) / height : base + (y - height);
 }
 
 /** Масштаб Г+ по опоре в клетках боя, от горизонта до ступней игрока. */
-export function groundScale(sole: number): number {
-  const horizon = villageView.field.y;
-  return Math.max(0, (sole - horizon) / (feet / unit - horizon));
+export function groundScale(sole: number, field = villageView.field): number {
+  const offset = groundOffset(sole - field.y, field.height);
+  return Math.max(0, offset / (feet / unit - villageView.field.y));
 }
 
 function laneSole(lane: number): number {
@@ -90,9 +134,14 @@ function laneSole(lane: number): number {
 const nearScale = project(0, 816).scale;
 
 /** За ближней линией смягчаем уменьшение целей, сохраняя опоры Г+. */
-export function enemyScale(sole: number): number {
-  const scale = groundScale(sole);
+export function enemyScale(sole: number, field = villageView.field): number {
+  const scale = groundScale(sole, field);
   return scale < nearScale ? Math.sqrt(scale * nearScale) : scale;
+}
+
+/** Размер на указанной глубине относительно размера на опорной линии. */
+export function relativeScale(lane: number, referenceDepth: number): number {
+  return enemyScale(laneSole(lane)) / enemyScale(laneSole(referenceDepth));
 }
 
 export function personHeight(lane: number): number {

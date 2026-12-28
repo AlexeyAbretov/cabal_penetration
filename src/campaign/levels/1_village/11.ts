@@ -84,10 +84,6 @@ const rails: readonly RailMark[] = [{ side: 'left' }, { side: 'right' }];
  * Для Г+ четыре пролёта заданы в данных. Количество досок на бонусы не влияет.
  */
 const lawn: PicketMark = { x: 0.02, y: 60, span: 0.28, floor: true };
-const rangeLawn: PicketMark = {
-  ...lawn,
-  bays: ['lawn-1', 'lawn-2', 'lawn-3', 'lawn-4'],
-};
 
 /**
  * Бочка слева у дороги, перед жердями. То же место, где она была на земле.
@@ -136,7 +132,7 @@ const townSigns: readonly TownSignMark[] = [
  */
 const trees: readonly TreeMark[] = [
   { x: 0.44, y: 0.13, h: 96, live: false },
-  { x: 0.32, y: 0.29, h: 118, live: true },
+  { x: 0.32, y: 0.29, h: 95, live: true },
 ];
 
 /**
@@ -200,18 +196,16 @@ const enemyDrops: readonly DropKind[] = [
 ];
 
 /**
- * Забор перед солдатом. Каждая секция — своя середина на дорожке.
- * x — доля ширины: 0 у левого края, 1 у правого.
- * Ширина — лист секции. Слева камень, справа ржавые плиты.
+ * Секции перечислены слева направо. Ряды прижаты к своим краям дорожки.
+ * При удалении секции меняется ширина прохода. Ключи остальных оставляем.
  */
 const fences: readonly FenceMark[] = [
-  { kind: 'stone', x: 0.032 },
-  { kind: 'stone', x: 0.094 },
-  { kind: 'stone', x: 0.157 },
-  { kind: 'rust', x: 0.715 },
-  { kind: 'rust', x: 0.796 },
-  { kind: 'rust', x: 0.877 },
-  { kind: 'rust', x: 0.958 },
+  { kind: 'stone', edge: 'left', width: 60, key: 'stone-1' },
+  { kind: 'stone', edge: 'left', width: 60, key: 'stone-2' },
+  { kind: 'stone', edge: 'left', width: 60, key: 'stone-3' },
+  { kind: 'rust', edge: 'right', width: 80, key: 'rust-2' },
+  { kind: 'rust', edge: 'right', width: 80, key: 'rust-3' },
+  { kind: 'rust', edge: 'right', width: 80, key: 'rust-4' },
 ];
 
 /**
@@ -287,66 +281,144 @@ const btrWave: BtrGroup = {
   gap: { min: 0, max: 0 },
 };
 
-/** Картинка 1-1. Пехота, танки и один БТР. Победа, когда убиты все. */
-export const picture = makePicture(false);
-export const rangePicture = makePicture(true);
+const original = {
+  houses,
+  kilns,
+  props,
+  shorts,
+  sandbags,
+  barrels,
+  rocks,
+  townSigns,
+  trees,
+  lawn,
+};
 
-function makePicture(projected: boolean): Picture {
-  const buildings: readonly HouseMark[] = projected
-    ? [
-        { ...houses[0], ...groundMark(146, 1530), w: 140, h: 100 },
-        {
-          ...houses[1],
-          ...groundMark(371, 510 * (184 / 26) ** (1 / 0.55)),
-          w: 48,
-          h: 40,
-        },
-        { ...houses[2], ...groundMark(494, 1428), w: 128, h: 110 },
-      ]
-    : houses;
-  const row = projected
-    ? barrels.map((mark, i) =>
-        i === 0
-          ? { ...mark, x: 0.32, y: 0.69 }
-          : {
-              ...mark,
-              x: 0.83,
-              dx: (i - 1) * 23,
-              y: 0.84,
-            },
-      )
-    : barrels;
-  const woods = projected
-    ? [
-        {
-          ...trees[0],
-          ...groundMark(266, 510 * (184 / 37) ** (1 / 0.55)),
-          h: 52,
-        },
-        { ...trees[1], ...groundMark(196, 1250), h: 84 },
-      ]
-    : trees;
-  const bags = projected
-    ? sandbags.map((mark) => ({ ...mark, y: mark.y === 0.52 ? 0.74 : 0.61 }))
-    : sandbags;
+// Общие размеры ближних домов и указателя для обоих вариантов Г+.
+const cottage = { ...houses[0], w: 140, h: 100 };
+const pinkHouse = { ...houses[2], w: 128, h: 110 };
+const sign = { ...townSigns[0], post: 24 };
+
+/** Постановка этапа 3. Опоры привязаны к трём маршрутам из макета. */
+const manor = groundMark(494, 1428);
+const verge = groundMark(44, 816);
+const staged: typeof original = {
+  houses: [
+    { ...cottage, ...groundMark(146, 1530) },
+    {
+      ...houses[1],
+      ...groundMark(371, 510 * (184 / 26) ** (1 / 0.55)),
+      w: 48,
+      h: 40,
+    },
+    { ...pinkHouse, ...manor },
+  ],
+  trees: [
+    { ...trees[0], ...groundMark(266, 510 * (184 / 37) ** (1 / 0.55)), h: 52 },
+    { ...trees[1], ...groundMark(196, 1250), h: 84 },
+  ],
+  // Каждая пара стоит встык. Между крыльями оставляем место под ближнюю пару.
+  sandbags: [
+    groundMark(239, 980),
+    groundMark(320, 800),
+    groundMark(401, 980),
+  ].flatMap((foot) => [
+    { ...foot, dx: -24 },
+    { ...foot, dx: 24 },
+  ]),
+  // Первая бочка перед левыми жердями. У трёх правых общая опора с домом.
+  barrels: [
+    { ...groundMark(170, 806), horizon: true },
+    ...[120, 143, 166].map((dx) => ({ ...manor, horizon: true, dx })),
+  ],
+  props: [
+    { ...props[0], ...groundMark(117, 1200), w: 42, h: 30 },
+    { ...props[1], ...groundMark(486, 870), w: 38, h: 32 },
+    { ...props[2], ...groundMark(58, 1310), w: 32, h: 26 },
+    { ...props[3], ...groundMark(548, 1190), w: 24, h: 20 },
+  ],
+  rocks: [{ ...groundMark(513, 1040), w: 38, h: 23 }],
+  kilns: [{ ...groundMark(581, 1060), radius: 15 }],
+  lawn: {
+    ...verge,
+    span: groundMark(152, 816).x - verge.x,
+    bays: ['lawn-1', 'lawn-2', 'lawn-3', 'lawn-4'],
+  },
+  shorts: [{ ...groundMark(596, 816), sections: 2 }],
+  townSigns: [{ ...sign, ...groundMark(106, 650) }],
+};
+
+// Размеры сарая и деревьев заданы на линии живого дерева.
+const referenceDepth = trees[1].y;
+const range: typeof original = {
+  houses: [cottage, { ...houses[1], referenceDepth }, pinkHouse],
+  trees: trees.map((tree) => ({ ...tree, referenceDepth })),
+  props: [
+    props[0],
+    // Ближний куст остаётся у правых жердей при расширении двора.
+    { ...staged.props[1], kind: 'bush', x: 0.78, y: props[1].y, byRoad: true },
+    props[2],
+    // В узком дворе оставляем просвет с обеих сторон кроны.
+    {
+      ...props[3],
+      kind: 'bush',
+      x: (rocks[0].x + kilns[0].x) / 2,
+      flowering: true,
+    },
+  ],
+  rocks: [{ ...rocks[0], w: 50, h: 34 }],
+  kilns: [{ ...kilns[0], radius: 20 }],
+  townSigns: [sign],
+  // В исходнике задан центр. До низа видимой кладки ещё около 3% поля.
+  sandbags: [sandbags[0], sandbags[2], sandbags[5]].flatMap(({ x, y }) => [
+    { x, y: y + 0.03, dx: -24 },
+    { x, y: y + 0.03, dx: 24 },
+  ]),
+  barrels: [
+    { ...barrels[0], woodFrame: 'near' },
+    // Половина фасада 45,5 клетки. До ряда и между бочками по две клетки.
+    ...[52.5, 64.5, 76.5].map((dx): BarrelMark => ({
+      x: houses[2].x,
+      y: houses[2].y,
+      woodFrame: 'far',
+      dx,
+      horizon: true,
+    })),
+  ],
+  // На опорном поле высотой 225 у оград отступы 60 и 62 от низа.
+  lawn: { ...staged.lawn, x: lawn.x, span: 0.26, y: 1 - lawn.y / 225 },
+  // Полная высота кладки. По ширине два пролёта должны уместиться до куста.
+  shorts: [{ x: 0.97, y: 1 - (lawn.y + 2) / 225, sections: 2, inkHeight: 21 }],
+};
+
+/** Картинка 1-1. Пехота, танки и один БТР. Победа, когда убиты все. */
+export const picture = makePicture(original);
+export const rangePicture = makePicture(range);
+export const motionPicture = makePicture(staged);
+
+function makePicture(marks: typeof original): Picture {
+  const projected = marks !== original;
+  const buildings = marks.houses;
   const wave = [...infantryWave, tankWave, btrWave];
   return {
     id: '1-1',
-    ground: projected ? projectedGround(buildings) : villageGround(buildings),
+    ground: projected
+      ? projectedGround(buildings, marks === staged)
+      : villageGround(buildings),
     breakables: [
       ...fieldMarks('fieldFacades', [
         ...houseFacades(buildings),
-        ...kilnFacades(kilns),
+        ...kilnFacades(marks.kilns),
       ]),
-      ...fieldMarks('props', props),
-      ...fieldMarks('shorts', shorts),
-      ...fieldMarks('sandbags', bags),
+      ...fieldMarks('props', marks.props),
+      ...fieldMarks('shorts', marks.shorts),
+      ...fieldMarks('sandbags', marks.sandbags),
       ...fieldMarks('rails', rails),
-      ...fieldMarks('barrels', row),
-      ...fieldMarks('rocks', rocks),
-      ...fieldMarks('townSigns', townSigns),
-      ...fieldMarks('trees', woods),
-      ...fieldMarks('pickets', [projected ? rangeLawn : lawn]),
+      ...fieldMarks('barrels', marks.barrels),
+      ...fieldMarks('rocks', marks.rocks),
+      ...fieldMarks('townSigns', marks.townSigns),
+      ...fieldMarks('trees', marks.trees),
+      ...fieldMarks('pickets', [marks.lawn]),
     ],
     fences,
     drops,

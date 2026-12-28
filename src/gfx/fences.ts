@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { circleHitsRect, type FlightBlock } from '../hit';
 import { shotFace, type ShotFace } from '../cover';
-import { sections } from '../world/village';
+import { unit } from '../world/village';
 import { frame, wall } from '../constants';
 import type { GroundAt } from '../ground';
 import type { FenceMark } from '../types';
@@ -25,11 +25,8 @@ type InkRect = {
   bottom: number;
 };
 
-type Piece = {
+type Piece = FenceMark & {
   id: number;
-  /** Доля ширины дорожки, середина секции. */
-  x: number;
-  kind: FenceMark['kind'];
   hp: number;
   sprite: Phaser.GameObjects.Sprite;
   breaking: boolean;
@@ -37,6 +34,8 @@ type Piece = {
   /** Кладка на экране. Пустые поля листа сюда не входят. */
   hit: InkRect | null;
 };
+
+type PositionedPiece = Piece & { x: number };
 
 /** Горизонтальные границы кладки в единицах дорожки. */
 type Section = {
@@ -79,9 +78,8 @@ export class Fences {
         .setDepth(3.5)
         .setVisible(false);
       return {
+        ...mark,
         id,
-        x: mark.x,
-        kind: mark.kind,
         hp: wall.hits,
         sprite,
         breaking: false,
@@ -96,17 +94,21 @@ export class Fences {
   }
 
   noteSections(): Record<string, number> {
-    return Object.fromEntries(
-      this.pieces.map((piece) => [sections[piece.id].id, piece.hp]),
-    );
+    const hp: Record<string, number> = {};
+    for (const piece of this.pieces) {
+      if ('key' in piece) {
+        hp[piece.key] = piece.hp;
+      }
+    }
+    return hp;
   }
 
   /** Жизни секций. Обновление страницы ставит их до первой отрисовки. */
   recall(hp: number[] | Record<string, number>): void {
-    for (let i = 0; i < this.pieces.length; i += 1) {
-      const piece = this.pieces[i];
-      const n = readNum(Array.isArray(hp) ? hp[i] : hp[sections[i].id]);
-      if (!piece || n === null) {
+    for (const piece of this.pieces) {
+      const key = 'key' in piece ? piece.key : piece.id;
+      const n = readNum(Array.isArray(hp) ? hp[piece.id] : hp[key]);
+      if (n === null) {
         continue;
       }
       piece.hp = Math.min(wall.hits, Math.max(0, Math.round(n)));
@@ -265,7 +267,7 @@ export class Fences {
       : x;
   }
 
-  /** Секции остаются на местах и после разрушения. Меняется только вывод. */
+  /** При разрушении секции соседние остаются на своих местах в ряду. */
   bind(view: FrameLayout): void {
     const { track } = view;
     const width = track.worldWidth ?? track.width;
@@ -281,8 +283,12 @@ export class Fences {
         const { piece } = slot;
         const sheet = fenceFrame(piece.kind);
         const ink = fenceInk(piece.kind);
-        const center = track.x + slot.x * scale;
-        const w = slot.width * scale;
+        const start = track.x + (slot.x - slot.width / 2) * scale;
+        const end = track.x + (slot.x + slot.width / 2) * scale;
+        const left = track.projectX?.(start) ?? start;
+        const right = track.projectX?.(end) ?? end;
+        const center = (left + right) / 2;
+        const w = right - left;
         const sx = w / ink.w;
         const sy = height / (track.projected ? ink.h : sheet.height);
         const x = center + (sheet.width / 2 - ink.x - ink.w / 2) * sx;
@@ -298,8 +304,8 @@ export class Fences {
         piece.hit = piece.gone
           ? null
           : {
-              left: center - w / 2,
-              right: center + w / 2,
+              left,
+              right,
               top: foot - ink.h * sy,
               bottom: foot,
             };
@@ -400,9 +406,25 @@ function sectionRows(
   width: number,
   projected = false,
 ): Section[][] {
-  const slots = projected
-    ? pieces.map((piece) => ({ piece, ...sections[piece.id] }))
-    : legacySections(pieces, width);
+  const slots = legacySections(
+    pieces.filter((p) => 'x' in p),
+    width,
+  );
+  // Правый ряд раскладываем с последней секции. Сломанные сохраняют место.
+  for (const edge of ['left', 'right'] as const) {
+    const right = edge === 'right';
+    let cursor = right ? width : 0;
+    for (const piece of right ? [...pieces].reverse() : pieces) {
+      if (!('edge' in piece) || piece.edge !== edge) {
+        continue;
+      }
+      const w = projected ? piece.width / unit : fenceInk(piece.kind).w;
+      const x = right ? cursor - w / 2 : cursor + w / 2;
+      slots.push({ piece, x, width: w });
+      const step = projected ? w : w - 1;
+      cursor += right ? -step : step;
+    }
+  }
   const rows: Section[][] = [];
   for (const slot of slots.sort((a, b) => a.x - b.x)) {
     const row = rows.at(-1);
@@ -418,8 +440,8 @@ function sectionRows(
 }
 
 /** Старая разметка задаёт середину листа и нахлёст кладки в одну клетку. */
-function legacySections(pieces: Piece[], width: number): Section[] {
-  const groups: Piece[][] = [];
+function legacySections(pieces: PositionedPiece[], width: number): Section[] {
+  const groups: PositionedPiece[][] = [];
   for (const piece of [...pieces].sort((a, b) => a.x - b.x)) {
     const group = groups.at(-1);
     const prev = group?.at(-1);
@@ -455,7 +477,7 @@ function legacySections(pieces: Piece[], width: number): Section[] {
 const rowSlack = 0.012;
 const edgeSlack = 0.008;
 
-function sameRow(prev: Piece, next: Piece): boolean {
+function sameRow(prev: PositionedPiece, next: PositionedPiece): boolean {
   const span = Math.max(fenceInk(prev.kind).w, fenceInk(next.kind).w);
   return next.x - prev.x <= span / frame.width + rowSlack;
 }

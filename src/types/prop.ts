@@ -40,7 +40,11 @@ export type PropMark = {
        */
       bow?: number;
     } & FirmMark)
-  | ({ kind: 'bush' | 'fern' } & FirmMark)
+  | ({
+      /** X в долях поля с дорогой, даже когда двор шире него. */
+      byRoad?: boolean;
+    } & ({ kind: 'bush'; flowering?: boolean } | { kind: 'fern' }) &
+      FirmMark)
   | {
       kind: 'boat';
       /** Нос. Нет — вправо. Зеркало, борт к солдату остаётся снизу. */

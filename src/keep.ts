@@ -223,7 +223,7 @@ export function readKeep(): Keep | null {
       holdLeft: count(data.holdLeft, 20_000),
       ratio: ratioOf(data.ratio),
       kneel: data.kneel === true,
-      wall: projected ? sectionHealth(data.wall) : numberList(data.wall),
+      wall: projected ? sectionHealth(data.wall) : legacyWall(data.wall, march),
       fieldFacades: readFieldFacadesKeep(data),
       rocks: Array.isArray(data.rocks) ? (data.rocks as RockRow[]) : [],
       townSigns: Array.isArray(data.townSigns)
@@ -397,7 +397,7 @@ function sectionHealth(value: unknown): Record<string, number> {
   ) as Record<string, number>;
 }
 
-function numberList(value: unknown): number[] {
+function legacyWall(value: unknown, march: March): number[] {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -407,6 +407,10 @@ function numberList(value: unknown): number[] {
     if (n !== null) {
       out.push(n);
     }
+  }
+  // В старых снимках 1-1 после трёх каменных секций шла удалённая rust-1.
+  if (march.level === 0 && march.picture === 0 && out.length === 7) {
+    out.splice(3, 1);
   }
   return out;
 }

@@ -4,12 +4,11 @@ export type Detail = 1 | 1.5 | 2;
 
 /** Единый масштаб вывода. Округление до пикселя только на границе буфера. */
 export function windowFrame(width: number, height: number, detail: Detail) {
-  const scale = Math.min(
-    width / (frame11.right - frame11.left),
-    height / frame11.height,
-  );
-  const w = width / scale;
-  const h = height / scale;
+  const span = frame11.right - frame11.left;
+  const narrow = width / span < height / frame11.height;
+  const scale = narrow ? width / span : height / frame11.height;
+  const w = narrow ? span : width / scale;
+  const h = narrow ? height / scale : frame11.height;
   return {
     width: Math.round(w * detail),
     height: Math.round(h * detail),
@@ -17,7 +16,7 @@ export function windowFrame(width: number, height: number, detail: Detail) {
     visibleWidth: w,
     visibleHeight: h,
     left: frame11.center - w / 2,
-    // Ступни остаются у верхнего края HUD. Высокое окно открывает больше неба.
+    // Ступни остаются у верхнего края HUD при любой высоте окна.
     top: frame11.height - h,
   };
 }

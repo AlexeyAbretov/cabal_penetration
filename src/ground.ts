@@ -47,7 +47,7 @@ export type WaterAt = (
  * Дорожка — низ того же листа. Нет земли — поле и дорожка одной заливкой.
  */
 export type Ground = {
-  panorama?(width: number, sky: number, earth: number): Pix;
+  panorama?(width: number, sky: number, earth: number, field: Rect): Pix;
   backdrop(width: number, skyH: number, fieldH: number): Pix;
   /**
    * Прозрачный лист поверх домов. Живое дерево ближе фасада:

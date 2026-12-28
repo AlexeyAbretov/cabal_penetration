@@ -10,7 +10,8 @@ import {
   shortFenceIdleKey,
   shortFenceRuinKey,
 } from '../shortFenceSheet';
-import { fieldScale, fitScale, type FrameLayout } from '../layout';
+import { fieldScale, fitScale, yardX, type FrameLayout } from '../layout';
+import { groundScale } from '../world/village';
 import { Debris, onFace } from './debris';
 import {
   inkLeft as sheetInkLeft,
@@ -162,10 +163,19 @@ export class ShortFences {
     const field = view.field;
     const fit = fitScale(field);
     for (const run of this.runs) {
-      const sole = Math.round(field.y + field.height - 60 - 2 * fit);
-      const scale = fieldScale(sole, field) * fit;
+      const mark = run.mark;
+      const sole =
+        'y' in mark
+          ? field.y + mark.y * field.height
+          : Math.round(field.y + field.height - 60 - 2 * fit);
+      const scale =
+        'y' in mark ? groundScale(sole, field) : fieldScale(sole, field) * fit;
       const displayW = Math.max(1, Math.round(shortFence.width * scale));
-      const displayH = Math.max(1, Math.round(shortFence.height * scale));
+      const heightScale =
+        'y' in mark && mark.inkHeight !== undefined
+          ? mark.inkHeight / shortFence.ink.h
+          : scale;
+      const displayH = Math.max(1, Math.round(shortFence.height * heightScale));
       const scaleX = displayW / shortFence.width;
       const scaleY = displayH / shortFence.height;
       const pad =
@@ -173,7 +183,9 @@ export class ShortFences {
       const ground = Math.round(sole + pad);
       const step = inkStep(scaleX);
       const right =
-        field.x + run.mark.x * field.width + run.mark.span * fit + 20 * fit;
+        field.x +
+        yardX(field, mark.x) +
+        ('span' in mark ? mark.span * fit + 20 * fit : 0);
       const lastCenter = right - inkRight(scaleX);
       const firstCenter = lastCenter - (run.sprites.length - 1) * step;
       let left = Number.POSITIVE_INFINITY;
@@ -292,7 +304,7 @@ export class ShortFences {
       spot.x,
       spot.y,
       run.mark.x,
-      0.7,
+      'y' in run.mark ? run.mark.y : 0.7,
     );
     this.onBreak(shortFence.score, rx, ry);
     playSheetBreakLead(

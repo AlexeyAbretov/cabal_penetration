@@ -378,14 +378,7 @@ export function houseYards(
   const specs: YardSpec[] = [];
   for (const house of houses) {
     const seed = yardSeed(house.kind, house.x, house.y);
-    const path = doorPath(
-      house.kind,
-      house.x,
-      house.w,
-      house.h,
-      house.y,
-      field,
-    );
+    const path = doorPath(house, field);
     if (path) {
       specs.push({ cx: path.cx, cy: path.cy, rx: path.rx, ry: path.ry, seed });
       continue;

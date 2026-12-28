@@ -320,7 +320,10 @@ export class Infantry {
     const march = marchBounds(this.view, grunt.lane, this.water);
     grunt.marchL = march.left;
     grunt.marchR = march.right;
-    grunt.sx = clampRx(grunt.sx, march.left, march.right);
+    // В снимке Г+ начало первой перебежки лежит за краем окна.
+    if (this.view && !this.view.field.projected) {
+      grunt.sx = clampRx(grunt.sx, march.left, march.right);
+    }
     grunt.tx = clampRx(grunt.tx, march.left, march.right);
   }
 

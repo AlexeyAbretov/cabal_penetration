@@ -64,13 +64,10 @@ export function houseRectSpec(
       }
     },
     layoutBox: (mark, fld) => {
-      if (mark.kind !== 'villa') {
-        return buildingBox(mark.w, mark.h, mark.y, fld, mark.kind);
+      if (mark.kind === 'villa') {
+        return villaBigBox(fld, mark.y) ?? buildingBox(mark, fld);
       }
-      return (
-        villaBigBox(fld, mark.y) ??
-        buildingBox(mark.w, mark.h, mark.y, fld, mark.kind)
-      );
+      return buildingBox(mark, fld);
     },
     paintFrame: (mark, w, h, stage) => {
       if (mark.kind === 'villa') {

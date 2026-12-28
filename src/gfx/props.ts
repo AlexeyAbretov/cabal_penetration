@@ -10,6 +10,7 @@ import {
   belowHorizon,
   fieldScale,
   fitScale,
+  yardX,
   wallTopY,
   type FrameLayout,
   type Rect,
@@ -43,6 +44,8 @@ import type { Sparks } from './sparks';
 
 type Prop = {
   kind: PropKind;
+  byRoad: boolean;
+  flowering: boolean;
   rx: number;
   ry: number;
   hp: number;
@@ -165,6 +168,8 @@ export class Props {
               .setVisible(false);
       return {
         kind: mark.kind,
+        byRoad: 'byRoad' in mark && mark.byRoad === true,
+        flowering: mark.kind === 'bush' && mark.flowering === true,
         rx: mark.x,
         ry: mark.y,
         hp: spec.hp,
@@ -445,7 +450,8 @@ export class Props {
       h = prop.baseH * scale;
     }
     prop.sole = sole;
-    prop.x = field.x + prop.rx * field.width;
+    prop.x =
+      field.x + (prop.byRoad ? prop.rx * field.width : yardX(field, prop.rx));
     if (prop.kind === 'boat') {
       const bodyW = Math.max(8, Math.round(prop.baseW * scale));
       const bodyH = Math.max(8, Math.round(prop.baseH * scale));
@@ -820,7 +826,7 @@ function paintGrown(prop: Prop, w: number, h: number, stage: number): Pix {
   if (prop.kind === 'boat') {
     return paintBoat(w, h, stage, prop.seed, prop.face ?? 'right', prop.turn);
   }
-  return paintBush(w, h, stage);
+  return paintBush(w, h, stage, prop.flowering);
 }
 
 function isFoliage(kind: PropKind): boolean {

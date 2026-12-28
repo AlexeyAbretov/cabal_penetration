@@ -263,7 +263,8 @@ export class Soldier {
   }
 
   private get projectedX(): number {
-    return this.offsetX + this.trackX * this.scaleX;
+    const x = this.offsetX + this.trackX * this.scaleX;
+    return this.view?.track.projectX?.(x) ?? x;
   }
 
   note(): { ratio: number; kneel: boolean; angle: number } {
@@ -402,7 +403,7 @@ export class Soldier {
     const pull = u * u * (3 - 2 * u);
     const x = fromX + (center - fromX) * pull;
     this.departScale = view.field.projected
-      ? groundScale(this.feetY)
+      ? groundScale(this.feetY, view.field)
       : fieldScale(this.feetY, view.field);
     const wave = Math.abs(Math.sin(t * Math.PI * 14));
     this.departBob = Math.round(wave * 3 * this.departScale);

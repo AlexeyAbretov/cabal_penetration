@@ -3,7 +3,7 @@ import type { GroundAt } from '../../ground';
 import { grenade } from '../../constants';
 import { circleHitsRect } from '../../hit';
 import { shotFace, type Cover, type ShotFace } from '../../cover';
-import { belowHorizon, type FrameLayout, type Rect } from '../../layout';
+import { belowHorizon, yardX, type FrameLayout, type Rect } from '../../layout';
 import { type HpPhase } from '../../fieldSnapshot';
 import { blit, ensureCanvas } from '../blit';
 import { buildingBox } from '../buildings';
@@ -202,11 +202,11 @@ export class RectFacadeBuildings<M extends RectFacadeMark> {
       this.spec.beforeUnitPlace?.(this.scene, unit.mark);
       const box = this.spec.layoutBox
         ? this.spec.layoutBox(unit.mark, field)
-        : buildingBox(unit.mark.w, unit.mark.h, unit.mark.y, field);
+        : buildingBox(unit.mark, field);
       const resized = box.w !== unit.w || box.h !== unit.h;
       const span = unit.mark.pin === 'left' ? box.w / 2 : 0;
       unit.root.setPosition(
-        field.x + unit.mark.x * field.width + span,
+        field.x + yardX(field, unit.mark.x) + span,
         field.y + belowHorizon(unit.mark.y, field),
       );
       this.lift(unit);

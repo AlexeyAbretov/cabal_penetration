@@ -1,17 +1,28 @@
-import type { BuildingKind } from '../types';
-import { belowHorizon, fieldScale, fitScale, type Rect } from '../layout';
+import type { BuildingKind, HouseMark } from '../types';
+import { relativeScale } from '../world/village';
+import {
+  belowHorizon,
+  fieldScale,
+  fitScale,
+  yardX,
+  type Rect,
+} from '../layout';
 
 /**
  * Размер фасада на этом поле: глубина мельчит дальний дом, узкое окно сжимает
  * все.
  */
 export function buildingBox(
-  baseW: number,
-  baseH: number,
-  feet: number,
+  mark: {
+    w: number;
+    h: number;
+    y: number;
+    kind?: BuildingKind;
+    referenceDepth?: number;
+  },
   field: Rect,
-  kind?: BuildingKind,
 ): { w: number; h: number } {
+  const { w: baseW, h: baseH, y: feet, kind, referenceDepth } = mark;
   if (kind === 'hangarCorner' || kind === 'hangarFront') {
     return { w: baseW, h: baseH };
   }
@@ -23,7 +34,9 @@ export function buildingBox(
     };
   }
   const y = field.y + belowHorizon(feet, field);
-  const scale = fieldScale(y, field) * fitScale(field);
+  const scale = referenceDepth
+    ? relativeScale(feet, referenceDepth)
+    : fieldScale(y, field) * fitScale(field);
   return {
     w: Math.max(20, Math.round(baseW * scale)),
     h: Math.max(20, Math.round(baseH * scale)),
@@ -98,13 +111,10 @@ export function planDoor(
  * Середина пятна — середина двери, не середина фасада.
  */
 export function doorPath(
-  kind: BuildingKind,
-  markX: number,
-  markW: number,
-  markH: number,
-  feet: number,
+  mark: HouseMark,
   field: Rect,
 ): { cx: number; cy: number; rx: number; ry: number } | null {
+  const { kind, x, y } = mark;
   if (
     kind === 'hangarFront' ||
     kind === 'hangarCorner' ||
@@ -112,13 +122,13 @@ export function doorPath(
   ) {
     return null;
   }
-  const box = buildingBox(markW, markH, feet, field, kind);
+  const box = buildingBox(mark, field);
   const laid = planDoor(kind, box.w, box.h);
   if (!laid) {
     return null;
   }
-  const cx = markX * field.width + (laid.x + laid.w / 2 - box.w / 2);
-  const foot = belowHorizon(feet, field);
+  const cx = yardX(field, x) + (laid.x + laid.w / 2 - box.w / 2);
+  const foot = belowHorizon(y, field);
   const rx = Math.max(4, Math.round(laid.w * 0.9));
   const ry = Math.max(4, Math.round(laid.w * 1.05));
   return { cx, cy: foot + ry * 0.55, rx, ry };

@@ -4,7 +4,8 @@ import { shotFace, type Cover, type ShotFace } from '../cover';
 import { grenade, tree as treeStats } from '../constants';
 import { palette } from '../palette';
 import { readNum, readRecord, type TreeRow } from '../fieldSnapshot';
-import { belowHorizon, fitScale, type FrameLayout } from '../layout';
+import { belowHorizon, fitScale, yardX, type FrameLayout } from '../layout';
+import { relativeScale } from '../world/village';
 import { firmTree, type TreeMark } from '../types/index';
 import { blit, ensureCanvas } from './blit';
 import { hash } from './pix';
@@ -256,8 +257,10 @@ export class Trees {
     const field = view.field;
     const fit = fitScale(field);
     for (const tree of this.trees) {
-      tree.height = Math.max(8, Math.round(tree.mark.h * fit));
-      tree.x = field.x + Math.round(tree.mark.x * field.width);
+      const { h, y, referenceDepth } = tree.mark;
+      const scale = referenceDepth ? relativeScale(y, referenceDepth) : 1;
+      tree.height = Math.max(8, Math.round(h * scale * fit));
+      tree.x = field.x + Math.round(yardX(field, tree.mark.x));
       tree.sole = Math.round(field.y + belowHorizon(tree.mark.y, field));
       this.paint(tree);
     }

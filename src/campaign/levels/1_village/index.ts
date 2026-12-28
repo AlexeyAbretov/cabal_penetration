@@ -5,7 +5,7 @@ import { picture as airgate } from './13';
 import { picture as apron } from './14';
 import { villageBoss } from './boss';
 
-export { rangePicture } from './11';
+export { motionPicture, rangePicture } from './11';
 
 /** Деревня. Новая картинка — файл рядом и одна строка в списке. */
 export const level: Level = {

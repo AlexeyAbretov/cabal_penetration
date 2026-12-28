@@ -4,7 +4,7 @@ import { readLevelSearch, writeLevelSearch } from '../../levelSearch';
 import { readRecord } from '../../fieldSnapshot';
 import { difficultyById } from '../../difficulty';
 import type { Picture } from '../../campaign/picture';
-import { rangePicture } from '../../campaign/levels/1_village';
+import { motionPicture, rangePicture } from '../../campaign/levels/1_village';
 import { gameRuntime } from '../../runtime';
 
 export type PlayInitSlice = {
@@ -96,7 +96,11 @@ export function bootstrapPlayInit(data?: object): PlayInitSlice {
   if (handoff) {
     storeFresh(march);
   }
-  const picture = runtime.projectedVillage ? rangePicture : original;
+  const picture = runtime.motion11
+    ? motionPicture
+    : runtime.projectedVillage
+      ? rangePicture
+      : original;
   const dead = deadHold(keptRecord);
   let choosing: 'restart' | null = null;
   if (!dead) {

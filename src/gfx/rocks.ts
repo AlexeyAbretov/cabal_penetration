@@ -8,6 +8,7 @@ import {
   belowHorizon,
   fieldScale,
   fitScale,
+  yardX,
   type FrameLayout,
 } from '../layout';
 import { facetVariant, firmRock, type RockMark } from '../types/index';
@@ -169,7 +170,7 @@ export class Rocks {
       const h = Math.max(12, Math.round(baseH * scale));
       const resized = w !== stone.w || h !== stone.h;
       stone.sole = sole;
-      stone.root.setPosition(field.x + stone.mark.x * field.width, sole);
+      stone.root.setPosition(field.x + yardX(field, stone.mark.x), sole);
       const depth = 2.5 + sole / 10000;
       stone.root.setDepth(depth);
       stone.seat.setDepth(depth + seatGap);

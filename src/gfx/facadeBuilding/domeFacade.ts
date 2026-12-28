@@ -4,7 +4,7 @@ import { circleHitsRect, type HitBox } from '../../hit';
 import { shotFace, type Cover, type ShotFace } from '../../cover';
 import { grenade } from '../../constants';
 import { type HpPhase } from '../../fieldSnapshot';
-import { fitScale, type FrameLayout } from '../../layout';
+import { fitScale, yardX, type FrameLayout } from '../../layout';
 import { blit, ensureCanvas } from '../blit';
 import { Debris, onFace, type DebrisKind } from '../debris';
 import { seatGap } from '../fieldOrder';
@@ -29,6 +29,7 @@ import { easeIn, sinkArt } from './mask';
 export type DomeMark = {
   x: number;
   y: number;
+  radius?: number;
 };
 
 type Phase = 'up' | 'collapse' | 'scrap' | 'down';
@@ -160,11 +161,12 @@ export class DomeFacadeBuildings<M extends DomeMark> {
       if (unit.phase === 'down') {
         continue;
       }
-      const r = Math.max(8, Math.round(this.spec.radius * fitScale(field)));
+      const radius = unit.mark.radius ?? this.spec.radius;
+      const r = Math.max(8, Math.round(radius * fitScale(field)));
       const w = r * 2 + 1;
       const h = r + 3;
       const resized = w !== unit.w || h !== unit.h;
-      const cx = field.x + Math.round(unit.mark.x * field.width);
+      const cx = field.x + Math.round(yardX(field, unit.mark.x));
       const ground = field.y + Math.round(unit.mark.y * field.height);
       unit.ground = ground;
       unit.r = r;

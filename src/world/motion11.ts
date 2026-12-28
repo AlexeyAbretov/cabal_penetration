@@ -21,6 +21,6 @@ export const motion11 = {
     x: field.x + field.width * far.x,
     y: field.y + field.height * far.y - personHeight(far.y) / 2,
   },
-  gap: { 'rust-2': 0 },
+  gap: { 'rust-3': 0 },
   backdrop: 'live-field-plus',
 };

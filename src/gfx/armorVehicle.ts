@@ -170,7 +170,8 @@ export class ArmorVehicle {
   } {
     // 116 пикселей силуэта танка соответствуют ширине 176 в мире.
     const scale = this.view?.field.projected
-      ? (spec.displayScale * (176 / 116) * enemyScale(foot)) / unit
+      ? (spec.displayScale * (176 / 116) * enemyScale(foot, this.view.field)) /
+        unit
       : spec.displayScale;
     return {
       scale,
@@ -589,7 +590,7 @@ export class ArmorVehicle {
     const heading: -1 | 1 = Math.random() < 0.5 ? 1 : -1;
     const span = Math.max(0, group.band.near - group.band.far);
     const lane = group.band.far + Math.random() * span;
-    const half = this.margin(view, group.kind, lane);
+    const margin = this.margin(view, group.kind, lane);
     const spec = armorSpecs[group.kind];
     const id = this.hullSeq;
     this.hullSeq += 1;
@@ -601,7 +602,7 @@ export class ArmorVehicle {
       score: spec.score,
       heading,
       lane,
-      rx: heading > 0 ? -half : 1 + half,
+      rx: heading > 0 ? -margin : 1 + margin,
       since: 0,
       phase: 'run',
       aimT: 0,
@@ -627,8 +628,8 @@ export class ArmorVehicle {
       return;
     }
     const step = spec.speed * (delta / 1000);
-    const onScreen = hull.rx >= 0 && hull.rx <= 1;
-    if (onScreen) {
+    const inField = hull.rx >= 0 && hull.rx <= 1;
+    if (inField) {
       hull.since += step;
       if (hull.since >= spec.shotSpan) {
         this.syncHull(hull, view);
@@ -643,10 +644,10 @@ export class ArmorVehicle {
       }
     }
     hull.rx += hull.heading * step;
-    const half = this.margin(view, hull.kind, hull.lane);
+    const margin = this.margin(view, hull.kind, hull.lane);
     const past =
-      (hull.heading > 0 && hull.rx > 1 + half) ||
-      (hull.heading < 0 && hull.rx < -half);
+      (hull.heading > 0 && hull.rx > 1 + margin) ||
+      (hull.heading < 0 && hull.rx < -margin);
     if (past) {
       hull.heading = hull.heading > 0 ? -1 : 1;
       hull.since = 0;
@@ -889,7 +890,7 @@ export class ArmorVehicle {
       armorSpecs[kind],
       view.field.y + lane * view.field.height,
     );
-    return halfW / Math.max(1, view.field.width);
+    return (halfW + (view.sideExtra ?? 0)) / Math.max(1, view.field.width);
   }
 
   /** Кадр хода или клетка выстрела. Выстрел лежит следом за ходом. */

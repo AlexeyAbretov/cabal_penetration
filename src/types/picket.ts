@@ -1,5 +1,5 @@
 import { picket } from '../constants';
-import { fieldScale, fitScale, type Rect } from '../layout';
+import { fieldScale, fitScale, yardX, type Rect } from '../layout';
 
 /**
  * Штакетник. Картинка ставит его куда хочет: край, длина, подошва.
@@ -39,8 +39,8 @@ export type PicketBaySpan = {
 
 /** Левый край, длина и высота досок на этом поле. */
 export function picketFrame(mark: PicketMark, field: Rect): PicketFrame {
-  const x0 = field.x + Math.round(mark.x * field.width);
-  const x1 = field.x + Math.round((mark.x + mark.span) * field.width);
+  const x0 = field.x + Math.round(yardX(field, mark.x));
+  const x1 = field.x + Math.round(yardX(field, mark.x + mark.span));
   const feet = mark.floor
     ? field.y + field.height - mark.y
     : field.y + Math.round(mark.y * field.height);

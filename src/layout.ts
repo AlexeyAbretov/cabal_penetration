@@ -11,18 +11,28 @@ import { screenPixel } from './screen';
 
 export type Rect = {
   projected?: boolean;
+  /** Видимая ширина двора, если окно шире поля с дорогой. */
+  yardWidth?: number;
   x: number;
   y: number;
   width: number;
   height: number;
 };
 
+/** X относительно начала поля. Двор и дорога имеют общий центр. */
+export function yardX(field: Rect, share: number): number {
+  const width = field.yardWidth ?? field.width;
+  return (field.width - width) / 2 + share * width;
+}
+
 export type FrameLayout = {
   width: number;
   height: number;
+  /** Видимая часть с каждой стороны за пределами опорного поля, в клетках. */
+  sideExtra?: number;
   sky: Rect;
   field: Rect;
-  track: Rect & { worldWidth?: number };
+  track: Rect & { worldWidth?: number; projectX?: (x: number) => number };
   hud: Rect;
 };
 
@@ -212,10 +222,11 @@ export function soldierBodyY(track: Rect): number {
  * Дорожка и рамка HUD снаружи: выстрел туда не уходит.
  */
 export function aimBounds(layout: FrameLayout): Rect {
+  const extra = layout.sideExtra ?? 0;
   return {
-    x: layout.sky.x,
+    x: layout.sky.x - extra,
     y: layout.sky.y,
-    width: layout.sky.width,
+    width: layout.sky.width + 2 * extra,
     height: layout.sky.height + layout.field.height,
   };
 }

@@ -12,7 +12,13 @@ const vite = await createServer({
       resolveId: (id) => (id === 'phaser' ? '\0phaser' : null),
       load: (id) =>
         id === '\0phaser'
-          ? 'export default {Scenes:{Events:{}}, Textures:{FilterMode:{}}}'
+          ? `export default {
+              Scenes: { Events: {} },
+              Textures: { FilterMode: {} },
+              Animations: {
+                Events: { ANIMATION_COMPLETE: "animationcomplete" }
+              }
+            }`
           : null,
     },
   ],
@@ -23,25 +29,31 @@ const vite = await createServer({
 const load = (path) => vite.ssrLoadModule('/src/' + path + '.ts');
 const { project, roadHalfWidth } = await load('world/camera');
 const { windowFrame } = await load('world/window');
-const { villageView, sections, unit, groundMark } = await load('world/village');
+const { panoramaSize } = await load('gfx/stage');
+const { palette } = await load('palette');
+const { villageView, localX, unit, groundMark } = await load('world/village');
 const { placeBodies } = await load('infantry/place');
+const { Infantry } = await load('infantry/infantry');
 const { advanceGrunt, birthGrunt, patrolGrunt } = await load('infantry/march');
 const { footOf } = await load('infantry/grunt');
 const { motion11 } = await load('world/motion11');
 const { pointHidden } = await load('cover');
-const { buildingBox } = await load('gfx/houseDoor');
+const { buildingBox, planDoor, doorPath } = await load('gfx/houseDoor');
+const { Trees } = await load('gfx/trees');
 const { infantry, volley } = await load('constants');
 const { motion, rollMove, soldierBox } = await load('constants');
-const { wallTopY, movementScale } = await load('layout');
+const { wallTopY, movementScale, yardX } = await load('layout');
 const { createPlayFrame, layoutPlayRun } = await load('scenes/play/playFrame');
 const { gameRuntime, setRuntime } = await load('runtime');
 const { Soldier } = await load('gfx/soldier');
 const { ArmorVehicle } = await load('gfx/armorVehicle');
 const { armorSpecs } = await load('armorSpec');
 const { Fences } = await load('gfx/fences');
-const { picture, rangePicture } = await load('campaign/levels/1_village/11');
+const { picture, rangePicture, motionPicture } = await load(
+  'campaign/levels/1_village/11',
+);
 const { segmentHitsBlock } = await load('hit');
-const { fenceFrame, fenceInk } = await load('fenceSheet');
+const { fenceFrame, fenceInk, fenceIdleKey } = await load('fenceSheet');
 const { bindLandscapeInput, mouseInFrame } = await load('mobile-landscape');
 const { TouchLayer } = await load('gfx/touch');
 const { projectedBody } = await load('infantry/sheet');
@@ -50,6 +62,14 @@ const { recallShots, arriveShots, rifleOrigin } = await load('infantry/volley');
 const { Drops, DropBag } = await load('gfx/drops');
 const { Grenades } = await load('gfx/grenades');
 const { Pickets } = await load('gfx/pickets');
+const { picketFrame } = await load('types/picket');
+const { Sandbags } = await load('gfx/sandbag');
+const { ShortFences } = await load('gfx/shortFence');
+const { Props } = await load('gfx/props');
+const { WoodBarrel } = await load('barrels/woodBarrel');
+const { barrelBox } = await load('barrels/barrel');
+const { Kilns } = await load('gfx/kilns');
+const { Rocks } = await load('gfx/rocks');
 const { pictureMarks, bonusList, breakableCount, matchesPicketRows } =
   await load('campaign/picture');
 const { touch, pickup, grenade, picket } = await load('constants');
@@ -77,29 +97,44 @@ function close(actual, expected) {
 
 // Вместо рендера запоминаем только геометрию листов. В заглушках нет
 // методов шага боя, подбора, урона или создания волны.
-function trackFixture(projected) {
+function trackFixture(projected, marks, fieldForLayout = []) {
   const noop = () => {};
   const sprites = [];
-  const sprite = () => {
+  const sprite = (x, y, key) => {
     const item = {
+      x,
+      y,
+      key,
       setDepth: () => item,
       setOrigin: () => item,
       setVisible: () => item,
-      setTexture: noop,
+      setTexture: (key) => Object.assign(item, { key }),
+      play: noop,
+      anims: { stop: noop },
+      once: (event, done) => {
+        assert.equal(event, 'animationcomplete');
+        done();
+      },
       setPosition: (x, y) => Object.assign(item, { x, y }),
-      setDisplaySize: (w, h) => Object.assign(item, { w, h }),
+      setDisplaySize: (w, h) =>
+        Object.assign(item, { displayWidth: w, displayHeight: h }),
     };
     sprites.push(item);
     return item;
   };
   const main = { setZoom: () => main, setScroll: noop, setRoundPixels: noop };
   const scene = {
-    add: { sprite, graphics: () => ({ setDepth: noop }) },
+    add: {
+      sprite,
+      image: sprite,
+      graphics: () => ({ setDepth: noop }),
+    },
     textures: { exists: () => false },
     cameras: { main, resize: noop },
     scale: {},
   };
-  const level = projected ? rangePicture : picture;
+  const base = projected ? rangePicture : picture;
+  const level = marks ? { ...base, fences: marks } : base;
   const fences = new Fences(scene, level.fences);
   const soldier = new Soldier(scene);
   fences.draw = soldier.draw = noop;
@@ -115,10 +150,14 @@ function trackFixture(projected) {
       paintPanorama: noop,
     },
     victoryText: { setPosition: noop, setFontSize: noop },
-    controls: { setFrame: noop },
+    controls: {
+      setFrame: (w, h, bounds) => {
+        run.controls.bounds = bounds;
+      },
+    },
     aim: { aimAt: noop, setStyle: noop },
     guns: { note: () => ({ weapon: 'rifle' }) },
-    fieldForLayout: [],
+    fieldForLayout,
     fieldForCover: [],
     fieldForDraw: [],
     hostiles: { bind: noop, draw: noop, drawBullets: noop },
@@ -141,19 +180,149 @@ function trackFixture(projected) {
     } else {
       createPlayFrame(run);
     }
+    return run.view;
   }
   function cover() {
     const { x, y } = soldier.body();
     return segmentHitsBlock(x, 0, x, y, fences.blocks())?.section;
   }
-  return { soldier, fences, sprites, resize, cover };
+  return { soldier, fences, sprites, resize, cover, controls: run.controls };
 }
+
+test('Стена 1-1 доходит до краёв и одинаково перекрывает дорогу', () => {
+  const { fences, sprites, resize, controls } = trackFixture(true);
+  const expected = picture.fences.map(({ kind }) => fenceIdleKey(kind));
+  const standing = () =>
+    sprites.map(({ key }) => key).filter((key) => expected.includes(key));
+  for (const [width, height] of [
+    [1057, 486],
+    [1302, 982],
+    [1024, 768],
+    [1280, 720],
+    [844, 390],
+    [1280, 800],
+    [800, 360],
+    [1280, 720],
+    [1907, 886],
+  ]) {
+    resize(width, height);
+    assert.deepEqual(standing(), expected);
+    const blocks = fences.blocks();
+    assert.equal(blocks.length, expected.length);
+    assert.equal(Object.keys(fences.noteSections()).length, expected.length);
+    const frame = windowFrame(width, height, 2);
+    const extra = (frame.visibleWidth / unit - villageView.width) / 2;
+    close(blocks[0].left, -extra);
+    close(blocks.at(-1).right, villageView.width + extra);
+    close(controls.bounds.x, -extra);
+    close(controls.bounds.width, frame.visibleWidth / unit);
+    // Проход в координатах макета остаётся на X = 212…368.
+    close(blocks[2].right * unit + 32, 212);
+    close(blocks[3].left * unit + 32, 368);
+    for (const { id, left, right } of blocks) {
+      close(right - left, picture.fences[id].width / unit + extra / 3);
+      if (id > 0 && id !== 3) {
+        close(left, blocks[id - 1].right);
+      }
+    }
+  }
+  for (const id of expected.keys()) {
+    assert.equal(fences.ruin(id), true);
+    if (id === 0) {
+      resize(1280, 720);
+      const [second] = fences.blocks();
+      close(second.left - controls.bounds.x, second.right - second.left);
+    }
+    assert.equal(fences.standing(id), false);
+    assert.deepEqual(standing(), expected.slice(id + 1));
+    assert.equal(fences.blocks().length, expected.length - id - 1);
+  }
+  resize(844, 390);
+  assert.deepEqual(standing(), []);
+  assert.deepEqual(fences.blocks(), []);
+});
+
+test('После удаления плит из 1-1 правый ряд остаётся у края окна', () => {
+  for (const projected of [true, false]) {
+    for (const remove of [
+      ['rust-2'],
+      ['rust-3'],
+      ['rust-4'],
+      ['rust-3', 'rust-4'],
+      ['rust-2', 'rust-3', 'rust-4'],
+    ]) {
+      const marks = picture.fences.filter(({ key }) => !remove.includes(key));
+      const { fences, resize, cover } = trackFixture(projected, marks);
+      const count = marks.length - 3;
+      const sizes = projected
+        ? [
+            [576, 360],
+            [844, 390],
+            [1024, 768],
+          ]
+        : [
+            [512, 448],
+            [800, 448],
+            [512, 448],
+          ];
+      for (const [width, height] of sizes) {
+        resize(width, height);
+        const blocks = fences.blocks();
+        assert.equal(blocks.length, marks.length);
+        assert.deepEqual(
+          Object.keys(fences.noteSections()),
+          marks.map((m) => m.key),
+        );
+        const scale = width / 512;
+        close(blocks[2].right, projected ? localX(212) : 157 * scale);
+        if (!count) {
+          assert.equal(cover(), 1);
+          continue;
+        }
+        const row = blocks.slice(3);
+        const frame = windowFrame(width, height, 2);
+        const right = localX(frame.left + frame.visibleWidth);
+        close(row.at(-1).right, projected ? right : width);
+        const span = 1 + (fenceInk('rust').w - 1) * count;
+        close(
+          row[0].left,
+          projected ? localX(608 - 80 * count) : width - span * scale,
+        );
+        for (let i = 1; i < row.length; i++) {
+          close(row[i - 1].right - row[i].left, projected ? 0 : scale);
+        }
+        assert.equal(cover(), 3);
+      }
+    }
+  }
+});
+
+test('Разрушение крайней правой плиты в бою оставляет пролом', () => {
+  for (const projected of [true, false]) {
+    const battle = trackFixture(projected);
+    const intact = trackFixture(projected);
+    battle.resize(800, 448);
+    const last = battle.fences.blocks().at(-1).id;
+    assert.ok(battle.fences.ruin(last));
+    for (const width of [800, 1024, 512]) {
+      battle.resize(width, 448);
+      intact.resize(width, 448);
+      assert.deepEqual(
+        battle.fences.blocks(),
+        intact.fences.blocks().slice(0, -1),
+      );
+    }
+  }
+});
 
 test('Старт совпадает с прямым, пролом остаётся открыт', () => {
   for (const projected of [true, false]) {
     const sizes = projected
       ? [
           [1280, 720],
+          [1057, 486],
+          [1302, 982],
+          [1907, 886],
           [844, 390],
           [1024, 768],
           [1280, 720],
@@ -165,9 +334,9 @@ test('Старт совпадает с прямым, пролом остаётс
         ];
     const a = trackFixture(projected);
     const gap = trackFixture(projected);
-    gap.fences.recall(projected ? motion11.gap : [8, 8, 8, 8, 0, 8, 8]);
+    gap.fences.recall(projected ? motion11.gap : [8, 8, 8, 8, 0, 8]);
     gap.resize(...sizes[0]);
-    const openX = projected ? sections[4].x : 344;
+    const openX = projected ? localX(488) : 411;
     gap.soldier.standAt(openX);
     gap.soldier.place();
     for (const size of sizes) {
@@ -175,12 +344,15 @@ test('Старт совпадает с прямым, пролом остаётс
       direct.resize(...size);
       a.resize(...size);
       gap.resize(...size);
-      assert.equal(a.soldier.x, projected ? sections[3].x : 277);
+      close(a.soldier.x, projected ? localX(408) : 344);
       assert.deepEqual(a.soldier.body(), direct.soldier.body());
       assert.deepEqual(a.fences.blocks(), direct.fences.blocks());
+      if (!projected) {
+        close(a.fences.blocks().at(-1).right, size[0]);
+      }
       assert.equal(a.cover(), 3);
       for (const block of a.fences.blocks()) {
-        const { x, y, w, h } = a.sprites[block.id];
+        const { x, y, displayWidth: w, displayHeight: h } = a.sprites[block.id];
         const { kind } = picture.fences[block.id];
         const sheet = fenceFrame(kind);
         const ink = fenceInk(kind);
@@ -206,7 +378,7 @@ test('Смена окна внутри переката сохраняет тр�
       assert.ok(f.soldier.tryRoll({ right: true, ctrlPressed: true }));
       f.soldier.advanceRoll(95);
     }
-    const start = projected ? sections[3].x : 277;
+    const start = projected ? localX(408) : 344;
     a.resize(...(projected ? [844, 390] : [800, 448]));
     for (const delta of [0, 1, 183]) {
       a.soldier.advanceRoll(delta);
@@ -252,6 +424,61 @@ test('Опоры и масштаб Г+ на контрольных линиях'
   }
 });
 
+test('Волна 1-1 Г+ входит из-за видимых краёв окна', (t) => {
+  const { resize } = trackFixture(true);
+  const gfx = { setDepth: () => gfx };
+  const scene = {
+    textures: { exists: () => true },
+    add: { graphics: () => gfx },
+  };
+  const armor = new ArmorVehicle(scene, [], null, () => {});
+  const random = t.mock.method(Math, 'random');
+  for (const [w, h] of [
+    [1280, 720],
+    [1280, 800],
+    [844, 390],
+    [800, 360],
+    [1024, 768],
+    [1920, 1080],
+  ]) {
+    const view = resize(w, h);
+    const frame = windowFrame(w, h, 2);
+    const left = localX(frame.left);
+    const right = localX(frame.left + frame.visibleWidth);
+    armor.bind(view);
+    for (const group of rangePicture.wave) {
+      for (const value of [0, 0.999]) {
+        random.mock.mockImplementation(() => value);
+        if (group.kind === 'infantry') {
+          const birth = (view) => birthGrunt(group, 1, { view, water: null });
+          const grunt = birth(view);
+          placeBodies([grunt], [], view);
+          const edge = group.from === 'left' ? left : right;
+          close(grunt.x + grunt.heading * (infantry.width / 2), edge);
+          close(grunt.tx, birth(villageView).tx);
+          const troops = new Infantry(scene, [], null, () => {});
+          troops.recall({ units: [grunt] });
+          troops.bind(view);
+          close(troops.note().units[0].sx, grunt.sx);
+          continue;
+        }
+        const hull = armor.hull(group, view);
+        armor.syncHull(hull, view);
+        const { halfW } = armor.layout(armorSpecs[group.kind], hull.y);
+        const dir = hull.heading;
+        close(hull.x + dir * halfW, dir > 0 ? left : right);
+        const exit = dir > 0 ? right : left;
+        hull.rx = (exit + dir * (halfW - 1)) / view.field.width;
+        armor.advance(hull, 0, view, []);
+        assert.equal(hull.heading, dir);
+        hull.rx = (exit + dir * (halfW + 1)) / view.field.width;
+        armor.advance(hull, 0, view, []);
+        assert.equal(hull.heading, -dir);
+      }
+    }
+  }
+});
+
 test('Ширина техники за блокпостом Г+ и в прежнем кадре', () => {
   const scene = {
     textures: { exists: () => true },
@@ -261,8 +488,8 @@ test('Ширина техники за блокпостом Г+ и в прежн
   armor.bind(villageView);
   const { field } = villageView;
   for (const [kind, ink, far, near] of [
-    ['tank', 116, 91, 103],
-    ['btr', 96, 49, 55],
+    ['tank', 116, 76, 86],
+    ['btr', 96, 42, 46],
   ]) {
     const { band } = rangePicture.wave.find((group) => group.kind === kind);
     const width = (lane) => {
@@ -327,8 +554,12 @@ test('Детали брони, маска и укрытие совпадают �
   }
   armor.frameData = () => ({ data });
   for (const kind of ['tank', 'btr']) {
-    const lane = rangePicture.wave.find((g) => g.kind === kind).band.far;
-    for (const heading of [-1, 1]) {
+    const { band } = rangePicture.wave.find((g) => g.kind === kind);
+    const routes = [band.far, motion11.tank.y].flatMap((lane) => [
+      { lane, heading: -1 },
+      { lane, heading: 1 },
+    ]);
+    for (const { lane, heading } of routes) {
       const hull = { kind, heading, lane, rx: 0.5, hp: 1 };
       armor.recall({ units: [hull] });
       armor.bind(villageView);
@@ -341,7 +572,9 @@ test('Детали брони, маска и укрытие совпадают �
         const colors = [...new Set(dots.map(([, , c]) => c))];
         assert.ok(colors.length > 0);
         if (detail === 2) {
-          assert.equal(colors.length, 96);
+          // Вдали на 96 столбцов листа БТР приходится 83 пикселя буфера.
+          const distantBtr = kind === 'btr' && lane === band.far;
+          assert.equal(colors.length, distantBtr ? 83 : 96);
         }
         assert.equal(Math.sign(colors.at(-1) - colors[0]), heading);
         for (const [x, y] of dots) {
@@ -381,7 +614,7 @@ test('Постановка доступна только на 1-1 Г+ и не т
   };
   assert.equal(game.motion11, true);
   assert.equal(game.withoutEnemies, false);
-  assert.equal(bootstrapPlayInit().picture, rangePicture);
+  assert.equal(bootstrapPlayInit().picture, motionPicture);
   assert.equal(readKeep(), null);
   storeKeep({});
   clearKeep();
@@ -396,6 +629,7 @@ test('Постановка доступна только на 1-1 Г+ и не т
   game.selectPicture('1-1');
   assert.equal(game.motion11, false);
   assert.equal(game.keepKey, 'cabal-keep-range-frame11');
+  assert.equal(bootstrapPlayInit().picture, rangePicture);
 });
 
 test('Три линии сохраняют опоры макета и расходятся по скорости у дома', () => {
@@ -441,10 +675,10 @@ test('Три линии сохраняют опоры макета и расхо
   close(speed[0], speed[1]);
   close(speed[1], speed[2]);
 
-  const house = pictureMarks(rangePicture).fieldFacades.find(
+  const house = pictureMarks(motionPicture).fieldFacades.find(
     (mark) => mark.kind === 'manor',
   );
-  const { w, h } = buildingBox(house.w, house.h, house.y, field);
+  const { w, h } = buildingBox(house, field);
   const x = house.x * field.width;
   const sole = field.y + house.y * field.height;
   const box = {
@@ -514,24 +748,27 @@ test('Победа уменьшает фигуру от стойки до гор
   assert.ok(soldier.depart(1, center));
 });
 
-test('Дорожка, секции и время движения не зависят от экрана', () => {
+test('Размеры секций и время движения заданы в координатах дорожки', () => {
   const { track } = villageView;
   close(track.y * unit, 304);
   close((track.y + track.height) * unit, 324);
   close(wallTopY(track) * unit, 264);
-  const edges = sections.map(({ x, width }) =>
-    [x - width / 2, x + width / 2].map((p) => Math.round(32 + p * unit)),
-  );
+  const player = trackFixture(true);
+  player.resize(576, 360);
+  const edges = player.fences
+    .blocks()
+    .map(({ left, right }) =>
+      [left, right].map((p) => Math.round(32 + p * unit)),
+    );
   assert.deepEqual(edges, [
     [32, 92],
     [92, 152],
     [152, 212],
-    [288, 368],
     [368, 448],
     [448, 528],
     [528, 608],
   ]);
-  close(sections[3].x * unit + 32, 328);
+  close(player.soldier.x * unit + 32, 408);
   close(movementScale(villageView), 1);
   const path = (track.width - soldierBox.width) * unit;
   close(path / (motion.walk * unit), 4);
@@ -553,6 +790,72 @@ test('При сужении окна от стены до HUD остаётся 2
       const screenY = (y) => (y - frame.top) * frame.scale;
       close(screenY(feet), hudTop);
       close(hudTop - screenY(wall), 20 * frame.scale);
+    }
+  }
+});
+
+test('Оба облака видны в сплите и на пяти форматах после смены окна', () => {
+  const { resize } = trackFixture(true);
+  for (const [w, h] of [
+    [696, 712],
+    [1427, 726],
+    [1280, 720],
+    [1280, 800],
+    [844, 390],
+    [800, 360],
+    [1024, 768],
+    [696, 712],
+  ]) {
+    const view = resize(w, h);
+    const frame = windowFrame(w, h, 2);
+    const horizon = (view.field.y * unit - frame.top) * frame.scale;
+    close(horizon, Math.min((h * 4) / 9, (120 - frame.top) * frame.scale));
+    const { width, sky, earth } = panoramaSize(view);
+    const pix = rangePicture.ground.panorama(width, sky, earth, view.field);
+    const left = (width - frame.visibleWidth / unit) / 2;
+    const top = sky - horizon / frame.scale / unit;
+    const color = (x, y) => {
+      const i = (Math.round(y) * width + Math.round(x)) * 4;
+      return (pix.data[i] << 16) | (pix.data[i + 1] << 8) | pix.data[i + 2];
+    };
+    for (const [rx, ry] of [
+      [0.16, 0.14],
+      [0.68, 0.3],
+    ]) {
+      const x = left + rx * (width - 2 * left) + 8;
+      const y = top + ry * (sky - top) + 4;
+      assert.equal(color(x, y), palette.cloud, `${w}×${h}, x = ${rx}`);
+    }
+  }
+});
+
+test('В сплите глубина поля меняет опоры без растяжения мешков', () => {
+  const { resize } = trackFixture(true);
+  const base = villageCover();
+  for (const [w, h] of [
+    [696, 712],
+    [696, 640],
+    [696, 522],
+    [696, 712],
+  ]) {
+    const view = resize(w, h);
+    const { field, track } = view;
+    close(field.y + field.height, track.y);
+    const { bags, marks } = villageCover(view);
+    for (const [i, { box }] of bags.entries()) {
+      const old = base.bags[i].box;
+      close(box.left, old.left);
+      close(box.right, old.right);
+      close(box.bottom - box.top, old.bottom - old.top);
+      const foot = field.y + marks.sandbags[i].y * field.height;
+      assert.ok(Math.abs(box.bottom - foot) <= 1);
+    }
+    const ground = rangePicture.ground;
+    const rails = ground.rails(field.width, field.height);
+    for (const post of rails.right) {
+      const y = field.y + post.y;
+      assert.ok(!ground.at(post.x, y, field, track).dirt);
+      assert.ok(ground.at(post.x - 12, y, field, track).dirt);
     }
   }
 });
@@ -805,6 +1108,324 @@ test('Пуля помнит цель и время до встречи со ст
   assert.deepEqual([end.x, end.y], [240, 250]);
 });
 
+// Берём границы из систем укрытий после округления листов, без канвы Phaser.
+function villageCover(view = villageView) {
+  const marks = pictureMarks(rangePicture);
+  const scene = {
+    add: {
+      graphics: dummy,
+      sprite: dummy,
+      image: dummy,
+      container() {
+        const root = dummy();
+        root.setPosition = (x, y) => Object.assign(root, { x, y });
+        return root;
+      },
+    },
+    textures: { exists: () => false },
+  };
+  const bags = new Sandbags(scene, marks.sandbags);
+  const bricks = new ShortFences(scene, marks.shorts);
+  bags.bind(view);
+  bricks.bind(view);
+  scene.textures.exists = () => true;
+  const trees = new Trees(scene, marks.trees);
+  trees.paint = () => {};
+  trees.bind(view);
+  const bushes = new Props(scene, marks.props);
+  bushes.bind(view);
+  const barrels = marks.barrels.map((mark, i) => {
+    const barrel = new WoodBarrel(scene, i, mark, dummy());
+    barrel.paint = () => {};
+    barrel.place(view.field);
+    return barrelBox(barrel);
+  });
+  const kilns = new Kilns(
+    scene,
+    marks.fieldFacades.filter((m) => m.facade === 'kiln'),
+  );
+  kilns.host.paintStanding = kilns.host.paintSeats = () => {};
+  kilns.place(view);
+  const rocks = new Rocks(scene, marks.rocks);
+  rocks.paintStanding = rocks.paintSeats = () => {};
+  rocks.place(view);
+  return {
+    marks,
+    bags: bags.shields(),
+    brick: bricks.shields()[0].box,
+    bushes: bushes.props,
+    trees: trees.trees,
+    barrels,
+    kiln: kilns.shields()[0].box,
+    rock: rocks.shields()[0].box,
+  };
+}
+
+test('Глубина двора и интервалы блокпоста Г+ повторяют исходную 1-1', () => {
+  const source = pictureMarks(picture);
+  const { field } = villageView;
+  const { marks, bags, brick, barrels } = villageCover();
+  const depth = (y) => (y - field.y) / field.height;
+  for (const key of ['fieldFacades', 'trees', 'props', 'rocks', 'townSigns']) {
+    assert.deepEqual(
+      marks[key].map(({ y }) => y),
+      source[key].map(({ y }) => y),
+      key,
+    );
+  }
+  // У мешков и левой бочки исходная метка приходится на середину.
+  const center = (box) => depth((box.top + box.bottom) / 2);
+  for (const [i, { box }] of bags.entries()) {
+    assert.ok(Math.abs(center(box) - source.sandbags[i].y) < 0.02);
+  }
+  assert.ok(Math.abs(center(barrels[0]) - source.barrels[0].y) < 0.005);
+  const lawn = picketFrame(marks.pickets[0], field);
+  assert.ok(
+    Math.abs(depth(lawn.feet) - (1 - source.pickets[0].y / 225)) < 0.01,
+  );
+  assert.ok(Math.abs(depth(brick.bottom) - depth(lawn.feet)) < 0.02);
+});
+
+test('Деревья и сарай Г+ уменьшаются к горизонту', () => {
+  const source = pictureMarks(picture);
+  const { resize } = trackFixture(true);
+  for (const view of [villageView, resize(696, 712)]) {
+    const { marks, trees } = villageCover(view);
+    const [dry, live] = trees;
+    assert.equal(live.height, source.trees[1].h);
+    assert.equal(dry.height, 64);
+    assert.ok(dry.height < live.height);
+    const [cottage, shed] = marks.fieldFacades;
+    const box = buildingBox(shed, view.field);
+    assert.deepEqual(box, { w: 45, h: 36 });
+    assert.ok(box.h < buildingBox(cottage, view.field).h);
+    const nearer = { ...shed, y: dry.mark.y };
+    assert.ok(buildingBox(nearer, view.field).h > box.h);
+  }
+});
+
+test('Большой куст слева в Г+ как минимум в полтора раза больше малого', () => {
+  const { resize } = trackFixture(true);
+  for (const view of [villageView, resize(696, 712)]) {
+    const { bushes } = villageCover(view);
+    const [large, , small] = bushes;
+    for (const key of ['w', 'h']) {
+      assert.ok(Math.round(large[key]) >= 1.5 * Math.round(small[key]));
+    }
+  }
+});
+
+test('Блокпост Г+ оставляет проходы и просвет для ближней пары', () => {
+  const { field, track } = villageView;
+  const { bags } = villageCover();
+  assert.equal(bags.length, 6);
+  const [left, innerLeft, front, next, innerRight, right] = bags.map(
+    (b) => b.box,
+  );
+  for (const [a, b] of [
+    [left, innerLeft],
+    [front, next],
+    [innerRight, right],
+  ]) {
+    close(a.right, b.left);
+    close(a.bottom, b.bottom);
+  }
+  close(left.bottom, right.bottom);
+  close(front.right, field.width / 2);
+  assert.ok(innerLeft.right < front.left && next.right < innerRight.left);
+  assert.ok(left.bottom < front.top && front.bottom <= wallTopY(track));
+  for (const { box } of bags) {
+    const edge = roadHalfWidth(box.bottom - field.y);
+    assert.ok(
+      box.left > field.width / 2 - edge && box.right < field.width / 2 + edge,
+    );
+  }
+  const wave = rangePicture.wave;
+  for (const { kind, band } of wave) {
+    if (kind !== 'infantry') {
+      assert.ok(field.y + band.near * field.height < left.bottom);
+    }
+  }
+  const mid = (left.top + left.bottom) / 2;
+  const lanes = wave.filter(({ kind }) => kind === 'infantry');
+  const lastLane = Math.max(...lanes.map((g) => g.band.near));
+  const near = field.y + lastLane * field.height;
+  const lane = (mid - field.y) / field.height;
+  assert.ok(lanes.some(({ band }) => band.far < lane && lane < band.near));
+  assert.ok(near > front.bottom);
+  const x = (left.left + left.right) / 2;
+  assert.ok(pointHidden(x, mid, mid, bags));
+  assert.ok(!pointHidden(x, mid, near, bags));
+});
+
+test('Г+ сохраняет двор, жерди и бочки по обе стороны дороги', () => {
+  const { field, track } = villageView;
+  const { marks, barrels, brick, kiln } = villageCover();
+  const [cottage, shed, manor] = marks.fieldFacades;
+  const [dry, live] = marks.trees;
+  assert.ok(
+    shed.y < dry.y &&
+      dry.y < cottage.y &&
+      cottage.y < manor.y &&
+      manor.y < live.y,
+  );
+  const [left, ...row] = barrels;
+  const rails = rangePicture.ground.rails(field.width, field.height);
+  for (const posts of [rails.left, rails.right]) {
+    assert.ok(Math.abs(posts[0].y / field.height - marks.rocks[0].y) < 0.01);
+    assert.ok(
+      Math.abs(posts.at(-1).y / field.height - marks.shorts[0].y) < 0.01,
+    );
+  }
+  assert.ok(
+    rails.left.some(
+      ({ x, y, w }) =>
+        x < left.right &&
+        x + w > left.left &&
+        field.y + y < left.bottom &&
+        field.y + y > left.top,
+    ),
+  );
+  const lawn = picketFrame(marks.pickets[0], field);
+  assert.ok(lawn.x0 + lawn.span < left.left);
+  assert.ok(field.y + marks.townSigns[0].y * field.height > lawn.feet);
+  const { w } = buildingBox(manor, field);
+  let edge = manor.x * field.width + w / 2;
+  assert.equal(row.length, 3);
+  for (const barrel of row) {
+    assert.ok(
+      Math.abs(barrel.bottom - (field.y + manor.y * field.height)) <= 0.5,
+    );
+    assert.ok(barrel.left > edge && barrel.left - edge < 5);
+    edge = barrel.right;
+  }
+  assert.ok(edge < field.width && row[0].bottom <= kiln.top);
+  const [rock] = marks.rocks;
+  assert.ok(rock.x * field.width < kiln.left && kiln.right < field.width);
+  assert.ok(
+    field.y + rock.y * field.height < brick.top && kiln.bottom <= brick.top,
+  );
+  assert.ok(brick.bottom <= wallTopY(track) && brick.right < field.width);
+  assert.ok(
+    brick.left > field.width / 2 + roadHalfWidth(brick.bottom - field.y),
+  );
+  for (const bush of marks.props) {
+    assert.ok(
+      Math.abs(bush.x - 0.5) * field.width >
+        roadHalfWidth(bush.y * field.height),
+    );
+    assert.ok(field.y + bush.y * field.height < lawn.feet);
+  }
+});
+
+test('У бочек Г+ после слома остаётся укрытие на месте нижнего обруча', (t) => {
+  const texture = dummy();
+  const scene = {
+    add: { image: dummy },
+    textures: { exists: () => true, get: () => texture },
+  };
+  const original = globalThis.ImageData;
+  globalThis.ImageData = class {};
+  t.after(() => {
+    if (original === undefined) {
+      delete globalThis.ImageData;
+    } else {
+      globalThis.ImageData = original;
+    }
+  });
+  for (const [i, mark] of pictureMarks(rangePicture).barrels.entries()) {
+    const barrel = new WoodBarrel(scene, i, mark, dummy());
+    barrel.place(villageView.field);
+    const { box, opaque } = barrel.shield();
+    const x = (box.left + box.right) / 2;
+    assert.ok(!opaque(box.left, box.top));
+    assert.ok(opaque(x, box.top));
+    const bottom = barrel.mask.slice(-6 * barrel.w);
+    barrel.recall({ whole: false });
+    barrel.place(villageView.field);
+    const remains = barrel.shield();
+    assert.deepEqual(remains.box, box);
+    assert.ok(!remains.opaque(x, box.top));
+    assert.ok(remains.opaque(x, box.bottom - 1));
+    assert.deepEqual(barrel.mask.slice(-6 * barrel.w), bottom);
+  }
+});
+
+test('Двор Г+ расширяется, блокпост, левая бочка и куст у дороги', () => {
+  const source = pictureMarks(picture);
+  const base = villageCover();
+  const lastPost = (field) =>
+    rangePicture.ground.rails(field.width, field.height).right.at(-1);
+  const gap = base.bushes[1].x - lastPost(villageView.field).x;
+  let cover;
+  const { resize } = trackFixture(true, undefined, [
+    { layout: (view) => (cover = villageCover(view)) },
+  ]);
+  for (const [w, h] of [
+    [1280, 720],
+    [1280, 800],
+    [844, 390],
+    [800, 360],
+    [1024, 768],
+    [1280, 720],
+  ]) {
+    const { field } = resize(w, h);
+    const { left, visibleWidth } = windowFrame(w, h, 2);
+    const x = (share) => localX(left + share * visibleWidth);
+    const { marks, kiln, rock, barrels, brick, bags, bushes } = cover;
+    for (const key of ['fieldFacades', 'trees', 'rocks', 'townSigns']) {
+      for (const [i, mark] of marks[key].entries()) {
+        close(yardX(field, mark.x), x(source[key][i].x));
+      }
+    }
+    for (const i of [0, 2]) {
+      close(bushes[i].x, x(source.props[i].x));
+    }
+    const edgeBush = bushes[3];
+    close(edgeBush.x, x(0.875));
+    assert.ok(edgeBush.flowering && edgeBush.h >= 23);
+    assert.ok(rock.right + 3 < edgeBush.x - edgeBush.w / 2);
+    assert.ok(edgeBush.x + edgeBush.w / 2 < kiln.left - 3);
+    const bush = bushes[1];
+    const post = lastPost(field);
+    close(bush.x - post.x, gap);
+    assert.ok(bush.x > post.x + post.w && bush.x + bush.w / 2 < brick.left);
+    const lawn = picketFrame(marks.pickets[0], field);
+    assert.ok(Math.abs(lawn.x0 - x(source.pickets[0].x)) <= 0.5);
+    assert.ok(lawn.x0 + lawn.span < barrels[0].left);
+    assert.ok(Math.abs(brick.right - x(0.97)) <= 1);
+    assert.ok(Math.abs((kiln.left + kiln.right) / 2 - x(0.95)) <= 0.5);
+    assert.ok(kiln.right < x(1) && barrels.at(-1).right < x(1));
+    const size = (box) => [box.right - box.left, box.bottom - box.top];
+    assert.deepEqual(size(barrels[0]), [17, 23]);
+    const [, shed, manor] = marks.fieldFacades;
+    const { w: width } = buildingBox(manor, field);
+    // В узком дворе розовый дом может перекрыть край сарая, но не дверь.
+    const box = buildingBox(shed, field);
+    const door = planDoor(shed.kind, box.w, box.h);
+    assert.ok(door);
+    const doorRight = x(shed.x) - box.w / 2 + door.x + door.w;
+    close(doorPath(shed, field).cx, doorRight - door.w / 2);
+    assert.ok(doorRight < x(manor.x) - width / 2);
+    let edge = x(manor.x) + width / 2;
+    for (const barrel of barrels.slice(1)) {
+      assert.deepEqual(size(barrel), [10, 14]);
+      assert.ok(Math.abs(barrel.left - edge - 2) <= 0.5);
+      edge = barrel.right;
+    }
+    const farHeight = size(barrels[1])[1];
+    for (const box of [rock, kiln, brick]) {
+      assert.ok(size(box)[1] >= 1.5 * farHeight);
+    }
+    assert.ok(rock.bottom < brick.top && kiln.bottom < brick.top);
+    assert.deepEqual(
+      bags.map((b) => b.box),
+      base.bags.map((b) => b.box),
+    );
+    assert.deepEqual(barrels[0], base.barrels[0]);
+  }
+});
+
 test('Штакетник Г+ даёт четыре доли независимо от ширины', () => {
   const [mark] = pictureMarks(rangePicture).pickets;
   assert.equal(new Set(mark.bays).size, 4);
@@ -855,6 +1476,7 @@ test('Вкладка Г+ переносит v1 в v2 без повторной �
   saved.set(game.keepKey, JSON.stringify(old));
   const { kept } = bootstrapPlayInit();
   assert.equal(kept.v, 1);
+  assert.deepEqual(kept.wall, [2, 0, 3, 5, 6, 7]);
   assert.equal(kept.paused, true);
   const timers = [];
   const scene = {
@@ -923,6 +1545,8 @@ test('Вкладка Г+ переносит v1 в v2 без повторной �
   assert.equal(next.march.grenades, 2);
   assert.equal(next.march.score, 500);
   assert.equal(next.wall['stone-2'], 0);
+  assert.equal(next.wall['rust-2'], 5);
+  assert.equal(next.wall['rust-4'], 7);
   const wall = new Fences(scene, rangePicture.fences);
   wall.recall(Object.fromEntries(Object.entries(next.wall).reverse()));
   assert.deepEqual(wall.note(), fences.note());

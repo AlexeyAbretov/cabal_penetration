@@ -1,5 +1,5 @@
 import { palette } from '../palette';
-import { hash, Pix } from './pix';
+import { hash, inkOutline, Pix } from './pix';
 
 /**
  * Куст. Стадия 0 целый, 1 половина листвы, 2 голые ветки, 3 только листья на
@@ -8,17 +8,22 @@ import { hash, Pix } from './pix';
  * Низ ствола к земле короче по краям, без прямой подошвы.
  * Удар цвет не меняет.
  */
-export function paintBush(w: number, h: number, stage: number): Pix {
+export function paintBush(
+  w: number,
+  h: number,
+  stage: number,
+  flowering = false,
+): Pix {
   const pix = new Pix(w, h);
   if (stage < 3) {
     if (stage >= 2) {
       branches(pix, w, h);
     } else if (stage === 1) {
       branches(pix, w, h);
-      leaves(pix, w, h, true);
+      leaves(pix, true, flowering);
     } else {
       stump(pix, w, h);
-      leaves(pix, w, h, false);
+      leaves(pix, false, flowering);
     }
   }
   if (stage >= 1) {
@@ -49,7 +54,8 @@ function stump(pix: Pix, w: number, h: number): void {
 }
 
 /** Нижняя половина кроны. Верх и правый бок остаются веткам. */
-function leaves(pix: Pix, w: number, h: number, half: boolean): void {
+function leaves(pix: Pix, half: boolean, flowering: boolean): void {
+  const { w, h } = pix;
   const leaf = palette.leaf;
   const lite = palette.leafLite;
   const dark = palette.leafDark;
@@ -70,13 +76,28 @@ function leaves(pix: Pix, w: number, h: number, half: boolean): void {
   for (const [fx, fy, rx, ry, color] of puffs) {
     puff(pix, w * fx, h * fy, w * rx, h * ry, color, lite, dark);
   }
+  // Обводим целую крону, чтобы голые ветки после удара остались тонкими.
+  if (flowering && !half) {
+    inkOutline(pix, dark);
+  }
+  function blossom(fx: number, fy: number, color: number): void {
+    const x = Math.round(w * fx);
+    const y = Math.round(h * fy);
+    if (flowering) {
+      pix.fill(x - 1, y, 3, 1, color);
+      pix.fill(x, y - 1, 1, 3, color);
+      pix.px(x, y, palette.creamLite);
+    } else {
+      pix.px(x, y, color);
+    }
+  }
   if (half) {
-    pix.px(Math.round(w * 0.28), Math.round(h * 0.52), palette.bloom);
+    blossom(0.28, 0.52, palette.bloom);
     return;
   }
-  pix.px(Math.round(w * 0.32), Math.round(h * 0.36), palette.bloom);
-  pix.px(Math.round(w * 0.7), Math.round(h * 0.34), palette.flower);
-  pix.px(Math.round(w * 0.48), Math.round(h * 0.24), palette.petal);
+  blossom(0.32, 0.36, palette.bloom);
+  blossom(0.7, 0.34, palette.flower);
+  blossom(0.48, 0.24, palette.petal);
 }
 
 /** Каркас куста: короткие развилки в стороны, не ствол дерева. */

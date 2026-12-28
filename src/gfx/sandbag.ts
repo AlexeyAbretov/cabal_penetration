@@ -11,6 +11,7 @@ import {
   sandbagRuinKey,
 } from '../sandbagSheet';
 import { fieldScale, fitScale, type FrameLayout } from '../layout';
+import { groundScale } from '../world/village';
 import { Debris, onFace } from './debris';
 import { inkRect as scaleInk } from './inkBox';
 import { paintSeat } from './seat';
@@ -158,11 +159,17 @@ export class Sandbags {
     for (const pile of this.piles) {
       const sprite = pile.sprite;
       const anchor = field.y + pile.mark.y * field.height;
-      const scale = fieldScale(anchor, field) * fit;
+      const scale = field.projected
+        ? groundScale(anchor, field)
+        : fieldScale(anchor, field) * fit;
       const displayW = Math.max(1, Math.round(sandbag.width * scale));
       const displayH = Math.max(1, Math.round(sandbag.height * scale));
       const scaleY = displayH / sandbag.height;
-      const lift = sandbag.height - sandbag.ink.y - sandbag.ink.h / 2;
+      // Г+ задаёт низ кладки, исходная сцена — середину видимых мешков.
+      const lift =
+        sandbag.height -
+        sandbag.ink.y -
+        (field.projected ? sandbag.ink.h : sandbag.ink.h / 2);
       const ground = Math.round(anchor + lift * scaleY);
       const x = Math.round(
         field.x + pile.mark.x * field.width + (pile.mark.dx ?? 0) * scale,

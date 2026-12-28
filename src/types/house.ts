@@ -55,9 +55,10 @@ type HousePlace = {
    * кадра остаётся впереди.
    */
   y: number;
-  /** Пиксели у ближнего края, до масштаба глубины. */
+  /** Пиксели у ближнего края или на указанной опорной глубине Г+. */
   w: number;
   h: number;
+  referenceDepth?: number;
 };
 
 export type HouseMark =

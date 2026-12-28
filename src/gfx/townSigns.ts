@@ -8,6 +8,7 @@ import {
   belowHorizon,
   fieldScale,
   fitScale,
+  yardX,
   type FrameLayout,
 } from '../layout';
 import { blit, ensureCanvas } from './blit';
@@ -139,7 +140,7 @@ export class TownSigns {
     for (const board of this.boards) {
       const sole = field.y + belowHorizon(board.mark.y, field);
       const scale = fieldScale(sole, field) * fitScale(field);
-      board.x = field.x + board.mark.x * field.width;
+      board.x = field.x + yardX(field, board.mark.x);
       board.sole = sole;
       board.image.setPosition(Math.round(board.x), Math.round(board.sole));
       this.stand(board.image, 2.5 + board.sole / 10000);

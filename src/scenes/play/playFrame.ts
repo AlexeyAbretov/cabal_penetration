@@ -2,7 +2,7 @@ import { aimBounds, frameLayout } from '../../layout';
 import { frame as legacyFrame } from '../../constants';
 import { gameRuntime } from '../../runtime';
 import { cssViewportSize } from '../../mobile-landscape';
-import { localX, unit, villageView } from '../../world/village';
+import { localX, unit, villageFrame } from '../../world/village';
 import { windowFrame, rangeDetail } from '../../world/window';
 import type { Cover } from '../../cover';
 import {
@@ -58,10 +58,19 @@ export function createPlayFrame(run: PlayRun): void {
   placeAndDraw(run);
 }
 
-/** В Г+ при смене окна объекты боя остаются в том же кадре. */
+/** В Г+ размеры двора меняются по ширине или по глубине поля. */
 export function layoutPlayRun(run: PlayRun): void {
+  const previous = run.view.field;
   layoutWindow(run);
-  if (run.view.track.projected) {
+  if (run.view.track.projected && previous.height === run.view.field.height) {
+    if (previous.yardWidth !== run.view.field.yardWidth) {
+      breakableLayout(run.fieldForLayout, run.view);
+      placeAndDraw(run);
+      return;
+    }
+    run.soldier.place();
+    run.soldier.draw();
+    run.fences.draw(run.view);
     const point = run.controls.pointer;
     if (point) {
       moveAim(run, point.x, point.y);
@@ -76,11 +85,7 @@ function layoutWindow(run: PlayRun): void {
   const width = Math.floor(run.scene.scale.gameSize.width);
   const height = Math.floor(run.scene.scale.gameSize.height);
   run.scene.cameras.resize(width, height);
-  const { projectedVillage: projected, isRange } = gameRuntime();
-  run.view = projected ? villageView : frameLayout(width, height);
-  if (!projected && isRange && run.picture.id === '1-1') {
-    run.view.track.worldWidth = legacyFrame.width;
-  }
+  const { projectedVillage: projected, isRange, motion11 } = gameRuntime();
   const box = cssViewportSize();
   const frame =
     projected && box.width > 0 && box.height > 0
@@ -90,6 +95,14 @@ function layoutWindow(run: PlayRun): void {
   const h = frame ? frame.visibleHeight / unit : height;
   const left = frame ? localX(frame.left) : 0;
   const top = frame ? frame.top / unit : 0;
+  run.view = projected
+    ? villageFrame(w, run.picture.fences, motion11, top)
+    : frameLayout(width, height);
+  if (!projected && isRange && run.picture.id === '1-1') {
+    run.view.track.worldWidth = legacyFrame.width;
+  }
+  run.soldier.bind(run.view);
+  run.fences.bind(run.view);
   const camera = run.scene.cameras.main;
   camera
     .setZoom(width / w, height / h)
@@ -106,15 +119,13 @@ function layoutWindow(run: PlayRun): void {
   run.controls.setFrame(w, h, aimBounds(run.view), top + hud.y, left, top);
   const ground = run.picture.ground;
   if (ground?.panorama) {
-    run.stage.paintPanorama(run.view, ground, w, top);
+    run.stage.paintPanorama(run.view, ground);
   } else {
     run.stage.paint(run.view, ground ?? null);
   }
 }
 
 function bindField(run: PlayRun): void {
-  run.soldier.bind(run.view);
-  run.fences.bind(run.view);
   run.grenades.bind(run.view);
   breakableLayout(run.fieldForLayout, run.view);
   run.hostiles.bind(run.view);

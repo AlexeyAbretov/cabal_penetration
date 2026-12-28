@@ -16,6 +16,15 @@ import { captureTreeWood } from './treeWood';
 import { captureVillaSheet } from './villaSheet';
 import { captureVillaBigSheet } from './villaBigSheet';
 
+/** Облака занимают видимое небо. Центр дороги — целая клетка. */
+export function panoramaSize(view: FrameLayout) {
+  return {
+    width: Math.ceil(view.width / 2 + (view.sideExtra ?? 0)) * 2,
+    sky: Math.ceil(view.sky.height),
+    earth: Math.max(256, Math.ceil(view.field.height + view.track.height)),
+  };
+}
+
 /**
  * Полосы кадра снизу вверх по глубине: небо, поле, дорожка, рамка.
  * Дорожка — низ земли этой картинки. Своей заливки у неё нет.
@@ -33,7 +42,7 @@ export class Stage {
   private readonly flat: Phaser.GameObjects.Graphics;
   private readonly frontImage: Phaser.GameObjects.Image;
   private ground: Ground | null = null;
-  private panoramaSize = '';
+  private panoramaKey = '';
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -76,29 +85,20 @@ export class Stage {
     }
   }
 
-  paintPanorama(
-    view: FrameLayout,
-    ground: Ground,
-    width: number,
-    cameraTop: number,
-  ): void {
+  paintPanorama(view: FrameLayout, ground: Ground): void {
     if (!ground.panorama) {
       return;
     }
     this.ground = ground;
-    const w = Math.max(1024, Math.ceil(width / 2) * 2);
-    const sky = Math.max(200, Math.ceil(view.field.y - cameraTop));
-    const earth = Math.max(
-      256,
-      Math.ceil(view.field.height + view.track.height),
-    );
-    const key = [w, sky, earth].join('/');
-    if (this.panoramaSize === key) {
+    const { width: w, sky, earth } = panoramaSize(view);
+    const { height, yardWidth } = view.field;
+    const key = [w, sky, earth, height, yardWidth].join('/');
+    if (this.panoramaKey === key) {
       return;
     }
-    this.panoramaSize = key;
+    this.panoramaKey = key;
     captureTreeWood(this.scene);
-    const pix = ground.panorama(w, sky, earth);
+    const pix = ground.panorama(w, sky, earth, view.field);
     put(this.scene, this.skyImage, 'band-sky', pix, {
       x: (view.width - w) / 2,
       y: view.field.y - sky,

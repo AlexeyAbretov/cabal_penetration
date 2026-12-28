@@ -1,7 +1,15 @@
 import Phaser from 'phaser';
 import { palette } from '../palette';
-import { belowHorizon, fieldScale, fitScale, type Rect } from '../layout';
+import {
+  belowHorizon,
+  fieldScale,
+  fitScale,
+  yardX,
+  type Rect,
+} from '../layout';
+import { groundScale } from '../world/village';
 import type { BarrelMark } from './barrels.types';
+import { woodFrames } from './woodFrames';
 import { blit, ensureCanvas } from '../gfx/blit';
 import { disc, hash, Pix } from '../gfx/pix';
 import { shade } from '../gfx/shade';
@@ -38,6 +46,7 @@ export class WoodBarrel implements Barrel, BarrelPose {
   private readonly ry: number;
   private readonly dx: number;
   private readonly horizon: boolean;
+  private readonly frame?: { whole: Pix; broken: Pix };
   private readonly score: number;
   private readonly maxHp: number;
   private hp: number;
@@ -55,6 +64,7 @@ export class WoodBarrel implements Barrel, BarrelPose {
     this.ry = mark.y;
     this.dx = mark.dx ?? 0;
     this.horizon = mark.horizon ?? false;
+    this.frame = mark.woodFrame && woodFrames[mark.woodFrame];
     this.score = mark.score ?? WoodBarrel.score;
     this.maxHp = WoodBarrel.hp;
     this.hp = WoodBarrel.hp;
@@ -86,20 +96,30 @@ export class WoodBarrel implements Barrel, BarrelPose {
     const ground = this.horizon
       ? field.y + belowHorizon(this.ry, field)
       : field.y + this.ry * field.height;
-    let y = ground;
-    let scale = fieldScale(y, field) * fitScale(field);
-    if (this.horizon) {
-      const stand = Math.max(10, Math.round(WoodBarrel.height * scale));
-      y = ground - stand / 2;
-      scale = fieldScale(y, field) * fitScale(field);
-      y = ground - Math.max(10, Math.round(WoodBarrel.height * scale)) / 2;
-    }
-    this.x = field.x + this.rx * field.width + this.dx * scale;
-    this.y = y;
-    this.w = Math.max(8, Math.round(WoodBarrel.width * scale));
-    this.h = Math.max(10, Math.round(WoodBarrel.height * scale));
+    const scale = this.frame ? 1 : this.depthScale(ground, field);
+    const x = this.horizon ? yardX(field, this.rx) : this.rx * field.width;
+    this.x = field.x + x + this.dx * scale;
+    this.w =
+      this.frame?.whole.w ?? Math.max(8, Math.round(WoodBarrel.width * scale));
+    this.h =
+      this.frame?.whole.h ??
+      Math.max(10, Math.round(WoodBarrel.height * scale));
+    this.y = this.horizon ? ground - this.h / 2 : ground;
     this.image.setDepth(0.4 + this.y / 10000);
     this.paint();
+  }
+
+  private depthScale(ground: number, field: Rect): number {
+    if (field.projected) {
+      return groundScale(ground, field);
+    }
+    const fit = fitScale(field);
+    const scale = fieldScale(ground, field) * fit;
+    if (!this.horizon) {
+      return scale;
+    }
+    const stand = Math.max(10, Math.round(WoodBarrel.height * scale));
+    return fieldScale(ground - stand / 2, field) * fit;
   }
 
   step(_delta: number): void {
@@ -152,7 +172,9 @@ export class WoodBarrel implements Barrel, BarrelPose {
       return;
     }
     this.sig = sig;
-    const art = paintBarrel(this.w, this.h, !this.whole);
+    const art =
+      this.frame?.[this.whole ? 'whole' : 'broken'] ??
+      paintBarrel(this.w, this.h, !this.whole);
     this.mask = shade(art);
     blit(this.scene, this.key, art);
     this.image.setTexture(this.key);

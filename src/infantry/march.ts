@@ -24,13 +24,16 @@ export function birthGrunt(
   const lane =
     group.band.far + Math.random() * (group.band.near - group.band.far);
   const heading: -1 | 1 = group.from === 'left' ? 1 : -1;
-  const lip = spawnMargin(ctx.view);
-  const x0 = group.from === 'left' ? -lip : 1 + lip;
+  const width = Math.max(1, ctx.view?.field.width ?? 0);
+  const lip = ctx.view ? infantry.width / 2 / width : infantry.edge;
+  const entry = group.from === 'left' ? -lip : 1 + lip;
+  // Цель выбираем на опорном поле. Удлиняем только путь от края окна.
+  const start = entry - (heading * (ctx.view?.sideExtra ?? 0)) / width;
   const march = marchBounds(ctx.view, lane, ctx.water);
   const stride = ctx.view?.field.projected ? strideScale(lane) : 1;
-  const leg = pickLeg(x0, heading, march.left, march.right, stride);
+  const leg = pickLeg(entry, heading, march.left, march.right, stride);
   return {
-    ...runner(lane, x0, leg.to, stride, hpMul),
+    ...runner(lane, start, leg.to, stride, hpMul),
     heading: leg.heading,
     look: Math.floor(Math.random() * infantryLooks.length),
     marchL: march.left,
@@ -211,15 +214,6 @@ function pickLeg(
     heading: face,
     to: Math.min(right, Math.max(left, to)),
   };
-}
-
-/** Доля поля за краем, чтобы коробка целиком была вне кадра. */
-function spawnMargin(view: FrameLayout | null): number {
-  const field = view?.field;
-  if (!field) {
-    return infantry.edge;
-  }
-  return infantry.width / 2 / Math.max(1, field.width);
 }
 
 function flip(heading: -1 | 1): -1 | 1 {
