@@ -11,13 +11,10 @@ export const soldierDeath = {
   frameWidth: 48,
   frameHeight: 48,
   frames: 7,
-  /**
-   * Ступни первого кадра. Рост непрозрачной фигуры там 27 пикселей,
-   * стойка листа — 43, поэтому клетка увеличивается ближайшим пикселем.
-   */
-  scale: 43 / 27,
+  /** Высота фигуры первого кадра от шлема до ступней. */
+  standHeight: 27,
   footX: 23 / 48,
-  footY: 38 / 48,
+  footY: 39 / 48,
 } as const;
 
 export const soldierDead = {
@@ -28,11 +25,11 @@ export const soldierDead = {
    * с центром последнего кадра падения.
    */
   originX: 27.54 / 48,
-  originY: 35.29 / 48,
+  originY: 36.29 / 48,
 } as const;
 
 /** Смещение туловища от точки опоры, пиксели клетки, до поворота и масштаба. */
-export const deathTorso = { x: -3.31, y: -9.51 } as const;
+export const deathTorso = { x: -3.31, y: -10.51 } as const;
 
 /**
  * Ролик нарисован лицом на северо-восток.

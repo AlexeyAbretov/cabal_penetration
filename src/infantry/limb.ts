@@ -51,7 +51,7 @@ export function tearGrunt(
   const pose = poseOf(grunt);
   const frame = grunt.phase === 'burst' ? spec.aim : pose.frame;
   const dots = sheet
-    ? frameDots(sheet, spec, frame, pose.flip, grunt)
+    ? frameDots(sheet, frame, pose.flip, grunt, sheets.camera)
     : blockDots(grunt);
   const foot = footOf(grunt);
   for (const part of carve(dots)) {

@@ -121,6 +121,8 @@ export function shotReaches(
  * фигуры одного холста: больше — ближе, её рисуют последней.
  */
 export type ShotFace = {
+  /** Проверить узкие просветы в пиксельной маске и на обычном поле. */
+  pixelMask?: { stepX: number; stepY: number };
   box: HitBox;
   depth: number;
   path: readonly number[];
@@ -247,8 +249,24 @@ function openPointIn(
       return { x, y };
     }
   }
-  // Между девятью пробами может остаться тонкая часть видимого силуэта.
-  if (pixelMask) {
+  // Между девятью пробами может остаться один открытый пиксель.
+  // У пехоты учитываем и часть пикселя на дробном краю креста.
+  if (face.pixelMask) {
+    const { stepX, stepY } = face.pixelMask;
+    const x0 = Math.floor((left - face.box.left) / stepX);
+    const y0 = Math.floor((top - face.box.top) / stepY);
+    for (let row = y0; face.box.top + row * stepY <= bottom; row++) {
+      const cy = face.box.top + (row + 0.5) * stepY;
+      const y = Math.max(top, Math.min(cy, bottom));
+      for (let col = x0; face.box.left + col * stepX <= right; col++) {
+        const cx = face.box.left + (col + 0.5) * stepX;
+        const x = Math.max(left, Math.min(cx, right));
+        if (open(x, y, face, faces)) {
+          return { x, y };
+        }
+      }
+    }
+  } else if (pixelMask) {
     for (let y = Math.floor(top) + 0.5; y <= bottom; y += 1) {
       for (let x = Math.floor(left) + 0.5; x <= right; x += 1) {
         if (x >= left && y >= top && open(x, y, face, faces)) {

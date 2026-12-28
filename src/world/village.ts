@@ -12,7 +12,7 @@ const span = frame11.right - frame11.left;
  * переката проходят ту же матрицу, время и доля пройденного пути прежние.
  */
 export const unit = 9 / 8;
-export const playerScale = frame11.person / unit / 43;
+export const playerHeight = frame11.person / unit;
 export const wallHeight = 40 / unit;
 export const localX = (x: number): number => (x - frame11.left) / unit;
 

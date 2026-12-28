@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { circleHitsRect, type FlightArrival, type FlightBlock } from '../hit';
 import { readRecord } from '../fieldSnapshot';
 import { grenade, infantry } from '../constants';
-import { pointHidden, shotFace, type Cover, type ShotFace } from '../cover';
+import { shotFace, type Cover, type ShotFace } from '../cover';
 import type { Sparks } from '../gfx/sparks';
 import type { FrameLayout } from '../layout';
 import type { InfantryGroup } from '../wave';
 import type { Corpse } from './corpse';
-import { footOf, type Grunt } from './grunt';
+import type { Grunt } from './grunt';
 import {
   closeQueue,
   dueLanes,
@@ -23,7 +23,7 @@ import { advanceGrunt, birthGrunt, patrolGrunt } from './march';
 import { noteInfantry, recallInfantry, type InfantryNote } from './note';
 import { drawBodies } from './paint';
 import { placeBodies } from './place';
-import { bodyBox, projectedBody, type SheetCache } from './sheet';
+import { anyVisible, bodyMask, type SheetCache } from './sheet';
 import {
   arriveShots,
   clearShots,
@@ -154,6 +154,9 @@ export class Infantry {
   bind(view: FrameLayout): void {
     this.view = view;
     // В Г+ вся пехота ближе техники (слой 3), но под пулями (от 3.05).
+    this.sheets.camera = view.field.projected
+      ? this.sheets.scene.cameras?.main
+      : undefined;
     this.bodies.setDepth(view.field.projected ? 3.01 : 3);
     for (const grunt of this.units) {
       this.syncMarch(grunt);
@@ -228,32 +231,19 @@ export class Infantry {
       if (!grunt.alive) {
         continue;
       }
-      const mask = this.view?.field.projected
-        ? projectedBody(this.sheets, grunt)
-        : null;
-      const body = mask?.box ?? bodyBox(this.sheets, grunt);
-      const foot = footOf(grunt);
-      out.push(
-        shotFace(
-          this.bodies,
-          body,
-          (x, y) =>
-            mask
-              ? mask.opaque(x, y) &&
-                !pointHidden(
-                  Math.floor(x) + 0.5,
-                  Math.floor(y) + 0.5,
-                  mask.box.bottom,
-                  covers,
-                )
-              : !pointHidden(x, y, foot, covers),
-          (x, y) => {
-            this.wound(grunt, amount, undefined, x, y);
-            this.units = this.units.filter((unit) => unit.alive);
-          },
-          grunt.y,
-        ),
+      const mask = bodyMask(this.sheets, grunt, covers);
+      const face = shotFace(
+        this.bodies,
+        mask.box,
+        mask.solid,
+        (x, y) => {
+          this.wound(grunt, amount, undefined, x, y);
+          this.units = this.units.filter((unit) => unit.alive);
+        },
+        grunt.y,
       );
+      face.pixelMask = { stepX: mask.stepX, stepY: mask.stepY };
+      out.push(face);
     }
     return out;
   }
@@ -264,13 +254,21 @@ export class Infantry {
       if (!grunt.alive) {
         continue;
       }
-      const body = bodyBox(this.sheets, grunt);
-      if (!circleHitsRect(x, y, radius, body)) {
+      const mask = bodyMask(this.sheets, grunt, covers);
+      if (!circleHitsRect(x, y, radius, mask.box)) {
         continue;
       }
-      const cx = (body.left + body.right) / 2;
-      const cy = (body.top + body.bottom) / 2;
-      if (pointHidden(cx, cy, footOf(grunt), covers)) {
+      // Край круга может задеть только часть открытого пикселя.
+      if (
+        !anyVisible(mask, (px, py) =>
+          circleHitsRect(x, y, radius, {
+            left: px - mask.stepX / 2,
+            top: py - mask.stepY / 2,
+            right: px + mask.stepX / 2,
+            bottom: py + mask.stepY / 2,
+          }),
+        )
+      ) {
         continue;
       }
       this.wound(grunt, grunt.hp, { x, y });

@@ -3,7 +3,7 @@ import {
   depth,
   frame,
   soldierBox,
-  soldierFrameHeight,
+  wallHeadroom,
   wall,
 } from './constants';
 import { wallHeight } from './world/village';
@@ -204,12 +204,12 @@ export function wallBottomY(track: Rect): number {
   return track.y;
 }
 
-/** Верх забора: кадр солдата и небольшой запас над шлемом. */
+/** Верх забора: высота стойки и небольшой запас над шлемом. */
 export function wallTopY(track: Rect): number {
   if (track.projected) {
     return track.y - wallHeight;
   }
-  return soldierFeetY(track) - soldierFrameHeight - wall.aboveHead;
+  return soldierFeetY(track) - wallHeadroom - wall.aboveHead;
 }
 
 /** Середина хитбокса стойки. Искра, когда секции уже нет. */

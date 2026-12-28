@@ -17,60 +17,30 @@ export function placeBodies(
   const field = view.field;
   const ceiling = wallTopY(view.track);
   for (const grunt of units) {
-    const rx = runX(grunt);
-    if (field.projected) {
-      placeProjected(grunt, rx, field);
-      continue;
-    }
-    // Та же шкала, что у домов: доля опорного поля от горизонта.
-    // Лишняя высота окна остаётся впереди и полосу не опускает.
-    let y = field.y + belowHorizon(grunt.lane, field);
-    let scale = fieldScale(y, field);
-    const maxY = ceiling - (infantry.height * scale) / 2 - 6;
-    if (y > maxY) {
-      y = maxY;
-      scale = fieldScale(y, field);
-    }
-    grunt.x = field.x + rx * field.width;
-    grunt.y = y;
-    grunt.w = infantry.width * scale;
-    grunt.h = infantry.height * scale;
+    place(grunt, runX(grunt), field, ceiling);
   }
   for (const corpse of corpses) {
-    if (field.projected) {
-      placeProjected(corpse, corpse.rx, field);
-    } else {
-      placeCorpse(corpse, field, ceiling);
-    }
+    place(corpse, corpse.rx, field, ceiling);
   }
 }
 
-function placeProjected(
+function place(
   body: Grunt | Corpse,
   rx: number,
   field: FrameLayout['field'],
-): void {
-  body.h = personHeight(body.lane);
-  body.w = (body.h * infantry.width) / infantry.height;
-  body.x = field.x + rx * field.width;
-  body.y = field.y + field.height * body.lane - body.h / 2;
-  body.drawHeight = Math.round(body.h);
-}
-
-function placeCorpse(
-  corpse: Corpse,
-  field: FrameLayout['field'],
   ceiling: number,
 ): void {
-  let y = field.y + belowHorizon(corpse.lane, field);
-  let scale = fieldScale(y, field);
-  const maxY = ceiling - (infantry.height * scale) / 2 - 6;
-  if (y > maxY) {
-    y = maxY;
-    scale = fieldScale(y, field);
+  body.x = field.x + rx * field.width;
+  if (field.projected) {
+    body.h = personHeight(body.lane);
+    body.y = field.y + field.height * body.lane - body.h / 2;
+  } else {
+    // Как у домов, лишняя высота окна остаётся впереди.
+    const y = field.y + belowHorizon(body.lane, field);
+    const maxY = ceiling - (infantry.height * fieldScale(y, field)) / 2 - 6;
+    body.y = Math.min(y, maxY);
+    body.h = infantry.height * fieldScale(body.y, field);
   }
-  corpse.x = field.x + corpse.rx * field.width;
-  corpse.y = y;
-  corpse.w = infantry.width * scale;
-  corpse.h = infantry.height * scale;
+  body.w = (body.h * infantry.width) / infantry.height;
+  body.drawHeight = Math.round(body.h);
 }

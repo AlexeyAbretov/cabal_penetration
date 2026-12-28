@@ -1,20 +1,14 @@
 import Phaser from 'phaser';
-import { rollMove, soldierBox, soldierFrameHeight } from './constants';
+import { rollMove } from './constants';
 
-/**
- * Контракт листа. Кадр 32×48, хитбокс боя остаётся 32×44:
- * четыре верхних пикселя торчат над прямоугольником.
- * Ряд — это анимация, пустые клетки ряда прозрачные.
- * Собирает tools/pack_soldier.py из public/assets/character.
- * Файл — public/assets/soldier.png, в игре assets/soldier.png.
- * Пока файла нет или размер другой, на дорожке остаётся прямоугольник.
- * Веер рисует код: вбок берётся кадр шага и зеркало, прямо — стойка или колено.
- */
+/** Сетка tools/pack_soldier.py. У всех поз опора (24, 56). */
 export const soldierSheet = {
   key: 'soldier',
   url: 'assets/soldier.png',
-  frameWidth: soldierBox.width,
-  frameHeight: soldierFrameHeight,
+  frameWidth: 48,
+  frameHeight: 56,
+  standHeight: 54,
+  legacyHeight: 43,
   columns: 8,
   rows: 8,
 } as const;
@@ -51,6 +45,29 @@ export const soldierClips = {
  * Ряды 6 и 7 листа пустые: веер рисует код, не клетка.
  */
 export const aimSideFrame = soldierClips.walk.row * soldierSheet.columns + 2;
+
+/**
+ * Координаты на листе от опоры ступней. Вбок ствол продолжает правую
+ * руку шага либо левый край оружия на колене. Прямой ствол за шлемом.
+ * На ходу и в перекате оружие выключено.
+ */
+export function weaponAnchors(frame: number, side: -1 | 0 | 1) {
+  const index = frame % soldierSheet.columns;
+  const knee =
+    Math.floor(frame / soldierSheet.columns) === soldierClips.kneel.row;
+  if (side === 0) {
+    const x = knee ? (index < 2 ? 1 : -1) : [3, 1, -1, 1][index];
+    return { grip: { x, y: -30 }, muzzle: { x, y: knee ? -60 : -58 } };
+  }
+  if (knee) {
+    const reach = index < 2 ? 20 : 22;
+    return {
+      grip: { x: side * (reach - 10), y: -33 },
+      muzzle: { x: side * (reach + 4), y: -39 },
+    };
+  }
+  return { grip: { x: side * 10, y: -27 }, muzzle: { x: side * 23, y: -34 } };
+}
 
 export type SoldierClipName = keyof typeof soldierClips;
 

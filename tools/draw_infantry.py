@@ -1,220 +1,114 @@
-"""Лист пехоты из кадров в public/assets/enemies/infantry.
+"""Все крупности пехоты напрямую из исходников, по семь кадров на ряд.
 
-Бег вправо: running/frame_000..003. Влево игру зеркалит код.
-Стойка: shooting/frame_000. Выстрел: shooting/frame_002, вспышка у дула.
-Труп: dead/frame_000. Лужа на лист не входит, её рисует игра.
-
-Новый солдат садится в клетку 32×30 ближайшим пикселем, без смешивания цветов.
-Рост стойки как у прежнего солдата, около 30 пикселей.
-Один масштаб на все кадры: труп остаётся ниже стойки.
-Низ тела на нижней строке, фигура по центру.
-Пишет public/assets/infantry.png, 224×30.
-
-Прежний солдат лежит в public/assets/enemies/infantry2.
-Его окно 44×48 садится в клетку 30×33 ближайшим пикселем, без смешивания цветов.
-Пишет public/assets/infantry2.png, 210×33.
+У каждого ряда своя высота в пикселях буфера. Порядок и шаг строки совпадают
+с infantryCell в src/infantrySheet.ts. Ось бега общая для четырёх кадров.
 """
 
-from __future__ import annotations
-
-import struct
-import zlib
 from pathlib import Path
 
-CELL_W = 32
-CELL_H = 30
+from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "public" / "assets" / "enemies" / "infantry"
-OUT = ROOT / "public" / "assets" / "infantry.png"
-OLD_SRC = ROOT / "public" / "assets" / "enemies" / "infantry2"
-OLD_OUT = ROOT / "public" / "assets" / "infantry2.png"
-OLD_W = 30
-OLD_H = 33
-OLD_CROP_X = 12
-OLD_CROP_Y = 6
-OLD_CROP_W = 44
-OLD_CROP_H = 48
-
+ASSETS = Path(__file__).resolve().parents[1] / "public" / "assets"
+HEIGHTS = range(8, 46)
 FRAMES = (
-    SRC / "running" / "frame_000.png",
-    SRC / "running" / "frame_001.png",
-    SRC / "running" / "frame_002.png",
-    SRC / "running" / "frame_003.png",
-    SRC / "shooting" / "frame_000.png",
-    SRC / "shooting" / "frame_002.png",
-    SRC / "dead" / "frame_000.png",
+    "running/frame_000.png",
+    "running/frame_001.png",
+    "running/frame_002.png",
+    "running/frame_003.png",
+    "shooting/frame_000.png",
+    "shooting/frame_002.png",
+    "dead/frame_000.png",
 )
+# Высота ряда в исходных пикселях, ось бега, центр вспышки в кадре 5.
+LOOKS = {
+    "infantry": (33, 26, (22, 25)),
+    "infantry2": (45, 35, (31, 33)),
+}
 
 
-def png_bytes(width: int, height: int, rows: list[bytes]) -> bytes:
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-
-    raw = b"".join(b"\x00" + row for row in rows)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)) + chunk(
-        b"IDAT", zlib.compress(raw, 9)
-    ) + chunk(b"IEND", b"")
+def width(height: int) -> int:
+    # Самый широкий кадр — лежащий боец 49×29 при росте 45.
+    return (11 * height + 9) // 10
 
 
-def read_png(path: Path) -> tuple[int, int, list[bytearray]]:
-    data = path.read_bytes()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise SystemExit(f"{path} is not a PNG")
-    pos = 8
-    width = height = 0
-    idat = b""
-    while pos < len(data):
-        size = struct.unpack(">I", data[pos : pos + 4])[0]
-        tag = data[pos + 4 : pos + 8]
-        chunk = data[pos + 8 : pos + 8 + size]
-        pos += 12 + size
-        if tag == b"IHDR":
-            width, height, depth, color, _compression, _png_filter, interlace = struct.unpack(">IIBBBBB", chunk[:13])
-            if (depth, color, interlace) != (8, 6, 0):
-                raise SystemExit(f"{path.name}: need 8-bit RGBA, got depth {depth} color {color}")
-        elif tag == b"IDAT":
-            idat += chunk
-        elif tag == b"IEND":
-            break
-    raw = zlib.decompress(idat)
-    stride = width * 4
-    rows: list[bytearray] = []
-    index = 0
-    prev = bytearray(stride)
-    for _y in range(height):
-        filt = raw[index]
-        index += 1
-        row = bytearray(raw[index : index + stride])
-        index += stride
-        if filt == 1:
-            for x in range(stride):
-                left = row[x - 4] if x >= 4 else 0
-                row[x] = (row[x] + left) & 255
-        elif filt == 2:
-            for x in range(stride):
-                row[x] = (row[x] + prev[x]) & 255
-        elif filt == 3:
-            for x in range(stride):
-                left = row[x - 4] if x >= 4 else 0
-                row[x] = (row[x] + ((left + prev[x]) // 2)) & 255
-        elif filt == 4:
-            for x in range(stride):
-                a = row[x - 4] if x >= 4 else 0
-                b = prev[x]
-                c = prev[x - 4] if x >= 4 else 0
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                pr = a if pa <= pb and pa <= pc else b if pb <= pc else c
-                row[x] = (row[x] + pr) & 255
-        elif filt != 0:
-            raise SystemExit(f"{path.name}: filter {filt}")
-        prev = row
-        rows.append(row)
-    return width, height, rows
+# Тёмный контур, холодный металл и тёплые ремни разделяются и на траве.
+# Вспышка и прозрачность исходника сохраняются.
+PALETTE = {
+    "infantry": {
+        0x2F2A32: 0x171524, 0x373138: 0x252335, 0x3C373E: 0x343248,
+        0x433E45: 0x514F68, 0x4B464D: 0x73748B, 0x54525D: 0x85899E,
+        0x554B48: 0x504344, 0x635A56: 0x897362, 0x4E3A3A: 0x462B30,
+        0xF6B89A: 0xFFD6A0, 0xF5B799: 0xFFD6A0, 0xC5A076: 0xEDB86F,
+        0xA68263: 0xB77948, 0xA27E5F: 0xB77948, 0xD8B184: 0xFFCF89,
+    },
+    "infantry2": {
+        0x2A241C: 0x201923, 0x3A3834: 0x514858, 0xC4A878: 0xF1C577,
+        0x6A5A38: 0x94633F, 0x8A8680: 0xAB927B, 0x4A4632: 0x716253,
+        0x5C4630: 0x826045, 0x3E3424: 0x392937, 0x8A5A3C: 0xCE8656,
+    },
+}
 
 
-def opaque_box(rows: list[bytearray], width: int) -> tuple[int, int, int, int]:
-    min_x, min_y, max_x, max_y = width, len(rows), 0, 0
-    for y, row in enumerate(rows):
-        for x in range(width):
-            if row[x * 4 + 3] <= 16:
-                continue
-            min_x = min(min_x, x)
-            min_y = min(min_y, y)
-            max_x = max(max_x, x)
-            max_y = max(max_y, y)
-    return min_x, min_y, max_x, max_y
+def prepare(name: str, index: int) -> Image.Image:
+    source = Image.open(ASSETS / "enemies" / name / FRAMES[index]).convert("RGBA")
+    colors = PALETTE[name]
+    for y in range(source.height):
+        for x in range(source.width):
+            r, g, b, alpha = source.getpixel((x, y))
+            color = colors.get(r << 16 | g << 8 | b)
+            if color is not None and alpha:
+                source.putpixel((x, y), (color >> 16, (color >> 8) & 255, color & 255, alpha))
+    if name == "infantry" and index < 6:
+        # Слева на каске — две ступени света. В каждом кадре бега
+        # отсчёт от макушки, поэтому блик двигается вместе с головой.
+        top = source.getbbox()[1]
+        cap = source.crop((0, top, source.width, top + 1)).getbbox()
+        for dy, offset, length, color in (
+            (1, 0, 4, 0x8B91AC), (2, -1, 3, 0xADB6C7),
+            (3, -2, 3, 0x8289A6), (4, -2, 2, 0x737995),
+        ):
+            for x in range(cap[0] + offset, cap[0] + offset + length):
+                if source.getpixel((x, top + dy))[:3] == (81, 79, 104):
+                    source.putpixel((x, top + dy), (color >> 16, (color >> 8) & 255, color & 255, 255))
+    return source
 
 
-def place(rows: list[bytearray], width: int, scale: float) -> list[bytes]:
-    """Фигура одним масштабом. Низ на последней строке, по центру клетки."""
-    min_x, min_y, max_x, max_y = opaque_box(rows, width)
-    src_w = max_x - min_x + 1
-    src_h = max_y - min_y + 1
-    dst_w = max(1, min(CELL_W, round(src_w * scale)))
-    dst_h = max(1, min(CELL_H, round(src_h * scale)))
-    left = (CELL_W - dst_w) // 2
-    top = CELL_H - dst_h
-    return nearest(rows, min_x, min_y, src_w, src_h, dst_w, dst_h, left, top, CELL_W, CELL_H)
-
-
-def nearest(
-    rows: list[bytearray],
-    src_x: int,
-    src_y: int,
-    src_w: int,
-    src_h: int,
-    dst_w: int,
-    dst_h: int,
-    left: int,
-    top: int,
-    cell_w: int,
-    cell_h: int,
-) -> list[bytes]:
-    """Один исходный пиксель на клетку приёмника. Цвета соседей не смешиваются."""
-    cell = [bytearray(cell_w * 4) for _ in range(cell_h)]
-    for dy in range(dst_h):
-        sy = src_y + min(src_h - 1, int((dy + 0.5) * src_h / dst_h))
-        src = rows[sy]
-        dest = cell[top + dy]
-        for dx in range(dst_w):
-            sx = src_x + min(src_w - 1, int((dx + 0.5) * src_w / dst_w))
-            i = sx * 4
-            if src[i + 3] <= 16:
-                continue
-            j = (left + dx) * 4
-            dest[j : j + 4] = src[i : i + 4]
-    return [bytes(row) for row in cell]
-
-
-def place_old(rows: list[bytearray], width: int, path: Path) -> list[bytes]:
-    if path.name == "frame_000.png" and path.parent.name == "dead":
-        min_x, min_y, max_x, max_y = opaque_box(rows, width)
-        src_w = max_x - min_x + 1
-        src_h = max_y - min_y + 1
-        scale = min(OLD_W / src_w, OLD_H / src_h)
-        dst_w = max(1, min(OLD_W, round(src_w * scale)))
-        dst_h = max(1, min(OLD_H, round(src_h * scale)))
-        left = (OLD_W - dst_w) // 2
-        top = OLD_H - dst_h
-        return nearest(rows, min_x, min_y, src_w, src_h, dst_w, dst_h, left, top, OLD_W, OLD_H)
-    if (width, len(rows)) != (64, 64):
-        raise SystemExit(f"{path.relative_to(OLD_SRC)}: expected 64x64, got {width}x{len(rows)}")
-    return nearest(rows, OLD_CROP_X, OLD_CROP_Y, OLD_CROP_W, OLD_CROP_H, OLD_W, OLD_H, 0, 0, OLD_W, OLD_H)
-
-
-def write_old() -> None:
-    cells: list[list[bytes]] = []
-    for path in FRAMES:
-        old = OLD_SRC / path.relative_to(SRC)
-        width, _height, rows = read_png(old)
-        cells.append(place_old(rows, width, old))
-    sheet = [b"".join(cell[y] for cell in cells) for y in range(OLD_H)]
-    OLD_OUT.write_bytes(png_bytes(OLD_W * len(cells), OLD_H, sheet))
-    print(f"{OLD_W * len(cells)}x{OLD_H}")
-
-
-def main() -> None:
-    loaded: list[tuple[Path, int, list[bytearray], tuple[int, int, int, int]]] = []
-    widest = 1
-    tallest = 1
-    for path in FRAMES:
-        width, _height, rows = read_png(path)
-        box = opaque_box(rows, width)
-        src_w = box[2] - box[0] + 1
-        src_h = box[3] - box[1] + 1
-        widest = max(widest, src_w)
-        tallest = max(tallest, src_h)
-        loaded.append((path, width, rows, box))
-    scale = min(CELL_W / widest, CELL_H / tallest)
-    cells = [place(rows, width, scale) for _path, width, rows, _box in loaded]
-    sheet = [b"".join(cell[y] for cell in cells) for y in range(CELL_H)]
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_bytes(png_bytes(CELL_W * len(cells), CELL_H, sheet))
-    print(f"{CELL_W * len(cells)}x{CELL_H}")
-    write_old()
+def pack(name: str) -> Image.Image:
+    base, run_axis, flash = LOOKS[name]
+    sources = [prepare(name, i) for i in range(len(FRAMES))]
+    sheet = Image.new("RGBA", (width(max(HEIGHTS)) * len(FRAMES), sum(HEIGHTS)))
+    row = 0
+    for h in HEIGHTS:
+        w = width(h)
+        scale = h / base
+        for index, source in enumerate(sources):
+            left, top, right, bottom = source.getbbox()
+            axis = run_axis if index < 4 else (left + right) / 2
+            # Положение по X не зависит от размаха рук в этом шаге.
+            x = round(w / 2 + (left - axis) * scale)
+            dw = round((right - left) * scale)
+            dh = round((bottom - top) * scale)
+            if x < 0 or x + dw > w or dh > h:
+                raise ValueError(f"{name} {index}, рост {h}: обрезка")
+            ink = source.crop((left, top, right, bottom)).resize((dw, dh), Image.Resampling.NEAREST)
+            # При уменьшении тонкая подошва может попасть между двумя пробами.
+            bounds = ink.getbbox()
+            if not bounds:
+                raise ValueError(f"{name} {index}, рост {h}: пустой кадр")
+            cell = Image.new("RGBA", (w, h))
+            cell.paste(ink, (x, h - bounds[3]))
+            if index == 5:
+                # Центр вспышки сохраняется даже на дальней линии.
+                fx = int(w / 2 + (flash[0] + 0.5 - axis) * scale)
+                fy = int(h - (bottom - flash[1] - 0.5) * scale)
+                cell.putpixel((fx, fy), source.getpixel(flash))
+            sheet.paste(cell, (index * w, row))
+        row += h
+    return sheet
 
 
 if __name__ == "__main__":
-    main()
+    for look in LOOKS:
+        atlas = pack(look)
+        atlas.save(ASSETS / f"{look}.png")
+        print(look, atlas.size)

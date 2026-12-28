@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import type { Cover } from '../cover';
 import { pointHidden } from '../cover';
 import { centerBox } from '../hit';
-import type { InfantryLook } from '../infantrySheet';
 import { palette } from '../palette';
 import { turn } from './carve';
 import { soleOf, type Corpse } from './corpse';
@@ -10,7 +9,8 @@ import { footOf, type Grunt } from './grunt';
 import type { Limb } from './limb';
 import {
   cellPixel,
-  cellSize,
+  placedCell,
+  pixelVisible,
   lookOf,
   poseOf,
   readSheet,
@@ -47,14 +47,18 @@ export function drawBodies(
       }
       const sheet = readSheet(sheets, mark.corpse.look);
       if (sheet) {
-        stampCorpse(gfx, sheet, mark.corpse, covers);
+        const body = mark.corpse;
+        const cell = placedCell(body, sheets.camera);
+        paint(gfx, sheet, cell, lookOf(body.look).dead, body.flip, covers);
       } else {
         fallbackCorpse(gfx, mark.corpse, covers);
       }
     } else {
       const sheet = readSheet(sheets, mark.grunt.look);
       if (sheet) {
-        stamp(gfx, sheet, mark.grunt, covers);
+        const pose = poseOf(mark.grunt);
+        const cell = placedCell(mark.grunt, sheets.camera);
+        paint(gfx, sheet, cell, pose.frame, pose.flip, covers);
       } else {
         fallback(gfx, mark.grunt, covers);
       }
@@ -66,44 +70,17 @@ export function drawBodies(
  * Пиксели листа. Клетка ближнего объекта не рисуется: дом остаётся поверх
  * бойца.
  */
-function stamp(
-  gfx: Phaser.GameObjects.Graphics,
-  sheet: ImageData,
-  grunt: Grunt,
-  covers: readonly Cover[],
-): void {
-  const pose = poseOf(grunt);
-  const spec = lookOf(grunt.look);
-  paint(
-    gfx,
-    sheet,
-    spec,
-    pose.frame,
-    pose.flip,
-    grunt.x,
-    footOf(grunt),
-    covers,
-    grunt.drawHeight,
-  );
-}
-
 function paint(
   gfx: Phaser.GameObjects.Graphics,
   sheet: ImageData,
-  spec: InfantryLook,
+  cell: ReturnType<typeof placedCell>,
   frame: number,
   flip: boolean,
-  x: number,
-  sole: number,
   covers: readonly Cover[],
-  height?: number,
 ): void {
-  const { w: fw, h: fh } = cellSize(spec, height);
-  const foot = Math.round(sole);
-  const left = Math.round(x - fw / 2);
-  const top = foot - fh;
+  const { w: fw, h: fh, left, top, stepX, stepY } = cell;
   for (let dy = 0; dy < fh; dy += 1) {
-    const destY = top + dy;
+    const destY = top + dy * stepY;
     let runX = 0;
     let runW = 0;
     let runColor = 0;
@@ -112,16 +89,12 @@ function paint(
         return;
       }
       gfx.fillStyle(runColor, 1);
-      gfx.fillRect(runX, destY, runW, 1);
+      gfx.fillRect(left + runX * stepX, destY, runW * stepX, stepY);
       runW = 0;
     };
     for (let dx = 0; dx < fw; dx += 1) {
-      const i = cellPixel(sheet, spec, frame, flip, fw, fh, dx, dy);
-      if ((sheet.data[i + 3] ?? 0) < 16) {
-        flush();
-        continue;
-      }
-      if (pointHidden(left + dx + 0.5, destY + 0.5, foot, covers)) {
+      const i = cellPixel(sheet, cell, frame, flip, dx, dy);
+      if (!pixelVisible(sheet, i, cell, dx, dy, covers)) {
         flush();
         continue;
       }
@@ -129,12 +102,11 @@ function paint(
         ((sheet.data[i] ?? 0) << 16) |
         ((sheet.data[i + 1] ?? 0) << 8) |
         (sheet.data[i + 2] ?? 0);
-      const px = left + dx;
-      if (runW > 0 && color === runColor && px === runX + runW) {
+      if (runW > 0 && color === runColor) {
         runW += 1;
       } else {
         flush();
-        runX = px;
+        runX = dx;
         runW = 1;
         runColor = color;
       }
@@ -154,26 +126,6 @@ function fallback(
   }
   gfx.fillStyle(palette.enemy, 1);
   gfx.fillRect(body.left, body.top, grunt.w, grunt.h);
-}
-
-function stampCorpse(
-  gfx: Phaser.GameObjects.Graphics,
-  sheet: ImageData,
-  corpse: Corpse,
-  covers: readonly Cover[],
-): void {
-  const spec = lookOf(corpse.look);
-  paint(
-    gfx,
-    sheet,
-    spec,
-    spec.dead,
-    corpse.flip,
-    corpse.x,
-    soleOf(corpse),
-    covers,
-    corpse.drawHeight,
-  );
 }
 
 function fallbackCorpse(
@@ -199,10 +151,7 @@ function puddle(
   corpse: Corpse,
   covers: readonly Cover[],
 ): void {
-  const spec = lookOf(corpse.look);
-  const dh = spec.frameHeight;
-  const dw = spec.frameWidth;
-  const foot = soleOf(corpse);
+  const { w: dw, h: dh, bottom: foot } = placedCell(corpse);
   const cx = Math.round(corpse.x);
   const cy = foot - Math.max(1, Math.round(dh * 0.12));
   const scale = corpse.torn ? 1.45 : 1;

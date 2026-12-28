@@ -42,7 +42,7 @@ const { buildingBox, planDoor, doorPath } = await load('gfx/houseDoor');
 const { Trees } = await load('gfx/trees');
 const { infantry, volley } = await load('constants');
 const { motion, rollMove, soldierBox } = await load('constants');
-const { wallTopY, movementScale, yardX } = await load('layout');
+const { wallTopY, movementScale, yardX, frameLayout } = await load('layout');
 const { createPlayFrame, layoutPlayRun } = await load('scenes/play/playFrame');
 const { gameRuntime, setRuntime } = await load('runtime');
 const { Soldier } = await load('gfx/soldier');
@@ -56,7 +56,11 @@ const { segmentHitsBlock } = await load('hit');
 const { fenceFrame, fenceInk, fenceIdleKey } = await load('fenceSheet');
 const { bindLandscapeInput, mouseInFrame } = await load('mobile-landscape');
 const { TouchLayer } = await load('gfx/touch');
-const { projectedBody } = await load('infantry/sheet');
+const { bodyBox, bodyMask, placedCell, frameDots } =
+  await load('infantry/sheet');
+const { atlasWidth, atlasHeight } = await load('infantrySheet');
+const { soldierSheet, aimSideFrame } = await load('soldierSheet');
+const { soldierDeath, soldierDead } = await load('soldierDeath');
 const { drawBodies } = await load('infantry/paint');
 const { recallShots, arriveShots, rifleOrigin } = await load('infantry/volley');
 const { Drops, DropBag } = await load('gfx/drops');
@@ -715,21 +719,96 @@ test('В обычной волне Г+ длина бега зависит от �
   close(near.tx - near.sx, (infantry.leg.min + infantry.leg.max) / 2);
 });
 
-test('Пуля стартует во вспышке обоих листов на каждой линии', () => {
-  for (const mark of motion11.patrols) {
-    const body = patrolGrunt(mark, 1);
-    placeBodies([body], [], villageView);
-    for (const [look, fw, fh, px, py] of [
-      [0, 32, 30, 13, 16],
-      [1, 30, 33, 14, 19],
-    ]) {
-      body.look = look;
-      const { x, y } = rifleOrigin(body);
-      const h = body.drawHeight;
-      const w = Math.round((fw * h) / fh);
-      close(((x - Math.round(body.x - w / 2)) * fw) / w, px + 0.5);
-      close(((y - Math.round(footOf(body)) + h) * fh) / h, py + 0.5);
+test('Пуля стартует в центре пикселя вспышки обоих комплектов', () => {
+  for (const view of [villageView, frameLayout(512, 448)]) {
+    for (const mark of motion11.patrols) {
+      const body = patrolGrunt(mark, 1);
+      placeBodies([body], [], view);
+      const { left, bottom, w, h } = placedCell(body);
+      assert.equal(h, Math.round(body.h));
+      assert.equal(bottom, Math.round(footOf(body)));
+      for (const [look, base, dx, rise] of [
+        [0, 33, -2, 14.5],
+        [1, 45, -0.5, 20.5],
+      ]) {
+        body.look = look;
+        const { x, y } = rifleOrigin(body);
+        assert.equal(x % 1, 0.5);
+        assert.equal(y % 1, 0.5);
+        assert.ok(Math.abs(x - (left + w / 2 + (dx * h) / base)) <= 0.5);
+        assert.ok(Math.abs(y - (bottom - (rise * h) / base)) <= 0.5);
+      }
     }
+  }
+});
+
+test('Ступни, боковой огонь, падение и пояс на воде', () => {
+  for (const view of [villageView, frameLayout(512, 448)]) {
+    const sprite = () => {
+      const obj = dummy();
+      obj.anims = dummy();
+      obj.texture = {};
+      obj.setFrame = (name) => Object.assign(obj, { frame: { name } });
+      obj.setScale = (scaleX) => Object.assign(obj, { scaleX });
+      obj.setFlipX = (flipX) => Object.assign(obj, { flipX });
+      obj.setPosition = (x, y) => Object.assign(obj, { x, y });
+      obj.setOrigin = (ox, oy) => Object.assign(obj, { ox, oy });
+      obj.play = (key) => obj.setFrame(key.endsWith('kneel') ? 8 : 0);
+      return obj;
+    };
+    const player = new Soldier({
+      textures: { exists: () => true },
+      add: { graphics: dummy, sprite },
+    });
+    player.bind(view);
+    player.standAt(256);
+    player.place();
+    player.useSheet();
+    const height = view.field.projected ? 48 : 43;
+    const hurt = player.hurtBox();
+    assert.equal(hurt.right - hurt.left, 32);
+    assert.equal(hurt.bottom - hurt.top, 44);
+    for (const kneel of [false, true]) {
+      for (const dir of [-1, 1, 0]) {
+        const aim = 256 + dir * 200;
+        player.step(1, { firing: true, kneel }, true, aim, 50);
+        const muzzle = player.barrelPoint();
+        const grip = player.gripPoint();
+        player.draw();
+        const fig = player.sprite;
+        close(fig.scaleX * soldierSheet.standHeight, height);
+        assert.equal(fig.y, hurt.bottom);
+        assert.deepEqual(player.hurtBox(), hurt);
+        assert.equal(fig.flipX, kneel ? dir > 0 : dir < 0);
+        assert.equal(fig.frame.name, kneel ? 8 : dir ? aimSideFrame : 0);
+        assert.deepEqual(player.barrelPoint(), muzzle);
+        assert.ok(muzzle.y < grip.y);
+        if (dir) {
+          assert.ok((muzzle.x - grip.x) * dir > 0);
+        }
+      }
+    }
+    assert.ok(player.fall(1));
+    player.draw();
+    const fall = player.deathSprite;
+    close(fall.scaleX * soldierDeath.standHeight, height);
+    close(fall.oy, soldierDeath.footY);
+    assert.equal(fall.y, hurt.bottom);
+    player.advanceDeath(3000);
+    player.draw();
+    close(fall.oy, soldierDead.originY);
+    player.rise();
+    const water = [];
+    player.depart(
+      0,
+      () => 256,
+      (_x, y) => {
+        water.push(y);
+        return true;
+      },
+    );
+    assert.ok(player.wading);
+    close(Math.min(...water), hurt.bottom - height / 2);
   }
 });
 
@@ -1053,36 +1132,209 @@ test('Палец сохраняет цель, стик и огонь при см
   assert.equal(layer.sample().aimHeld, false);
 });
 
-test('Маска пехоты совпадает с пикселями уменьшенной зеркальной позы', () => {
-  const width = 32 * 7;
-  const data = new Uint8ClampedArray(width * 30 * 4);
-  data[(width * 6 + 32 + 3) * 4 + 3] = 255;
-  const sheets = { pixels: new Map([[0, { width, data }]]) };
-  const unit = {
-    x: 42.7,
-    y: 80.2,
-    h: 15,
-    drawHeight: 15,
-    phase: 'run',
-    look: 0,
-    anim: 125,
-    heading: -1,
-  };
-  const dots = [];
-  const gfx = {
-    clear() {},
-    fillStyle() {},
-    fillRect(x, y, w) {
-      dots.push([x, y, w]);
-    },
-  };
-  drawBodies(gfx, [unit], [], [], [], sheets);
-  assert.equal(dots.length, 1);
-  const [[x, y]] = dots;
-  const mask = projectedBody(sheets, unit);
-  assert.ok(mask.opaque(x + 0.5, y + 0.5));
-  assert.ok(!mask.opaque(x + 1, y));
-  assert.ok(!mask.opaque(x, y + 1));
+test('Пиксели шага, зеркало, просвет между ногами и укрытие', () => {
+  for (const view of [villageView, frameLayout(512, 448)]) {
+    for (const look of [0, 1]) {
+      const troops = new Infantry(
+        {
+          add: {
+            graphics: () => ({
+              depth: 3,
+              setDepth() {
+                return this;
+              },
+            }),
+          },
+        },
+        [],
+        dummy(),
+        () => {},
+      );
+      const body = patrolGrunt(motion11.patrols[0], 1);
+      Object.assign(body, { look, phase: 'run', anim: 125, heading: -1 });
+      troops.units = [body];
+      troops.bind(view);
+      const {
+        left,
+        top,
+        bottom,
+        source: { row },
+        w,
+        h,
+      } = placedCell(body);
+      const width = atlasWidth;
+      const data = new Uint8ClampedArray(width * atlasHeight * 4);
+      const sheet = { width, data };
+      troops.sheets.pixels.set(look, sheet);
+      // Вторая клетка бега. Между двумя ступнями один прозрачный столбец.
+      for (const dx of [1, 3]) {
+        data[((row + h - 1) * width + w + dx) * 4 + 3] = 255;
+      }
+      const dots = [];
+      const gfx = {
+        clear() {},
+        fillStyle() {},
+        fillRect(x, y, w) {
+          dots.push([x, y, w]);
+        },
+      };
+      const x = left + w - 4;
+      const y = bottom - 1;
+      drawBodies(gfx, [body], [], [], [], troops.sheets);
+      assert.deepEqual(dots, [
+        [x, y, 1],
+        [x + 2, y, 1],
+      ]);
+      const mask = bodyMask(troops.sheets, body, []);
+      assert.ok(mask.solid(x + 0.5, y + 0.5));
+      assert.ok(!mask.solid(x + 1, y));
+      assert.ok(!mask.solid(x, bottom));
+      assert.deepEqual(
+        frameDots(sheet, 1, true, body).map(({ x, y }) => [x, y]),
+        [
+          [x, y],
+          [x + 2, y],
+        ],
+      );
+      const box = { left, top, right: left + w, bottom };
+      const cover = { box, sole: bottom + 8 };
+      const hits = [];
+      function fire(covers, cross = box) {
+        const [face] = troops.faces(1, covers);
+        face.wound = (x, y) => hits.push([x, y]);
+        strikeSpread(cross, [face], view.field.projected);
+      }
+      fire([], { left: x + 1, right: x + 1.9, top: y, bottom: y + 0.9 });
+      fire([cover]);
+      // Обломок остаётся в shields(), хотя сам уже не принимает удар.
+      const ruin = { ...cover, opaque: (px) => Math.floor(px) !== x };
+      dots.length = 0;
+      drawBodies(gfx, [body], [], [], [ruin], troops.sheets);
+      assert.deepEqual(dots, [[x, y, 1]]);
+      troops.blast(x, y, [cover]);
+      assert.ok(body.alive);
+      assert.deepEqual(hits, []);
+      fire([ruin]);
+      assert.deepEqual(hits, [[x + 0.5, y + 0.5]]);
+      fire([ruin], { ...box, bottom: y + 0.2 });
+      assert.deepEqual(hits[1], [x + 0.5, y + 0.2]);
+      body.heading = 1;
+      const [face] = troops.faces(1, []);
+      assert.ok(face.solid(left + 1, y));
+      assert.ok(!face.solid(x, y));
+      troops.blast(left + 1, y, []);
+      assert.ok(!body.alive);
+    }
+  }
+});
+
+test('Пехота использует сетку буфера, маска и вспышка попадают в неё', () => {
+  for (const detail of [1, 1.5, 2]) {
+    const camera = {
+      zoomX: unit * detail + 0.0001,
+      zoomY: unit * detail,
+      width: 1280,
+      height: 720,
+      originX: 0.5,
+      originY: 0.5,
+      scrollX: -384.25,
+      scrollY: -200.125,
+    };
+    for (const look of [0, 1]) {
+      const body = {
+        look,
+        h: 25,
+        x: 211.17,
+        y: 138.92,
+        phase: 'burst',
+        alive: true,
+      };
+      const cell = placedCell(body, camera);
+      const { w, h, source } = cell;
+      assert.equal(h, Math.round(25 * detail * unit));
+      if (detail === 2) {
+        assert.equal(h, 56);
+        assert.equal(source.h, look ? 45 : 33);
+      }
+      const data = new Uint8ClampedArray(atlasWidth * atlasHeight * 4);
+      const sheet = { data, width: atlasWidth };
+      // Каждая строка различима. Вырезаем один столбец правее дула.
+      const gap = Math.floor(source.w / 2) + 3;
+      for (let dy = 0; dy < source.h; dy++) {
+        for (let dx = 0; dx < source.w; dx++) {
+          if (dx !== gap) {
+            const i = (source.row + dy) * atlasWidth + 5 * source.w + dx;
+            data.set([0, dy, dx, 255], 4 * i);
+          }
+        }
+      }
+      const sheets = {
+        camera,
+        pixels: new Map([[look, sheet]]),
+        ink: new Map(),
+      };
+      const mask = bodyMask(sheets, body, []);
+      const ink = bodyBox(sheets, body);
+      const colors = new Set();
+      const flash = rifleOrigin(body, camera);
+      let flashColor;
+      drawBodies(
+        {
+          clear() {},
+          fillStyle(c) {
+            this.color = c;
+          },
+          fillRect(x, y, width, height) {
+            const col = (x - camera.scrollX - 640) * camera.zoomX + 640;
+            const row = (y - camera.scrollY - 360) * camera.zoomY + 360;
+            close(col, Math.round(col));
+            close(row, Math.round(row));
+            close(height * camera.zoomY, 1);
+            colors.add(this.color >> 8);
+            for (let i = 0; i < Math.round(width * camera.zoomX); i++) {
+              const cx = x + (i + 0.5) / camera.zoomX;
+              const cy = y + height / 2;
+              assert.ok(mask.solid(cx, cy));
+              assert.ok(cx >= ink.left && cx < ink.right);
+              if (
+                Math.abs(cx - flash.x) < 1e-6 &&
+                Math.abs(cy - flash.y) < 1e-6
+              ) {
+                flashColor = this.color;
+              }
+            }
+          },
+        },
+        [body],
+        [],
+        [],
+        [],
+        sheets,
+      );
+      assert.equal(colors.size, source.h);
+      const [dx, rise, base] = look ? [-0.5, 20.5, 45] : [-2, 14.5, 33];
+      const fx = Math.floor(source.w / 2 + (dx * source.h) / base);
+      const fy = Math.floor(source.h - (rise * source.h) / base);
+      assert.equal(flashColor, fy * 256 + fx);
+      const mid =
+        cell.left +
+        (Math.floor(((gap + 0.5) * w) / source.w) + 0.5) * cell.stepX;
+      assert.ok(!mask.solid(mid, body.y));
+      const shield = {
+        box: mask.box,
+        sole: cell.bottom + 10,
+        opaque: (x, y) => Math.hypot(x - flash.x, y - flash.y) > 0.01,
+      };
+      const exposed = bodyMask(sheets, body, [shield]);
+      const hits = [];
+      strikeSpread(mask.box, [
+        { ...exposed, pixelMask: exposed, wound: (x, y) => hits.push([x, y]) },
+      ]);
+      assert.equal(hits.length, 1);
+      close(hits[0][0], flash.x);
+      close(hits[0][1], flash.y);
+    }
+  }
 });
 
 test('Пуля помнит цель и время до встречи со стеной', () => {

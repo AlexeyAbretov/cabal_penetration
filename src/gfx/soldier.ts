@@ -8,7 +8,7 @@ import {
   rollMove,
   soldierBox,
 } from '../constants';
-import { groundScale, playerScale } from '../world/village';
+import { groundScale, playerHeight } from '../world/village';
 import type { DepartLinger } from '../ground';
 import { palette } from '../palette';
 import {
@@ -21,6 +21,7 @@ import {
 } from '../layout';
 import {
   aimSideFrame,
+  weaponAnchors,
   soldierAnimKey,
   soldierClips,
   soldierSheet,
@@ -96,11 +97,6 @@ export class Soldier {
    * читается.
    */
   private aimColumn = 4;
-  /**
-   * Куда смотрел крест в последний выстрел. Язык отсчитывается от этой точки.
-   */
-  private aimX = 0;
-  private aimY = 0;
   private gait: 'stand' | 'walk' | 'run' = 'stand';
   /** 1 — ряд листа как нарисован, вправо. -1 — зеркало того же ряда. */
   private face: -1 | 1 = 1;
@@ -140,7 +136,6 @@ export class Soldier {
       this.deathSprite = scene.add
         .sprite(0, 0, soldierDeath.key, 0)
         .setOrigin(soldierDeath.footX, soldierDeath.footY)
-        .setScale(soldierDeath.scale)
         .setDepth(4.5)
         .setVisible(false);
     }
@@ -464,6 +459,10 @@ export class Soldier {
       this.place();
       if (showFire) {
         this.look(aimX, aimY);
+        // Оружие читает позу и маску до draw() этого же кадра.
+        if (this.sprite) {
+          this.showAim(this.sprite);
+        }
       }
       return;
     }
@@ -620,23 +619,22 @@ export class Soldier {
     }
     sprite.setPosition(this.cx, this.feetY);
     sprite.setAngle(fall.angle);
-    sprite.setScale(soldierDeath.scale);
+    sprite.setScale(this.standHeight() / soldierDeath.standHeight);
     sprite.setFlipX(false);
     sprite.setAlpha(1);
     sprite.setVisible(true);
-    this.paintBlood(fall.corpse, fall.angle);
+    this.paintBlood(fall.corpse, fall.angle, sprite.scaleX);
   }
 
   /**
    * Лужа под туловищем. Плоская на земле, центр едет вместе с повёрнутым телом.
    */
-  private paintBlood(show: boolean, angle: number): void {
+  private paintBlood(show: boolean, angle: number, scale: number): void {
     const gfx = this.blood;
     gfx.clear();
     if (!show) {
       return;
     }
-    const scale = soldierDeath.scale;
     const torso = turn(deathTorso.x * scale, deathTorso.y * scale, angle);
     const cx = Math.round(this.cx + torso.x);
     const cy = Math.round(this.feetY + torso.y);
@@ -703,8 +701,9 @@ export class Soldier {
       return false;
     }
     const { frameWidth, frameHeight } = soldierSheet;
-    let lx = Math.round((x - this.cx) / sprite.scaleX + frameWidth / 2);
-    const ly = Math.round((y - this.feetY) / sprite.scaleY + frameHeight);
+    const scale = this.sheetScale();
+    let lx = Math.floor((x + 0.5 - this.cx) / scale + frameWidth / 2);
+    const ly = Math.floor((y + 0.5 - this.feetY) / scale + frameHeight);
     if (sprite.flipX) {
       lx = frameWidth - 1 - lx;
     }
@@ -775,56 +774,34 @@ export class Soldier {
     return { x: this.cx, y: this.cy - this.bodyH / 2 };
   }
 
+  private standHeight(): number {
+    return this.view?.track.projected
+      ? playerHeight
+      : soldierSheet.legacyHeight;
+  }
+
   private sheetScale(): number {
-    return this.view?.track.projected ? playerScale : 1;
+    return this.standHeight() / soldierSheet.standHeight;
   }
 
-  /** Плечо или грудь. Отсюда чёрное дуло идёт к вспышке. */
   gripPoint(): { x: number; y: number } {
-    if (!this.sprite) {
-      return this.muzzlePoint();
-    }
-    const side = this.aimSide();
-    const { frameHeight } = soldierSheet;
-    const grip = this.kneeling
-      ? { x: side * 4, y: 22 }
-      : side === 0
-        ? { x: 0, y: 18 }
-        : { x: side * 2, y: 18 };
-    return {
-      x: Math.round(this.cx + grip.x * this.sheetScale()),
-      y: Math.round(this.feetY + (grip.y - frameHeight) * this.sheetScale()),
-    };
+    return this.weaponPoint('grip');
   }
 
-  /**
-   * Передний край, не спина. Прямо — макушка в поле.
-   * Вбок — грудь кадра, который смотрит в сторону выстрела.
-   * Точка ещё сдвигается к кресту, чтобы язык не лежал на теле.
-   */
   barrelPoint(): { x: number; y: number } {
+    return this.weaponPoint('muzzle');
+  }
+
+  private weaponPoint(which: 'grip' | 'muzzle'): { x: number; y: number } {
     if (!this.sprite) {
       return this.muzzlePoint();
     }
-    const side = this.aimSide();
-    const { frameHeight } = soldierSheet;
-    const front =
-      this.kneeling && side !== 0
-        ? { x: side * 14, y: 16 }
-        : side === 0
-          ? { x: 0, y: this.kneeling ? 6 : 4 }
-          : { x: side * 8, y: 12 };
-    const raw = {
-      x: this.cx + front.x * this.sheetScale(),
-      y: this.feetY + (front.y - frameHeight) * this.sheetScale(),
-    };
-    const dx = this.aimX - raw.x;
-    const dy = this.aimY - raw.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const nudge = Math.min(6, dist / 2);
+    const frame = Number(this.sprite.frame.name);
+    const point = weaponAnchors(frame, this.aimSide())[which];
+    const scale = this.sheetScale();
     return {
-      x: Math.round(raw.x + (dx / dist) * nudge),
-      y: Math.round(raw.y + (dy / dist) * nudge),
+      x: Math.round(this.cx + point.x * scale),
+      y: Math.round(this.feetY + point.y * scale),
     };
   }
 
@@ -864,8 +841,6 @@ export class Soldier {
     if (!view) {
       return;
     }
-    this.aimX = aimX;
-    this.aimY = aimY;
     const field = view.field;
     const band = Math.max(36, view.width * aimFan.across);
     const dx = aimX - this.cx;
@@ -1002,7 +977,7 @@ export class Soldier {
     gfx.setDepth(sprite.depth + 0.01);
     gfx.clear();
     if (line && this.wakeDue) {
-      this.wake.touch(line.x, line.y + this.departBob, sprite.scaleY);
+      this.wake.touch(line.x, line.y + this.departBob, this.departScale);
     }
     this.wake.paint(gfx);
     if (line) {
@@ -1032,7 +1007,7 @@ export class Soldier {
       this.wading = false;
       return;
     }
-    const rise = soldierSheet.frameHeight * this.departScale * 0.5;
+    const rise = (this.standHeight() * this.departScale) / 2;
     const feet = this.wetAt(x, this.feetY);
     const waist = this.wetAt(x, this.feetY - rise);
     if (this.wading) {

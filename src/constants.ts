@@ -35,11 +35,8 @@ export const soldierBox = {
   height: 44,
 } as const;
 
-/**
- * Высота кадра листа. Хитбокс ниже на четыре пикселя: они торчат над
- * прямоугольником боя.
- */
-export const soldierFrameHeight = 48;
+/** Опора верха стены в обычной раскладке. Размер PNG на неё не влияет. */
+export const wallHeadroom = 48;
 
 /** Брызги, когда вражеский снаряд попал в хитбокс солдата. */
 export const soldierBloodHit = {

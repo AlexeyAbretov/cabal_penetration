@@ -1,40 +1,45 @@
 /**
- * Два листа пехоты. В каждом листе семь клеток в ряд.
- * 0–3 бег вправо. 4 стойка лицом. 5 выстрел, вспышка у дула. 6 труп.
- * Собирает tools/draw_infantry.py.
- * Новый — public/assets/enemies/infantry, кадр 32×30, файл infantry.png.
- * Прежний — public/assets/enemies/infantry2, кадр 30×33, файл infantry2.png.
- * Клетка рисуется своими пикселями, без ужатия в игре.
- * Попадание — непрозрачные пиксели этой клетки.
- * Пустая кромка кадра удар не берёт. Низ тела на нижней строке.
- * Лужа под трупом — фигура игры, не клетка листа.
+ * tools/draw_infantry.py. Ряд на каждую целую высоту от 8 до 45.
+ * Вспышка задана в исходных пикселях от оси фигуры и от ступней.
  */
-export const infantrySheet = {
-  key: 'infantry',
-  url: 'assets/infantry.png',
-  frameWidth: 32,
-  frameHeight: 30,
+const poses = {
   frames: 7,
   run: 4,
   aim: 4,
   fire: 5,
-  flash: { x: 13, y: 16 },
   dead: 6,
+} as const;
+
+export const infantrySheet = {
+  ...poses,
+  key: 'infantry',
+  url: 'assets/infantry.png',
+  nativeHeight: 33,
+  flash: { x: -2, rise: 14.5 },
 } as const;
 
 export const infantryOldSheet = {
+  ...poses,
   key: 'infantry2',
   url: 'assets/infantry2.png',
-  frameWidth: 30,
-  frameHeight: 33,
-  frames: 7,
-  run: 4,
-  aim: 4,
-  fire: 5,
-  flash: { x: 14, y: 19 },
-  dead: 6,
+  nativeHeight: 45,
+  flash: { x: -0.5, rise: 20.5 },
 } as const;
 
 export const infantryLooks = [infantrySheet, infantryOldSheet] as const;
-
 export type InfantryLook = (typeof infantryLooks)[number];
+
+const first = 8;
+const last = 45;
+
+/** Над нужным рядом лежат ряды высотой first, first + 1, …, h − 1. */
+export function infantryCell(height: number) {
+  const h = Math.min(last, Math.max(first, Math.round(height)));
+  const w = Math.ceil((11 * h) / 10);
+  const row = ((h - first) * (h + first - 1)) / 2;
+  return { w, h, row };
+}
+
+const largest = infantryCell(last);
+export const atlasWidth = largest.w * poses.frames;
+export const atlasHeight = largest.row + largest.h;

@@ -1,5 +1,4 @@
 import type { Cover } from '../cover';
-import { pointHidden } from '../cover';
 import { infantry, volley } from '../constants';
 import type { WaterAt } from '../ground';
 import { scaleHp } from '../difficulty';
@@ -8,8 +7,8 @@ import type { FrameLayout } from '../layout';
 import type { InfantryGroup } from '../wave';
 import { strideScale } from '../world/village';
 import { marchBounds } from './drySpan';
-import { footOf, type Grunt } from './grunt';
-import { cellSize, lookOf, readSheet, type SheetCache } from './sheet';
+import type { Grunt } from './grunt';
+import { anyVisible, bodyMask, type SheetCache } from './sheet';
 
 export type MarchContext = {
   view: FrameLayout | null;
@@ -166,32 +165,7 @@ function figureVisible(
   covers: readonly Cover[],
   sheets: SheetCache,
 ): boolean {
-  const spec = lookOf(grunt.look);
-  const sheet = readSheet(sheets, grunt.look);
-  const foot = footOf(grunt);
-  const { w: fw, h: fh } = cellSize(spec, grunt.drawHeight);
-  const left = Math.round(grunt.x - fw / 2);
-  const top = foot - fh;
-  if (!sheet) {
-    return !pointHidden(grunt.x, grunt.y, foot, covers);
-  }
-  const frame = spec.aim;
-  const sheetW = sheet.width;
-  for (let dy = 0; dy < fh; dy += 1) {
-    const destY = top + dy;
-    for (let dx = 0; dx < fw; dx += 1) {
-      const sx = Math.floor((dx * spec.frameWidth) / fw);
-      const sy = Math.floor((dy * spec.frameHeight) / fh);
-      const i = (sy * sheetW + frame * spec.frameWidth + sx) * 4;
-      if ((sheet.data[i + 3] ?? 0) < 16) {
-        continue;
-      }
-      if (!pointHidden(left + dx + 0.5, destY + 0.5, foot, covers)) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return anyVisible(bodyMask(sheets, grunt, covers));
 }
 
 /** В выбранную сторону, если там есть кусок пути. Иначе разворот. */

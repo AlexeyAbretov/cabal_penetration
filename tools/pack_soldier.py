@@ -1,13 +1,8 @@
 """Лист солдата из роликов public/assets/character.
 
-Кадр листа 32×48. Ролик нарисован на холсте 48×48 и ниже прежней стойки.
-Фигура увеличивается ближайшим пикселем. Прежняя стойка была 44 пикселя
-от макушки до ступни. Берём 43: на 44 широкий шаг бега уже не входит
-в 32 пикселя клетки и срезается. Это не двойной рост.
-
-Шаг, бег, стойка и колено сажаются на одну землю ролика и на середину
-холста, чтобы тело не прыгало между кадрами. Перекат сажает каждый кадр
-своей нижней точкой и по центру клетки: в ролике тело гуляет по холсту.
+Двойной пиксель исходника даёт стойку 32×54 в кадре 48×56.
+Опора во всех позах — середина нижней границы клетки. В шаге и беге
+сохраняем ось холста, в перекате центрируем движущийся контур.
 
 Ряды веера и длинного кувырка пустые. Игра их не крутит.
 """
@@ -18,15 +13,14 @@ from pathlib import Path
 
 from PIL import Image
 
-CELL_W = 32
-CELL_H = 48
+CELL_W = 48
+CELL_H = 56
 COLS = 8
 ROWS = 8
 SRC = 48
-# Прежняя стойка была 44. На 44 бег шире клетки, поэтому стойка здесь 43.
-STAND_INK = 43
+SCALE = 2
 
-# Файл, ряд листа, сколько кадров, сажать ли кадр отдельно.
+# Файл, ряд листа, сколько кадров, центрировать ли перекат.
 CLIPS = (
     ("idle.gif", 0, 4, False),
     ("knee_idle.gif", 1, 4, False),
@@ -37,55 +31,27 @@ CLIPS = (
 
 
 def load_frames(path: Path) -> list[Image.Image]:
-    image = Image.open(path)
     frames: list[Image.Image] = []
-    for index in range(image.n_frames):
-        image.seek(index)
-        frames.append(image.convert("RGBA"))
+    with Image.open(path) as image:
+        for index in range(image.n_frames):
+            image.seek(index)
+            frames.append(image.convert("RGBA"))
     return frames
 
 
-def ink_height(frame: Image.Image) -> int:
+def bounds(frame: Image.Image) -> tuple[int, int, int, int]:
     box = frame.getbbox()
     if box is None:
         raise SystemExit("пустой кадр")
-    return box[3] - box[1]
-
-
-def enlarge(frame: Image.Image, scale: float) -> Image.Image:
-    if frame.size != (SRC, SRC):
-        raise SystemExit(f"холст {frame.size}, нужен {SRC}×{SRC}")
-    size = (round(SRC * scale), round(SRC * scale))
-    return frame.resize(size, Image.Resampling.NEAREST)
-
-
-def bottom_row(frame: Image.Image) -> int:
-    box = frame.getbbox()
-    if box is None:
-        raise SystemExit("пустой кадр")
-    return box[3] - 1
-
-
-def window_x(frame: Image.Image, own: bool) -> int:
-    if not own:
-        return round(frame.width / 2 - CELL_W / 2)
-    box = frame.getbbox()
-    if box is None:
-        raise SystemExit("пустой кадр")
-    width = box[2] - box[0]
-    if width >= CELL_W:
-        return box[0] + (width - CELL_W) // 2
-    return box[0] - (CELL_W - width) // 2
+    return box
 
 
 def place(frame: Image.Image, shift: int, x0: int) -> Image.Image:
-    box = frame.getbbox()
-    if box is None:
-        raise SystemExit("пустой кадр")
-    if box[1] + shift < 0:
-        raise SystemExit("сдвиг срезает макушку")
-    if box[3] - 1 + shift > CELL_H - 1:
-        raise SystemExit("сдвиг срезает ступню")
+    left, top, right, bottom = bounds(frame)
+    if left - x0 < 0 or right - x0 > CELL_W:
+        raise SystemExit(f"обрезка по X: {left - x0}…{right - x0}")
+    if top + shift < 0 or bottom + shift > CELL_H:
+        raise SystemExit(f"обрезка по Y: {top + shift}…{bottom + shift}")
     cell = Image.new("RGBA", (CELL_W, CELL_H), (0, 0, 0, 0))
     cell.paste(frame, (-x0, shift), frame)
     return cell
@@ -93,23 +59,22 @@ def place(frame: Image.Image, shift: int, x0: int) -> Image.Image:
 
 def pack(root: Path) -> Image.Image:
     folder = root / "public" / "assets" / "character"
-    idle = load_frames(folder / "idle.gif")
-    scale = STAND_INK / ink_height(idle[0])
-    print(f"масштаб {scale:.4f}, стойка {ink_height(idle[0])} -> {STAND_INK}")
     sheet = Image.new("RGBA", (CELL_W * COLS, CELL_H * ROWS), (0, 0, 0, 0))
-    for name, row, count, own_ground in CLIPS:
-        frames = [enlarge(frame, scale) for frame in load_frames(folder / name)]
+    for name, row, count, center in CLIPS:
+        frames = load_frames(folder / name)
         if len(frames) != count:
             raise SystemExit(f"{name}: кадров {len(frames)}, в листе {count}")
-        bottoms = [bottom_row(frame) for frame in frames]
-        shared = (CELL_H - 1) - max(bottoms)
-        for index, frame in enumerate(frames):
-            shift = (CELL_H - 1) - bottoms[index] if own_ground else shared
-            x0 = window_x(frame, own_ground)
-            cell = place(frame, shift, x0)
-            box = cell.getbbox()
-            print(f"  {name} {index}: {box}")
-            sheet.paste(cell, (index * CELL_W, row * CELL_H), cell)
+        for index, source in enumerate(frames):
+            if source.size != (SRC, SRC):
+                raise SystemExit(f"{name}: холст {source.size}, нужен {SRC}×{SRC}")
+            frame = source.resize((SRC * SCALE, SRC * SCALE), Image.Resampling.NEAREST)
+            left, _, right, bottom = bounds(frame)
+            axis = (left + right) // 2 if center else frame.width // 2
+            try:
+                cell = place(frame, CELL_H - bottom, axis - CELL_W // 2)
+            except SystemExit as error:
+                raise SystemExit(f"{name} {index}: {error}") from error
+            sheet.paste(cell, (index * CELL_W, row * CELL_H))
     return sheet
 
 
